@@ -1,4 +1,5 @@
 import express from "express";
+import fs from "fs";
 import path from "path";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
@@ -13,6 +14,12 @@ const PORT = 3000;
 
 app.use(cors());
 app.use(express.json());
+
+const distCandidates = [
+  path.resolve(process.cwd(), "finanças-automáticas", "dist"),
+  path.resolve(process.cwd(), "dist"),
+];
+const staticDistPath = distCandidates.find((candidate) => fs.existsSync(candidate));
 
 // MongoDB connection
 let isConnected = false;
@@ -139,10 +146,12 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    app.use(express.static(path.resolve(process.cwd(), "dist")));
-    app.get("*", (req, res) => {
-      res.sendFile(path.resolve(process.cwd(), "dist", "index.html"));
-    });
+    if (staticDistPath) {
+      app.use(express.static(staticDistPath));
+      app.get("*", (req, res) => {
+        res.sendFile(path.resolve(staticDistPath, "index.html"));
+      });
+    }
   }
 
   app.listen(PORT, "0.0.0.0", () => {
