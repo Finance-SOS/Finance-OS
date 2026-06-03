@@ -1,7 +1,5 @@
 import express from "express";
 import path from "path";
-import { fileURLToPath } from "url";
-import { createServer as createViteServer } from "vite";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 import cors from "cors";
@@ -134,6 +132,7 @@ app.delete("/api/transactions/:id", async (req, res) => {
 // Vite middleware for development
 async function startServer() {
   if (!process.env.VERCEL && process.env.NODE_ENV !== "production") {
+    const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
