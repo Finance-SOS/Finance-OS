@@ -34,8 +34,20 @@ async function connectDB() {
   }
 }
 
+interface Transaction {
+  date: string;
+  description: string;
+  amount: number;
+  category: string;
+  type: string;
+  totalInstallments?: number;
+  currentInstallment?: number;
+  totalAmount?: number;
+  isFixed?: boolean;
+}
+
 // Transaction Mongoose Schema
-const transactionSchema = new mongoose.Schema({
+const transactionSchema = new mongoose.Schema<Transaction>({
   date: { type: String, required: true },
   description: { type: String, required: true },
   amount: { type: Number, required: true },
@@ -57,7 +69,7 @@ transactionSchema.set('toJSON', {
   }
 });
 
-const TransactionModel = mongoose.models.Transaction || mongoose.model('Transaction', transactionSchema);
+const TransactionModel = (mongoose.models.Transaction as mongoose.Model<Transaction>) || mongoose.model<Transaction>('Transaction', transactionSchema);
 
 // API Routes
 app.get("/api/transactions", async (req, res) => {
