@@ -1,0 +1,14 @@
+{
+  "name": "planilha-de-financas",
+  "private": true,
+  "workspaces": [
+    "finanças-automáticas"
+  ],
+  "main": "finanças-automáticas/server.ts",
+  "scripts": {
+    "dev": "npm run dev --workspace finanças-automáticas",
+    "build": "npm run build --workspace finanças-automáticas",
+    "start": "npm run start --workspace finanças-automáticas",
+    "lint": "npm run lint --workspace finanças-automáticas"
+  }
+}
