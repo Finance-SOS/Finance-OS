@@ -7,7 +7,7 @@
   "main": "server.ts",
   "scripts": {
     "dev": "npm run dev --workspace finanças-automáticas",
-    "build": "npm run build --workspace finanças-automáticas",
+    "build": "npm run build --workspace finanças-automáticas && node -e \"const fs=require('fs'); const path=require('path'); fs.rmSync('dist',{recursive:true,force:true}); fs.cpSync(path.join('finanças-automáticas','dist'),'dist',{recursive:true});\"",
     "start": "npm run start --workspace finanças-automáticas",
     "lint": "npm run lint --workspace finanças-automáticas"
   }
