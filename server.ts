@@ -1,1 +1,1 @@
-import './finanças-automáticas/server.ts';
+export { default } from './finanças-automáticas/server.ts';
