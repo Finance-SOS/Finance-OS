@@ -1,0 +1,142 @@
+import express from "express";
+import path from "path";
+import { fileURLToPath } from "url";
+import { createServer as createViteServer } from "vite";
+import dotenv from "dotenv";
+import mongoose from "mongoose";
+import cors from "cors";
+
+dotenv.config({ path: ".env.local" });
+dotenv.config();
+
+// Initialize express app
+const app = express();
+const PORT = 3000;
+
+app.use(cors());
+app.use(express.json());
+
+// MongoDB connection
+let isConnected = false;
+async function connectDB() {
+  if (isConnected) return;
+  const uri = process.env.MONGODB_URI;
+  if (!uri) {
+    console.warn("⚠️ MONGODB_URI is not set. Database operations will fail. Please provide it in the environment.");
+    return;
+  }
+  try {
+    await mongoose.connect(uri);
+    isConnected = true;
+    console.log("✅ Connected to MongoDB");
+  } catch (error) {
+    console.error("❌ Failed to connect to MongoDB:", error);
+  }
+}
+
+// Transaction Mongoose Schema
+const transactionSchema = new mongoose.Schema({
+  date: { type: String, required: true },
+  description: { type: String, required: true },
+  amount: { type: Number, required: true },
+  category: { type: String, required: true },
+  type: { type: String, required: true },
+  totalInstallments: { type: Number },
+  currentInstallment: { type: Number },
+  totalAmount: { type: Number },
+  isFixed: { type: Boolean },
+}, { timestamps: true });
+
+// We transform the _id to id in the response
+transactionSchema.set('toJSON', {
+  virtuals: true,
+  versionKey: false,
+  transform: (_doc: unknown, ret: any) => {
+    ret.id = ret._id;
+    delete ret._id;
+  }
+});
+
+const TransactionModel = mongoose.models.Transaction || mongoose.model('Transaction', transactionSchema);
+
+// API Routes
+app.get("/api/transactions", async (req, res) => {
+  try {
+    await connectDB();
+    if (!isConnected) {
+      return res.status(503).json({ error: "Database not connected" });
+    }
+    const transactions = await TransactionModel.find().sort({ date: -1 });
+    res.json(transactions);
+  } catch (error) {
+    res.status(500).json({ error: "Failed to fetch transactions" });
+  }
+});
+
+app.post("/api/transactions", async (req, res) => {
+  try {
+    await connectDB();
+    if (!isConnected) {
+      return res.status(503).json({ error: "Database not connected" });
+    }
+    const newTx = new TransactionModel(req.body);
+    const savedTx = await newTx.save();
+    res.status(201).json(savedTx);
+  } catch (error) {
+    res.status(500).json({ error: "Failed to add transaction" });
+  }
+});
+
+app.put("/api/transactions/:id", async (req, res) => {
+  try {
+    await connectDB();
+    if (!isConnected) {
+      return res.status(503).json({ error: "Database not connected" });
+    }
+    const updatedTx = await TransactionModel.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    if (!updatedTx) {
+      return res.status(404).json({ error: "Transaction not found" });
+    }
+    res.json(updatedTx);
+  } catch (error) {
+    res.status(500).json({ error: "Failed to update transaction" });
+  }
+});
+
+app.delete("/api/transactions/:id", async (req, res) => {
+  try {
+    await connectDB();
+    if (!isConnected) {
+      return res.status(503).json({ error: "Database not connected" });
+    }
+    const deletedTx = await TransactionModel.findByIdAndDelete(req.params.id);
+    if (!deletedTx) {
+      return res.status(404).json({ error: "Transaction not found" });
+    }
+    res.json({ message: "Transaction deleted successfully" });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to delete transaction" });
+  }
+});
+
+// Vite middleware for development
+async function startServer() {
+  if (process.env.NODE_ENV !== "production") {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
+  } else {
+    app.use(express.static(path.resolve(process.cwd(), "dist")));
+    app.get("*", (req, res) => {
+      res.sendFile(path.resolve(process.cwd(), "dist", "index.html"));
+    });
+  }
+
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+}
+
+startServer();
