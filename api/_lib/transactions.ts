@@ -42,10 +42,21 @@ const TransactionModel =
 
 let isConnected = false;
 
+function getMongoUri() {
+  return (
+    process.env.MONGODB_URI ||
+    process.env.MONGODB_URL ||
+    process.env.MONGODB_CONNECTION_STRING ||
+    process.env._URL ||
+    process.env.URL ||
+    ''
+  );
+}
+
 export async function connectDB() {
   if (isConnected) return true;
 
-  const uri = process.env.MONGODB_URI;
+  const uri = getMongoUri();
   if (!uri) {
     return false;
   }
