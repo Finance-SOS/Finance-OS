@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import { connectDB, getTransactionModel, parseRequestBody } from '../_lib/transactions';
+import { connectDB, getTransactionModel, parseRequestBody } from '../_lib/transactions.js';
 
 type VercelLikeResponse = {
   status: (code: number) => VercelLikeResponse;
