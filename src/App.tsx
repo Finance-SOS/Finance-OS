@@ -50,6 +50,23 @@ export default function App() {
     };
     fetchTransactions();
   }, []);
+
+  async function fetchJson(input: RequestInfo | URL, init?: RequestInit) {
+    const response = await fetch(input, {
+      credentials: 'include',
+      cache: 'no-store',
+      ...init,
+    });
+
+    const contentType = response.headers.get('content-type') || '';
+    const bodyText = await response.text();
+    const parsedBody = contentType.includes('application/json') && bodyText
+      ? JSON.parse(bodyText)
+      : bodyText;
+
+    return { response, bodyText, parsedBody };
+  }
+
   const [isDark, setIsDark] = useState(() => {
     if (typeof window !== 'undefined') {
       return document.documentElement.classList.contains('dark') ||
@@ -84,68 +101,63 @@ export default function App() {
   }, [isDark]);
   const handleSaveTransaction = async (tx: Transaction) => {
     try {
-      const res = await fetch('/api/transactions', {
+      const { response, bodyText, parsedBody } = await fetchJson('/api/transactions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(tx)
       });
-      const text = await res.text();
-      const isJson = res.headers.get('content-type')?.includes('application/json');
       
-      if (res.ok && isJson) {
-        const savedTx = JSON.parse(text);
+      if (response.ok && typeof parsedBody === 'object' && parsedBody !== null) {
+        const savedTx = parsedBody as Transaction;
         setTransactions(prev => [savedTx, ...prev].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
         setToast({ message: 'Fatura adicionada com sucesso!', type: 'success' });
       } else {
-        // Fallback or error handling
-        setTransactions(prev => [tx, ...prev].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
-        setToast({ message: 'Fatura adicionada apenas localmente!', type: 'success' });
+        console.error('POST /api/transactions failed:', response.status, bodyText.slice(0, 500));
+        throw new Error(`Failed to save transaction: ${response.status}`);
       }
-    } catch {
-      setTransactions(prev => [tx, ...prev].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
-      setToast({ message: 'Fatura adicionada apenas localmente!', type: 'success' });
+    } catch (error) {
+      console.error('Failed to save transaction:', error);
+      setToast({ message: 'Falha ao salvar no banco. Verifique a conexão da API.', type: 'error' });
     }
   };
 
   const handleUpdateTransaction = async (updatedTx: Transaction) => {
     try {
-      const res = await fetch(`/api/transactions/${updatedTx.id}`, {
+      const { response, bodyText, parsedBody } = await fetchJson(`/api/transactions/${updatedTx.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updatedTx)
       });
-      const text = await res.text();
-      const isJson = res.headers.get('content-type')?.includes('application/json');
 
-      if (res.ok && isJson) {
-        const data = JSON.parse(text);
+      if (response.ok && typeof parsedBody === 'object' && parsedBody !== null) {
+        const data = parsedBody as Transaction;
         setTransactions(prev => prev.map(tx => tx.id === data.id ? data : tx));
         setToast({ message: 'Fatura atualizada com sucesso!', type: 'success' });
       } else {
-        setTransactions(prev => prev.map(tx => tx.id === updatedTx.id ? updatedTx : tx));
-        setToast({ message: 'Fatura atualizada localmente!', type: 'success' });
+        console.error('PUT /api/transactions failed:', response.status, bodyText.slice(0, 500));
+        throw new Error(`Failed to update transaction: ${response.status}`);
       }
-    } catch {
-      setTransactions(prev => prev.map(tx => tx.id === updatedTx.id ? updatedTx : tx));
-      setToast({ message: 'Fatura atualizada localmente!', type: 'success' });
+    } catch (error) {
+      console.error('Failed to update transaction:', error);
+      setToast({ message: 'Falha ao atualizar no banco. Verifique a conexão da API.', type: 'error' });
     }
   };
 
   const handleDeleteTransaction = async (id: string) => {
     try {
-      const res = await fetch(`/api/transactions/${id}`, {
+      const { response, bodyText } = await fetchJson(`/api/transactions/${id}`, {
         method: 'DELETE'
       });
-      if (res.ok) {
+      if (response.ok) {
         setTransactions(prev => prev.filter(tx => tx.id !== id));
         setToast({ message: 'Fatura excluída com sucesso!', type: 'success' });
       } else {
-        setTransactions(prev => prev.filter(tx => tx.id !== id));
-        setToast({ message: 'Fatura excluída localmente!', type: 'success' });
+        console.error('DELETE /api/transactions failed:', response.status, bodyText.slice(0, 500));
+        throw new Error(`Failed to delete transaction: ${response.status}`);
       }
-    } catch {
-      setTransactions(prev => prev.filter(tx => tx.id !== id));
-      setToast({ message: 'Fatura excluída localmente!', type: 'success' });
+    } catch (error) {
+      console.error('Failed to delete transaction:', error);
+      setToast({ message: 'Falha ao excluir no banco. Verifique a conexão da API.', type: 'error' });
     }
   };
 
@@ -307,19 +319,19 @@ export default function App() {
           </button>
           
           {isSidebarOpen && (
-            <button 
+            <button
               className="hidden lg:block p-2 -mr-2 text-slate-500 hover:text-slate-700 dark:text-slate-400"
               onClick={() => setIsSidebarOpen(false)}
             >
-               <MenuIcon className="w-5 h-5" />
+              <MenuIcon className="w-5 h-5" />
             </button>
           )}
           {!isSidebarOpen && (
-            <button 
+            <button
               className="hidden lg:block p-2 mt-4 text-slate-500 hover:text-slate-700 dark:text-slate-400"
               onClick={() => setIsSidebarOpen(true)}
             >
-               <MenuIcon className="w-6 h-6" />
+              <MenuIcon className="w-5 h-5" />
             </button>
           )}
         </div>

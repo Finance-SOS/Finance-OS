@@ -50,9 +50,12 @@ var distCandidates = [
 ];
 var staticDistPath = distCandidates.find((candidate) => import_fs.default.existsSync(candidate));
 var isConnected = false;
+function getMongoUri() {
+  return process.env.MONGODB_URI || process.env.MONGODB_URL || process.env.MONGODB_CONNECTION_STRING || process.env._URL || process.env.URL || "";
+}
 async function connectDB() {
   if (isConnected) return;
-  const uri = process.env.MONGODB_URI;
+  const uri = getMongoUri();
   if (!uri) {
     console.warn("\u26A0\uFE0F MONGODB_URI is not set. Database operations will fail. Please provide it in the environment.");
     return;

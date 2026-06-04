@@ -58,12 +58,15 @@ export async function connectDB() {
 
   const uri = getMongoUri();
   if (!uri) {
+    console.warn('MongoDB connection string was not found in environment variables.');
     return false;
   }
 
   try {
+    console.log(`Attempting MongoDB connection using ${uri.startsWith('mongodb+srv://') ? 'mongodb+srv' : 'mongodb'} URI`);
     await mongoose.connect(uri);
     isConnected = true;
+    console.log('MongoDB connection established');
     return true;
   } catch (error) {
     console.error('Failed to connect to MongoDB:', error);
