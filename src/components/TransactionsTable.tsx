@@ -217,16 +217,62 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
                         </select>
                       </td>
                       <td className="px-6 py-3">
-                        <div className="flex gap-2 items-center">
-                          <input 
-                            type="number" className="w-12 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 text-xs outline-none"
-                            value={editCurrentInst} onChange={e => setEditCurrentInst(e.target.value)} min="1"
-                          />
-                          <span className="text-slate-400">/</span>
-                          <input 
-                            type="number" className="w-12 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 text-xs outline-none"
-                            value={editTotalInst} onChange={e => setEditTotalInst(e.target.value)} min="1"
-                          />
+                        <div className="flex items-center gap-1 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded p-1 w-max">
+                          <div className="flex items-center">
+                            <button
+                              type="button"
+                              onClick={() => setEditCurrentInst(Math.max(1, (parseInt(editCurrentInst) || 1) - 1).toString())}
+                              className="w-5 h-5 flex items-center justify-center rounded bg-slate-200 dark:bg-slate-800 text-slate-600 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors font-medium text-sm leading-none"
+                            >
+                              -
+                            </button>
+                            <input 
+                              type="number" 
+                              className="w-8 bg-transparent text-center text-xs font-bold text-slate-800 dark:text-white outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                              value={editCurrentInst} onChange={e => setEditCurrentInst(e.target.value)} min="1"
+                              max={editTotalInst}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setEditCurrentInst(Math.min((parseInt(editTotalInst) || 2), (parseInt(editCurrentInst) || 1) + 1).toString())}
+                              className="w-5 h-5 flex items-center justify-center rounded bg-slate-200 dark:bg-slate-800 text-slate-600 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors font-medium text-sm leading-none"
+                            >
+                              +
+                            </button>
+                          </div>
+                          <span className="text-slate-400 font-medium text-[10px] mx-1">de</span>
+                          <div className="flex items-center">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const newVal = Math.max(1, (parseInt(editTotalInst) || 1) - 1).toString();
+                                setEditTotalInst(newVal);
+                                if ((parseInt(editCurrentInst) || 1) > parseInt(newVal)) {
+                                  setEditCurrentInst(newVal);
+                                }
+                              }}
+                              className="w-5 h-5 flex items-center justify-center rounded bg-slate-200 dark:bg-slate-800 text-slate-600 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors font-medium text-sm leading-none"
+                            >
+                              -
+                            </button>
+                            <input 
+                              type="number" 
+                              className="w-8 bg-transparent text-center text-xs font-bold text-slate-800 dark:text-white outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                              value={editTotalInst} onChange={e => {
+                                setEditTotalInst(e.target.value);
+                                if (parseInt(editCurrentInst) > parseInt(e.target.value)) {
+                                  setEditCurrentInst(e.target.value);
+                                }
+                              }} min="1"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setEditTotalInst(((parseInt(editTotalInst) || 1) + 1).toString())}
+                              className="w-5 h-5 flex items-center justify-center rounded bg-slate-200 dark:bg-slate-800 text-slate-600 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors font-medium text-sm leading-none"
+                            >
+                              +
+                            </button>
+                          </div>
                         </div>
                       </td>
                       <td className="px-6 py-3">
