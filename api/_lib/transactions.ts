@@ -1,0 +1,81 @@
+import mongoose from 'mongoose';
+
+export interface Transaction {
+  date: string;
+  description: string;
+  amount: number;
+  category: string;
+  type: string;
+  totalInstallments?: number;
+  currentInstallment?: number;
+  totalAmount?: number;
+  isFixed?: boolean;
+}
+
+const transactionSchema = new mongoose.Schema<Transaction>(
+  {
+    date: { type: String, required: true },
+    description: { type: String, required: true },
+    amount: { type: Number, required: true },
+    category: { type: String, required: true },
+    type: { type: String, required: true },
+    totalInstallments: { type: Number },
+    currentInstallment: { type: Number },
+    totalAmount: { type: Number },
+    isFixed: { type: Boolean },
+  },
+  { timestamps: true }
+);
+
+transactionSchema.set('toJSON', {
+  virtuals: true,
+  versionKey: false,
+  transform: (_doc: unknown, ret: any) => {
+    ret.id = ret._id;
+    delete ret._id;
+  },
+});
+
+const TransactionModel =
+  (mongoose.models.Transaction as mongoose.Model<Transaction>) ||
+  mongoose.model<Transaction>('Transaction', transactionSchema);
+
+let isConnected = false;
+
+export async function connectDB() {
+  if (isConnected) return true;
+
+  const uri = process.env.MONGODB_URI;
+  if (!uri) {
+    return false;
+  }
+
+  try {
+    await mongoose.connect(uri);
+    isConnected = true;
+    return true;
+  } catch (error) {
+    console.error('Failed to connect to MongoDB:', error);
+    return false;
+  }
+}
+
+export function getTransactionModel() {
+  return TransactionModel;
+}
+
+export function parseRequestBody(body: unknown) {
+  if (typeof body === 'string') {
+    try {
+      return JSON.parse(body) as Record<string, unknown>;
+    } catch {
+      return {};
+    }
+  }
+
+  if (body && typeof body === 'object') {
+    return body as Record<string, unknown>;
+  }
+
+  return {};
+}
