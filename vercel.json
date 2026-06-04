@@ -1,7 +1,8 @@
 {
+  "outputDirectory": "dist",
   "functions": {
-    "server.ts": {
-      "includeFiles": "dist/**"
+    "api/**/*.ts": {
+      "maxDuration": 10
     }
   }
 }
