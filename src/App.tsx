@@ -112,21 +112,21 @@ export default function App() {
         setTransactions(prev => [savedTx, ...prev].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
         setToast({ message: 'Fatura adicionada com sucesso!', type: 'success' });
       } else {
-        console.error('POST /api/transactions failed:', response.status, bodyText.slice(0, 500));
+        const serverSnippet = bodyText.slice(0, 180).replace(/\s+/g, ' ').trim();
+        console.error('POST /api/transactions failed:', response.status, response.statusText, serverSnippet);
         if (response.status === 401 || response.status === 403) {
-          throw new Error('A implantação da Vercel está protegida por autenticação e bloqueou a gravação.');
+          setToast({ message: 'A Vercel bloqueou a gravação por autenticação. Faça login ou remova a proteção de deploy.', type: 'error' });
+          return;
         }
         if (response.status === 503) {
-          throw new Error('A API respondeu 503 porque não conseguiu conectar ao MongoDB.');
+          setToast({ message: `A API respondeu 503 e não conectou ao MongoDB. ${serverSnippet}`, type: 'error' });
+          return;
         }
-        throw new Error(`Failed to save transaction: ${response.status}`);
+        setToast({ message: `Falha ao salvar: HTTP ${response.status} ${response.statusText}. ${serverSnippet}`, type: 'error' });
       }
     } catch (error) {
       console.error('Failed to save transaction:', error);
-      setToast({
-        message: error instanceof Error ? error.message : 'Falha ao salvar no banco. Verifique a conexão da API.',
-        type: 'error'
-      });
+      setToast({ message: `Falha de rede ao salvar: ${error instanceof Error ? error.message : String(error)}`, type: 'error' });
     }
   };
 
@@ -143,21 +143,21 @@ export default function App() {
         setTransactions(prev => prev.map(tx => tx.id === data.id ? data : tx));
         setToast({ message: 'Fatura atualizada com sucesso!', type: 'success' });
       } else {
-        console.error('PUT /api/transactions failed:', response.status, bodyText.slice(0, 500));
+        const serverSnippet = bodyText.slice(0, 180).replace(/\s+/g, ' ').trim();
+        console.error('PUT /api/transactions failed:', response.status, response.statusText, serverSnippet);
         if (response.status === 401 || response.status === 403) {
-          throw new Error('A implantação da Vercel está protegida por autenticação e bloqueou a atualização.');
+          setToast({ message: 'A Vercel bloqueou a atualização por autenticação.', type: 'error' });
+          return;
         }
         if (response.status === 503) {
-          throw new Error('A API respondeu 503 porque não conseguiu conectar ao MongoDB.');
+          setToast({ message: `A API respondeu 503 e não conectou ao MongoDB. ${serverSnippet}`, type: 'error' });
+          return;
         }
-        throw new Error(`Failed to update transaction: ${response.status}`);
+        setToast({ message: `Falha ao atualizar: HTTP ${response.status} ${response.statusText}. ${serverSnippet}`, type: 'error' });
       }
     } catch (error) {
       console.error('Failed to update transaction:', error);
-      setToast({
-        message: error instanceof Error ? error.message : 'Falha ao atualizar no banco. Verifique a conexão da API.',
-        type: 'error'
-      });
+      setToast({ message: `Falha de rede ao atualizar: ${error instanceof Error ? error.message : String(error)}`, type: 'error' });
     }
   };
 
@@ -170,21 +170,21 @@ export default function App() {
         setTransactions(prev => prev.filter(tx => tx.id !== id));
         setToast({ message: 'Fatura excluída com sucesso!', type: 'success' });
       } else {
-        console.error('DELETE /api/transactions failed:', response.status, bodyText.slice(0, 500));
+        const serverSnippet = bodyText.slice(0, 180).replace(/\s+/g, ' ').trim();
+        console.error('DELETE /api/transactions failed:', response.status, response.statusText, serverSnippet);
         if (response.status === 401 || response.status === 403) {
-          throw new Error('A implantação da Vercel está protegida por autenticação e bloqueou a exclusão.');
+          setToast({ message: 'A Vercel bloqueou a exclusão por autenticação.', type: 'error' });
+          return;
         }
         if (response.status === 503) {
-          throw new Error('A API respondeu 503 porque não conseguiu conectar ao MongoDB.');
+          setToast({ message: `A API respondeu 503 e não conectou ao MongoDB. ${serverSnippet}`, type: 'error' });
+          return;
         }
-        throw new Error(`Failed to delete transaction: ${response.status}`);
+        setToast({ message: `Falha ao excluir: HTTP ${response.status} ${response.statusText}. ${serverSnippet}`, type: 'error' });
       }
     } catch (error) {
       console.error('Failed to delete transaction:', error);
-      setToast({
-        message: error instanceof Error ? error.message : 'Falha ao excluir no banco. Verifique a conexão da API.',
-        type: 'error'
-      });
+      setToast({ message: `Falha de rede ao excluir: ${error instanceof Error ? error.message : String(error)}`, type: 'error' });
     }
   };
 
