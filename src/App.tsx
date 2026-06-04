@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { TransactionsTable } from './components/TransactionsTable';
 import { NewTransactionModal } from './components/NewTransactionModal';
 import { Transaction } from './types';
-import { PlusIcon, SunIcon, MoonIcon, MenuIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, CheckCircleIcon, AlertCircleIcon, TrendingUpIcon, TrendingDownIcon, WalletIcon } from 'lucide-react';
+import { PlusIcon, SunIcon, MoonIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, CheckCircleIcon, AlertCircleIcon, TrendingUpIcon, TrendingDownIcon, WalletIcon } from 'lucide-react';
 import { generateMockTransactions } from './lib/mockData';
 import { formatCurrency } from './lib/utils';
 import { categoryColors, categoryLabels } from './lib/constants';
@@ -75,12 +75,6 @@ export default function App() {
     return false;
   });
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return window.innerWidth >= 1024;
-    }
-    return true;
-  });
   const [selectedMonth, setSelectedMonth] = useState(() => new Date().getMonth());
   const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear());
   const [toast, setToast] = useState<{ message: string, type: 'success' | 'error' } | null>(null);
@@ -329,55 +323,23 @@ export default function App() {
   return (
     <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#F1F5F9] dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-100 flex flex-col lg:flex-row p-0 lg:p-6 gap-6 transition-colors duration-200">
       
-      {/* Sidebar */}
-      <aside className={`bg-white dark:bg-slate-900 lg:bg-transparent lg:dark:bg-transparent flex flex-col gap-4 lg:gap-6 p-4 lg:p-0 border-b border-slate-200 dark:border-slate-800 lg:border-none shrink-0 z-10 transition-all duration-300 ${isSidebarOpen ? 'lg:w-64' : 'lg:w-[72px]'}`}>
-        <div className={`flex items-center lg:px-2 ${!isSidebarOpen ? 'justify-between lg:justify-center' : 'justify-between'}`}>
-          <div className="flex items-center gap-3">
-            <div className={`w-10 h-10 bg-emerald-600 rounded-xl flex items-center justify-center text-white font-bold text-xl shrink-0 transition-colors`}>
-              F
-            </div>
-            <h1 className={`${!isSidebarOpen ? 'lg:hidden' : ''} text-xl font-bold text-slate-800 dark:text-slate-100 tracking-tight`}>Finança.io</h1>
+      {/* Sidebar - Status Only */}
+      <aside className="bg-white dark:bg-slate-900 lg:bg-transparent lg:dark:bg-transparent flex flex-col gap-4 lg:gap-6 p-4 lg:p-0 border-b border-slate-200 dark:border-slate-800 lg:border-none shrink-0 z-10 w-full lg:w-48">
+        <div className="bg-slate-900 dark:bg-slate-800 text-white rounded-[1.25rem] border-none p-5 transition-colors">
+          <p className="text-xs text-slate-400 uppercase font-bold tracking-widest mb-1">Status</p>
+          <div className="flex items-center gap-2">
+            {isDatabaseConnected ? (
+              <>
+                <div className="w-2 h-2 bg-emerald-400 rounded-full"></div>
+                <p className="text-sm font-medium">Conectado</p>
+              </>
+            ) : (
+              <>
+                <div className="w-2 h-2 bg-amber-400 rounded-full"></div>
+                <p className="text-sm font-medium">Desconectado</p>
+              </>
+            )}
           </div>
-          <button 
-            className="lg:hidden p-2 -mr-2 text-slate-500 hover:text-slate-700 dark:text-slate-400"
-            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-          >
-            {isSidebarOpen ? <XIcon className="w-6 h-6" /> : <MenuIcon className="w-6 h-6" />}
-          </button>
-          
-          {isSidebarOpen && (
-            <button
-              className="hidden lg:block p-2 -mr-2 text-slate-500 hover:text-slate-700 dark:text-slate-400"
-              onClick={() => setIsSidebarOpen(false)}
-            >
-              <MenuIcon className="w-5 h-5" />
-            </button>
-          )}
-          {!isSidebarOpen && (
-            <button
-              className="hidden lg:block p-2 mt-4 text-slate-500 hover:text-slate-700 dark:text-slate-400"
-              onClick={() => setIsSidebarOpen(true)}
-            >
-              <MenuIcon className="w-5 h-5" />
-            </button>
-          )}
-        </div>
-
-        <div className={`${isSidebarOpen ? 'block' : 'hidden'} lg:block mt-auto bg-slate-900 dark:bg-slate-800 text-white rounded-[1.25rem] border-none p-5 transition-colors ${!isSidebarOpen && 'lg:p-3 lg:flex lg:justify-center'}`}>
-          <div className={`${!isSidebarOpen && 'lg:hidden'}`}>
-            <p className="text-xs text-slate-400 uppercase font-bold tracking-widest mb-1">Status</p>
-            <div className="flex items-center gap-2 mb-4">
-              {isDatabaseConnected && (
-                <>
-                  <div className="w-2 h-2 bg-emerald-400 rounded-full"></div>
-                  <p className="text-sm font-medium">Conectado</p>
-                </>
-              )}
-            </div>
-          </div>
-          {isDatabaseConnected && (
-            <div className={`hidden ${!isSidebarOpen && 'lg:block'} w-3 h-3 bg-emerald-400 rounded-full`} title="Conectado"></div>
-          )}
         </div>
       </aside>
 

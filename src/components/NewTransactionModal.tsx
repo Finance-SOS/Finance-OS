@@ -183,32 +183,78 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
               </div>
 
               {isInstallment && (
-                <div className="flex gap-4 mt-4 animate-in slide-in-from-top-2">
-                  <div className="flex-1">
-                    <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1.5">Parcela Atual</label>
-                    <input 
-                      type="number" 
-                      min="1"
-                      max={totalInstallments}
-                      value={currentInstallment}
-                      onChange={e => setCurrentInstallment(e.target.value)}
-                      className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-800 dark:text-white transition-colors outline-none" 
-                    />
-                  </div>
-                  <div className="flex-1">
-                    <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1.5">Total de Parcelas</label>
-                    <input 
-                      type="number" 
-                      min="2"
-                      value={totalInstallments}
-                      onChange={e => {
-                        setTotalInstallments(e.target.value);
-                        if (parseInt(currentInstallment) > parseInt(e.target.value)) {
-                          setCurrentInstallment(e.target.value);
-                        }
-                      }}
-                      className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-800 dark:text-white transition-colors outline-none" 
-                    />
+                <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700/50 animate-in slide-in-from-top-2">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex flex-wrap items-center gap-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-2 py-1.5 shadow-sm max-w-[200px]">
+                      <div className="flex items-center">
+                        <button 
+                          type="button" 
+                          onClick={() => setCurrentInstallment(Math.max(1, (parseInt(currentInstallment) || 1) - 1).toString())}
+                          className="w-6 h-6 flex items-center justify-center rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors font-medium text-lg leading-none"
+                        >
+                          -
+                        </button>
+                        <input 
+                          type="number" 
+                          min="1"
+                          max={totalInstallments}
+                          value={currentInstallment}
+                          onChange={e => setCurrentInstallment(e.target.value)}
+                          className="w-8 bg-transparent text-center text-sm font-bold text-slate-800 dark:text-white outline-none focus:text-emerald-600 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" 
+                        />
+                        <button 
+                          type="button" 
+                          onClick={() => setCurrentInstallment(Math.min((parseInt(totalInstallments) || 2), (parseInt(currentInstallment) || 1) + 1).toString())}
+                          className="w-6 h-6 flex items-center justify-center rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors font-medium text-lg leading-none"
+                        >
+                          +
+                        </button>
+                      </div>
+                      <span className="text-slate-400 font-medium text-sm">de</span>
+                      <div className="flex items-center">
+                        <button 
+                          type="button" 
+                          onClick={() => {
+                            const newVal = Math.max(2, (parseInt(totalInstallments) || 2) - 1).toString();
+                            setTotalInstallments(newVal);
+                            if ((parseInt(currentInstallment) || 1) > parseInt(newVal)) {
+                              setCurrentInstallment(newVal);
+                            }
+                          }}
+                          className="w-6 h-6 flex items-center justify-center rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors font-medium text-lg leading-none"
+                        >
+                          -
+                        </button>
+                        <input 
+                          type="number" 
+                          min="2"
+                          value={totalInstallments}
+                          onChange={e => {
+                            setTotalInstallments(e.target.value);
+                            if (parseInt(currentInstallment) > parseInt(e.target.value)) {
+                              setCurrentInstallment(e.target.value);
+                            }
+                          }}
+                          className="w-8 bg-transparent text-center text-sm font-bold text-slate-800 dark:text-white outline-none focus:text-emerald-600 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" 
+                        />
+                        <button 
+                          type="button" 
+                          onClick={() => setTotalInstallments(((parseInt(totalInstallments) || 2) + 1).toString())}
+                          className="w-6 h-6 flex items-center justify-center rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors font-medium text-lg leading-none"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 text-right">
+                      <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-0.5">Valor da Parcela</p>
+                      <p className="text-base font-bold text-emerald-600 dark:text-emerald-400">
+                        {totalAmount && parseInt(totalInstallments) > 0 && !isNaN(parseFloat(totalAmount.replace(',', '.'))) 
+                          ? (parseFloat(totalAmount.replace(',', '.')) / parseInt(totalInstallments)).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) 
+                          : 'R$ 0,00'}
+                      </p>
+                    </div>
                   </div>
                 </div>
               )}
