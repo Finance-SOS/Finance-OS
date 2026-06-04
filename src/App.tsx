@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { animate, stagger } from 'animejs';
 import { TransactionsTable } from './components/TransactionsTable';
 import { NewTransactionModal } from './components/NewTransactionModal';
 import { Transaction } from './types';
@@ -134,7 +135,7 @@ export default function App() {
 
       if (response.ok && typeof parsedBody === 'object' && parsedBody !== null) {
         const data = parsedBody as Transaction;
-        setTransactions(prev => prev.map(tx => tx.id === data.id ? data : tx));
+        setTransactions(prev => prev.map(tx => tx.id === updatedTx.id ? updatedTx : tx));
         setToast({ message: 'Fatura atualizada com sucesso!', type: 'success' });
       } else {
         const serverSnippet = bodyText.slice(0, 180).replace(/\s+/g, ' ').trim();
@@ -284,17 +285,17 @@ export default function App() {
                 
                 if (tx.isFixed) {
                     if (monthDiff >= 0) {
-                        monthTotal += tx.amount;
+                        monthTotal += tx.amount || 0;
                     }
                 } else if (tx.totalInstallments && tx.totalInstallments > 1) {
                     const baseInstallment = tx.currentInstallment || 1;
                     const currentInstallmentForPrevMonth = baseInstallment + monthDiff;
                     if (currentInstallmentForPrevMonth >= 1 && currentInstallmentForPrevMonth <= tx.totalInstallments) {
-                        monthTotal += tx.amount;
+                        monthTotal += tx.amount || 0;
                     }
                 } else {
                     if (monthDiff === 0) {
-                        monthTotal += tx.amount;
+                        monthTotal += tx.amount || 0;
                     }
                 }
             }
@@ -317,8 +318,19 @@ export default function App() {
       const cat = tx.category || 'outros';
       totals[cat] = (totals[cat] || 0) + (tx.amount || 0);
     });
-    return Object.entries(totals).sort(([,a], [,b]) => b - a);
+    return Object.entries(totals).sort(([, a], [, b]) => b - a);
   }, [filteredTransactions]);
+
+  useEffect(() => {
+    animate('.dashboard-element', {
+      targets: '.dashboard-element',
+      translateY: [20, 0],
+      opacity: [0, 1],
+      duration: 600,
+      easing: 'easeOutQuart',
+      delay: stagger(100)
+    });
+  }, [selectedMonth, selectedYear, isDatabaseConnected]);
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 font-sans text-zinc-900 dark:text-zinc-100 transition-colors duration-200 flex flex-col">
@@ -360,7 +372,7 @@ export default function App() {
       <main className="flex-1 w-full max-w-6xl mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6">
         
         {/* Header Actions */}
-        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center shrink-0 gap-4">
+        <header className="dashboard-element flex flex-col sm:flex-row justify-between items-start sm:items-center shrink-0 gap-4">
           <div className="flex flex-col gap-2">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
               <h2 className="text-2xl font-bold text-zinc-800 dark:text-zinc-100 transition-colors">
@@ -392,7 +404,7 @@ export default function App() {
         </header>
 
         {/* Summary Card */}
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-sm transition-colors">
+        <div className="dashboard-element bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-sm transition-colors">
           <div className="flex items-center gap-5">
             <div className="w-14 h-14 bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 rounded-2xl flex items-center justify-center shrink-0">
               <WalletIcon className="w-7 h-7" />
@@ -420,7 +432,7 @@ export default function App() {
 
         {/* Category Legend */}
         {categoryTotals.length > 0 && (
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-5 shadow-sm flex flex-wrap gap-x-6 gap-y-3 items-center transition-colors">
+          <div className="dashboard-element bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-5 shadow-sm flex flex-wrap gap-x-6 gap-y-3 items-center transition-colors">
             {categoryTotals.map(([cat, total]) => {
               const label = categoryLabels[cat] || cat;
               const color = categoryColors[cat] || '#6b7280';
@@ -440,7 +452,7 @@ export default function App() {
         )}
 
         {/* Content Views */}
-        <div className="flex-1 flex flex-col animate-in fade-in pb-6">
+        <div className="dashboard-element flex-1 flex flex-col animate-in fade-in pb-6">
           <TransactionsTable 
             transactions={filteredTransactions} 
             onUpdate={handleUpdateTransaction} 
@@ -472,4 +484,3 @@ export default function App() {
     </div>
   );
 }
-

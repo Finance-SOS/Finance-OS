@@ -40,7 +40,7 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply bg-zinc-300 dark:bg-zinc-700 rounded-full border-[2px] border-solid border-transparent bg-clip-padding;
+  @apply bg-zinc-300 dark:bg-zinc-700 rounded-full border-2 border-solid border-transparent bg-clip-padding;
 }
 
 ::-webkit-scrollbar-thumb:hover {

@@ -15,14 +15,12 @@ export function formatCurrency(value: number) {
 export function formatDate(dateString: string) {
   const parts = dateString.split('-');
   if (parts.length === 3) {
-    const [year, month, day] = parts;
-    const shortYear = year.slice(2);
-    return `${day}/${month}/${shortYear}`;
+    const [year, month, _day] = parts;
+    return `${month}/${year}`;
   }
   return new Intl.DateTimeFormat('pt-BR', {
-    day: '2-digit',
     month: '2-digit',
-    year: '2-digit'
+    year: 'numeric'
   }).format(new Date(dateString));
 }
 

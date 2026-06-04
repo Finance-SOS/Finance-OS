@@ -1,4 +1,5 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+import { animate, stagger } from 'animejs';
 import { Transaction } from '../types';
 import { formatCurrency, formatDate } from '../lib/utils';
 import { categoryLabels } from '../lib/constants';
@@ -126,6 +127,16 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
       : <ArrowDown className="w-3 h-3 ml-1 inline-block" />;
   };
 
+  useEffect(() => {
+    animate('.transaction-row', {
+      translateX: [-20, 0],
+      opacity: [0, 1],
+      duration: 500,
+      easing: 'easeOutQuart',
+      delay: stagger(50)
+    });
+  }, [sortedTransactions]);
+
   if (transactions.length === 0) {
     return (
       <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-[1.25rem] p-8 text-center transition-colors">
@@ -166,7 +177,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
               return (
                 <tr 
                   key={tx.id} 
-                  className={`hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors flex flex-col md:table-row border-b border-zinc-200 dark:border-zinc-800 md:border-b-0 py-3 md:py-0 ${
+                  className={`transaction-row hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors flex flex-col md:table-row border-b border-zinc-200 dark:border-zinc-800 md:border-b-0 py-3 md:py-0 ${
                     tx.isFixed ? 'border-l-4 border-l-purple-500 bg-purple-50/50 dark:bg-purple-900/10 dark:border-l-purple-600' :
                     tx.totalInstallments && tx.totalInstallments > 1 
                       ? 'border-l-4 border-l-blue-500 bg-blue-50/50 dark:bg-blue-900/10 dark:border-l-blue-600' 

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { animate } from 'animejs';
 import { Transaction, TransactionCategory, TransactionType } from '../types';
 import { categoryLabels, categoryKeywords } from '../lib/constants';
 import { getLocalISODate } from '../lib/utils';
@@ -20,6 +21,18 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
   const [totalInstallments, setTotalInstallments] = useState('2');
   const [currentInstallment, setCurrentInstallment] = useState('1');
   const [userSelectedCategory, setUserSelectedCategory] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      animate('.modal-content', {
+        targets: '.modal-content',
+        scale: [0.9, 1],
+        opacity: [0, 1],
+        duration: 400,
+        easing: 'easeOutElastic(1, .8)'
+      });
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -94,7 +107,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/40 dark:bg-zinc-950/80 backdrop-blur-sm transition-colors overflow-y-auto">
-      <div className="bg-white dark:bg-zinc-900 rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl relative animate-in fade-in zoom-in-95 duration-200 border border-transparent dark:border-zinc-800 my-auto">
+      <div className="modal-content bg-white dark:bg-zinc-900 rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl relative border border-transparent dark:border-zinc-800 my-auto">
         
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-xl font-bold text-zinc-900 dark:text-white transition-colors">Nova Compra</h2>
