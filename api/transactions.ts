@@ -12,27 +12,34 @@ export default async function handler(req: IncomingMessage & { method?: string; 
 } & VercelLikeResponse) {
   const TransactionModel = getTransactionModel();
 
+  console.log(`[transactions] ${req.method} request received`);
+
   if (req.method === 'GET') {
     const connected = await connectDB();
     if (!connected) {
+      console.warn('[transactions] GET aborted: database not connected');
       return res.status(503).json({ error: 'Database not connected' });
     }
 
     const transactions = await TransactionModel.find().sort({ date: -1 });
+    console.log(`[transactions] GET returned ${transactions.length} documents`);
     return res.status(200).json(transactions);
   }
 
   if (req.method === 'POST') {
     const connected = await connectDB();
     if (!connected) {
+      console.warn('[transactions] POST aborted: database not connected');
       return res.status(503).json({ error: 'Database not connected' });
     }
 
     const payload = parseRequestBody(req.body);
     const newTransaction = new TransactionModel(payload);
     const savedTransaction = await newTransaction.save();
+    console.log(`[transactions] POST saved transaction ${savedTransaction.id}`);
     return res.status(201).json(savedTransaction);
   }
 
+  console.warn(`[transactions] unsupported method: ${req.method}`);
   return res.status(405).json({ error: 'Method not allowed' });
 }
