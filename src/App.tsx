@@ -321,47 +321,60 @@ export default function App() {
   }, [filteredTransactions]);
 
   return (
-    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#F1F5F9] dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-100 flex flex-col lg:flex-row p-0 lg:p-6 gap-6 transition-colors duration-200">
+    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 font-sans text-zinc-900 dark:text-zinc-100 transition-colors duration-200 flex flex-col">
       
-      {/* Sidebar - Status Only */}
-      <aside className="bg-white dark:bg-slate-900 lg:bg-transparent lg:dark:bg-transparent flex flex-col gap-4 lg:gap-6 p-4 lg:p-0 border-b border-slate-200 dark:border-slate-800 lg:border-none shrink-0 z-10 w-full lg:w-48">
-        <div className="bg-slate-900 dark:bg-slate-800 text-white rounded-[1.25rem] border-none p-5 transition-colors">
-          <p className="text-xs text-slate-400 uppercase font-bold tracking-widest mb-1">Status</p>
-          <div className="flex items-center gap-2">
+      {/* Top Navigation Bar */}
+      <nav className="bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 px-6 py-4 flex justify-between items-center z-10 sticky top-0">
+        <div className="flex items-center gap-6">
+          <h1 className="text-xl font-bold text-zinc-800 dark:text-zinc-100 flex items-center gap-2">
+            <WalletIcon className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
+            Finanças
+          </h1>
+          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800">
             {isDatabaseConnected ? (
               <>
-                <div className="w-2 h-2 bg-emerald-400 rounded-full"></div>
-                <p className="text-sm font-medium">Conectado</p>
+                <div className="w-2 h-2 bg-emerald-500 rounded-full shadow-[0_0_8px_rgba(16,185,129,0.5)]"></div>
+                <p className="text-xs font-medium text-zinc-600 dark:text-zinc-300">Conectado</p>
               </>
             ) : (
               <>
-                <div className="w-2 h-2 bg-amber-400 rounded-full"></div>
-                <p className="text-sm font-medium">Desconectado</p>
+                <div className="w-2 h-2 bg-amber-500 rounded-full shadow-[0_0_8px_rgba(245,158,11,0.5)]"></div>
+                <p className="text-xs font-medium text-zinc-600 dark:text-zinc-300">Desconectado</p>
               </>
             )}
           </div>
         </div>
-      </aside>
+
+        <div className="flex gap-4 items-center">
+          <button 
+            onClick={() => setIsDark(!isDark)}
+            className="w-10 h-10 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-full flex items-center justify-center text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+            aria-label="Toggle Dark Mode"
+          >
+            {isDark ? <SunIcon className="w-5 h-5 pointer-events-none" /> : <MoonIcon className="w-5 h-5 pointer-events-none" />}
+          </button>
+        </div>
+      </nav>
 
       {/* Main Content Area */}
-      <main className="flex-1 flex flex-col gap-6 lg:overflow-y-auto px-4 pb-8 lg:px-0 lg:pb-0 relative min-h-0">
+      <main className="flex-1 w-full max-w-6xl mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6">
         
-        {/* Header */}
-        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center shrink-0 mb-2 lg:mb-0 gap-4">
+        {/* Header Actions */}
+        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center shrink-0 gap-4">
           <div className="flex flex-col gap-2">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-              <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100 transition-colors">
+              <h2 className="text-2xl font-bold text-zinc-800 dark:text-zinc-100 transition-colors">
                 Faturas em Aberto
               </h2>
-              <div className="flex items-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-1 shadow-sm transition-colors">
-                <button onClick={handlePrevMonth} className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors">
-                  <ChevronLeftIcon className="w-5 h-5 text-slate-600 dark:text-slate-300" />
+              <div className="flex items-center bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 p-1 shadow-sm transition-colors">
+                <button onClick={handlePrevMonth} className="p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors">
+                  <ChevronLeftIcon className="w-5 h-5 text-zinc-600 dark:text-zinc-300" />
                 </button>
-                <span className="w-32 text-center text-sm font-semibold capitalize text-slate-700 dark:text-slate-200">
+                <span className="w-32 text-center text-sm font-semibold capitalize text-zinc-700 dark:text-zinc-200">
                   {months[selectedMonth]} {selectedYear}
                 </span>
-                <button onClick={handleNextMonth} className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors">
-                  <ChevronRightIcon className="w-5 h-5 text-slate-600 dark:text-slate-300" />
+                <button onClick={handleNextMonth} className="p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors">
+                  <ChevronRightIcon className="w-5 h-5 text-zinc-600 dark:text-zinc-300" />
                 </button>
               </div>
             </div>
@@ -372,38 +385,26 @@ export default function App() {
               </div>
             )}
           </div>
-          <div className="flex gap-3 items-center">
-            <button onClick={() => setIsModalOpen(true)} className="flex bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl items-center gap-2 transition-colors font-medium text-sm">
-              <PlusIcon className="w-4 h-4" />
-              Nova fatura
-            </button>
-            <button 
-              onClick={() => setIsDark(!isDark)}
-              className="w-10 h-10 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-              aria-label="Toggle Dark Mode"
-            >
-              {isDark ? <SunIcon className="w-5 h-5 pointer-events-none" /> : <MoonIcon className="w-5 h-5 pointer-events-none" />}
-            </button>
-            <div className="w-10 h-10 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden flex items-center justify-center transition-colors">
-               <span className="text-sm font-bold text-slate-500 dark:text-slate-400">RM</span>
-            </div>
-          </div>
+          <button onClick={() => setIsModalOpen(true)} className="flex bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl items-center gap-2 transition-colors font-medium shadow-sm">
+            <PlusIcon className="w-4 h-4" />
+            Nova fatura
+          </button>
         </header>
 
         {/* Summary Card */}
-        <div className="shrink-0 bg-white dark:bg-slate-900 rounded-[1.25rem] border border-slate-200 dark:border-slate-800 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm transition-colors">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 rounded-2xl flex items-center justify-center shrink-0">
-              <WalletIcon className="w-6 h-6" />
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-sm transition-colors">
+          <div className="flex items-center gap-5">
+            <div className="w-14 h-14 bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 rounded-2xl flex items-center justify-center shrink-0">
+              <WalletIcon className="w-7 h-7" />
             </div>
             <div>
-              <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Total de Gastos no Mês</p>
-              <h3 className="text-2xl font-bold text-slate-800 dark:text-slate-100">{formatCurrency(currentMonthTotal)}</h3>
+              <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400 mb-1">Total de Gastos no Mês</p>
+              <h3 className="text-3xl font-bold text-zinc-800 dark:text-zinc-100 tracking-tight">{formatCurrency(currentMonthTotal)}</h3>
             </div>
           </div>
           
           <div className="flex flex-col sm:items-end">
-            <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-sm font-semibold mb-1 w-fit ${
+            <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold mb-1 w-fit ${
               isHigherThanAverage 
                 ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400' 
                 : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400'
@@ -413,24 +414,24 @@ export default function App() {
                 {Math.abs(diffPercentage).toFixed(1)}% {isHigherThanAverage ? 'acima' : 'abaixo'}
               </span>
             </div>
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">da média dos últimos 3 meses ({formatCurrency(previousMonthsAverage)})</p>
+            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">da média dos últimos 3 meses ({formatCurrency(previousMonthsAverage)})</p>
           </div>
         </div>
 
         {/* Category Legend */}
         {categoryTotals.length > 0 && (
-          <div className="shrink-0 bg-white dark:bg-slate-900 rounded-[1.25rem] border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-wrap gap-x-6 gap-y-3 items-center transition-colors">
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-5 shadow-sm flex flex-wrap gap-x-6 gap-y-3 items-center transition-colors">
             {categoryTotals.map(([cat, total]) => {
               const label = categoryLabels[cat] || cat;
               const color = categoryColors[cat] || '#6b7280';
               const percent = currentMonthTotal > 0 ? Math.round((total / currentMonthTotal) * 100) : 0;
               
               return (
-                <div key={cat} className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full" style={{ backgroundColor: color }}></div>
+                <div key={cat} className="flex items-center gap-2.5">
+                  <div className="w-3.5 h-3.5 rounded-full shadow-sm" style={{ backgroundColor: color }}></div>
                   <div className="text-sm">
-                    <span className="font-medium text-slate-700 dark:text-slate-300">{label}</span>
-                    <span className="ml-1.5 text-slate-500 dark:text-slate-400 font-mono text-xs">{percent}% ({formatCurrency(total)})</span>
+                    <span className="font-medium text-zinc-700 dark:text-zinc-300">{label}</span>
+                    <span className="ml-1.5 text-zinc-500 dark:text-zinc-400 font-mono text-xs">{percent}%</span>
                   </div>
                 </div>
               );
@@ -439,7 +440,7 @@ export default function App() {
         )}
 
         {/* Content Views */}
-        <div className="flex-1 flex flex-col animate-in fade-in pb-6 lg:pb-0 min-h-0">
+        <div className="flex-1 flex flex-col animate-in fade-in pb-6">
           <TransactionsTable 
             transactions={filteredTransactions} 
             onUpdate={handleUpdateTransaction} 
@@ -459,7 +460,7 @@ export default function App() {
         <div className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border animate-in slide-in-from-bottom-5 fade-in transition-colors ${
           toast.type === 'success' 
             ? 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-500/10 dark:border-emerald-500/20 dark:text-emerald-400'
-            : 'bg-red-50 border-red-200 text-red-800 dark:bg-red-500/10 dark:border-red-500/20 dark:text-red-400'
+            : 'bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-500/10 dark:border-rose-500/20 dark:text-rose-400'
         }`}>
           {toast.type === 'success' ? <CheckCircleIcon className="w-5 h-5 shrink-0" /> : <AlertCircleIcon className="w-5 h-5 shrink-0" />}
           <p className="text-sm font-semibold truncate">{toast.message}</p>

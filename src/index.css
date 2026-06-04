@@ -26,7 +26,7 @@
 
 body {
   font-family: var(--font-sans);
-  @apply bg-[#F1F5F9] dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-200;
+  @apply bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 transition-colors duration-200;
 }
 
 /* Custom Scrollbar */
@@ -40,10 +40,10 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply bg-slate-300 dark:bg-slate-700 rounded-full border-[2px] border-solid border-transparent bg-clip-padding;
+  @apply bg-zinc-300 dark:bg-zinc-700 rounded-full border-[2px] border-solid border-transparent bg-clip-padding;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  @apply bg-slate-400 dark:bg-slate-600;
+  @apply bg-zinc-400 dark:bg-zinc-600;
 }
 
