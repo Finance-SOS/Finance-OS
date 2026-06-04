@@ -11,10 +11,16 @@ export default async function handler(req: IncomingMessage & { method?: string; 
   json: (data: unknown) => void;
 } & VercelLikeResponse) {
   const TransactionModel = getTransactionModel();
+  const method = (req.method || 'GET').toUpperCase();
 
-  console.log(`[transactions] ${req.method} request received`);
+  console.log(`[transactions] ${method} request received`);
 
-  if (req.method === 'GET') {
+  if (method === 'OPTIONS') {
+    res.setHeader('Allow', 'GET,POST,OPTIONS');
+    return res.status(204).json(null);
+  }
+
+  if (method === 'GET') {
     const connected = await connectDB();
     if (!connected) {
       console.warn('[transactions] GET aborted: database not connected');
@@ -26,7 +32,7 @@ export default async function handler(req: IncomingMessage & { method?: string; 
     return res.status(200).json(transactions);
   }
 
-  if (req.method === 'POST') {
+  if (method === 'POST') {
     const connected = await connectDB();
     if (!connected) {
       console.warn('[transactions] POST aborted: database not connected');
@@ -40,6 +46,7 @@ export default async function handler(req: IncomingMessage & { method?: string; 
     return res.status(201).json(savedTransaction);
   }
 
-  console.warn(`[transactions] unsupported method: ${req.method}`);
+  console.warn(`[transactions] unsupported method: ${method}`);
+  res.setHeader('Allow', 'GET,POST,OPTIONS');
   return res.status(405).json({ error: 'Method not allowed' });
 }

@@ -16,9 +16,15 @@ export default async function handler(req: IncomingMessage & {
 } & VercelLikeResponse) {
   const TransactionModel = getTransactionModel();
   const id = Array.isArray(req.query?.id) ? req.query?.id[0] : req.query?.id;
+  const method = (req.method || 'GET').toUpperCase();
 
   if (!id) {
     return res.status(400).json({ error: 'Transaction id is required' });
+  }
+
+  if (method === 'OPTIONS') {
+    res.setHeader('Allow', 'PUT,DELETE,OPTIONS');
+    return res.status(204).json(null);
   }
 
   const connected = await connectDB();
@@ -26,7 +32,7 @@ export default async function handler(req: IncomingMessage & {
     return res.status(503).json({ error: 'Database not connected' });
   }
 
-  if (req.method === 'PUT') {
+  if (method === 'PUT') {
     const payload = parseRequestBody(req.body);
     const updatedTransaction = await TransactionModel.findByIdAndUpdate(id, payload, { new: true });
 
@@ -37,7 +43,7 @@ export default async function handler(req: IncomingMessage & {
     return res.status(200).json(updatedTransaction);
   }
 
-  if (req.method === 'DELETE') {
+  if (method === 'DELETE') {
     const deletedTransaction = await TransactionModel.findByIdAndDelete(id);
 
     if (!deletedTransaction) {
@@ -47,5 +53,6 @@ export default async function handler(req: IncomingMessage & {
     return res.status(200).json({ message: 'Transaction deleted successfully' });
   }
 
+  res.setHeader('Allow', 'PUT,DELETE,OPTIONS');
   return res.status(405).json({ error: 'Method not allowed' });
 }
