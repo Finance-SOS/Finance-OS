@@ -113,11 +113,20 @@ export default function App() {
         setToast({ message: 'Fatura adicionada com sucesso!', type: 'success' });
       } else {
         console.error('POST /api/transactions failed:', response.status, bodyText.slice(0, 500));
+        if (response.status === 401 || response.status === 403) {
+          throw new Error('A implantação da Vercel está protegida por autenticação e bloqueou a gravação.');
+        }
+        if (response.status === 503) {
+          throw new Error('A API respondeu 503 porque não conseguiu conectar ao MongoDB.');
+        }
         throw new Error(`Failed to save transaction: ${response.status}`);
       }
     } catch (error) {
       console.error('Failed to save transaction:', error);
-      setToast({ message: 'Falha ao salvar no banco. Verifique a conexão da API.', type: 'error' });
+      setToast({
+        message: error instanceof Error ? error.message : 'Falha ao salvar no banco. Verifique a conexão da API.',
+        type: 'error'
+      });
     }
   };
 
@@ -135,11 +144,20 @@ export default function App() {
         setToast({ message: 'Fatura atualizada com sucesso!', type: 'success' });
       } else {
         console.error('PUT /api/transactions failed:', response.status, bodyText.slice(0, 500));
+        if (response.status === 401 || response.status === 403) {
+          throw new Error('A implantação da Vercel está protegida por autenticação e bloqueou a atualização.');
+        }
+        if (response.status === 503) {
+          throw new Error('A API respondeu 503 porque não conseguiu conectar ao MongoDB.');
+        }
         throw new Error(`Failed to update transaction: ${response.status}`);
       }
     } catch (error) {
       console.error('Failed to update transaction:', error);
-      setToast({ message: 'Falha ao atualizar no banco. Verifique a conexão da API.', type: 'error' });
+      setToast({
+        message: error instanceof Error ? error.message : 'Falha ao atualizar no banco. Verifique a conexão da API.',
+        type: 'error'
+      });
     }
   };
 
@@ -153,11 +171,20 @@ export default function App() {
         setToast({ message: 'Fatura excluída com sucesso!', type: 'success' });
       } else {
         console.error('DELETE /api/transactions failed:', response.status, bodyText.slice(0, 500));
+        if (response.status === 401 || response.status === 403) {
+          throw new Error('A implantação da Vercel está protegida por autenticação e bloqueou a exclusão.');
+        }
+        if (response.status === 503) {
+          throw new Error('A API respondeu 503 porque não conseguiu conectar ao MongoDB.');
+        }
         throw new Error(`Failed to delete transaction: ${response.status}`);
       }
     } catch (error) {
       console.error('Failed to delete transaction:', error);
-      setToast({ message: 'Falha ao excluir no banco. Verifique a conexão da API.', type: 'error' });
+      setToast({
+        message: error instanceof Error ? error.message : 'Falha ao excluir no banco. Verifique a conexão da API.',
+        type: 'error'
+      });
     }
   };
 
