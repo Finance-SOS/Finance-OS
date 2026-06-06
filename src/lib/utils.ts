@@ -16,11 +16,11 @@ export function formatDate(dateString: string) {
   const parts = dateString.split('-');
   if (parts.length === 3) {
     const [year, month, _day] = parts;
-    return `${month}/${year}`;
+    return `${month}/${year.slice(-2)}`;
   }
   return new Intl.DateTimeFormat('pt-BR', {
     month: '2-digit',
-    year: 'numeric'
+    year: '2-digit'
   }).format(new Date(dateString));
 }
 
