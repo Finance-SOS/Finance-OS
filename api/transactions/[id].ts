@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import { connectDB, getTransactionModel, parseRequestBody } from '../_lib/transactions.js';
+import { authenticateToken } from '../_lib/auth.js';
 
 type VercelLikeResponse = {
   status: (code: number) => VercelLikeResponse;
@@ -27,6 +28,9 @@ export default async function handler(req: IncomingMessage & {
     return res.status(204).json(null);
   }
 
+  const userPayload = authenticateToken(req);
+  if (!userPayload) return res.status(401).json({ error: "Unauthorized" });
+
   const connected = await connectDB();
   if (!connected) {
     return res.status(503).json({ error: 'Database not connected' });
@@ -34,20 +38,24 @@ export default async function handler(req: IncomingMessage & {
 
   if (method === 'PUT') {
     const payload = parseRequestBody(req.body);
-    const updatedTransaction = await TransactionModel.findByIdAndUpdate(id, payload, { new: true });
+    const updatedTransaction = await TransactionModel.findOneAndUpdate(
+      { _id: id, userId: userPayload.userId },
+      payload,
+      { new: true }
+    );
 
     if (!updatedTransaction) {
-      return res.status(404).json({ error: 'Transaction not found' });
+      return res.status(404).json({ error: 'Transaction not found or unauthorized' });
     }
 
     return res.status(200).json(updatedTransaction);
   }
 
   if (method === 'DELETE') {
-    const deletedTransaction = await TransactionModel.findByIdAndDelete(id);
+    const deletedTransaction = await TransactionModel.findOneAndDelete({ _id: id, userId: userPayload.userId });
 
     if (!deletedTransaction) {
-      return res.status(404).json({ error: 'Transaction not found' });
+      return res.status(404).json({ error: 'Transaction not found or unauthorized' });
     }
 
     return res.status(200).json({ message: 'Transaction deleted successfully' });

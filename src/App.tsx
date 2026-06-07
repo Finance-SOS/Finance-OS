@@ -360,6 +360,7 @@ export default function App() {
   }, [filteredTransactions]);
 
   useEffect(() => {
+    if (!token) return;
     animate('.dashboard-element', {
       targets: '.dashboard-element',
       translateY: [20, 0],

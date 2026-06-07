@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 
 export interface Transaction {
+  userId: string;
   date: string;
   description: string;
   amount: number;
@@ -14,6 +15,7 @@ export interface Transaction {
 
 const transactionSchema = new mongoose.Schema<Transaction>(
   {
+    userId: { type: String, required: true, index: true },
     date: { type: String, required: true },
     description: { type: String, required: true },
     amount: { type: Number, required: true },

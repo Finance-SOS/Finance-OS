@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import { connectDB, getTransactionModel, parseRequestBody } from './_lib/transactions.js';
+import { authenticateToken } from './_lib/auth.js';
 
 type VercelLikeResponse = {
   status: (code: number) => VercelLikeResponse;
@@ -21,14 +22,16 @@ export default async function handler(req: IncomingMessage & { method?: string; 
       return res.status(204).json(null);
     }
 
+    const userPayload = authenticateToken(req);
+    if (!userPayload) return res.status(401).json({ error: "Unauthorized" });
+
     if (method === 'GET') {
       const connected = await connectDB();
       if (!connected) {
         return res.status(503).json({ error: 'Database not connected' });
       }
 
-      // Se der erro no find(), vai cair no catch abaixo
-      const transactions = await TransactionModel.find().sort({ date: -1 });
+      const transactions = await TransactionModel.find({ userId: userPayload.userId }).sort({ date: -1 });
       return res.status(200).json(transactions);
     }
 
@@ -39,9 +42,8 @@ export default async function handler(req: IncomingMessage & { method?: string; 
       }
 
       const payload = parseRequestBody(req.body);
-      const newTransaction = new TransactionModel(payload);
+      const newTransaction = new TransactionModel({ ...payload, userId: userPayload.userId });
       
-      // Se der erro no save() (ex: validação ou timeout), vai cair no catch abaixo
       const savedTransaction = await newTransaction.save();
       return res.status(201).json(savedTransaction);
     }
@@ -50,7 +52,6 @@ export default async function handler(req: IncomingMessage & { method?: string; 
     return res.status(405).json({ error: 'Method not allowed' });
 
   } catch (error: any) {
-    // CAPTURA O ERRO FATAL AQUI
     console.error(`[transactions] Fatal Error:`, error);
     return res.status(500).json({ 
       error: 'Internal Server Error', 
