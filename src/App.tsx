@@ -369,7 +369,7 @@ export default function App() {
       </nav>
 
       {/* Main Content Area */}
-      <main className="flex-1 w-full max-w-6xl mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6">
+      <main className="flex-1 w-full max-w-[1400px] mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6">
         
         {/* Header Actions */}
         <header className="dashboard-element flex flex-col sm:flex-row justify-between items-start sm:items-center shrink-0 gap-4">

@@ -3,7 +3,7 @@ import { animate, stagger } from 'animejs';
 import { Transaction } from '../types';
 import { formatCurrency, formatDate } from '../lib/utils';
 import { categoryLabels } from '../lib/constants';
-import { ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, CircleEllipsis, Repeat } from 'lucide-react';
+import { ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, CircleEllipsis, Repeat, Check, X } from 'lucide-react';
 
 const getCategoryIcon = (category: string) => {
   switch(category) {
@@ -76,7 +76,6 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
     let sortableItems = [...transactions];
     
     sortableItems.sort((a, b) => {
-      // Always put fixed transactions at the top
       if (a.isFixed && !b.isFixed) return -1;
       if (!a.isFixed && b.isFixed) return 1;
 
@@ -87,7 +86,6 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
         if (aValue == null) aValue = '';
         if (bValue == null) bValue = '';
 
-        // For string comparisons, make it case insensitive where appropriate
         if (typeof aValue === 'string' && typeof bValue === 'string') {
           aValue = aValue.toLowerCase();
           bValue = bValue.toLowerCase();
@@ -100,7 +98,6 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
           return sortConfig.direction === 'asc' ? 1 : -1;
         }
       } else {
-        // Default sort by date if no sort config
         if (a.date < b.date) return 1;
         if (a.date > b.date) return -1;
       }
@@ -120,311 +117,343 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
 
   const renderSortIcon = (columnKey: keyof Transaction) => {
     if (!sortConfig || sortConfig.key !== columnKey) {
-      return <ArrowUpDown className="w-3 h-3 ml-1 inline-block opacity-40 group-hover:opacity-100 transition-opacity" />;
+      return <ArrowUpDown className="w-3 h-3 ml-2 inline-block opacity-0 group-hover:opacity-100 transition-opacity text-zinc-400" />;
     }
     return sortConfig.direction === 'asc' 
-      ? <ArrowUp className="w-3 h-3 ml-1 inline-block" /> 
-      : <ArrowDown className="w-3 h-3 ml-1 inline-block" />;
+      ? <ArrowUp className="w-3 h-3 ml-2 inline-block text-indigo-500" /> 
+      : <ArrowDown className="w-3 h-3 ml-2 inline-block text-indigo-500" />;
   };
 
   useEffect(() => {
     animate('.transaction-row', {
-      translateX: [-20, 0],
+      translateY: [10, 0],
       opacity: [0, 1],
-      duration: 500,
-      easing: 'easeOutQuart',
-      delay: stagger(50)
+      duration: 400,
+      easing: 'easeOutQuad',
+      delay: stagger(40)
     });
   }, [sortedTransactions]);
 
   if (transactions.length === 0) {
     return (
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-[1.25rem] p-8 text-center transition-colors">
-        <p className="text-zinc-500 dark:text-zinc-400">Nenhuma fatura encontrada.</p>
+      <div className="bg-white dark:bg-zinc-900/50 border border-dashed border-zinc-200 dark:border-zinc-800 rounded-3xl p-12 text-center transition-colors flex flex-col items-center justify-center min-h-[300px]">
+        <div className="w-16 h-16 bg-zinc-50 dark:bg-zinc-800/50 rounded-full flex items-center justify-center mb-4">
+          <CircleEllipsis className="w-8 h-8 text-zinc-400 dark:text-zinc-500" />
+        </div>
+        <p className="text-zinc-500 dark:text-zinc-400 text-lg font-medium">Nenhuma fatura encontrada.</p>
+        <p className="text-zinc-400 dark:text-zinc-500 text-sm mt-1">Adicione uma nova fatura para começar.</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-white dark:bg-zinc-900 shadow-[0_1px_3px_rgba(0,0,0,0.05)] border border-zinc-200 dark:border-zinc-800 rounded-[1.25rem] transition-colors w-full flex flex-col overflow-hidden">
-      <div className="w-full overflow-x-auto">
-        <table className="w-full text-left text-sm whitespace-nowrap md:whitespace-normal">
-          <thead className="hidden md:table-header-group bg-zinc-50 dark:bg-zinc-800/90 backdrop-blur border-b border-zinc-200 dark:border-zinc-700 text-zinc-500 dark:text-zinc-400 sticky top-0 z-10 shadow-sm">
-            <tr>
-              <th className="px-6 py-4 font-bold uppercase tracking-wider text-[10px] cursor-pointer group hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors" onClick={() => requestSort('date')}>
-                Data {renderSortIcon('date')}
-              </th>
-              <th className="px-6 py-4 font-bold uppercase tracking-wider text-[10px] cursor-pointer group hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors" onClick={() => requestSort('description')}>
-                Descrição {renderSortIcon('description')}
-              </th>
-              <th className="px-6 py-4 font-bold uppercase tracking-wider text-[10px] cursor-pointer group hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors" onClick={() => requestSort('category')}>
-                Categoria {renderSortIcon('category')}
-              </th>
-              <th className="px-6 py-4 font-bold uppercase tracking-wider text-[10px]">Parcela Atual</th>
-              <th className="px-6 py-4 font-bold uppercase tracking-wider text-[10px] cursor-pointer group hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors" onClick={() => requestSort('amount')}>
-                Valor Parcela {renderSortIcon('amount')}
-              </th>
-              <th className="px-6 py-4 font-bold uppercase tracking-wider text-[10px] cursor-pointer group hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors" onClick={() => requestSort('totalAmount')}>
-                Valor Total {renderSortIcon('totalAmount')}
-              </th>
-              <th className="px-6 py-4 font-bold uppercase tracking-wider text-[10px] text-right">Ações</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800 block md:table-row-group">
-            {sortedTransactions.map(tx => {
-              const isEditing = editingId === tx.id;
-              
-              return (
-                <tr 
-                  key={tx.id} 
-                  className={`transaction-row hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors flex flex-col md:table-row border-b border-zinc-200 dark:border-zinc-800 md:border-b-0 py-3 md:py-0 ${
-                    tx.isFixed ? 'border-l-4 border-l-purple-500 bg-purple-50/50 dark:bg-purple-900/10 dark:border-l-purple-600' :
-                    tx.totalInstallments && tx.totalInstallments > 1 
-                      ? 'border-l-4 border-l-blue-500 bg-blue-50/50 dark:bg-blue-900/10 dark:border-l-blue-600' 
-                      : 'border-l-4 border-l-transparent'
-                  }`}
-                >
-                  {isEditing ? (
-                    <>
-                      <td className="px-4 py-2 md:px-3 md:py-3 flex flex-col md:table-cell gap-1 border-b md:border-none border-zinc-100 dark:border-zinc-800">
-                        <span className="md:hidden font-bold uppercase text-[10px] text-zinc-500">Data</span>
-                        <input 
-                          type="date"
-                          className="w-full md:w-28 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded px-2 py-1 text-xs outline-none"
-                          value={editDate} onChange={e => setEditDate(e.target.value)}
-                        />
-                      </td>
-                      <td className="px-4 py-2 md:px-3 md:py-3 flex flex-col md:table-cell gap-1 border-b md:border-none border-zinc-100 dark:border-zinc-800">
-                        <span className="md:hidden font-bold uppercase text-[10px] text-zinc-500">Descrição</span>
-                        <div className="flex flex-col gap-2 w-full">
-                          <input 
-                            type="text" 
-                            className="w-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded px-2 py-1 text-xs outline-none"
-                            value={editDescription} onChange={e => setEditDescription(e.target.value)}
-                          />
-                          <label className="flex items-center gap-1 cursor-pointer w-fit">
-                            <input 
-                              type="checkbox" 
-                              checked={editIsFixed}
-                              onChange={e => {
-                                setEditIsFixed(e.target.checked);
-                                if(e.target.checked) {
-                                  setEditTotalInst('1');
-                                  setEditCurrentInst('1');
-                                  setEditTotalAmount(editAmount);
-                                }
-                              }}
-                              className="w-3 h-3 text-purple-600 rounded border-zinc-300 focus:ring-purple-500 bg-white"
-                            />
-                            <span className="text-[10px] text-zinc-500 font-semibold uppercase tracking-wider">Fixo</span>
-                          </label>
-                        </div>
-                      </td>
-                      <td className="px-4 py-2 md:px-3 md:py-3 flex flex-col md:table-cell gap-1 border-b md:border-none border-zinc-100 dark:border-zinc-800">
-                        <span className="md:hidden font-bold uppercase text-[10px] text-zinc-500">Categoria</span>
-                        <select 
-                          className="w-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded px-2 py-1 text-xs outline-none"
-                          value={editCategory} onChange={e => setEditCategory(e.target.value)}
-                        >
-                          {Object.entries(categoryLabels).map(([key, label]) => (
-                            <option key={key} value={key}>{label}</option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="px-4 py-2 md:px-6 md:py-3 flex flex-col md:table-cell gap-1 border-b md:border-none border-zinc-100 dark:border-zinc-800">
-                        <span className="md:hidden font-bold uppercase text-[10px] text-zinc-500">Parcelas</span>
-                        <div className="flex items-center gap-1 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded p-1 w-max">
-                          <div className="flex items-center">
-                            <button
-                              type="button"
-                              onClick={() => setEditCurrentInst(Math.max(1, (parseInt(editCurrentInst) || 1) - 1).toString())}
-                              className="w-5 h-5 flex items-center justify-center rounded bg-zinc-200 dark:bg-zinc-800 text-zinc-600 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors font-medium text-sm leading-none"
-                            >
-                              -
-                            </button>
-                            <input 
-                              type="number" 
-                              className="w-8 bg-transparent text-center text-xs font-bold text-zinc-800 dark:text-white outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                              value={editCurrentInst} onChange={e => setEditCurrentInst(e.target.value)} min="1"
-                              max={editTotalInst}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setEditCurrentInst(Math.min((parseInt(editTotalInst) || 2), (parseInt(editCurrentInst) || 1) + 1).toString())}
-                              className="w-5 h-5 flex items-center justify-center rounded bg-zinc-200 dark:bg-zinc-800 text-zinc-600 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors font-medium text-sm leading-none"
-                            >
-                              +
-                            </button>
-                          </div>
-                          <span className="text-zinc-400 font-medium text-[10px] mx-1">de</span>
-                          <div className="flex items-center">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const newVal = Math.max(1, (parseInt(editTotalInst) || 1) - 1).toString();
-                                setEditTotalInst(newVal);
-                                if ((parseInt(editCurrentInst) || 1) > parseInt(newVal)) {
-                                  setEditCurrentInst(newVal);
-                                }
-                                const amt = parseFloat(editAmount);
-                                if (!isNaN(amt)) setEditTotalAmount((amt * parseInt(newVal)).toFixed(2));
-                              }}
-                              className="w-5 h-5 flex items-center justify-center rounded bg-zinc-200 dark:bg-zinc-800 text-zinc-600 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors font-medium text-sm leading-none"
-                            >
-                              -
-                            </button>
-                            <input 
-                              type="number" 
-                              className="w-8 bg-transparent text-center text-xs font-bold text-zinc-800 dark:text-white outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                              value={editTotalInst} onChange={e => {
-                                const val = e.target.value;
-                                setEditTotalInst(val);
-                                const inst = parseInt(val) || 1;
-                                if (parseInt(editCurrentInst) > inst) {
-                                  setEditCurrentInst(inst.toString());
-                                }
-                                const amt = parseFloat(editAmount);
-                                if (!isNaN(amt)) setEditTotalAmount((amt * inst).toFixed(2));
-                              }} min="1"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const newVal = ((parseInt(editTotalInst) || 1) + 1).toString();
-                                setEditTotalInst(newVal);
-                                const amt = parseFloat(editAmount);
-                                if (!isNaN(amt)) setEditTotalAmount((amt * parseInt(newVal)).toFixed(2));
-                              }}
-                              className="w-5 h-5 flex items-center justify-center rounded bg-zinc-200 dark:bg-zinc-800 text-zinc-600 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors font-medium text-sm leading-none"
-                            >
-                              +
-                            </button>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-2 md:px-6 md:py-3 flex flex-col md:table-cell gap-1 border-b md:border-none border-zinc-100 dark:border-zinc-800">
-                        <span className="md:hidden font-bold uppercase text-[10px] text-zinc-500">Valor Parcela</span>
-                        <div className="relative">
-                          <span className="absolute left-2 top-1.5 text-zinc-400 text-xs">R$</span>
-                          <input 
-                            type="number" step="0.01" className="w-full md:w-28 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded pl-7 pr-2 py-1 text-xs outline-none"
-                            value={editAmount} onChange={e => {
-                              const val = e.target.value;
-                              setEditAmount(val);
-                              const amt = parseFloat(val);
-                              const inst = parseInt(editTotalInst) || 1;
-                              if (!isNaN(amt)) {
-                                setEditTotalAmount((amt * inst).toFixed(2));
-                              }
-                            }}
-                          />
-                        </div>
-                      </td>
-                      <td className="px-4 py-2 md:px-6 md:py-3 flex flex-col md:table-cell gap-1 border-b md:border-none border-zinc-100 dark:border-zinc-800">
-                        <span className="md:hidden font-bold uppercase text-[10px] text-zinc-500">Valor Total</span>
-                        <div className="relative">
-                          <span className="absolute left-2 top-1.5 text-zinc-400 text-xs">R$</span>
-                          <input 
-                            type="number" step="0.01" className="w-full md:w-28 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded pl-7 pr-2 py-1 text-xs outline-none"
-                            value={editTotalAmount} onChange={e => {
-                              const val = e.target.value;
-                              setEditTotalAmount(val);
-                              const total = parseFloat(val);
-                              const inst = parseInt(editTotalInst) || 1;
-                              if (!isNaN(total)) {
-                                setEditAmount((total / inst).toFixed(2));
-                              }
-                            }}
-                          />
-                        </div>
-                      </td>
-                    </>
-                  ) : (
-                    <>
-                      <td className="px-4 py-2 md:px-6 md:py-4 flex justify-between items-center md:table-cell font-medium text-zinc-600 dark:text-zinc-300 border-b md:border-none border-zinc-100 dark:border-zinc-800">
-                        <span className="md:hidden font-bold uppercase text-[10px] text-zinc-500">Data</span>
-                        <span className="text-right md:text-left">{formatDate(tx.date)}</span>
-                      </td>
-                      <td className="px-4 py-2 md:px-6 md:py-4 flex flex-col sm:flex-row sm:justify-between sm:items-center md:table-cell font-bold text-zinc-800 dark:text-white border-b md:border-none border-zinc-100 dark:border-zinc-800">
-                        <span className="md:hidden font-bold uppercase text-[10px] text-zinc-500 mb-1 sm:mb-0">Descrição</span>
-                        <div className="flex items-center gap-2 justify-end md:justify-start">
-                          <span className="text-right md:text-left whitespace-normal break-words">{tx.description}</span>
-                          {tx.isFixed && <span className="flex items-center justify-center text-purple-600 bg-purple-100 dark:text-purple-400 dark:bg-purple-900/30 p-1 rounded-full" title="Despesa Fixa"><Repeat className="w-3.5 h-3.5" /></span>}
-                        </div>
-                      </td>
-                      <td className="px-4 py-2 md:px-6 md:py-4 flex justify-between items-center md:table-cell text-zinc-500 dark:text-zinc-400 border-b md:border-none border-zinc-100 dark:border-zinc-800">
-                        <span className="md:hidden font-bold uppercase text-[10px] text-zinc-500">Categoria</span>
-                        <div className="flex items-center gap-2 justify-end md:justify-start">
-                          {getCategoryIcon(tx.category)}
-                          <span>{categoryLabels[tx.category] || tx.category}</span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-2 md:px-6 md:py-4 flex justify-between items-center md:table-cell font-medium text-zinc-600 dark:text-zinc-300 border-b md:border-none border-zinc-100 dark:border-zinc-800">
-                        <span className="md:hidden font-bold uppercase text-[10px] text-zinc-500">Parcela Atual</span>
-                        <span className="text-right md:text-left">{tx.totalInstallments && tx.totalInstallments > 1 
-                          ? `${tx.currentInstallment} / ${tx.totalInstallments}` 
-                          : '-'}</span>
-                      </td>
-                      <td className="px-4 py-2 md:px-6 md:py-4 flex justify-between items-center md:table-cell font-bold text-zinc-800 dark:text-white border-b md:border-none border-zinc-100 dark:border-zinc-800">
-                        <span className="md:hidden font-bold uppercase text-[10px] text-zinc-500">Valor Parcela</span>
-                        <span className="text-right md:text-left">{formatCurrency(tx.amount)}</span>
-                      </td>
-                      <td className="px-4 py-2 md:px-6 md:py-4 flex justify-between items-center md:table-cell font-bold text-zinc-800 dark:text-white border-b md:border-none border-zinc-100 dark:border-zinc-800">
-                        <span className="md:hidden font-bold uppercase text-[10px] text-zinc-500">Valor Total</span>
-                        <span className="text-right md:text-left">{formatCurrency(tx.totalAmount || tx.amount)}</span>
-                      </td>
-                    </>
-                  )}
-                  
-                  <td className="px-4 py-3 md:px-6 md:py-4 flex justify-end items-center md:table-cell mt-1 md:mt-0">
+    <div className="w-full flex flex-col">
+      {/* Desktop Container -> Modern seamless wrapper, Mobile Container -> Transparent for cards */}
+      <div className="w-full md:bg-white md:dark:bg-zinc-900 md:shadow-sm md:border border-zinc-200 dark:border-zinc-800 md:rounded-2xl transition-colors overflow-hidden">
+        <div className="w-full overflow-x-auto">
+          <table className="w-full text-left text-sm md:text-base border-collapse">
+            <thead className="hidden md:table-header-group bg-zinc-50/50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
+              <tr>
+                <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none" onClick={() => requestSort('date')}>
+                  <div className="flex items-center">Data {renderSortIcon('date')}</div>
+                </th>
+                <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none" onClick={() => requestSort('description')}>
+                  <div className="flex items-center">Descrição {renderSortIcon('description')}</div>
+                </th>
+                <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none" onClick={() => requestSort('category')}>
+                  <div className="flex items-center">Categoria {renderSortIcon('category')}</div>
+                </th>
+                <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 select-none">
+                  Parcela Atual
+                </th>
+                <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none" onClick={() => requestSort('amount')}>
+                  <div className="flex items-center">Valor Parcela {renderSortIcon('amount')}</div>
+                </th>
+                <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none" onClick={() => requestSort('totalAmount')}>
+                  <div className="flex items-center">Valor Total {renderSortIcon('totalAmount')}</div>
+                </th>
+                <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 text-right select-none">Ações</th>
+              </tr>
+            </thead>
+            
+            <tbody className="block md:table-row-group text-sm md:text-sm lg:text-base">
+              {sortedTransactions.map(tx => {
+                const isEditing = editingId === tx.id;
+                
+                return (
+                  <tr 
+                    key={tx.id} 
+                    className={`group transaction-row flex flex-col md:table-row bg-white dark:bg-zinc-900 md:bg-transparent md:dark:bg-transparent mb-4 md:mb-0 rounded-2xl md:rounded-none shadow-sm md:shadow-none border border-zinc-200 dark:border-zinc-800 md:border-none md:border-b md:border-zinc-100 md:dark:border-zinc-800/60 overflow-hidden hover:bg-zinc-50/80 dark:hover:bg-zinc-800/30 transition-colors ${
+                      tx.isFixed ? 'border-l-4 border-l-purple-500 md:border-l-0 relative' :
+                      tx.totalInstallments && tx.totalInstallments > 1 
+                        ? 'border-l-4 border-l-blue-500 md:border-l-0 relative' 
+                        : 'border-l-4 border-l-transparent md:border-l-0 relative'
+                    }`}
+                  >
                     {isEditing ? (
-                      <div className="flex justify-end gap-2 w-full md:w-auto">
-                        <button onClick={() => setEditingId(null)} className="text-xs font-bold text-zinc-500 hover:text-zinc-700 px-3 py-2 md:py-1.5 rounded-lg transition-colors flex-1 md:flex-none text-center bg-zinc-100 dark:bg-zinc-800 md:bg-transparent">
-                          Cancelar
-                        </button>
-                        <button onClick={() => handleSave(tx)} className="text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-2 md:py-1.5 rounded-lg transition-colors flex-1 md:flex-none text-center">
-                          Salvar
-                        </button>
-                      </div>
+                      <td colSpan={7} className="p-4 md:p-6 bg-indigo-50/30 dark:bg-indigo-900/10 relative">
+                        {/* Modern row indicators for desktop */}
+                        <div className="hidden md:block absolute left-0 top-0 bottom-0 w-1">
+                          {tx.isFixed && <div className="absolute inset-0 bg-purple-500"></div>}
+                          {tx.totalInstallments && tx.totalInstallments > 1 && !tx.isFixed && <div className="absolute inset-0 bg-blue-500"></div>}
+                        </div>
+                        <div className="flex flex-col md:flex-row flex-wrap lg:flex-nowrap gap-4 items-start w-full">
+                          <div className="flex flex-col gap-1.5 w-full md:w-auto shrink-0">
+                            <span className="font-semibold text-[11px] uppercase tracking-wider text-zinc-500">Data</span>
+                            <input 
+                              type="date"
+                              className="w-full md:w-36 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                              value={editDate} onChange={e => setEditDate(e.target.value)}
+                            />
+                          </div>
+                          <div className="flex flex-col gap-1.5 w-full md:w-auto flex-1 min-w-[220px]">
+                            <span className="font-semibold text-[11px] uppercase tracking-wider text-zinc-500">Descrição</span>
+                            <div className="flex flex-col gap-2 w-full">
+                              <input 
+                                type="text" 
+                                className="w-full bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                                value={editDescription} onChange={e => setEditDescription(e.target.value)}
+                              />
+                              <label className="flex items-center gap-2 cursor-pointer w-fit mt-1">
+                                <input 
+                                  type="checkbox" 
+                                  checked={editIsFixed}
+                                  onChange={e => {
+                                    setEditIsFixed(e.target.checked);
+                                    if(e.target.checked) {
+                                      setEditTotalInst('1');
+                                      setEditCurrentInst('1');
+                                      setEditTotalAmount(editAmount);
+                                    }
+                                  }}
+                                  className="w-4 h-4 text-purple-600 rounded border-zinc-300 focus:ring-purple-500 bg-white"
+                                />
+                                <span className="text-xs text-zinc-600 dark:text-zinc-400 font-medium">Despesa Fixa</span>
+                              </label>
+                            </div>
+                          </div>
+                          <div className="flex flex-col gap-1.5 w-full md:w-auto shrink-0">
+                            <span className="font-semibold text-[11px] uppercase tracking-wider text-zinc-500">Categoria</span>
+                            <select 
+                              className="w-full md:w-40 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                              value={editCategory} onChange={e => setEditCategory(e.target.value)}
+                            >
+                              {Object.entries(categoryLabels).map(([key, label]) => (
+                                <option key={key} value={key}>{label}</option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="flex flex-col gap-1.5 shrink-0">
+                            <span className="font-semibold text-[11px] uppercase tracking-wider text-zinc-500">Parcelas</span>
+                            <div className="flex items-center bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg p-1 w-max h-[38px]">
+                              <div className="flex items-center">
+                                <button
+                                  type="button"
+                                  onClick={() => setEditCurrentInst(Math.max(1, (parseInt(editCurrentInst) || 1) - 1).toString())}
+                                  className="w-7 h-7 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors font-medium"
+                                >
+                                  -
+                                </button>
+                                <input 
+                                  type="number" 
+                                  className="w-10 bg-transparent text-center text-sm font-semibold text-zinc-800 dark:text-white outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                  value={editCurrentInst} onChange={e => setEditCurrentInst(e.target.value)} min="1"
+                                  max={editTotalInst}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => setEditCurrentInst(Math.min((parseInt(editTotalInst) || 2), (parseInt(editCurrentInst) || 1) + 1).toString())}
+                                  className="w-7 h-7 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors font-medium"
+                                >
+                                  +
+                                </button>
+                              </div>
+                              <span className="text-zinc-400 font-medium text-xs mx-2">de</span>
+                              <div className="flex items-center">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const newVal = Math.max(1, (parseInt(editTotalInst) || 1) - 1).toString();
+                                    setEditTotalInst(newVal);
+                                    if ((parseInt(editCurrentInst) || 1) > parseInt(newVal)) {
+                                      setEditCurrentInst(newVal);
+                                    }
+                                    const amt = parseFloat(editAmount);
+                                    if (!isNaN(amt)) setEditTotalAmount((amt * parseInt(newVal)).toFixed(2));
+                                  }}
+                                  className="w-7 h-7 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors font-medium"
+                                >
+                                  -
+                                </button>
+                                <input 
+                                  type="number" 
+                                  className="w-10 bg-transparent text-center text-sm font-semibold text-zinc-800 dark:text-white outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                  value={editTotalInst} onChange={e => {
+                                    const val = e.target.value;
+                                    setEditTotalInst(val);
+                                    const inst = parseInt(val) || 1;
+                                    if (parseInt(editCurrentInst) > inst) {
+                                      setEditCurrentInst(inst.toString());
+                                    }
+                                    const amt = parseFloat(editAmount);
+                                    if (!isNaN(amt)) setEditTotalAmount((amt * inst).toFixed(2));
+                                  }} min="1"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const newVal = ((parseInt(editTotalInst) || 1) + 1).toString();
+                                    setEditTotalInst(newVal);
+                                    const amt = parseFloat(editAmount);
+                                    if (!isNaN(amt)) setEditTotalAmount((amt * parseInt(newVal)).toFixed(2));
+                                  }}
+                                  className="w-7 h-7 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors font-medium"
+                                >
+                                  +
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex flex-col gap-1.5 w-full md:w-auto shrink-0">
+                            <span className="font-semibold text-[11px] uppercase tracking-wider text-zinc-500">Parcela</span>
+                            <div className="relative">
+                              <span className="absolute left-3 top-[9px] text-zinc-400 text-sm">R$</span>
+                              <input 
+                                type="number" step="0.01" className="w-full md:w-28 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg pl-8 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all font-medium"
+                                value={editAmount} onChange={e => {
+                                  const val = e.target.value;
+                                  setEditAmount(val);
+                                  const amt = parseFloat(val);
+                                  const inst = parseInt(editTotalInst) || 1;
+                                  if (!isNaN(amt)) {
+                                    setEditTotalAmount((amt * inst).toFixed(2));
+                                  }
+                                }}
+                              />
+                            </div>
+                          </div>
+                          <div className="flex flex-col gap-1.5 w-full md:w-auto shrink-0">
+                            <span className="font-semibold text-[11px] uppercase tracking-wider text-zinc-500">Total</span>
+                            <div className="relative">
+                              <span className="absolute left-3 top-[9px] text-zinc-400 text-sm">R$</span>
+                              <input 
+                                type="number" step="0.01" className="w-full md:w-28 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg pl-8 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all font-medium"
+                                value={editTotalAmount} onChange={e => {
+                                  const val = e.target.value;
+                                  setEditTotalAmount(val);
+                                  const total = parseFloat(val);
+                                  const inst = parseInt(editTotalInst) || 1;
+                                  if (!isNaN(total)) {
+                                    setEditAmount((total / inst).toFixed(2));
+                                  }
+                                }}
+                              />
+                            </div>
+                          </div>
+                          <div className="flex gap-2 w-full md:w-auto md:ml-auto mt-2 md:mt-6 shrink-0">
+                            <button onClick={() => setEditingId(null)} className="flex-1 md:flex-none flex justify-center items-center px-4 py-2 rounded-lg text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 transition-colors shadow-sm" title="Cancelar">
+                              <X className="w-4 h-4 md:mr-0 mr-2" /> <span className="md:hidden text-sm font-medium">Cancelar</span>
+                            </button>
+                            <button onClick={() => handleSave(tx)} className="flex-1 md:flex-none flex justify-center items-center px-4 py-2 rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-sm font-medium" title="Salvar">
+                              <Check className="w-4 h-4 md:mr-0 mr-2" /> <span className="md:hidden text-sm">Salvar</span>
+                            </button>
+                          </div>
+                        </div>
+                      </td>
                     ) : (
-                      <div className="flex justify-end gap-3 w-full md:w-auto">
-                        <button onClick={() => handleEditClick(tx)} className="flex-1 md:flex-none flex justify-center items-center py-2 md:py-0 bg-zinc-100 dark:bg-zinc-800 md:bg-transparent rounded-lg text-zinc-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors" title="Editar">
-                          <Pencil className="w-4 h-4 mr-2 md:mr-0" /> <span className="md:hidden text-xs font-semibold">Editar</span>
-                        </button>
-                        <button onClick={() => setDeleteTx(tx)} className="flex-1 md:flex-none flex justify-center items-center py-2 md:py-0 bg-red-50 dark:bg-red-900/20 md:bg-transparent rounded-lg text-red-500 hover:text-red-600 dark:hover:text-red-400 transition-colors" title="Excluir">
-                          <Trash2 className="w-4 h-4 mr-2 md:mr-0" /> <span className="md:hidden text-xs font-semibold">Excluir</span>
-                        </button>
-                      </div>
+                      <>
+                        <td className="px-4 py-4 md:px-6 md:py-5 flex justify-between items-center md:table-cell text-zinc-600 dark:text-zinc-400 border-b md:border-none border-zinc-100 dark:border-zinc-800/50 relative">
+                          {/* Modern row indicators for desktop */}
+                          <div className="hidden md:block absolute left-0 top-0 bottom-0 w-1">
+                            {tx.isFixed && <div className="absolute inset-0 bg-purple-500"></div>}
+                            {tx.totalInstallments && tx.totalInstallments > 1 && !tx.isFixed && <div className="absolute inset-0 bg-blue-500"></div>}
+                          </div>
+                          <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400">Data</span>
+                          <span className="text-right md:text-left font-medium">{formatDate(tx.date)}</span>
+                        </td>
+                        <td className="px-4 py-4 md:px-6 md:py-5 flex flex-col sm:flex-row sm:justify-between sm:items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50">
+                          <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400 mb-1 sm:mb-0">Descrição</span>
+                          <div className="flex items-center gap-2 justify-end md:justify-start">
+                            <span className="text-right md:text-left font-semibold text-zinc-900 dark:text-zinc-100">{tx.description}</span>
+                            {tx.isFixed && (
+                              <span className="flex items-center justify-center text-purple-600 bg-purple-50 dark:text-purple-400 dark:bg-purple-900/20 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border border-purple-100 dark:border-purple-800/50" title="Despesa Fixa">
+                                Fixo
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-4 py-4 md:px-6 md:py-5 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50">
+                          <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400">Categoria</span>
+                          <div className="flex items-center gap-2 justify-end md:justify-start">
+                            <div className="p-1.5 rounded-lg bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-800">
+                              {getCategoryIcon(tx.category)}
+                            </div>
+                            <span className="font-medium text-zinc-600 dark:text-zinc-300 capitalize">{categoryLabels[tx.category] || tx.category}</span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-4 md:px-6 md:py-5 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50">
+                          <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400">Parcela Atual</span>
+                          <span className="text-right md:text-left font-medium text-zinc-600 dark:text-zinc-400">
+                            {tx.totalInstallments && tx.totalInstallments > 1 
+                              ? <span className="inline-flex items-center px-2 py-1 rounded-md bg-blue-50 dark:bg-blue-900/10 text-blue-700 dark:text-blue-400 font-semibold text-xs border border-blue-100 dark:border-blue-800/50">{tx.currentInstallment} / {tx.totalInstallments}</span> 
+                              : <span className="text-zinc-300 dark:text-zinc-600">-</span>}
+                          </span>
+                        </td>
+                        <td className="px-4 py-4 md:px-6 md:py-5 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50">
+                          <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400">Valor Parcela</span>
+                          <span className="text-right md:text-left font-bold text-zinc-900 dark:text-zinc-100">{formatCurrency(tx.amount)}</span>
+                        </td>
+                        <td className="px-4 py-4 md:px-6 md:py-5 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50">
+                          <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400">Valor Total</span>
+                          <span className="text-right md:text-left font-medium text-zinc-500 dark:text-zinc-400">{formatCurrency(tx.totalAmount || tx.amount)}</span>
+                        </td>
+                        
+                        <td className="px-4 py-3 md:px-6 md:py-5 flex justify-end items-center md:table-cell bg-zinc-50/50 dark:bg-zinc-800/10 md:bg-transparent md:dark:bg-transparent">
+                          <div className="flex justify-end gap-2 w-full md:w-auto opacity-100">
+                            <button onClick={() => handleEditClick(tx)} className="flex-1 md:flex-none flex justify-center items-center p-2 rounded-lg text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors" title="Editar">
+                              <Pencil className="w-4 h-4" /> <span className="md:hidden text-xs font-semibold ml-2">Editar</span>
+                            </button>
+                            <button onClick={() => setDeleteTx(tx)} className="flex-1 md:flex-none flex justify-center items-center p-2 rounded-lg text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-colors" title="Excluir">
+                              <Trash2 className="w-4 h-4" /> <span className="md:hidden text-xs font-semibold ml-2">Excluir</span>
+                            </button>
+                          </div>
+                        </td>
+                      </>
                     )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-          <tfoot className="flex flex-col md:table-footer-group bg-zinc-50 dark:bg-zinc-800/50 sticky bottom-0 z-10 border-t border-zinc-200 dark:border-zinc-800 shadow-[0_-1px_3px_rgba(0,0,0,0.05)] p-4 md:p-0">
-            <tr className="flex flex-col md:table-row gap-2 md:gap-0">
-              <td colSpan={4} className="hidden md:table-cell px-6 py-4 font-bold text-zinc-800 dark:text-white text-right">
-                Total do Mês:
-              </td>
-              <td className="md:hidden flex justify-between items-center font-bold text-zinc-800 dark:text-white text-sm">
-                <span>Total Mês (Parcela):</span>
-                <span className="text-indigo-600 dark:text-indigo-400">{formatCurrency(sortedTransactions.reduce((acc, tx) => acc + tx.amount, 0))}</span>
-              </td>
-              <td className="md:hidden flex justify-between items-center font-bold text-zinc-800 dark:text-white text-sm">
-                <span>Total Mês (Integral):</span>
-                <span>{formatCurrency(sortedTransactions.reduce((acc, tx) => acc + (tx.totalAmount || tx.amount), 0))}</span>
-              </td>
-
-              <td className="hidden md:table-cell px-6 py-4 font-bold text-indigo-600 dark:text-indigo-400">
-                {formatCurrency(sortedTransactions.reduce((acc, tx) => acc + tx.amount, 0))}
-              </td>
-              <td className="hidden md:table-cell px-6 py-4 font-bold text-zinc-800 dark:text-white">
-                {formatCurrency(sortedTransactions.reduce((acc, tx) => acc + (tx.totalAmount || tx.amount), 0))}
-              </td>
-              <td className="hidden md:table-cell"></td>
-            </tr>
-          </tfoot>
-        </table>
+                  </tr>
+                );
+              })}
+            </tbody>
+            
+            <tfoot className="hidden md:table-footer-group bg-zinc-50/50 dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800">
+              <tr>
+                <td colSpan={4} className="px-4 py-5 font-bold text-zinc-900 dark:text-zinc-100 text-right uppercase tracking-wider text-xs">
+                  Total da Página:
+                </td>
+                <td className="px-4 py-5 font-bold text-indigo-600 dark:text-indigo-400 text-base">
+                  {formatCurrency(sortedTransactions.reduce((acc, tx) => acc + tx.amount, 0))}
+                </td>
+                <td className="px-4 py-5 font-bold text-zinc-900 dark:text-zinc-100 text-base">
+                  {formatCurrency(sortedTransactions.reduce((acc, tx) => acc + (tx.totalAmount || tx.amount), 0))}
+                </td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+      
+      {/* Mobile Footer Card */}
+      <div className="md:hidden bg-white dark:bg-zinc-900 rounded-2xl shadow-sm border border-zinc-200 dark:border-zinc-800 p-5 mt-2 flex flex-col gap-3">
+        <h4 className="font-bold text-xs uppercase tracking-wider text-zinc-400 mb-1">Resumo</h4>
+        <div className="flex justify-between items-center">
+          <span className="font-semibold text-zinc-600 dark:text-zinc-300 text-sm">Total Mês (Parcela):</span>
+          <span className="font-bold text-indigo-600 dark:text-indigo-400 text-lg">{formatCurrency(sortedTransactions.reduce((acc, tx) => acc + tx.amount, 0))}</span>
+        </div>
+        <div className="flex justify-between items-center">
+          <span className="font-medium text-zinc-500 dark:text-zinc-400 text-sm">Total Mês (Integral):</span>
+          <span className="font-semibold text-zinc-800 dark:text-zinc-200">{formatCurrency(sortedTransactions.reduce((acc, tx) => acc + (tx.totalAmount || tx.amount), 0))}</span>
+        </div>
       </div>
       
       {deleteTx && (
@@ -432,12 +461,12 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
           <div className="bg-white dark:bg-zinc-900 rounded-2xl p-6 max-w-sm w-full shadow-xl relative animate-in fade-in zoom-in-95 duration-200 border border-zinc-200 dark:border-zinc-800">
             <h3 className="text-lg font-bold text-zinc-900 dark:text-white mb-2">Confirmar Exclusão</h3>
             <p className="text-zinc-500 dark:text-zinc-400 text-sm mb-6">
-              Tem certeza que deseja excluir a fatura <b className="text-zinc-700 dark:text-zinc-300">{deleteTx.description}</b>? Esta ação não pode ser desfeita.
+              Tem certeza que deseja excluir a fatura <b className="text-zinc-800 dark:text-zinc-200">{deleteTx.description}</b>? Esta ação não pode ser desfeita.
             </p>
             <div className="flex gap-3 justify-end">
               <button 
                 onClick={() => setDeleteTx(null)}
-                className="px-4 py-2 text-sm font-bold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
+                className="px-4 py-2.5 text-sm font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-xl transition-colors"
               >
                 Cancelar
               </button>
@@ -446,7 +475,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
                   onDelete(deleteTx.id);
                   setDeleteTx(null);
                 }}
-                className="px-4 py-2 text-sm font-bold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors"
+                className="px-4 py-2.5 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition-colors shadow-sm"
               >
                 Excluir
               </button>
