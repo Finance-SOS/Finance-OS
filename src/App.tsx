@@ -3,7 +3,8 @@ import { animate, stagger } from 'animejs';
 import { TransactionsTable } from './components/TransactionsTable';
 import { NewTransactionModal } from './components/NewTransactionModal';
 import { Transaction } from './types';
-import { PlusIcon, SunIcon, MoonIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, CheckCircleIcon, AlertCircleIcon, TrendingUpIcon, TrendingDownIcon, WalletIcon } from 'lucide-react';
+import { Auth } from './components/Auth';
+import { PlusIcon, SunIcon, MoonIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, CheckCircleIcon, AlertCircleIcon, TrendingUpIcon, TrendingDownIcon, WalletIcon, LogOut } from 'lucide-react';
 import { generateMockTransactions } from './lib/mockData';
 import { formatCurrency } from './lib/utils';
 import { categoryColors, categoryLabels } from './lib/constants';
@@ -14,14 +15,43 @@ const months = [
 ];
 
 export default function App() {
+  const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
+  const [user, setUser] = useState<any>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isDatabaseConnected, setIsDatabaseConnected] = useState(false);
 
   useEffect(() => {
+    if (token) {
+      localStorage.setItem('token', token);
+      fetch('/api/auth/verify', { headers: { 'Authorization': `Bearer ${token}` } })
+        .then(res => { if (!res.ok) throw new Error('Invalid token'); return res.json(); })
+        .then(data => setUser(data.user))
+        .catch(() => handleLogout());
+    } else {
+      localStorage.removeItem('token');
+      setUser(null);
+    }
+  }, [token]);
+
+  const handleLogin = (newToken: string, userData: any) => {
+    setToken(newToken);
+    setUser(userData);
+  };
+
+  const handleLogout = () => {
+    setToken(null);
+    setUser(null);
+    setTransactions([]);
+  };
+
+  useEffect(() => {
     const fetchTransactions = async () => {
+      if (!token) return;
       try {
-        const res = await fetch('/api/transactions');
+        const res = await fetch('/api/transactions', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
         const text = await res.text();
         if (res.ok) {
           setIsDatabaseConnected(true);
@@ -50,13 +80,21 @@ export default function App() {
       }
     };
     fetchTransactions();
-  }, []);
+  }, [token]);
 
   async function fetchJson(input: RequestInfo | URL, init?: RequestInit) {
+    const headers: HeadersInit = {
+      ...init?.headers,
+    };
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
     const response = await fetch(input, {
       credentials: 'include',
       cache: 'no-store',
       ...init,
+      headers,
     });
 
     const contentType = response.headers.get('content-type') || '';
@@ -330,7 +368,11 @@ export default function App() {
       easing: 'easeOutQuart',
       delay: stagger(100)
     });
-  }, [selectedMonth, selectedYear, isDatabaseConnected]);
+  }, [selectedMonth, selectedYear, isDatabaseConnected, token]);
+
+  if (!token) {
+    return <Auth onLogin={handleLogin} />;
+  }
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 font-sans text-zinc-900 dark:text-zinc-100 transition-colors duration-200 flex flex-col">
@@ -358,6 +400,18 @@ export default function App() {
         </div>
 
         <div className="flex gap-4 items-center">
+          {user && (
+            <span className="hidden sm:inline-block text-sm font-medium text-zinc-500 mr-2">
+              {user.email}
+            </span>
+          )}
+          <button 
+            onClick={handleLogout}
+            className="w-10 h-10 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-full flex items-center justify-center text-zinc-600 dark:text-zinc-400 hover:bg-rose-100 hover:text-rose-600 dark:hover:bg-rose-900/30 dark:hover:text-rose-400 transition-colors"
+            title="Sair"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
           <button 
             onClick={() => setIsDark(!isDark)}
             className="w-10 h-10 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-full flex items-center justify-center text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"

@@ -4,6 +4,8 @@ import path from "path";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 import cors from "cors";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 
 dotenv.config({ path: ".env.local" });
 dotenv.config();
@@ -11,6 +13,7 @@ dotenv.config();
 // Initialize express app
 const app = express();
 const PORT = 3000;
+const JWT_SECRET = process.env.JWT_SECRET || "fallback_default_secret_key_change_me";
 
 app.use(cors());
 app.use(express.json());
@@ -49,7 +52,29 @@ async function connectDB() {
   }
 }
 
+// --- Models ---
+
+// User Model
+const userSchema = new mongoose.Schema({
+  email: { type: String, required: true, unique: true },
+  password: { type: String, required: true },
+}, { timestamps: true });
+
+userSchema.set('toJSON', {
+  virtuals: true,
+  versionKey: false,
+  transform: (_doc: unknown, ret: any) => {
+    ret.id = ret._id;
+    delete ret._id;
+    delete ret.password; // Don't expose password hash
+  }
+});
+
+const UserModel = (mongoose.models.User) || mongoose.model<any>('User', userSchema);
+
+// Transaction Model
 interface Transaction {
+  userId: string;
   date: string;
   description: string;
   amount: number;
@@ -61,8 +86,8 @@ interface Transaction {
   isFixed?: boolean;
 }
 
-// Transaction Mongoose Schema
 const transactionSchema = new mongoose.Schema<Transaction>({
+  userId: { type: String, required: true, index: true },
   date: { type: String, required: true },
   description: { type: String, required: true },
   amount: { type: Number, required: true },
@@ -74,7 +99,6 @@ const transactionSchema = new mongoose.Schema<Transaction>({
   isFixed: { type: Boolean },
 }, { timestamps: true });
 
-// We transform the _id to id in the response
 transactionSchema.set('toJSON', {
   virtuals: true,
   versionKey: false,
@@ -86,27 +110,100 @@ transactionSchema.set('toJSON', {
 
 const TransactionModel = (mongoose.models.Transaction as mongoose.Model<Transaction>) || mongoose.model<Transaction>('Transaction', transactionSchema);
 
-// API Routes
-app.get("/api/transactions", async (req, res) => {
+
+// --- Middleware ---
+const authenticateToken = (req: any, res: any, next: any) => {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+
+  if (token == null) return res.status(401).json({ error: "No token provided" });
+
+  jwt.verify(token, JWT_SECRET, (err: any, user: any) => {
+    if (err) return res.status(403).json({ error: "Invalid or expired token" });
+    req.user = user;
+    next();
+  });
+};
+
+
+// --- API Routes ---
+
+// Auth Routes
+app.post("/api/auth/register", async (req, res) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.status(503).json({ error: "Database not connected" });
+    
+    const { email, password } = req.body;
+    if (!email || !password) return res.status(400).json({ error: "Email and password are required" });
+
+    const existingUser = await UserModel.findOne({ email });
+    if (existingUser) return res.status(400).json({ error: "Email already exists" });
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const newUser = new UserModel({ email, password: hashedPassword });
+    await newUser.save();
+
+    const token = jwt.sign({ userId: newUser._id, email: newUser.email }, JWT_SECRET, { expiresIn: '7d' });
+    res.status(201).json({ token, user: newUser.toJSON() });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to register user" });
+  }
+});
+
+app.post("/api/auth/login", async (req, res) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.status(503).json({ error: "Database not connected" });
+    
+    const { email, password } = req.body;
+    if (!email || !password) return res.status(400).json({ error: "Email and password are required" });
+
+    const user = await UserModel.findOne({ email });
+    if (!user) return res.status(401).json({ error: "Invalid email or password" });
+
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) return res.status(401).json({ error: "Invalid email or password" });
+
+    const token = jwt.sign({ userId: user._id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
+    res.json({ token, user: user.toJSON() });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to login" });
+  }
+});
+
+app.get("/api/auth/verify", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    const user = await UserModel.findById(req.user.userId);
+    if (!user) return res.status(404).json({ error: "User not found" });
+    res.json({ user: user.toJSON() });
+  } catch (error) {
+    res.status(500).json({ error: "Verification failed" });
+  }
+});
+
+// Transaction Routes (Protected)
+app.get("/api/transactions", authenticateToken, async (req: any, res: any) => {
   try {
     await connectDB();
     if (!isConnected) {
       return res.status(503).json({ error: "Database not connected" });
     }
-    const transactions = await TransactionModel.find().sort({ date: -1 });
+    const transactions = await TransactionModel.find({ userId: req.user.userId }).sort({ date: -1 });
     res.json(transactions);
   } catch (error) {
     res.status(500).json({ error: "Failed to fetch transactions" });
   }
 });
 
-app.post("/api/transactions", async (req, res) => {
+app.post("/api/transactions", authenticateToken, async (req: any, res: any) => {
   try {
     await connectDB();
     if (!isConnected) {
       return res.status(503).json({ error: "Database not connected" });
     }
-    const newTx = new TransactionModel(req.body);
+    const newTx = new TransactionModel({ ...req.body, userId: req.user.userId });
     const savedTx = await newTx.save();
     res.status(201).json(savedTx);
   } catch (error) {
@@ -114,15 +211,20 @@ app.post("/api/transactions", async (req, res) => {
   }
 });
 
-app.put("/api/transactions/:id", async (req, res) => {
+app.put("/api/transactions/:id", authenticateToken, async (req: any, res: any) => {
   try {
     await connectDB();
     if (!isConnected) {
       return res.status(503).json({ error: "Database not connected" });
     }
-    const updatedTx = await TransactionModel.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    // Only update if it belongs to the user
+    const updatedTx = await TransactionModel.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user.userId },
+      req.body,
+      { new: true }
+    );
     if (!updatedTx) {
-      return res.status(404).json({ error: "Transaction not found" });
+      return res.status(404).json({ error: "Transaction not found or unauthorized" });
     }
     res.json(updatedTx);
   } catch (error) {
@@ -130,15 +232,16 @@ app.put("/api/transactions/:id", async (req, res) => {
   }
 });
 
-app.delete("/api/transactions/:id", async (req, res) => {
+app.delete("/api/transactions/:id", authenticateToken, async (req: any, res: any) => {
   try {
     await connectDB();
     if (!isConnected) {
       return res.status(503).json({ error: "Database not connected" });
     }
-    const deletedTx = await TransactionModel.findByIdAndDelete(req.params.id);
+    // Only delete if it belongs to the user
+    const deletedTx = await TransactionModel.findOneAndDelete({ _id: req.params.id, userId: req.user.userId });
     if (!deletedTx) {
-      return res.status(404).json({ error: "Transaction not found" });
+      return res.status(404).json({ error: "Transaction not found or unauthorized" });
     }
     res.json({ message: "Transaction deleted successfully" });
   } catch (error) {
