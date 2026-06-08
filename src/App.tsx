@@ -24,6 +24,10 @@ export default function App() {
   useEffect(() => {
     if (token) {
       localStorage.setItem('token', token);
+      if (token === 'local-offline-mode') {
+        setUser({ email: 'usuario-local@offline.com' });
+        return;
+      }
       fetch('/api/auth/verify', { headers: { 'Authorization': `Bearer ${token}` } })
         .then(res => { if (!res.ok) throw new Error('Invalid token'); return res.json(); })
         .then(data => setUser(data.user))
@@ -48,6 +52,12 @@ export default function App() {
   useEffect(() => {
     const fetchTransactions = async () => {
       if (!token) return;
+      if (token === 'local-offline-mode') {
+        setIsDatabaseConnected(false);
+        setTransactions(generateMockTransactions());
+        setIsLoading(false);
+        return;
+      }
       try {
         const res = await fetch('/api/transactions', {
           headers: { 'Authorization': `Bearer ${token}` }
@@ -83,6 +93,20 @@ export default function App() {
   }, [token]);
 
   async function fetchJson(input: RequestInfo | URL, init?: RequestInit) {
+    if (token === 'local-offline-mode') {
+      // Simula uma resposta de sucesso para o modo offline local
+      const method = init?.method || 'GET';
+      let parsed = {};
+      if (method === 'POST' || method === 'PUT') {
+        parsed = JSON.parse(init?.body as string || '{}');
+      }
+      return {
+        response: { ok: true, status: 200, statusText: 'OK' } as Response,
+        bodyText: JSON.stringify(parsed),
+        parsedBody: parsed
+      };
+    }
+
     const headers: HeadersInit = {
       ...init?.headers,
     };
@@ -264,6 +288,7 @@ export default function App() {
 
             result.push({
               ...tx,
+              originalDate: tx.date,
               date: projectedDate,
             });
           }
@@ -284,6 +309,8 @@ export default function App() {
 
             result.push({
               ...tx,
+              originalDate: tx.date,
+              originalCurrentInstallment: tx.currentInstallment,
               date: projectedDate,
               currentInstallment: currentInstallmentForSelectedMonth,
             });

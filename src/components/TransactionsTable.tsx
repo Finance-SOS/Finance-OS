@@ -40,12 +40,12 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
 
   const handleEditClick = (tx: Transaction) => {
     setEditingId(tx.id);
-    setEditDate(tx.date);
+    setEditDate(tx.originalDate || tx.date);
     setEditDescription(tx.description);
     setEditCategory(tx.category);
     setEditAmount(tx.amount.toFixed(2));
     setEditTotalAmount((tx.totalAmount || tx.amount).toFixed(2));
-    setEditCurrentInst(tx.currentInstallment?.toString() || '1');
+    setEditCurrentInst((tx.originalCurrentInstallment || tx.currentInstallment)?.toString() || '1');
     setEditTotalInst(tx.totalInstallments?.toString() || '1');
     setEditIsFixed(tx.isFixed || false);
   };
@@ -58,7 +58,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
 
     if (isNaN(updatedAmount) || isNaN(updatedTotalAmount) || !editDescription.trim() || !editDate) return;
 
-    onUpdate({
+    const payload = {
       ...tx,
       date: editDate,
       description: editDescription.trim(),
@@ -68,7 +68,12 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
       currentInstallment: isNaN(updatedCurrentInst) ? 1 : updatedCurrentInst,
       totalInstallments: isNaN(updatedTotalInst) ? 1 : updatedTotalInst,
       isFixed: editIsFixed,
-    });
+    };
+
+    delete payload.originalDate;
+    delete payload.originalCurrentInstallment;
+
+    onUpdate(payload);
     setEditingId(null);
   };
 

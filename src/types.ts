@@ -20,6 +20,8 @@ export interface Transaction {
   currentInstallment?: number;
   totalAmount?: number;
   isFixed?: boolean;
+  originalDate?: string;
+  originalCurrentInstallment?: number;
 }
 
 export interface MonthlyChartData {

@@ -118,7 +118,7 @@ export function Auth({ onLogin }: AuthProps) {
             </button>
           </form>
 
-          <div className="mt-6 text-center">
+          <div className="mt-6 text-center flex flex-col gap-4">
             <button
               onClick={() => {
                 setIsLogin(!isLogin);
@@ -130,6 +130,15 @@ export function Auth({ onLogin }: AuthProps) {
                 ? 'Não tem uma conta? Cadastre-se' 
                 : 'Já tem uma conta? Entre'}
             </button>
+            <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800">
+              <button
+                type="button"
+                onClick={() => onLogin('local-offline-mode', { email: 'usuario-local@offline.com' })}
+                className="text-sm font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors"
+              >
+                Acessar modo offline (Sem banco de dados)
+              </button>
+            </div>
           </div>
         </div>
       </div>
