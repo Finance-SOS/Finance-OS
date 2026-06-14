@@ -3,7 +3,7 @@ import { animate, stagger } from 'animejs';
 import { Transaction } from '../types';
 import { formatCurrency, formatDate } from '../lib/utils';
 import { categoryLabels } from '../lib/constants';
-import { ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, CircleEllipsis, Repeat, Check, X } from 'lucide-react';
+import { ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, CircleEllipsis, Repeat, Check, X, Search, Filter, Download, Printer } from 'lucide-react';
 
 const getCategoryIcon = (category: string) => {
   switch(category) {
@@ -28,6 +28,10 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
   const [sortConfig, setSortConfig] = useState<{ key: keyof Transaction, direction: 'asc' | 'desc' } | null>(null);
   const [deleteTx, setDeleteTx] = useState<Transaction | null>(null);
   
+  // Search and Filter state
+  const [searchTerm, setSearchTerm] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
+
   // Edited state
   const [editDate, setEditDate] = useState('');
   const [editDescription, setEditDescription] = useState('');
@@ -77,8 +81,41 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
     setEditingId(null);
   };
 
+  const handleTogglePaid = (tx: Transaction) => {
+    onUpdate({ ...tx, isPaid: !tx.isPaid });
+  };
+
+  const handleExportCSV = () => {
+    if (sortedTransactions.length === 0) return;
+    const headers = ['Data', 'Descrição', 'Categoria', 'Parcela', 'Valor', 'Status'];
+    const rows = sortedTransactions.map(tx => [
+      formatDate(tx.date),
+      `"${tx.description.replace(/"/g, '""')}"`,
+      categoryLabels[tx.category] || tx.category,
+      tx.totalInstallments && tx.totalInstallments > 1 ? `${tx.currentInstallment}/${tx.totalInstallments}` : '-',
+      tx.amount.toString(),
+      tx.isPaid ? 'Pago' : 'Pendente'
+    ]);
+    const csvContent = [headers.join(','), ...rows.map(e => e.join(','))].join('\\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `faturas_${new Date().getTime()}.csv`;
+    link.click();
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
+
   const sortedTransactions = useMemo(() => {
-    let sortableItems = [...transactions];
+    let filterableItems = transactions.filter(tx => {
+      const matchesSearch = tx.description.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesCategory = categoryFilter === '' || tx.category === categoryFilter;
+      return matchesSearch && matchesCategory;
+    });
+
+    let sortableItems = [...filterableItems];
     
     sortableItems.sort((a, b) => {
       if (a.isFixed && !b.isFixed) return -1;
@@ -110,7 +147,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
     });
     
     return sortableItems;
-  }, [transactions, sortConfig]);
+  }, [transactions, sortConfig, searchTerm, categoryFilter]);
 
   const requestSort = (key: keyof Transaction) => {
     let direction: 'asc' | 'desc' = 'asc';
@@ -152,13 +189,51 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
   }
 
   return (
-    <div className="w-full flex flex-col">
+    <div className="w-full flex flex-col gap-4">
+      {/* Toolbar */}
+      <div className="flex flex-col md:flex-row gap-4 justify-between items-center bg-white dark:bg-zinc-900 p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-sm print:hidden">
+        <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+          <div className="relative">
+            <Search className="absolute left-3 top-2.5 w-4 h-4 text-zinc-400" />
+            <input 
+              type="text" 
+              placeholder="Buscar descrição..." 
+              className="w-full sm:w-64 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <div className="relative">
+            <Filter className="absolute left-3 top-2.5 w-4 h-4 text-zinc-400" />
+            <select 
+              className="w-full sm:w-48 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all appearance-none"
+              value={categoryFilter}
+              onChange={e => setCategoryFilter(e.target.value)}
+            >
+              <option value="">Todas as categorias</option>
+              {Object.entries(categoryLabels).map(([key, label]) => (
+                <option key={key} value={key}>{label}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div className="flex gap-2 w-full md:w-auto">
+          <button onClick={handleExportCSV} className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors text-sm font-medium">
+            <Download className="w-4 h-4" /> CSV
+          </button>
+          <button onClick={handlePrint} className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors text-sm font-medium">
+            <Printer className="w-4 h-4" /> PDF
+          </button>
+        </div>
+      </div>
+
       {/* Desktop Container -> Modern seamless wrapper, Mobile Container -> Transparent for cards */}
       <div className="w-full md:bg-white md:dark:bg-zinc-900 md:shadow-sm md:border border-zinc-200 dark:border-zinc-800 md:rounded-2xl transition-colors overflow-hidden">
         <div className="w-full overflow-x-auto">
           <table className="w-full text-left text-sm md:text-base border-collapse">
             <thead className="hidden md:table-header-group bg-zinc-50/50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
               <tr>
+                <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 select-none w-10">Status</th>
                 <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none" onClick={() => requestSort('date')}>
                   <div className="flex items-center">Data {renderSortIcon('date')}</div>
                 </th>
@@ -177,7 +252,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
                 <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none" onClick={() => requestSort('totalAmount')}>
                   <div className="flex items-center">Valor Total {renderSortIcon('totalAmount')}</div>
                 </th>
-                <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 text-right select-none">Ações</th>
+                <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 text-right select-none print:hidden">Ações</th>
               </tr>
             </thead>
             
@@ -196,7 +271,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
                     }`}
                   >
                     {isEditing ? (
-                      <td colSpan={7} className="p-4 md:p-6 bg-indigo-50/30 dark:bg-indigo-900/10 relative">
+                      <td colSpan={8} className="p-4 md:p-6 bg-indigo-50/30 dark:bg-indigo-900/10 relative print:hidden">
                         {/* Modern row indicators for desktop */}
                         <div className="hidden md:block absolute left-0 top-0 bottom-0 w-1">
                           {tx.isFixed && <div className="absolute inset-0 bg-purple-500"></div>}
@@ -367,6 +442,22 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
                       </td>
                     ) : (
                       <>
+                        <td className="px-4 py-4 md:px-6 md:py-5 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50">
+                          <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400">Status</span>
+                          <div className="flex items-center justify-end md:justify-center">
+                            <label className="relative flex items-center cursor-pointer">
+                              <input 
+                                type="checkbox" 
+                                className="sr-only peer" 
+                                checked={!!tx.isPaid}
+                                onChange={() => handleTogglePaid(tx)}
+                              />
+                              <div className="w-5 h-5 bg-white dark:bg-zinc-950 border-2 border-zinc-300 dark:border-zinc-700 rounded peer-checked:bg-emerald-500 peer-checked:border-emerald-500 flex items-center justify-center transition-colors">
+                                {tx.isPaid && <Check className="w-3 h-3 text-white" />}
+                              </div>
+                            </label>
+                          </div>
+                        </td>
                         <td className="px-4 py-4 md:px-6 md:py-5 flex justify-between items-center md:table-cell text-zinc-600 dark:text-zinc-400 border-b md:border-none border-zinc-100 dark:border-zinc-800/50 relative">
                           {/* Modern row indicators for desktop */}
                           <div className="hidden md:block absolute left-0 top-0 bottom-0 w-1">
@@ -432,7 +523,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
             
             <tfoot className="hidden md:table-footer-group bg-zinc-50/50 dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800">
               <tr>
-                <td colSpan={4} className="px-4 py-5 font-bold text-zinc-900 dark:text-zinc-100 text-right uppercase tracking-wider text-xs">
+                <td colSpan={5} className="px-4 py-5 font-bold text-zinc-900 dark:text-zinc-100 text-right uppercase tracking-wider text-xs">
                   Total da Página:
                 </td>
                 <td className="px-4 py-5 font-bold text-indigo-600 dark:text-indigo-400 text-base">

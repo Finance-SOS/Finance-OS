@@ -1,0 +1,224 @@
+import React, { useMemo } from 'react';
+import { Transaction } from '../types';
+import { formatCurrency } from '../lib/utils';
+import { categoryColors, categoryLabels } from '../lib/constants';
+import { WalletIcon, TrendingDownIcon, TrendingUpIcon, CheckCircle2, Clock } from 'lucide-react';
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
+
+interface DashboardProps {
+  transactions: Transaction[];
+  filteredTransactions: Transaction[];
+  currentMonthTotal: number;
+  previousMonthsAverage: number;
+  selectedMonth: number;
+  selectedYear: number;
+}
+
+const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+export function Dashboard({ 
+  transactions, 
+  filteredTransactions, 
+  currentMonthTotal, 
+  previousMonthsAverage,
+  selectedMonth,
+  selectedYear
+}: DashboardProps) {
+
+  const totalPaid = useMemo(() => {
+    return filteredTransactions.filter(tx => tx.isPaid).reduce((acc, tx) => acc + (tx.amount || 0), 0);
+  }, [filteredTransactions]);
+
+  const totalPending = currentMonthTotal - totalPaid;
+
+  const diffPercentage = previousMonthsAverage > 0 
+    ? ((currentMonthTotal - previousMonthsAverage) / previousMonthsAverage) * 100 
+    : 0;
+  const isHigherThanAverage = currentMonthTotal > previousMonthsAverage;
+
+  const pieData = useMemo(() => {
+    const totals: Record<string, number> = {};
+    filteredTransactions.forEach(tx => {
+      const cat = tx.category || 'outros';
+      totals[cat] = (totals[cat] || 0) + (tx.amount || 0);
+    });
+    return Object.entries(totals)
+      .filter(([, value]) => value > 0)
+      .map(([name, value]) => ({
+        name: categoryLabels[name] || name,
+        value,
+        color: categoryColors[name] || '#8884d8'
+      }))
+      .sort((a, b) => b.value - a.value);
+  }, [filteredTransactions]);
+
+  const barData = useMemo(() => {
+    const data = [];
+    for (let i = 5; i >= 0; i--) {
+      let d = new Date(selectedYear, selectedMonth - i, 1);
+      let y = d.getFullYear();
+      let m = d.getMonth();
+      
+      let total = 0;
+      transactions.forEach(tx => {
+        const parts = tx.date.split('-');
+        if (parts.length >= 2) {
+          const txYear = parseInt(parts[0], 10);
+          const txMonth = parseInt(parts[1], 10) - 1;
+          const monthDiff = (y - txYear) * 12 + (m - txMonth);
+          
+          if (tx.isFixed && monthDiff >= 0) total += tx.amount || 0;
+          else if (tx.totalInstallments && tx.totalInstallments > 1) {
+            const inst = (tx.currentInstallment || 1) + monthDiff;
+            if (inst >= 1 && inst <= tx.totalInstallments) total += tx.amount || 0;
+          } else if (monthDiff === 0) {
+            total += tx.amount || 0;
+          }
+        }
+      });
+      data.push({ name: `${months[m]}/${y.toString().slice(-2)}`, value: total });
+    }
+    return data;
+  }, [transactions, selectedMonth, selectedYear]);
+
+  const CustomTooltip = ({ active, payload }: any) => {
+    if (active && payload && payload.length) {
+      return (
+        <div className="bg-white dark:bg-zinc-800 p-3 rounded-xl shadow-lg border border-zinc-200 dark:border-zinc-700 text-sm">
+          <p className="font-semibold text-zinc-800 dark:text-zinc-200">{payload[0].name}</p>
+          <p className="text-indigo-600 dark:text-indigo-400 font-bold">{formatCurrency(payload[0].value)}</p>
+        </div>
+      );
+    }
+    return null;
+  };
+
+  return (
+    <div className="flex flex-col gap-6 w-full pb-6">
+      {/* Cards Row */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {/* Total Card */}
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-6 flex flex-col justify-between shadow-sm transition-colors relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-50 dark:bg-indigo-900/10 rounded-bl-full -mr-16 -mt-16 transition-colors"></div>
+          <div className="flex justify-between items-start mb-4 relative z-10">
+            <div className="w-12 h-12 bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 rounded-xl flex items-center justify-center">
+              <WalletIcon className="w-6 h-6" />
+            </div>
+            <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold ${
+              isHigherThanAverage 
+                ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400' 
+                : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400'
+            }`}>
+              {isHigherThanAverage ? <TrendingUpIcon className="w-3 h-3" /> : <TrendingDownIcon className="w-3 h-3" />}
+              <span>{Math.abs(diffPercentage).toFixed(1)}%</span>
+            </div>
+          </div>
+          <div className="relative z-10">
+            <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400 mb-1">Total do Mês</p>
+            <h3 className="text-3xl font-bold text-zinc-800 dark:text-zinc-100 tracking-tight">{formatCurrency(currentMonthTotal)}</h3>
+          </div>
+        </div>
+
+        {/* Paid Card */}
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-6 flex flex-col justify-between shadow-sm transition-colors relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-50 dark:bg-emerald-900/10 rounded-bl-full -mr-16 -mt-16 transition-colors"></div>
+          <div className="flex justify-between items-start mb-4 relative z-10">
+            <div className="w-12 h-12 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 rounded-xl flex items-center justify-center">
+              <CheckCircle2 className="w-6 h-6" />
+            </div>
+          </div>
+          <div className="relative z-10">
+            <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400 mb-1">Total Pago</p>
+            <h3 className="text-3xl font-bold text-emerald-600 dark:text-emerald-400 tracking-tight">{formatCurrency(totalPaid)}</h3>
+          </div>
+        </div>
+
+        {/* Pending Card */}
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-6 flex flex-col justify-between shadow-sm transition-colors relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-amber-50 dark:bg-amber-900/10 rounded-bl-full -mr-16 -mt-16 transition-colors"></div>
+          <div className="flex justify-between items-start mb-4 relative z-10">
+            <div className="w-12 h-12 bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 rounded-xl flex items-center justify-center">
+              <Clock className="w-6 h-6" />
+            </div>
+          </div>
+          <div className="relative z-10">
+            <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400 mb-1">Total Pendente</p>
+            <h3 className="text-3xl font-bold text-amber-600 dark:text-amber-400 tracking-tight">{formatCurrency(totalPending)}</h3>
+          </div>
+        </div>
+      </div>
+
+      {/* Charts Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Categories Pie Chart */}
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-6 shadow-sm flex flex-col">
+          <h3 className="text-lg font-bold text-zinc-800 dark:text-zinc-100 mb-6">Despesas por Categoria</h3>
+          {pieData.length > 0 ? (
+            <div className="flex-1 min-h-[300px] flex items-center justify-center">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={pieData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={70}
+                    outerRadius={100}
+                    paddingAngle={5}
+                    dataKey="value"
+                    stroke="none"
+                  >
+                    {pieData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip content={<CustomTooltip />} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="flex-1 flex items-center justify-center text-zinc-400">Nenhum dado no mês.</div>
+          )}
+          
+          <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2">
+            {pieData.map((entry, index) => (
+              <div key={index} className="flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: entry.color }}></span>
+                {entry.name}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* 6 Months Bar Chart */}
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-6 shadow-sm flex flex-col">
+          <h3 className="text-lg font-bold text-zinc-800 dark:text-zinc-100 mb-6">Evolução (6 Meses)</h3>
+          <div className="flex-1 min-h-[300px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={barData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#52525b" opacity={0.2} />
+                <XAxis 
+                  dataKey="name" 
+                  axisLine={false} 
+                  tickLine={false} 
+                  tick={{ fontSize: 12, fill: '#71717a' }} 
+                  dy={10}
+                />
+                <YAxis 
+                  axisLine={false} 
+                  tickLine={false} 
+                  tick={{ fontSize: 12, fill: '#71717a' }}
+                  tickFormatter={(val) => `R$ ${val}`}
+                />
+                <Tooltip 
+                  cursor={{ fill: '#f4f4f5', opacity: 0.1 }}
+                  content={<CustomTooltip />} 
+                />
+                <Bar dataKey="value" fill="#6366f1" radius={[4, 4, 0, 0]} maxBarSize={40} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -2,10 +2,11 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { animate, stagger } from 'animejs';
 import { TransactionsTable } from './components/TransactionsTable';
 import { NewTransactionModal } from './components/NewTransactionModal';
+import { Dashboard } from './components/Dashboard';
+import { BudgetSettings } from './components/BudgetSettings';
 import { Transaction } from './types';
 import { Auth } from './components/Auth';
-import { PlusIcon, SunIcon, MoonIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, CheckCircleIcon, AlertCircleIcon, TrendingUpIcon, TrendingDownIcon, WalletIcon, LogOut } from 'lucide-react';
-import { generateMockTransactions } from './lib/mockData';
+import { PlusIcon, SunIcon, MoonIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, CheckCircleIcon, AlertCircleIcon, WalletIcon, LogOut, LayoutDashboard, ListOrdered, Target } from 'lucide-react';
 import { formatCurrency } from './lib/utils';
 import { categoryColors, categoryLabels } from './lib/constants';
 
@@ -15,6 +16,7 @@ const months = [
 ];
 
 export default function App() {
+  const [currentTab, setCurrentTab] = useState<'overview' | 'transactions' | 'budget'>('overview');
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
   const [user, setUser] = useState<any>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -54,7 +56,7 @@ export default function App() {
       if (!token) return;
       if (token === 'local-offline-mode') {
         setIsDatabaseConnected(false);
-        setTransactions(generateMockTransactions());
+        setTransactions([]);
         setIsLoading(false);
         return;
       }
@@ -76,7 +78,7 @@ export default function App() {
           setIsDatabaseConnected(false);
           console.error("API error status:", res.status, "Response:", text.slice(0, 200));
           // Fallback to mock data if DB isn't connected
-          setTransactions(generateMockTransactions());
+          setTransactions([]);
         } else {
           setIsDatabaseConnected(false);
           throw new Error(`Unexpected status \${res.status}`);
@@ -84,7 +86,7 @@ export default function App() {
       } catch (error) {
         setIsDatabaseConnected(false);
         console.error("Failed to fetch transactions:", error);
-        setTransactions(generateMockTransactions()); // Fallback
+        setTransactions([]); // Fallback
       } finally {
         setIsLoading(false);
       }
@@ -485,61 +487,68 @@ export default function App() {
           </button>
         </header>
 
-        {/* Summary Card */}
-        <div className="dashboard-element bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-sm transition-colors">
-          <div className="flex items-center gap-5">
-            <div className="w-14 h-14 bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 rounded-2xl flex items-center justify-center shrink-0">
-              <WalletIcon className="w-7 h-7" />
-            </div>
-            <div>
-              <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400 mb-1">Total de Gastos no Mês</p>
-              <h3 className="text-3xl font-bold text-zinc-800 dark:text-zinc-100 tracking-tight">{formatCurrency(currentMonthTotal)}</h3>
-            </div>
-          </div>
-          
-          <div className="flex flex-col sm:items-end">
-            <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold mb-1 w-fit ${
-              isHigherThanAverage 
-                ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400' 
-                : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400'
-            }`}>
-              {isHigherThanAverage ? <TrendingUpIcon className="w-4 h-4" /> : <TrendingDownIcon className="w-4 h-4" />}
-              <span>
-                {Math.abs(diffPercentage).toFixed(1)}% {isHigherThanAverage ? 'acima' : 'abaixo'}
-              </span>
-            </div>
-            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">da média dos últimos 3 meses ({formatCurrency(previousMonthsAverage)})</p>
+        <div className="flex border-b border-zinc-200 dark:border-zinc-800 mb-2 overflow-x-auto no-scrollbar">
+          <div className="flex space-x-1 min-w-max">
+            <button
+              onClick={() => setCurrentTab('overview')}
+              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+                currentTab === 'overview' 
+                  ? 'border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400' 
+                  : 'border-transparent text-zinc-500 hover:text-zinc-700 hover:border-zinc-300 dark:text-zinc-400 dark:hover:text-zinc-200'
+              }`}
+            >
+              <LayoutDashboard className="w-4 h-4" />
+              Visão Geral
+            </button>
+            <button
+              onClick={() => setCurrentTab('transactions')}
+              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+                currentTab === 'transactions' 
+                  ? 'border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400' 
+                  : 'border-transparent text-zinc-500 hover:text-zinc-700 hover:border-zinc-300 dark:text-zinc-400 dark:hover:text-zinc-200'
+              }`}
+            >
+              <ListOrdered className="w-4 h-4" />
+              Transações
+            </button>
+            <button
+              onClick={() => setCurrentTab('budget')}
+              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+                currentTab === 'budget' 
+                  ? 'border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400' 
+                  : 'border-transparent text-zinc-500 hover:text-zinc-700 hover:border-zinc-300 dark:text-zinc-400 dark:hover:text-zinc-200'
+              }`}
+            >
+              <Target className="w-4 h-4" />
+              Orçamentos
+            </button>
           </div>
         </div>
 
-        {/* Category Legend */}
-        {categoryTotals.length > 0 && (
-          <div className="dashboard-element bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-5 shadow-sm flex flex-wrap gap-x-6 gap-y-3 items-center transition-colors">
-            {categoryTotals.map(([cat, total]) => {
-              const label = categoryLabels[cat] || cat;
-              const color = categoryColors[cat] || '#6b7280';
-              const percent = currentMonthTotal > 0 ? Math.round((total / currentMonthTotal) * 100) : 0;
-              
-              return (
-                <div key={cat} className="flex items-center gap-2.5">
-                  <div className="w-3.5 h-3.5 rounded-full shadow-sm" style={{ backgroundColor: color }}></div>
-                  <div className="text-sm">
-                    <span className="font-medium text-zinc-700 dark:text-zinc-300">{label}</span>
-                    <span className="ml-1.5 text-zinc-500 dark:text-zinc-400 font-mono text-xs">{percent}%</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
         {/* Content Views */}
         <div className="dashboard-element flex-1 flex flex-col animate-in fade-in pb-6">
-          <TransactionsTable 
-            transactions={filteredTransactions} 
-            onUpdate={handleUpdateTransaction} 
-            onDelete={handleDeleteTransaction}
-          />
+          {currentTab === 'overview' && (
+            <Dashboard 
+              transactions={transactions}
+              filteredTransactions={filteredTransactions}
+              currentMonthTotal={currentMonthTotal}
+              previousMonthsAverage={previousMonthsAverage}
+              selectedMonth={selectedMonth}
+              selectedYear={selectedYear}
+            />
+          )}
+
+          {currentTab === 'transactions' && (
+            <TransactionsTable 
+              transactions={filteredTransactions} 
+              onUpdate={handleUpdateTransaction} 
+              onDelete={handleDeleteTransaction}
+            />
+          )}
+
+          {currentTab === 'budget' && (
+            <BudgetSettings filteredTransactions={filteredTransactions} />
+          )}
         </div>
 
       </main>

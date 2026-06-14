@@ -22,6 +22,7 @@ export interface Transaction {
   isFixed?: boolean;
   originalDate?: string;
   originalCurrentInstallment?: number;
+  isPaid?: boolean;
 }
 
 export interface MonthlyChartData {
@@ -33,4 +34,9 @@ export interface MonthlyChartData {
 export interface CategoryChartData {
   name: string;
   value: number;
+}
+
+export interface Budget {
+  category: TransactionCategory;
+  limit: number;
 }
