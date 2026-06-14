@@ -9,12 +9,14 @@ export type TransactionCategory =
 
 export type TransactionType = 'income' | 'expense';
 
+export type PaymentMethod = 'dinheiro' | 'pix' | 'cartao_credito' | 'cartao_debito' | 'transferencia';
+
 export interface Transaction {
   id: string;
   date: string;
   description: string;
   amount: number;
-  category: TransactionCategory;
+  category: string; // Changed to string to allow custom categories
   type: TransactionType;
   totalInstallments?: number;
   currentInstallment?: number;
@@ -23,6 +25,9 @@ export interface Transaction {
   originalDate?: string;
   originalCurrentInstallment?: number;
   isPaid?: boolean;
+  attachment?: string; // Link for receipt or extra notes
+  account?: PaymentMethod | string; // Payment method or account used
+  recurrence?: string;
 }
 
 export interface MonthlyChartData {

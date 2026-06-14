@@ -11,6 +11,10 @@ export interface Transaction {
   currentInstallment?: number;
   totalAmount?: number;
   isFixed?: boolean;
+  isPaid?: boolean;
+  attachment?: string;
+  account?: string;
+  recurrence?: string;
 }
 
 const transactionSchema = new mongoose.Schema<Transaction>(
@@ -25,6 +29,10 @@ const transactionSchema = new mongoose.Schema<Transaction>(
     currentInstallment: { type: Number },
     totalAmount: { type: Number },
     isFixed: { type: Boolean },
+    isPaid: { type: Boolean, default: false },
+    attachment: { type: String },
+    account: { type: String, default: 'Principal' },
+    recurrence: { type: String },
   },
   { timestamps: true }
 );

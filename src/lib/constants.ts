@@ -18,6 +18,14 @@ export const categoryLabels: Record<string, string> = {
   outros: 'Outros',
 };
 
+export const paymentMethodLabels: Record<string, string> = {
+  dinheiro: 'Dinheiro',
+  pix: 'Pix',
+  cartao_credito: 'Cartão de Crédito',
+  cartao_debito: 'Cartão de Débito',
+  transferencia: 'Transferência'
+};
+
 export const categoryKeywords: Record<string, string[]> = {
   alimentacao: ['mercado', 'supermercado', 'padaria', 'restaurante', 'ifood', 'lanche', 'pizza', 'hamburguer', 'comida', 'açougue', 'hortifruti', 'mcdonalds', 'burger', 'bar'],
   transporte: ['uber', '99', 'taxi', 'onibus', 'metrô', 'combustivel', 'gasolina', 'posto', 'estacionamento', 'pedagio', 'carro', 'moto'],

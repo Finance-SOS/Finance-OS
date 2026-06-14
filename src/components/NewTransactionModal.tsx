@@ -1,8 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { animate } from 'animejs';
-import { Transaction, TransactionCategory, TransactionType } from '../types';
-import { categoryLabels, categoryKeywords } from '../lib/constants';
+import { Transaction, TransactionCategory, TransactionType, PaymentMethod } from '../types';
+import { categoryKeywords } from '../lib/constants';
+import { getCategories, getAccounts } from '../lib/settings';
 import { getLocalISODate } from '../lib/utils';
+import { compressImage } from '../lib/imageUtils';
+import { Camera, Paperclip, X, Minus, Plus } from 'lucide-react';
 
 interface NewTransactionModalProps {
   isOpen: boolean;
@@ -13,7 +16,7 @@ interface NewTransactionModalProps {
 export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionModalProps) {
   const [description, setDescription] = useState('');
   const [totalAmount, setTotalAmount] = useState('');
-  const type: TransactionType = 'expense';
+  const [type, setType] = useState<TransactionType>('expense');
   const [category, setCategory] = useState<TransactionCategory>('outros');
   const [date, setDate] = useState(getLocalISODate());
   const [isInstallment, setIsInstallment] = useState(false);
@@ -21,6 +24,13 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
   const [totalInstallments, setTotalInstallments] = useState('2');
   const [currentInstallment, setCurrentInstallment] = useState('1');
   const [userSelectedCategory, setUserSelectedCategory] = useState(false);
+  const [account, setAccount] = useState<PaymentMethod | ''>('');
+  const [attachment, setAttachment] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const customCats = getCategories();
+  const customAccs = getAccounts();
 
   useEffect(() => {
     if (isOpen) {
@@ -35,6 +45,28 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
   }, [isOpen]);
 
   if (!isOpen) return null;
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      alert('Por favor, envie apenas imagens (PNG, JPG, etc).');
+      return;
+    }
+
+    try {
+      setIsUploading(true);
+      const base64 = await compressImage(file);
+      setAttachment(base64);
+    } catch (err) {
+      console.error('Failed to compress image:', err);
+      alert('Falha ao processar a imagem.');
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,6 +100,8 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
       category,
       date,
       isFixed,
+      account: account || undefined,
+      attachment: attachment.trim() || undefined,
     };
 
     onSave(tx);
@@ -76,12 +110,15 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
     // Reset form
     setDescription('');
     setTotalAmount('');
+    setType('expense');
     setIsInstallment(false);
     setIsFixed(false);
     setTotalInstallments('2');
     setCurrentInstallment('1');
     setCategory('outros');
     setUserSelectedCategory(false);
+    setAccount('');
+    setAttachment('');
   };
 
   const handleDescriptionChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -99,24 +136,40 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
         }
       }
       if (!foundCategory && category !== 'outros') {
-        // If they delete the matching word, we could reset it, but maybe just leave it or set to outros
         setCategory('outros');
       }
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/40 dark:bg-zinc-950/80 backdrop-blur-sm transition-colors overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/40 dark:bg-zinc-950/80 backdrop-blur-sm transition-colors overflow-y-auto">
       <div className="modal-content bg-white dark:bg-zinc-900 rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl relative border border-transparent dark:border-zinc-800 my-auto">
         
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xl font-bold text-zinc-900 dark:text-white transition-colors">Nova Compra</h2>
+          <h2 className="text-xl font-bold text-zinc-900 dark:text-white transition-colors">Nova Transação</h2>
           <button onClick={onClose} className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors">
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path></svg>
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <div className="flex bg-zinc-100 dark:bg-zinc-800 p-1 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setType('expense')}
+              className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${type === 'expense' ? 'bg-white dark:bg-zinc-900 text-rose-600 shadow-sm' : 'text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300'}`}
+            >
+              Despesa
+            </button>
+            <button
+              type="button"
+              onClick={() => setType('income')}
+              className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${type === 'income' ? 'bg-white dark:bg-zinc-900 text-emerald-600 shadow-sm' : 'text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300'}`}
+            >
+              Receita
+            </button>
+          </div>
+
           <div>
             <label className="block text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-1.5 transition-colors">Descrição</label>
             <input 
@@ -157,20 +210,79 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
             </div>
           </div>
 
+          <div className="flex gap-4">
+            <div className="flex-1">
+              <label className="block text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-1.5 transition-colors">Categoria</label>
+              <select 
+                value={category}
+                onChange={e => {
+                  setCategory(e.target.value as TransactionCategory);
+                  setUserSelectedCategory(true);
+                }}
+                className="w-full bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-zinc-800 dark:text-white transition-colors outline-none focus:border-indigo-500"
+              >
+                {customCats.map(cat => (
+                  <option key={cat.id} value={cat.id}>{cat.label}</option>
+                ))}
+              </select>
+            </div>
+            <div className="flex-1">
+              <label className="block text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-1.5 transition-colors">Método de Pgto</label>
+              <select 
+                value={account}
+                onChange={e => setAccount(e.target.value as PaymentMethod)}
+                className="w-full bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-zinc-800 dark:text-white transition-colors outline-none focus:border-indigo-500"
+              >
+                <option value="">Não informado</option>
+                {customAccs.map(acc => (
+                  <option key={acc.id} value={acc.id}>{acc.label}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
           <div>
-            <label className="block text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-1.5 transition-colors">Categoria</label>
-            <select 
-              value={category}
-              onChange={e => {
-                setCategory(e.target.value as TransactionCategory);
-                setUserSelectedCategory(true);
-              }}
-              className="w-full bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-zinc-800 dark:text-white transition-colors outline-none focus:border-indigo-500"
-            >
-              {Object.entries(categoryLabels).map(([key, label]) => (
-                <option key={key} value={key}>{label}</option>
-              ))}
-            </select>
+            <label className="block text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-1.5 transition-colors">Anotações ou Comprovante (Opcional)</label>
+            
+            {attachment && attachment.startsWith('data:image') ? (
+              <div className="relative w-fit">
+                <img src={attachment} alt="Anexo" className="h-24 rounded-lg object-cover border border-zinc-200 dark:border-zinc-700" />
+                <button 
+                  type="button" 
+                  onClick={() => setAttachment('')}
+                  className="absolute -top-2 -right-2 bg-rose-500 text-white rounded-full p-1 shadow-sm hover:bg-rose-600 transition-colors"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            ) : (
+              <div className="flex gap-2">
+                <input 
+                  value={attachment}
+                  onChange={e => setAttachment(e.target.value)}
+                  className="flex-1 bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-zinc-800 dark:text-white transition-colors outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500" 
+                  placeholder="Ex: Link ou anotação" 
+                  disabled={isUploading}
+                />
+                
+                <input 
+                  type="file" 
+                  accept="image/*" 
+                  className="hidden" 
+                  ref={fileInputRef} 
+                  onChange={handleFileUpload} 
+                />
+                <button 
+                  type="button" 
+                  onClick={() => fileInputRef.current?.click()}
+                  className="flex items-center justify-center bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 rounded-xl px-4 transition-colors shrink-0"
+                  disabled={isUploading}
+                  title="Anexar Comprovante/Recibo"
+                >
+                  {isUploading ? <span className="animate-spin text-lg leading-none w-5 h-5 flex items-center justify-center">⍥</span> : <Camera className="w-5 h-5" />}
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="bg-zinc-50 dark:bg-zinc-800/30 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700/50 transition-colors">
@@ -203,9 +315,9 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                         <button 
                           type="button" 
                           onClick={() => setCurrentInstallment(Math.max(1, (parseInt(currentInstallment) || 1) - 1).toString())}
-                          className="w-6 h-6 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors font-medium text-lg leading-none"
+                          className="w-6 h-6 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors"
                         >
-                          -
+                          <Minus className="w-3 h-3" />
                         </button>
                         <input 
                           type="number" 
@@ -218,9 +330,9 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                         <button 
                           type="button" 
                           onClick={() => setCurrentInstallment(Math.min((parseInt(totalInstallments) || 2), (parseInt(currentInstallment) || 1) + 1).toString())}
-                          className="w-6 h-6 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors font-medium text-lg leading-none"
+                          className="w-6 h-6 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors"
                         >
-                          +
+                          <Plus className="w-3 h-3" />
                         </button>
                       </div>
                       <span className="text-zinc-400 font-medium text-sm">de</span>
@@ -234,9 +346,9 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                               setCurrentInstallment(newVal);
                             }
                           }}
-                          className="w-6 h-6 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors font-medium text-lg leading-none"
+                          className="w-6 h-6 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors"
                         >
-                          -
+                          <Minus className="w-3 h-3" />
                         </button>
                         <input 
                           type="number" 
@@ -253,9 +365,9 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                         <button 
                           type="button" 
                           onClick={() => setTotalInstallments(((parseInt(totalInstallments) || 2) + 1).toString())}
-                          className="w-6 h-6 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors font-medium text-lg leading-none"
+                          className="w-6 h-6 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors"
                         >
-                          +
+                          <Plus className="w-3 h-3" />
                         </button>
                       </div>
                     </div>

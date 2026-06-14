@@ -2,8 +2,8 @@ import { useState, useMemo, useEffect } from 'react';
 import { animate, stagger } from 'animejs';
 import { Transaction } from '../types';
 import { formatCurrency, formatDate } from '../lib/utils';
-import { categoryLabels } from '../lib/constants';
-import { ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, CircleEllipsis, Repeat, Check, X, Search, Filter, Download, Printer } from 'lucide-react';
+import { getCategories, getAccounts, getCategoryLabel, getAccountLabel } from '../lib/settings';
+import { ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, CircleEllipsis, Repeat, Check, X, Search, Filter, Download, Printer, Minus, Plus } from 'lucide-react';
 
 const getCategoryIcon = (category: string) => {
   switch(category) {
@@ -28,6 +28,10 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
   const [sortConfig, setSortConfig] = useState<{ key: keyof Transaction, direction: 'asc' | 'desc' } | null>(null);
   const [deleteTx, setDeleteTx] = useState<Transaction | null>(null);
   
+  // Settings
+  const customCats = useMemo(() => getCategories(), []);
+  const customAccs = useMemo(() => getAccounts(), []);
+
   // Search and Filter state
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
@@ -41,6 +45,9 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
   const [editCurrentInst, setEditCurrentInst] = useState('');
   const [editTotalInst, setEditTotalInst] = useState('');
   const [editIsFixed, setEditIsFixed] = useState(false);
+  const [editAccount, setEditAccount] = useState('');
+  const [editAttachment, setEditAttachment] = useState('');
+  const [editType, setEditType] = useState<TransactionType>('expense');
 
   const handleEditClick = (tx: Transaction) => {
     setEditingId(tx.id);
@@ -52,6 +59,9 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
     setEditCurrentInst((tx.originalCurrentInstallment || tx.currentInstallment)?.toString() || '1');
     setEditTotalInst(tx.totalInstallments?.toString() || '1');
     setEditIsFixed(tx.isFixed || false);
+    setEditAccount(tx.account || '');
+    setEditAttachment(tx.attachment || '');
+    setEditType(tx.type || 'expense');
   };
 
   const handleSave = (tx: Transaction) => {
@@ -67,11 +77,14 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
       date: editDate,
       description: editDescription.trim(),
       category: editCategory as any,
+      type: editType,
       amount: updatedAmount,
       totalAmount: updatedTotalAmount,
       currentInstallment: isNaN(updatedCurrentInst) ? 1 : updatedCurrentInst,
       totalInstallments: isNaN(updatedTotalInst) ? 1 : updatedTotalInst,
       isFixed: editIsFixed,
+      account: editAccount || undefined,
+      attachment: editAttachment.trim() || undefined,
     };
 
     delete payload.originalDate;
@@ -91,7 +104,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
     const rows = sortedTransactions.map(tx => [
       formatDate(tx.date),
       `"${tx.description.replace(/"/g, '""')}"`,
-      categoryLabels[tx.category] || tx.category,
+      getCategoryLabel(tx.category),
       tx.totalInstallments && tx.totalInstallments > 1 ? `${tx.currentInstallment}/${tx.totalInstallments}` : '-',
       tx.amount.toString(),
       tx.isPaid ? 'Pago' : 'Pendente'
@@ -211,8 +224,8 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
               onChange={e => setCategoryFilter(e.target.value)}
             >
               <option value="">Todas as categorias</option>
-              {Object.entries(categoryLabels).map(([key, label]) => (
-                <option key={key} value={key}>{label}</option>
+              {customCats.map(cat => (
+                <option key={cat.id} value={cat.id}>{cat.label}</option>
               ))}
             </select>
           </div>
@@ -318,10 +331,31 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
                               className="w-full md:w-40 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
                               value={editCategory} onChange={e => setEditCategory(e.target.value)}
                             >
-                              {Object.entries(categoryLabels).map(([key, label]) => (
-                                <option key={key} value={key}>{label}</option>
+                              {customCats.map(cat => (
+                                <option key={cat.id} value={cat.id}>{cat.label}</option>
                               ))}
                             </select>
+                          </div>
+                          <div className="flex flex-col gap-1.5 w-full md:w-auto shrink-0">
+                            <span className="font-semibold text-[11px] uppercase tracking-wider text-zinc-500">Método de Pgto</span>
+                            <select 
+                              className="w-full md:w-40 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                              value={editAccount} onChange={e => setEditAccount(e.target.value)}
+                            >
+                              <option value="">Não informado</option>
+                              {customAccs.map(acc => (
+                                <option key={acc.id} value={acc.id}>{acc.label}</option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="flex flex-col gap-1.5 w-full md:w-auto shrink-0">
+                            <span className="font-semibold text-[11px] uppercase tracking-wider text-zinc-500">Anotação / Link</span>
+                            <input 
+                              type="text" 
+                              className="w-full md:w-40 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                              value={editAttachment} onChange={e => setEditAttachment(e.target.value)}
+                              placeholder="Opcional"
+                            />
                           </div>
                           <div className="flex flex-col gap-1.5 shrink-0">
                             <span className="font-semibold text-[11px] uppercase tracking-wider text-zinc-500">Parcelas</span>
@@ -330,9 +364,9 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
                                 <button
                                   type="button"
                                   onClick={() => setEditCurrentInst(Math.max(1, (parseInt(editCurrentInst) || 1) - 1).toString())}
-                                  className="w-7 h-7 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors font-medium"
+                                  className="w-7 h-7 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors"
                                 >
-                                  -
+                                  <Minus className="w-3 h-3" />
                                 </button>
                                 <input 
                                   type="number" 
@@ -343,9 +377,9 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
                                 <button
                                   type="button"
                                   onClick={() => setEditCurrentInst(Math.min((parseInt(editTotalInst) || 2), (parseInt(editCurrentInst) || 1) + 1).toString())}
-                                  className="w-7 h-7 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors font-medium"
+                                  className="w-7 h-7 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors"
                                 >
-                                  +
+                                  <Plus className="w-3 h-3" />
                                 </button>
                               </div>
                               <span className="text-zinc-400 font-medium text-xs mx-2">de</span>
@@ -361,9 +395,9 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
                                     const amt = parseFloat(editAmount);
                                     if (!isNaN(amt)) setEditTotalAmount((amt * parseInt(newVal)).toFixed(2));
                                   }}
-                                  className="w-7 h-7 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors font-medium"
+                                  className="w-7 h-7 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors"
                                 >
-                                  -
+                                  <Minus className="w-3 h-3" />
                                 </button>
                                 <input 
                                   type="number" 
@@ -387,9 +421,9 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
                                     const amt = parseFloat(editAmount);
                                     if (!isNaN(amt)) setEditTotalAmount((amt * parseInt(newVal)).toFixed(2));
                                   }}
-                                  className="w-7 h-7 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors font-medium"
+                                  className="w-7 h-7 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors"
                                 >
-                                  +
+                                  <Plus className="w-3 h-3" />
                                 </button>
                               </div>
                             </div>
@@ -469,12 +503,39 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
                         </td>
                         <td className="px-4 py-4 md:px-6 md:py-5 flex flex-col sm:flex-row sm:justify-between sm:items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50">
                           <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400 mb-1 sm:mb-0">Descrição</span>
-                          <div className="flex items-center gap-2 justify-end md:justify-start">
-                            <span className="text-right md:text-left font-semibold text-zinc-900 dark:text-zinc-100">{tx.description}</span>
-                            {tx.isFixed && (
-                              <span className="flex items-center justify-center text-purple-600 bg-purple-50 dark:text-purple-400 dark:bg-purple-900/20 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border border-purple-100 dark:border-purple-800/50" title="Despesa Fixa">
-                                Fixo
-                              </span>
+                          <div className="flex flex-col items-end md:items-start gap-1 justify-end md:justify-start">
+                            <div className="flex items-center gap-2">
+                              <span className="text-right md:text-left font-semibold text-zinc-900 dark:text-zinc-100">{tx.description}</span>
+                              {tx.isFixed && (
+                                <span className="flex items-center justify-center text-purple-600 bg-purple-50 dark:text-purple-400 dark:bg-purple-900/20 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border border-purple-100 dark:border-purple-800/50" title="Despesa Fixa">
+                                  Fixo
+                                </span>
+                              )}
+                            </div>
+                            {(tx.account || tx.attachment) && (
+                              <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-500 dark:text-zinc-400 font-medium">
+                                {tx.account && (
+                                  <span className="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700">
+                                    {getAccountLabel(tx.account)}
+                                  </span>
+                                )}
+                                {tx.attachment && (
+                                  <span className="truncate max-w-[120px] md:max-w-[200px]" title="Anexo/Anotação">
+                                    {tx.attachment.startsWith('data:image') ? (
+                                      <a href={tx.attachment} target="_blank" rel="noreferrer" className="text-indigo-500 hover:underline font-bold" onClick={(e) => {
+                                        // Open base64 in a new window properly
+                                        e.preventDefault();
+                                        const w = window.open("");
+                                        if (w) w.document.write(`<img src="${tx.attachment}" style="max-width: 100%;" />`);
+                                      }}>Ver Comprovante</a>
+                                    ) : tx.attachment.startsWith('http') ? (
+                                      <a href={tx.attachment} target="_blank" rel="noreferrer" className="text-indigo-500 hover:underline">Link Anexo</a>
+                                    ) : (
+                                      tx.attachment
+                                    )}
+                                  </span>
+                                )}
+                              </div>
                             )}
                           </div>
                         </td>
@@ -484,7 +545,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
                             <div className="p-1.5 rounded-lg bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-800">
                               {getCategoryIcon(tx.category)}
                             </div>
-                            <span className="font-medium text-zinc-600 dark:text-zinc-300 capitalize">{categoryLabels[tx.category] || tx.category}</span>
+                            <span className="font-medium text-zinc-600 dark:text-zinc-300 capitalize">{getCategoryLabel(tx.category)}</span>
                           </div>
                         </td>
                         <td className="px-4 py-4 md:px-6 md:py-5 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50">
@@ -497,11 +558,15 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
                         </td>
                         <td className="px-4 py-4 md:px-6 md:py-5 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50">
                           <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400">Valor Parcela</span>
-                          <span className="text-right md:text-left font-bold text-zinc-900 dark:text-zinc-100">{formatCurrency(tx.amount)}</span>
+                          <span className={`text-right md:text-left font-bold ${tx.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-900 dark:text-zinc-100'}`}>
+                            {tx.type === 'income' ? '+' : ''}{formatCurrency(tx.amount)}
+                          </span>
                         </td>
                         <td className="px-4 py-4 md:px-6 md:py-5 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50">
                           <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400">Valor Total</span>
-                          <span className="text-right md:text-left font-medium text-zinc-500 dark:text-zinc-400">{formatCurrency(tx.totalAmount || tx.amount)}</span>
+                          <span className={`text-right md:text-left font-medium ${tx.type === 'income' ? 'text-emerald-500 dark:text-emerald-500/80' : 'text-zinc-500 dark:text-zinc-400'}`}>
+                            {tx.type === 'income' ? '+' : ''}{formatCurrency(tx.totalAmount || tx.amount)}
+                          </span>
                         </td>
                         
                         <td className="px-4 py-3 md:px-6 md:py-5 flex justify-end items-center md:table-cell bg-zinc-50/50 dark:bg-zinc-800/10 md:bg-transparent md:dark:bg-transparent">

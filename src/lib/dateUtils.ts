@@ -1,0 +1,73 @@
+import { Transaction } from '../types';
+
+export function getOccurrences(tx: Transaction, start: Date, end: Date): Transaction[] {
+  const parts = tx.date.split('-');
+  if (parts.length < 3) return [];
+  
+  const txYear = parseInt(parts[0], 10);
+  const txMonth = parseInt(parts[1], 10) - 1; // 0-indexed
+  let txDay = parseInt(parts[2], 10);
+
+  const occurrences: Transaction[] = [];
+
+  const startYear = start.getFullYear();
+  const startMonth = start.getMonth();
+  const endYear = end.getFullYear();
+  const endMonth = end.getMonth();
+
+  // Helper to safely format date considering month max days
+  const getSafeDate = (y: number, m: number, d: number) => {
+    const maxDays = new Date(y, m + 1, 0).getDate();
+    const safeDay = d > maxDays ? maxDays : d;
+    return `${y}-${String(m + 1).padStart(2, '0')}-${String(safeDay).padStart(2, '0')}`;
+  };
+
+  if (tx.isFixed) {
+    // Generate occurrence for every month between start and end that is >= tx start date
+    const startM = Math.max(startYear * 12 + startMonth, txYear * 12 + txMonth);
+    const endM = endYear * 12 + endMonth;
+    
+    for (let m = startM; m <= endM; m++) {
+      const y = Math.floor(m / 12);
+      const mo = m % 12;
+      const dateStr = getSafeDate(y, mo, txDay);
+      const dateObj = new Date(dateStr + 'T00:00:00'); // local midnight
+      if (dateObj >= start && dateObj <= end) {
+        occurrences.push({ ...tx, originalDate: tx.date, date: dateStr });
+      }
+    }
+  } else if (tx.totalInstallments && tx.totalInstallments > 1) {
+    const baseInst = tx.currentInstallment || 1;
+    const startM = Math.max(startYear * 12 + startMonth, txYear * 12 + txMonth);
+    const endM = endYear * 12 + endMonth;
+
+    for (let m = startM; m <= endM; m++) {
+      const y = Math.floor(m / 12);
+      const mo = m % 12;
+      const monthDiff = (y - txYear) * 12 + (mo - txMonth);
+      const inst = baseInst + monthDiff;
+      
+      if (inst >= 1 && inst <= tx.totalInstallments) {
+        const dateStr = getSafeDate(y, mo, txDay);
+        const dateObj = new Date(dateStr + 'T00:00:00');
+        if (dateObj >= start && dateObj <= end) {
+          occurrences.push({ 
+            ...tx, 
+            originalDate: tx.date, 
+            originalCurrentInstallment: tx.currentInstallment,
+            date: dateStr, 
+            currentInstallment: inst 
+          });
+        }
+      }
+    }
+  } else {
+    // Single occurrence
+    const dateObj = new Date(tx.date + 'T00:00:00');
+    if (dateObj >= start && dateObj <= end) {
+      occurrences.push(tx);
+    }
+  }
+
+  return occurrences;
+}

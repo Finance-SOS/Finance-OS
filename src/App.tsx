@@ -4,24 +4,31 @@ import { TransactionsTable } from './components/TransactionsTable';
 import { NewTransactionModal } from './components/NewTransactionModal';
 import { Dashboard } from './components/Dashboard';
 import { BudgetSettings } from './components/BudgetSettings';
+import { Settings } from './components/Settings';
 import { Transaction } from './types';
 import { Auth } from './components/Auth';
-import { PlusIcon, SunIcon, MoonIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, CheckCircleIcon, AlertCircleIcon, WalletIcon, LogOut, LayoutDashboard, ListOrdered, Target } from 'lucide-react';
-import { formatCurrency } from './lib/utils';
+import { PlusIcon, SunIcon, MoonIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, CheckCircleIcon, AlertCircleIcon, WalletIcon, LogOut, LayoutDashboard, ListOrdered, Target, SettingsIcon, Calendar as CalendarIcon } from 'lucide-react';
+import { formatCurrency, getLocalISODate } from './lib/utils';
 import { categoryColors, categoryLabels } from './lib/constants';
+import { getOccurrences } from './lib/dateUtils';
 
 const months = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
   'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
 ];
 
+type ViewMode = 'month' | '7days' | '30days' | 'custom';
+
 export default function App() {
-  const [currentTab, setCurrentTab] = useState<'overview' | 'transactions' | 'budget'>('overview');
+  const [currentTab, setCurrentTab] = useState<'overview' | 'transactions' | 'budget' | 'settings'>('overview');
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
   const [user, setUser] = useState<any>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isDatabaseConnected, setIsDatabaseConnected] = useState(false);
+  const [viewMode, setViewMode] = useState<ViewMode>('month');
+  const [customStartDate, setCustomStartDate] = useState(getLocalISODate());
+  const [customEndDate, setCustomEndDate] = useState(getLocalISODate());
 
   useEffect(() => {
     if (token) {
@@ -266,73 +273,125 @@ export default function App() {
   };
 
   const filteredTransactions = useMemo(() => {
-    const result: Transaction[] = [];
+    let start: Date;
+    let end: Date;
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (viewMode === 'month') {
+      start = new Date(selectedYear, selectedMonth, 1);
+      end = new Date(selectedYear, selectedMonth + 1, 0);
+    } else if (viewMode === '7days') {
+      end = new Date();
+      start = new Date();
+      start.setDate(start.getDate() - 7);
+    } else if (viewMode === '30days') {
+      end = new Date();
+      start = new Date();
+      start.setDate(start.getDate() - 30);
+    } else {
+      start = new Date(customStartDate + 'T00:00:00');
+      end = new Date(customEndDate + 'T23:59:59');
+    }
+
+    let result: Transaction[] = [];
 
     transactions.forEach(tx => {
-      const parts = tx.date.split('-');
-      if (parts.length >= 2) {
-        const txYear = parseInt(parts[0], 10);
-        const txMonth = parseInt(parts[1], 10) - 1; // JS months are 0-indexed
-        
-        const monthDiff = (selectedYear - txYear) * 12 + (selectedMonth - txMonth);
-
-        if (tx.isFixed) {
-          if (monthDiff >= 0) {
-            let day = parts[2] || '01';
-            
-            // Handle edge case where projected month has fewer days
-            const d = new Date(selectedYear, selectedMonth + 1, 0).getDate();
-            if (parseInt(day, 10) > d) {
-              day = String(d).padStart(2, '0');
-            }
-
-            const projectedDate = `${selectedYear}-${String(selectedMonth + 1).padStart(2, '0')}-${day}`;
-
-            result.push({
-              ...tx,
-              originalDate: tx.date,
-              date: projectedDate,
-            });
-          }
-        } else if (tx.totalInstallments && tx.totalInstallments > 1) {
-          const baseInstallment = tx.currentInstallment || 1;
-          const currentInstallmentForSelectedMonth = baseInstallment + monthDiff;
-          
-          if (currentInstallmentForSelectedMonth >= 1 && currentInstallmentForSelectedMonth <= tx.totalInstallments) {
-            let day = parts[2] || '01';
-            
-            // Handle edge case where projected month has fewer days
-            const d = new Date(selectedYear, selectedMonth + 1, 0).getDate();
-            if (parseInt(day, 10) > d) {
-              day = String(d).padStart(2, '0');
-            }
-
-            const projectedDate = `${selectedYear}-${String(selectedMonth + 1).padStart(2, '0')}-${day}`;
-
-            result.push({
-              ...tx,
-              originalDate: tx.date,
-              originalCurrentInstallment: tx.currentInstallment,
-              date: projectedDate,
-              currentInstallment: currentInstallmentForSelectedMonth,
-            });
-          }
-        } else {
-          if (monthDiff === 0) {
-            result.push(tx);
-          }
-        }
-      }
+      const occurrences = getOccurrences(tx, start, end);
+      result.push(...occurrences);
     });
 
-    return result;
-  }, [transactions, selectedMonth, selectedYear]);
+    // Remove virtual transactions if a concrete transaction with the same recurrence ID exists for that same month
+    result = result.filter(tx => {
+      if (!tx.originalDate) return true; // It's concrete, keep it
+      
+      // It's virtual. Check if a concrete sibling exists.
+      const hasConcrete = result.some(concrete => 
+        !concrete.originalDate && 
+        concrete.recurrence === tx.id && 
+        concrete.date.substring(0, 7) === tx.date.substring(0, 7)
+      );
 
-  const currentMonthTotal = useMemo(() => {
-    return filteredTransactions.reduce((acc, tx) => acc + (tx.amount || 0), 0);
+      return !hasConcrete;
+    });
+
+    return result.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  }, [transactions, selectedMonth, selectedYear, viewMode, customStartDate, customEndDate]);
+
+  const generateRecurringForMonth = async () => {
+    if (!isDatabaseConnected || viewMode !== 'month') return;
+    
+    const virtualsToCreate = filteredTransactions.filter(tx => tx.originalDate && tx.originalDate !== tx.date);
+    if (virtualsToCreate.length === 0) return;
+
+    let createdCount = 0;
+    
+    for (const virtualTx of virtualsToCreate) {
+      // Check if we already created a concrete transaction for this virtual one in this month
+      const alreadyExists = transactions.some(t => 
+        !t.originalDate && // must be concrete
+        t.recurrence === virtualTx.id && 
+        t.date.startsWith(`${selectedYear}-${String(selectedMonth + 1).padStart(2, '0')}`)
+      );
+
+      if (!alreadyExists) {
+        const newTx: Transaction = {
+          ...virtualTx,
+          id: Math.random().toString(36).substring(2, 9),
+          isPaid: false, // reset paid status for new month
+          recurrence: virtualTx.id,
+        };
+        delete newTx.originalDate;
+        delete newTx.originalCurrentInstallment;
+        
+        // If it was fixed, the clone shouldn't be fixed (so it doesn't project forever itself)
+        if (newTx.isFixed) {
+          newTx.isFixed = false;
+        }
+
+        try {
+          await fetchJson('/api/transactions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(newTx)
+          });
+          createdCount++;
+        } catch(e) {
+          console.error("Failed to auto-generate recurring", e);
+        }
+      }
+    }
+
+    if (createdCount > 0) {
+      setToast({ message: `${createdCount} faturas recorrentes geradas automaticamente para este mês.`, type: 'success' });
+      // Refresh transactions to get the new concrete ones and avoid duplicating projections
+      const res = await fetchJson('/api/transactions');
+      if (res.response.ok && Array.isArray(res.parsedBody)) {
+        setTransactions(res.parsedBody);
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (transactions.length > 0 && viewMode === 'month') {
+      // Wrap in setTimeout to avoid blocking render
+      const t = setTimeout(() => generateRecurringForMonth(), 1500);
+      return () => clearTimeout(t);
+    }
+  }, [transactions.length, selectedMonth, selectedYear, viewMode]);
+
+  const currentMonthIncome = useMemo(() => {
+    return filteredTransactions.filter(tx => tx.type === 'income').reduce((acc, tx) => acc + (tx.amount || 0), 0);
   }, [filteredTransactions]);
 
-  const previousMonthsAverage = useMemo(() => {
+  const currentMonthExpense = useMemo(() => {
+    return filteredTransactions.filter(tx => tx.type === 'expense' || !tx.type).reduce((acc, tx) => acc + (tx.amount || 0), 0);
+  }, [filteredTransactions]);
+
+  const currentMonthBalance = currentMonthIncome - currentMonthExpense;
+
+  const previousMonthsAverageExpense = useMemo(() => {
     let totalPrevious = 0;
     const monthsToCheck = 3;
     
@@ -343,6 +402,7 @@ export default function App() {
         
         let monthTotal = 0;
         transactions.forEach(tx => {
+            if (tx.type === 'income') return; // Only average expenses
             const parts = tx.date.split('-');
             if (parts.length >= 2) {
                 const txYear = parseInt(parts[0], 10);
@@ -373,11 +433,11 @@ export default function App() {
     return totalPrevious / monthsToCheck;
   }, [transactions, selectedMonth, selectedYear]);
 
-  const diffPercentage = previousMonthsAverage > 0 
-    ? ((currentMonthTotal - previousMonthsAverage) / previousMonthsAverage) * 100 
+  const diffPercentage = previousMonthsAverageExpense > 0 
+    ? ((currentMonthExpense - previousMonthsAverageExpense) / previousMonthsAverageExpense) * 100 
     : 0;
 
-  const isHigherThanAverage = currentMonthTotal > previousMonthsAverage;
+  const isHigherThanAverage = currentMonthExpense > previousMonthsAverageExpense;
 
   const categoryTotals = useMemo(() => {
     const totals: Record<string, number> = {};
@@ -456,32 +516,66 @@ export default function App() {
       <main className="flex-1 w-full max-w-[1400px] mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6">
         
         {/* Header Actions */}
-        <header className="dashboard-element flex flex-col sm:flex-row justify-between items-start sm:items-center shrink-0 gap-4">
-          <div className="flex flex-col gap-2">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-              <h2 className="text-2xl font-bold text-zinc-800 dark:text-zinc-100 transition-colors">
+        <header className="dashboard-element flex flex-col md:flex-row justify-between items-start md:items-center shrink-0 gap-4">
+          <div className="flex flex-col gap-2 w-full md:w-auto">
+            <div className="flex flex-col md:flex-row items-start md:items-center gap-4">
+              <h2 className="text-2xl font-bold text-zinc-800 dark:text-zinc-100 transition-colors mr-2 whitespace-nowrap">
                 Faturas em Aberto
               </h2>
-              <div className="flex items-center bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 p-1 shadow-sm transition-colors">
-                <button onClick={handlePrevMonth} className="p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors">
-                  <ChevronLeftIcon className="w-5 h-5 text-zinc-600 dark:text-zinc-300" />
-                </button>
-                <span className="w-32 text-center text-sm font-semibold capitalize text-zinc-700 dark:text-zinc-200">
-                  {months[selectedMonth]} {selectedYear}
-                </span>
-                <button onClick={handleNextMonth} className="p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors">
-                  <ChevronRightIcon className="w-5 h-5 text-zinc-600 dark:text-zinc-300" />
-                </button>
+              
+              <div className="flex flex-wrap items-center gap-2">
+                <select 
+                  value={viewMode}
+                  onChange={(e) => setViewMode(e.target.value as ViewMode)}
+                  className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-sm font-medium outline-none focus:ring-2 focus:ring-indigo-500/20"
+                >
+                  <option value="month">Mensal</option>
+                  <option value="7days">Últimos 7 dias</option>
+                  <option value="30days">Últimos 30 dias</option>
+                  <option value="custom">Customizado</option>
+                </select>
+
+                {viewMode === 'month' && (
+                  <div className="flex items-center bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 p-1 shadow-sm transition-colors">
+                    <button onClick={handlePrevMonth} className="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors">
+                      <ChevronLeftIcon className="w-5 h-5 text-zinc-600 dark:text-zinc-300" />
+                    </button>
+                    <span className="w-28 text-center text-sm font-semibold capitalize text-zinc-700 dark:text-zinc-200">
+                      {months[selectedMonth]} {selectedYear}
+                    </span>
+                    <button onClick={handleNextMonth} className="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors">
+                      <ChevronRightIcon className="w-5 h-5 text-zinc-600 dark:text-zinc-300" />
+                    </button>
+                  </div>
+                )}
+
+                {viewMode === 'custom' && (
+                  <div className="flex items-center gap-2 bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 p-1 shadow-sm">
+                    <input 
+                      type="date" 
+                      value={customStartDate}
+                      onChange={e => setCustomStartDate(e.target.value)}
+                      className="bg-transparent text-sm px-2 py-1 outline-none text-zinc-700 dark:text-zinc-300"
+                    />
+                    <span className="text-zinc-400 text-sm">até</span>
+                    <input 
+                      type="date" 
+                      value={customEndDate}
+                      onChange={e => setCustomEndDate(e.target.value)}
+                      className="bg-transparent text-sm px-2 py-1 outline-none text-zinc-700 dark:text-zinc-300"
+                    />
+                  </div>
+                )}
               </div>
             </div>
             {!isDatabaseConnected && (
-              <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+              <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200 w-fit">
                 <AlertCircleIcon className="w-4 h-4" />
                 Banco de dados desconectado
               </div>
             )}
           </div>
-          <button onClick={() => setIsModalOpen(true)} className="flex bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl items-center gap-2 transition-colors font-medium shadow-sm">
+          <button onClick={() => setIsModalOpen(true)} className="flex bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl items-center gap-2 transition-colors font-medium shadow-sm w-full md:w-auto justify-center">
             <PlusIcon className="w-4 h-4" />
             Nova fatura
           </button>
@@ -522,6 +616,17 @@ export default function App() {
               <Target className="w-4 h-4" />
               Orçamentos
             </button>
+            <button
+              onClick={() => setCurrentTab('settings')}
+              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+                currentTab === 'settings' 
+                  ? 'border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400' 
+                  : 'border-transparent text-zinc-500 hover:text-zinc-700 hover:border-zinc-300 dark:text-zinc-400 dark:hover:text-zinc-200'
+              }`}
+            >
+              <SettingsIcon className="w-4 h-4" />
+              Configurações
+            </button>
           </div>
         </div>
 
@@ -531,8 +636,10 @@ export default function App() {
             <Dashboard 
               transactions={transactions}
               filteredTransactions={filteredTransactions}
-              currentMonthTotal={currentMonthTotal}
-              previousMonthsAverage={previousMonthsAverage}
+              currentMonthIncome={currentMonthIncome}
+              currentMonthExpense={currentMonthExpense}
+              currentMonthBalance={currentMonthBalance}
+              previousMonthsAverageExpense={previousMonthsAverageExpense}
               selectedMonth={selectedMonth}
               selectedYear={selectedYear}
             />
@@ -548,6 +655,10 @@ export default function App() {
 
           {currentTab === 'budget' && (
             <BudgetSettings filteredTransactions={filteredTransactions} />
+          )}
+
+          {currentTab === 'settings' && (
+            <Settings />
           )}
         </div>
 
