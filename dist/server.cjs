@@ -40,13 +40,56 @@ var import_mongoose = __toESM(require("mongoose"), 1);
 var import_cors = __toESM(require("cors"), 1);
 var import_bcryptjs = __toESM(require("bcryptjs"), 1);
 var import_jsonwebtoken = __toESM(require("jsonwebtoken"), 1);
+var import_helmet = __toESM(require("helmet"), 1);
+var import_express_rate_limit = require("express-rate-limit");
+var import_express_mongo_sanitize = __toESM(require("express-mongo-sanitize"), 1);
 import_dotenv.default.config({ path: ".env.local" });
 import_dotenv.default.config();
 var app = (0, import_express.default)();
-var PORT = 3e3;
+var PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3e3;
 var JWT_SECRET = process.env.JWT_SECRET || "fallback_default_secret_key_change_me";
-app.use((0, import_cors.default)());
-app.use(import_express.default.json());
+if (JWT_SECRET === "fallback_default_secret_key_change_me" && process.env.NODE_ENV === "production") {
+  console.error("\u{1F6A8} FATAL ERROR: JWT_SECRET is not set in production. Shutting down to prevent insecure token generation.");
+  process.exit(1);
+} else if (JWT_SECRET === "fallback_default_secret_key_change_me") {
+  console.warn("\u26A0\uFE0F WARNING: Using insecure fallback JWT_SECRET. Do NOT use in production.");
+}
+app.use((0, import_helmet.default)({
+  contentSecurityPolicy: process.env.NODE_ENV === "production" ? void 0 : false
+}));
+var allowedOrigins = [
+  process.env.FRONTEND_URL || "http://localhost:5173",
+  "http://localhost:3000"
+];
+app.use((0, import_cors.default)({
+  origin: function(origin, callback) {
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.indexOf(origin) !== -1 || process.env.NODE_ENV !== "production") {
+      callback(null, true);
+    } else {
+      callback(new Error("Not allowed by CORS"));
+    }
+  },
+  credentials: true
+}));
+app.use(import_express.default.json({ limit: "10kb" }));
+app.use((0, import_express_mongo_sanitize.default)());
+var apiLimiter = (0, import_express_rate_limit.rateLimit)({
+  windowMs: 15 * 60 * 1e3,
+  // 15 minutes
+  max: 100,
+  // Limit each IP to 100 requests per 15 minutes
+  message: { error: "Too many requests from this IP, please try again after 15 minutes" }
+});
+app.use("/api/", apiLimiter);
+var authLimiter = (0, import_express_rate_limit.rateLimit)({
+  windowMs: 60 * 60 * 1e3,
+  // 1 hour
+  max: 10,
+  // Limit each IP to 10 login/register requests per hour
+  message: { error: "Too many authentication attempts from this IP, please try again after an hour" }
+});
+app.use("/api/auth/", authLimiter);
 var distCandidates = [
   import_path.default.resolve(process.cwd(), "finan\xE7as-autom\xE1ticas", "dist"),
   import_path.default.resolve(process.cwd(), "dist")

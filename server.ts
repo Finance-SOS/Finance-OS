@@ -6,17 +6,67 @@ import mongoose from "mongoose";
 import cors from "cors";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import helmet from "helmet";
+import { rateLimit } from "express-rate-limit";
+import mongoSanitize from "express-mongo-sanitize";
 
 dotenv.config({ path: ".env.local" });
 dotenv.config();
 
 // Initialize express app
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 const JWT_SECRET = process.env.JWT_SECRET || "fallback_default_secret_key_change_me";
 
-app.use(cors());
-app.use(express.json());
+if (JWT_SECRET === "fallback_default_secret_key_change_me" && process.env.NODE_ENV === "production") {
+  console.error("🚨 FATAL ERROR: JWT_SECRET is not set in production. Shutting down to prevent insecure token generation.");
+  process.exit(1);
+} else if (JWT_SECRET === "fallback_default_secret_key_change_me") {
+  console.warn("⚠️ WARNING: Using insecure fallback JWT_SECRET. Do NOT use in production.");
+}
+
+// Security Middlewares
+app.use(helmet({
+  contentSecurityPolicy: process.env.NODE_ENV === "production" ? undefined : false,
+}));
+
+// Restrict CORS
+const allowedOrigins = [
+  process.env.FRONTEND_URL || "http://localhost:5173",
+  "http://localhost:3000"
+];
+app.use(cors({
+  origin: function (origin, callback) {
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.indexOf(origin) !== -1 || process.env.NODE_ENV !== "production") {
+      callback(null, true);
+    } else {
+      callback(new Error("Not allowed by CORS"));
+    }
+  },
+  credentials: true
+}));
+
+// Body parser with payload limit
+app.use(express.json({ limit: "10kb" }));
+
+// Prevent NoSQL Injection
+app.use(mongoSanitize());
+
+// Rate Limiting
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // Limit each IP to 100 requests per 15 minutes
+  message: { error: "Too many requests from this IP, please try again after 15 minutes" },
+});
+app.use("/api/", apiLimiter);
+
+const authLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 10, // Limit each IP to 10 login/register requests per hour
+  message: { error: "Too many authentication attempts from this IP, please try again after an hour" },
+});
+app.use("/api/auth/", authLimiter);
 
 const distCandidates = [
   path.resolve(process.cwd(), "finanças-automáticas", "dist"),
