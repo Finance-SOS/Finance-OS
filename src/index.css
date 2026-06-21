@@ -47,3 +47,7 @@ body {
   @apply bg-zinc-400 dark:bg-zinc-600;
 }
 
+@keyframes progress {
+  0% { width: 100%; }
+  100% { width: 0%; }
+}

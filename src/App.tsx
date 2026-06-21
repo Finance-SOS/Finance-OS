@@ -141,6 +141,9 @@ export default function App() {
 
   const [isDark, setIsDark] = useState(() => {
     if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem('theme');
+      if (stored === 'dark') return true;
+      if (stored === 'light') return false;
       return document.documentElement.classList.contains('dark') ||
              window.matchMedia('(prefers-color-scheme: dark)').matches;
     }
@@ -161,8 +164,10 @@ export default function App() {
   useEffect(() => {
     if (isDark) {
       document.documentElement.classList.add('dark');
+      localStorage.setItem('theme', 'dark');
     } else {
       document.documentElement.classList.remove('dark');
+      localStorage.setItem('theme', 'light');
     }
   }, [isDark]);
   const handleSaveTransaction = async (tx: Transaction) => {
@@ -225,6 +230,13 @@ export default function App() {
       console.error('Failed to update transaction:', error);
       setToast({ message: `Falha de rede ao atualizar: ${error instanceof Error ? error.message : String(error)}`, type: 'error' });
     }
+  };
+
+  const handleDuplicateTransaction = async (tx: Transaction) => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { id, createdAt, updatedAt, _id, ...rest } = tx as any;
+    const duplicatedTx = { ...rest, description: `${tx.description} (Cópia)` } as Transaction;
+    await handleSaveTransaction(duplicatedTx);
   };
 
   const handleDeleteTransaction = async (id: string) => {
@@ -465,7 +477,10 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 font-sans text-zinc-900 dark:text-zinc-100 transition-colors duration-200 flex flex-col">
+    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50 transition-colors duration-200 relative overflow-hidden">
+      {/* Background Glows */}
+      <div className="fixed top-0 left-1/4 w-[500px] h-[500px] bg-indigo-500/10 dark:bg-indigo-500/5 rounded-full blur-[120px] -z-10 pointer-events-none mix-blend-multiply dark:mix-blend-screen" />
+      <div className="fixed bottom-0 right-1/4 w-[600px] h-[600px] bg-emerald-500/10 dark:bg-emerald-500/5 rounded-full blur-[150px] -z-10 pointer-events-none mix-blend-multiply dark:mix-blend-screen" />
       
       {/* Top Navigation Bar */}
       <nav className="bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 px-6 py-4 flex justify-between items-center z-10 sticky top-0">
@@ -527,7 +542,7 @@ export default function App() {
                 <select 
                   value={viewMode}
                   onChange={(e) => setViewMode(e.target.value as ViewMode)}
-                  className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-sm font-medium outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  className="w-40 sm:w-44 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-sm font-medium outline-none focus:ring-2 focus:ring-indigo-500/20"
                 >
                   <option value="month">Mensal</option>
                   <option value="7days">Últimos 7 dias</option>
@@ -540,7 +555,7 @@ export default function App() {
                     <button onClick={handlePrevMonth} className="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors">
                       <ChevronLeftIcon className="w-5 h-5 text-zinc-600 dark:text-zinc-300" />
                     </button>
-                    <span className="w-28 text-center text-sm font-semibold capitalize text-zinc-700 dark:text-zinc-200">
+                    <span className="w-36 text-center text-sm font-semibold capitalize text-zinc-700 dark:text-zinc-200 whitespace-nowrap">
                       {months[selectedMonth]} {selectedYear}
                     </span>
                     <button onClick={handleNextMonth} className="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors">
@@ -650,6 +665,7 @@ export default function App() {
               transactions={filteredTransactions} 
               onUpdate={handleUpdateTransaction} 
               onDelete={handleDeleteTransaction}
+              onDuplicate={handleDuplicateTransaction}
             />
           )}
 
@@ -671,16 +687,22 @@ export default function App() {
       />
 
       {toast && (
-        <div className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border animate-in slide-in-from-bottom-5 fade-in transition-colors ${
+        <div className={`fixed bottom-6 right-6 z-50 flex flex-col overflow-hidden rounded-xl shadow-2xl border backdrop-blur-xl animate-in slide-in-from-bottom-5 fade-in transition-all ${
           toast.type === 'success' 
-            ? 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-500/10 dark:border-emerald-500/20 dark:text-emerald-400'
-            : 'bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-500/10 dark:border-rose-500/20 dark:text-rose-400'
+            ? 'bg-emerald-50/90 border-emerald-200/50 text-emerald-800 dark:bg-emerald-950/80 dark:border-emerald-500/20 dark:text-emerald-300'
+            : 'bg-rose-50/90 border-rose-200/50 text-rose-800 dark:bg-rose-950/80 dark:border-rose-500/20 dark:text-rose-300'
         }`}>
-          {toast.type === 'success' ? <CheckCircleIcon className="w-5 h-5 shrink-0" /> : <AlertCircleIcon className="w-5 h-5 shrink-0" />}
-          <p className="text-sm font-semibold truncate">{toast.message}</p>
-          <button onClick={() => setToast(null)} className="ml-2 opacity-70 hover:opacity-100 transition-opacity">
-            <XIcon className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-3 px-5 py-4">
+            {toast.type === 'success' ? <CheckCircleIcon className="w-5 h-5 shrink-0" /> : <AlertCircleIcon className="w-5 h-5 shrink-0" />}
+            <p className="text-sm font-semibold truncate pr-2">{toast.message}</p>
+            <button onClick={() => setToast(null)} className="ml-2 opacity-70 hover:opacity-100 transition-opacity bg-white/20 dark:bg-black/20 rounded-full p-1">
+              <XIcon className="w-4 h-4" />
+            </button>
+          </div>
+          {/* Progress bar simulation */}
+          <div className="h-1 w-full bg-black/5 dark:bg-white/5">
+            <div className={`h-full ${toast.type === 'success' ? 'bg-emerald-500/50' : 'bg-rose-500/50'}`} style={{ animation: 'progress 3s linear forwards' }} />
+          </div>
         </div>
       )}
     </div>

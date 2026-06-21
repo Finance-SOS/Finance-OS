@@ -3,7 +3,7 @@ import { animate, stagger } from 'animejs';
 import { Transaction } from '../types';
 import { formatCurrency, formatDate } from '../lib/utils';
 import { getCategories, getAccounts, getCategoryLabel, getAccountLabel } from '../lib/settings';
-import { ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, CircleEllipsis, Repeat, Check, X, Search, Filter, Download, Printer, Minus, Plus } from 'lucide-react';
+import { ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, CircleEllipsis, Repeat, Check, X, Search, Filter, Download, Printer, ChevronDown, ChevronUp, Copy } from 'lucide-react';
 
 const getCategoryIcon = (category: string) => {
   switch(category) {
@@ -21,9 +21,10 @@ interface TransactionsTableProps {
   transactions: Transaction[];
   onUpdate: (tx: Transaction) => void;
   onDelete: (id: string) => void;
+  onDuplicate: (tx: Transaction) => void;
 }
 
-export function TransactionsTable({ transactions, onUpdate, onDelete }: TransactionsTableProps) {
+export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicate }: TransactionsTableProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [sortConfig, setSortConfig] = useState<{ key: keyof Transaction, direction: 'asc' | 'desc' } | null>(null);
   const [deleteTx, setDeleteTx] = useState<Transaction | null>(null);
@@ -191,12 +192,12 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
 
   if (transactions.length === 0) {
     return (
-      <div className="bg-white dark:bg-zinc-900/50 border border-dashed border-zinc-200 dark:border-zinc-800 rounded-3xl p-12 text-center transition-colors flex flex-col items-center justify-center min-h-[300px]">
-        <div className="w-16 h-16 bg-zinc-50 dark:bg-zinc-800/50 rounded-full flex items-center justify-center mb-4">
-          <CircleEllipsis className="w-8 h-8 text-zinc-400 dark:text-zinc-500" />
+      <div className="bg-white/50 dark:bg-zinc-900/30 border-2 border-dashed border-zinc-200 dark:border-zinc-800/50 rounded-[2rem] p-12 text-center transition-all flex flex-col items-center justify-center min-h-[350px] shadow-sm backdrop-blur-sm mt-4">
+        <div className="w-20 h-20 bg-gradient-to-tr from-indigo-100 to-emerald-100 dark:from-indigo-900/30 dark:to-emerald-900/30 rounded-3xl flex items-center justify-center mb-6 shadow-inner rotate-3 hover:rotate-0 transition-transform">
+          <CircleEllipsis className="w-10 h-10 text-indigo-500 dark:text-indigo-400" />
         </div>
-        <p className="text-zinc-500 dark:text-zinc-400 text-lg font-medium">Nenhuma fatura encontrada.</p>
-        <p className="text-zinc-400 dark:text-zinc-500 text-sm mt-1">Adicione uma nova fatura para começar.</p>
+        <p className="text-zinc-800 dark:text-zinc-200 text-xl font-bold tracking-tight mb-2">Nenhuma fatura encontrada</p>
+        <p className="text-zinc-500 dark:text-zinc-400 text-sm max-w-sm mx-auto">Adicione um novo lançamento usando o botão no canto inferior direito para começar a controlar suas finanças.</p>
       </div>
     );
   }
@@ -359,31 +360,31 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
                           </div>
                           <div className="flex flex-col gap-1.5 shrink-0">
                             <span className="font-semibold text-[11px] uppercase tracking-wider text-zinc-500">Parcelas</span>
-                            <div className="flex items-center bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg p-1 w-max h-[38px]">
-                              <div className="flex items-center">
+                            <div className="flex items-center gap-1 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 rounded-xl px-2 py-1 shadow-sm w-max h-[42px]">
+                              <div className="flex items-center gap-1">
                                 <button
                                   type="button"
                                   onClick={() => setEditCurrentInst(Math.max(1, (parseInt(editCurrentInst) || 1) - 1).toString())}
-                                  className="w-7 h-7 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors"
+                                  className="w-7 h-7 flex items-center justify-center rounded-lg bg-white dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors shadow-sm border border-zinc-200 dark:border-zinc-700"
                                 >
-                                  <Minus className="w-3 h-3" />
+                                  <ChevronDown className="w-4 h-4" />
                                 </button>
                                 <input 
                                   type="number" 
-                                  className="w-10 bg-transparent text-center text-sm font-semibold text-zinc-800 dark:text-white outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                  className="w-10 bg-transparent text-center text-sm font-bold text-zinc-800 dark:text-white outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                   value={editCurrentInst} onChange={e => setEditCurrentInst(e.target.value)} min="1"
                                   max={editTotalInst}
                                 />
                                 <button
                                   type="button"
                                   onClick={() => setEditCurrentInst(Math.min((parseInt(editTotalInst) || 2), (parseInt(editCurrentInst) || 1) + 1).toString())}
-                                  className="w-7 h-7 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors"
+                                  className="w-7 h-7 flex items-center justify-center rounded-lg bg-white dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors shadow-sm border border-zinc-200 dark:border-zinc-700"
                                 >
-                                  <Plus className="w-3 h-3" />
+                                  <ChevronUp className="w-4 h-4" />
                                 </button>
                               </div>
-                              <span className="text-zinc-400 font-medium text-xs mx-2">de</span>
-                              <div className="flex items-center">
+                              <span className="text-zinc-400 font-medium text-xs px-1">de</span>
+                              <div className="flex items-center gap-1">
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -395,13 +396,13 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
                                     const amt = parseFloat(editAmount);
                                     if (!isNaN(amt)) setEditTotalAmount((amt * parseInt(newVal)).toFixed(2));
                                   }}
-                                  className="w-7 h-7 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors"
+                                  className="w-7 h-7 flex items-center justify-center rounded-lg bg-white dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors shadow-sm border border-zinc-200 dark:border-zinc-700"
                                 >
-                                  <Minus className="w-3 h-3" />
+                                  <ChevronDown className="w-4 h-4" />
                                 </button>
                                 <input 
                                   type="number" 
-                                  className="w-10 bg-transparent text-center text-sm font-semibold text-zinc-800 dark:text-white outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                  className="w-10 bg-transparent text-center text-sm font-bold text-zinc-800 dark:text-white outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                   value={editTotalInst} onChange={e => {
                                     const val = e.target.value;
                                     setEditTotalInst(val);
@@ -421,9 +422,9 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
                                     const amt = parseFloat(editAmount);
                                     if (!isNaN(amt)) setEditTotalAmount((amt * parseInt(newVal)).toFixed(2));
                                   }}
-                                  className="w-7 h-7 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors"
+                                  className="w-7 h-7 flex items-center justify-center rounded-lg bg-white dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors shadow-sm border border-zinc-200 dark:border-zinc-700"
                                 >
-                                  <Plus className="w-3 h-3" />
+                                  <ChevronUp className="w-4 h-4" />
                                 </button>
                               </div>
                             </div>
@@ -431,9 +432,9 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
                           <div className="flex flex-col gap-1.5 w-full md:w-auto shrink-0">
                             <span className="font-semibold text-[11px] uppercase tracking-wider text-zinc-500">Parcela</span>
                             <div className="relative">
-                              <span className="absolute left-3 top-[9px] text-zinc-400 text-sm">R$</span>
+                              <span className="absolute left-3 top-2.5 text-zinc-500 dark:text-zinc-400 font-bold text-sm">R$</span>
                               <input 
-                                type="number" step="0.01" className="w-full md:w-28 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg pl-8 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all font-medium"
+                                type="number" step="0.01" className="w-full md:w-32 bg-zinc-100 dark:bg-zinc-900 border-2 border-zinc-200 dark:border-zinc-800 rounded-xl pl-8 pr-3 py-2 text-base font-bold text-indigo-600 dark:text-indigo-400 outline-none focus:border-indigo-500 focus:bg-white dark:focus:bg-zinc-950 shadow-inner transition-colors"
                                 value={editAmount} onChange={e => {
                                   const val = e.target.value;
                                   setEditAmount(val);
@@ -449,9 +450,9 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
                           <div className="flex flex-col gap-1.5 w-full md:w-auto shrink-0">
                             <span className="font-semibold text-[11px] uppercase tracking-wider text-zinc-500">Total</span>
                             <div className="relative">
-                              <span className="absolute left-3 top-[9px] text-zinc-400 text-sm">R$</span>
+                              <span className="absolute left-3 top-2.5 text-zinc-500 dark:text-zinc-400 font-bold text-sm">R$</span>
                               <input 
-                                type="number" step="0.01" className="w-full md:w-28 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg pl-8 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all font-medium"
+                                type="number" step="0.01" className="w-full md:w-32 bg-zinc-100 dark:bg-zinc-900 border-2 border-zinc-200 dark:border-zinc-800 rounded-xl pl-8 pr-3 py-2 text-base font-bold text-indigo-600 dark:text-indigo-400 outline-none focus:border-indigo-500 focus:bg-white dark:focus:bg-zinc-950 shadow-inner transition-colors"
                                 value={editTotalAmount} onChange={e => {
                                   const val = e.target.value;
                                   setEditTotalAmount(val);
@@ -570,9 +571,12 @@ export function TransactionsTable({ transactions, onUpdate, onDelete }: Transact
                         </td>
                         
                         <td className="px-4 py-3 md:px-6 md:py-5 flex justify-end items-center md:table-cell bg-zinc-50/50 dark:bg-zinc-800/10 md:bg-transparent md:dark:bg-transparent">
-                          <div className="flex justify-end gap-2 w-full md:w-auto opacity-100">
+                          <div className="flex justify-end gap-1.5 w-full md:w-auto opacity-100">
                             <button onClick={() => handleEditClick(tx)} className="flex-1 md:flex-none flex justify-center items-center p-2 rounded-lg text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors" title="Editar">
                               <Pencil className="w-4 h-4" /> <span className="md:hidden text-xs font-semibold ml-2">Editar</span>
+                            </button>
+                            <button onClick={() => onDuplicate(tx)} className="flex-1 md:flex-none flex justify-center items-center p-2 rounded-lg text-zinc-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors" title="Duplicar">
+                              <Copy className="w-4 h-4" /> <span className="md:hidden text-xs font-semibold ml-2">Duplicar</span>
                             </button>
                             <button onClick={() => setDeleteTx(tx)} className="flex-1 md:flex-none flex justify-center items-center p-2 rounded-lg text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-colors" title="Excluir">
                               <Trash2 className="w-4 h-4" /> <span className="md:hidden text-xs font-semibold ml-2">Excluir</span>

@@ -93,13 +93,29 @@ export function Dashboard({
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-white dark:bg-zinc-800 p-3 rounded-xl shadow-lg border border-zinc-200 dark:border-zinc-700 text-sm">
-          <p className="font-semibold text-zinc-800 dark:text-zinc-200 mb-2">{label}</p>
-          {payload.map((p: any, i: number) => (
-             <p key={i} style={{ color: p.fill }} className="font-bold">
-               {p.name}: {formatCurrency(p.value)}
-             </p>
-          ))}
+        <div className="bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md p-4 rounded-2xl shadow-xl border border-zinc-200/50 dark:border-zinc-700/50 text-sm min-w-[150px]">
+          <p className="font-bold text-zinc-500 dark:text-zinc-400 mb-3 text-xs uppercase tracking-wider">{label}</p>
+          <div className="flex flex-col gap-2">
+            {payload.map((p: any, i: number) => {
+              // Custom colors based on dataKey since p.fill might be a gradient URL now
+              const isIncome = p.dataKey === 'Receitas';
+              // For PieChart it will not be Receitas/Despesas, but categories
+              const dotColor = isIncome ? 'bg-emerald-500' : p.dataKey === 'Despesas' ? 'bg-rose-500' : 'bg-indigo-500';
+              const textColor = isIncome ? 'text-emerald-600 dark:text-emerald-400' : p.dataKey === 'Despesas' ? 'text-rose-600 dark:text-rose-400' : 'text-zinc-800 dark:text-zinc-200';
+              
+              return (
+                <div key={i} className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <div className={`w-2 h-2 rounded-full ${dotColor}`} style={p.dataKey !== 'Receitas' && p.dataKey !== 'Despesas' ? { backgroundColor: p.payload.color || p.fill } : {}} />
+                    <span className="font-medium text-zinc-600 dark:text-zinc-300">{p.name}</span>
+                  </div>
+                  <span className={`font-bold ${textColor}`}>
+                    {formatCurrency(p.value)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
       );
     }
@@ -212,26 +228,36 @@ export function Dashboard({
           <div className="flex-1 min-h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={barData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#52525b" opacity={0.2} />
+                <defs>
+                  <linearGradient id="colorIncome" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.8}/>
+                    <stop offset="95%" stopColor="#10b981" stopOpacity={0.2}/>
+                  </linearGradient>
+                  <linearGradient id="colorExpense" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.8}/>
+                    <stop offset="95%" stopColor="#f43f5e" stopOpacity={0.2}/>
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#52525b" opacity={0.15} />
                 <XAxis 
                   dataKey="name" 
                   axisLine={false} 
                   tickLine={false} 
-                  tick={{ fontSize: 12, fill: '#71717a' }} 
+                  tick={{ fontSize: 12, fill: '#71717a', fontWeight: 500 }} 
                   dy={10}
                 />
                 <YAxis 
                   axisLine={false} 
                   tickLine={false} 
-                  tick={{ fontSize: 12, fill: '#71717a' }}
+                  tick={{ fontSize: 12, fill: '#71717a', fontWeight: 500 }}
                   tickFormatter={(val) => `R$ ${val}`}
                 />
                 <Tooltip 
-                  cursor={{ fill: '#f4f4f5', opacity: 0.1 }}
+                  cursor={{ fill: '#71717a', opacity: 0.05 }}
                   content={<CustomTooltip />} 
                 />
-                <Bar dataKey="Receitas" fill="#10b981" radius={[4, 4, 0, 0]} maxBarSize={40} />
-                <Bar dataKey="Despesas" fill="#f43f5e" radius={[4, 4, 0, 0]} maxBarSize={40} />
+                <Bar dataKey="Receitas" fill="url(#colorIncome)" radius={[6, 6, 0, 0]} maxBarSize={32} />
+                <Bar dataKey="Despesas" fill="url(#colorExpense)" radius={[6, 6, 0, 0]} maxBarSize={32} />
               </BarChart>
             </ResponsiveContainer>
           </div>

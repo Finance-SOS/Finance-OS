@@ -5,7 +5,7 @@ import { categoryKeywords } from '../lib/constants';
 import { getCategories, getAccounts } from '../lib/settings';
 import { getLocalISODate } from '../lib/utils';
 import { compressImage } from '../lib/imageUtils';
-import { Camera, Paperclip, X, Minus, Plus } from 'lucide-react';
+import { Camera, Paperclip, X, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface NewTransactionModalProps {
   isOpen: boolean;
@@ -185,7 +185,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
             <div className="flex-1">
               <label className="block text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-1.5 transition-colors">Valor Total</label>
               <div className="relative">
-                <span className="absolute left-4 top-2.5 text-zinc-400">R$</span>
+                <span className="absolute left-4 top-3.5 text-zinc-500 dark:text-zinc-400 font-bold text-lg">R$</span>
                 <input 
                   required
                   type="number"
@@ -193,7 +193,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                   min="0"
                   value={totalAmount}
                   onChange={e => setTotalAmount(e.target.value)}
-                  className="w-full bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700 rounded-xl pl-10 pr-4 py-2.5 text-zinc-800 dark:text-white transition-colors outline-none focus:border-indigo-500" 
+                  className="w-full bg-zinc-100 dark:bg-zinc-900 border-2 border-zinc-200 dark:border-zinc-800 rounded-2xl pl-12 pr-4 py-3 text-2xl font-bold text-indigo-600 dark:text-indigo-400 transition-colors outline-none focus:border-indigo-500 focus:bg-white dark:focus:bg-zinc-950 shadow-inner" 
                   placeholder="0.00" 
                 />
               </div>
@@ -310,14 +310,14 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
               {isInstallment && (
                 <div className="mt-4 pt-4 border-t border-zinc-200 dark:border-zinc-700/50 animate-in slide-in-from-top-2">
                   <div className="flex items-center justify-between gap-4">
-                    <div className="flex flex-wrap items-center gap-1 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl px-2 py-1.5 shadow-sm max-w-[200px]">
-                      <div className="flex items-center">
+                    <div className="flex flex-wrap items-center gap-2 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 rounded-2xl px-3 py-2 shadow-sm max-w-[240px]">
+                      <div className="flex items-center gap-1">
                         <button 
                           type="button" 
                           onClick={() => setCurrentInstallment(Math.max(1, (parseInt(currentInstallment) || 1) - 1).toString())}
-                          className="w-6 h-6 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors"
+                          className="w-8 h-8 flex items-center justify-center rounded-xl bg-white dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors shadow-sm border border-zinc-200 dark:border-zinc-700"
                         >
-                          <Minus className="w-3 h-3" />
+                          <ChevronDown className="w-5 h-5" />
                         </button>
                         <input 
                           type="number" 
@@ -325,18 +325,18 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                           max={totalInstallments}
                           value={currentInstallment}
                           onChange={e => setCurrentInstallment(e.target.value)}
-                          className="w-8 bg-transparent text-center text-sm font-bold text-zinc-800 dark:text-white outline-none focus:text-indigo-600 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" 
+                          className="w-10 bg-transparent text-center text-base font-bold text-zinc-800 dark:text-white outline-none focus:text-indigo-600 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" 
                         />
                         <button 
                           type="button" 
                           onClick={() => setCurrentInstallment(Math.min((parseInt(totalInstallments) || 2), (parseInt(currentInstallment) || 1) + 1).toString())}
-                          className="w-6 h-6 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors"
+                          className="w-8 h-8 flex items-center justify-center rounded-xl bg-white dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors shadow-sm border border-zinc-200 dark:border-zinc-700"
                         >
-                          <Plus className="w-3 h-3" />
+                          <ChevronUp className="w-5 h-5" />
                         </button>
                       </div>
-                      <span className="text-zinc-400 font-medium text-sm">de</span>
-                      <div className="flex items-center">
+                      <span className="text-zinc-400 font-medium text-sm px-1">de</span>
+                      <div className="flex items-center gap-1">
                         <button 
                           type="button" 
                           onClick={() => {
@@ -346,9 +346,9 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                               setCurrentInstallment(newVal);
                             }
                           }}
-                          className="w-6 h-6 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors"
+                          className="w-8 h-8 flex items-center justify-center rounded-xl bg-white dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors shadow-sm border border-zinc-200 dark:border-zinc-700"
                         >
-                          <Minus className="w-3 h-3" />
+                          <ChevronDown className="w-5 h-5" />
                         </button>
                         <input 
                           type="number" 
@@ -360,14 +360,14 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                               setCurrentInstallment(e.target.value);
                             }
                           }}
-                          className="w-8 bg-transparent text-center text-sm font-bold text-zinc-800 dark:text-white outline-none focus:text-indigo-600 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" 
+                          className="w-10 bg-transparent text-center text-base font-bold text-zinc-800 dark:text-white outline-none focus:text-indigo-600 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" 
                         />
                         <button 
                           type="button" 
                           onClick={() => setTotalInstallments(((parseInt(totalInstallments) || 2) + 1).toString())}
-                          className="w-6 h-6 flex items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors"
+                          className="w-8 h-8 flex items-center justify-center rounded-xl bg-white dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors shadow-sm border border-zinc-200 dark:border-zinc-700"
                         >
-                          <Plus className="w-3 h-3" />
+                          <ChevronUp className="w-5 h-5" />
                         </button>
                       </div>
                     </div>
