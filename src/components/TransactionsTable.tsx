@@ -37,6 +37,9 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
 
+  // Selection state
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
   // Edited state
   const [editDate, setEditDate] = useState('');
   const [editDescription, setEditDescription] = useState('');
@@ -95,8 +98,22 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
     setEditingId(null);
   };
 
-  const handleTogglePaid = (tx: Transaction) => {
-    onUpdate({ ...tx, isPaid: !tx.isPaid });
+  const handleToggleSelection = (id: string) => {
+    const newSet = new Set(selectedIds);
+    if (newSet.has(id)) {
+      newSet.delete(id);
+    } else {
+      newSet.add(id);
+    }
+    setSelectedIds(newSet);
+  };
+
+  const handleSelectAll = () => {
+    if (selectedIds.size === sortedTransactions.length && sortedTransactions.length > 0) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(sortedTransactions.map(tx => tx.id)));
+    }
   };
 
   const handleExportCSV = () => {
@@ -190,6 +207,20 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
     });
   }, [sortedTransactions]);
 
+  const selectedTransactions = useMemo(() => {
+    return sortedTransactions.filter(tx => selectedIds.has(tx.id));
+  }, [sortedTransactions, selectedIds]);
+
+  const hasSelection = selectedTransactions.length > 0;
+  
+  const displayTotalInstallment = hasSelection 
+    ? selectedTransactions.reduce((acc, tx) => acc + tx.amount, 0)
+    : sortedTransactions.reduce((acc, tx) => acc + tx.amount, 0);
+
+  const displayTotalFull = hasSelection
+    ? selectedTransactions.reduce((acc, tx) => acc + (tx.totalAmount || tx.amount), 0)
+    : sortedTransactions.reduce((acc, tx) => acc + (tx.totalAmount || tx.amount), 0);
+
   if (transactions.length === 0) {
     return (
       <div className="bg-white/50 dark:bg-zinc-900/30 border-2 border-dashed border-zinc-200 dark:border-zinc-800/50 rounded-[2rem] p-12 text-center transition-all flex flex-col items-center justify-center min-h-[350px] shadow-sm backdrop-blur-sm mt-4">
@@ -247,7 +278,19 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
           <table className="w-full text-left text-sm md:text-base border-collapse">
             <thead className="hidden md:table-header-group bg-zinc-50/50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
               <tr>
-                <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 select-none w-10">Status</th>
+                <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 select-none w-10">
+                  <label className="relative flex items-center cursor-pointer justify-center">
+                    <input 
+                      type="checkbox" 
+                      className="sr-only peer" 
+                      checked={sortedTransactions.length > 0 && selectedIds.size === sortedTransactions.length}
+                      onChange={handleSelectAll}
+                    />
+                    <div className="w-5 h-5 bg-white dark:bg-zinc-950 border-2 border-zinc-300 dark:border-zinc-700 rounded peer-checked:bg-indigo-500 peer-checked:border-indigo-500 flex items-center justify-center transition-colors">
+                      {sortedTransactions.length > 0 && selectedIds.size === sortedTransactions.length && <Check className="w-3 h-3 text-white" />}
+                    </div>
+                  </label>
+                </th>
                 <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none" onClick={() => requestSort('date')}>
                   <div className="flex items-center">Data {renderSortIcon('date')}</div>
                 </th>
@@ -478,17 +521,17 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                     ) : (
                       <>
                         <td className="px-4 py-4 md:px-6 md:py-5 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50">
-                          <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400">Status</span>
+                          <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400">Selecionar</span>
                           <div className="flex items-center justify-end md:justify-center">
                             <label className="relative flex items-center cursor-pointer">
                               <input 
                                 type="checkbox" 
                                 className="sr-only peer" 
-                                checked={!!tx.isPaid}
-                                onChange={() => handleTogglePaid(tx)}
+                                checked={selectedIds.has(tx.id)}
+                                onChange={() => handleToggleSelection(tx.id)}
                               />
-                              <div className="w-5 h-5 bg-white dark:bg-zinc-950 border-2 border-zinc-300 dark:border-zinc-700 rounded peer-checked:bg-emerald-500 peer-checked:border-emerald-500 flex items-center justify-center transition-colors">
-                                {tx.isPaid && <Check className="w-3 h-3 text-white" />}
+                              <div className="w-5 h-5 bg-white dark:bg-zinc-950 border-2 border-zinc-300 dark:border-zinc-700 rounded peer-checked:bg-indigo-500 peer-checked:border-indigo-500 flex items-center justify-center transition-colors">
+                                {selectedIds.has(tx.id) && <Check className="w-3 h-3 text-white" />}
                               </div>
                             </label>
                           </div>
@@ -593,13 +636,13 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
             <tfoot className="hidden md:table-footer-group bg-zinc-50/50 dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800">
               <tr>
                 <td colSpan={5} className="px-4 py-5 font-bold text-zinc-900 dark:text-zinc-100 text-right uppercase tracking-wider text-xs">
-                  Total da Página:
+                  {hasSelection ? `${selectedIds.size} Selecionada(s):` : 'Total da Página:'}
                 </td>
                 <td className="px-4 py-5 font-bold text-indigo-600 dark:text-indigo-400 text-base">
-                  {formatCurrency(sortedTransactions.reduce((acc, tx) => acc + tx.amount, 0))}
+                  {formatCurrency(displayTotalInstallment)}
                 </td>
                 <td className="px-4 py-5 font-bold text-zinc-900 dark:text-zinc-100 text-base">
-                  {formatCurrency(sortedTransactions.reduce((acc, tx) => acc + (tx.totalAmount || tx.amount), 0))}
+                  {formatCurrency(displayTotalFull)}
                 </td>
                 <td></td>
               </tr>
@@ -610,14 +653,16 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
       
       {/* Mobile Footer Card */}
       <div className="md:hidden bg-white dark:bg-zinc-900 rounded-2xl shadow-sm border border-zinc-200 dark:border-zinc-800 p-5 mt-2 flex flex-col gap-3">
-        <h4 className="font-bold text-xs uppercase tracking-wider text-zinc-400 mb-1">Resumo</h4>
+        <h4 className="font-bold text-xs uppercase tracking-wider text-zinc-400 mb-1">
+          {hasSelection ? `${selectedIds.size} SELECIONADA(S)` : 'RESUMO'}
+        </h4>
         <div className="flex justify-between items-center">
           <span className="font-semibold text-zinc-600 dark:text-zinc-300 text-sm">Total Mês (Parcela):</span>
-          <span className="font-bold text-indigo-600 dark:text-indigo-400 text-lg">{formatCurrency(sortedTransactions.reduce((acc, tx) => acc + tx.amount, 0))}</span>
+          <span className="font-bold text-indigo-600 dark:text-indigo-400 text-lg">{formatCurrency(displayTotalInstallment)}</span>
         </div>
         <div className="flex justify-between items-center">
           <span className="font-medium text-zinc-500 dark:text-zinc-400 text-sm">Total Mês (Integral):</span>
-          <span className="font-semibold text-zinc-800 dark:text-zinc-200">{formatCurrency(sortedTransactions.reduce((acc, tx) => acc + (tx.totalAmount || tx.amount), 0))}</span>
+          <span className="font-semibold text-zinc-800 dark:text-zinc-200">{formatCurrency(displayTotalFull)}</span>
         </div>
       </div>
       

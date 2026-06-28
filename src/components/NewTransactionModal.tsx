@@ -185,7 +185,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
             <div className="flex-1">
               <label className="block text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-1.5 transition-colors">Valor Total</label>
               <div className="relative">
-                <span className="absolute left-4 top-3.5 text-zinc-500 dark:text-zinc-400 font-bold text-lg">R$</span>
+                <span className={`absolute left-4 top-3.5 font-bold text-lg transition-colors ${type === 'expense' ? 'text-rose-500 dark:text-rose-400' : 'text-emerald-500 dark:text-emerald-400'}`}>R$</span>
                 <input 
                   required
                   type="number"
@@ -193,8 +193,8 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                   min="0"
                   value={totalAmount}
                   onChange={e => setTotalAmount(e.target.value)}
-                  className="w-full bg-zinc-100 dark:bg-zinc-900 border-2 border-zinc-200 dark:border-zinc-800 rounded-2xl pl-12 pr-4 py-3 text-2xl font-bold text-indigo-600 dark:text-indigo-400 transition-colors outline-none focus:border-indigo-500 focus:bg-white dark:focus:bg-zinc-950 shadow-inner" 
-                  placeholder="0.00" 
+                  className={`w-full bg-zinc-100 dark:bg-zinc-900 border-2 border-zinc-200 dark:border-zinc-800 rounded-2xl pl-12 pr-4 py-3 text-2xl font-bold transition-colors outline-none focus:bg-white dark:focus:bg-zinc-950 shadow-inner ${type === 'expense' ? 'text-rose-600 dark:text-rose-400 focus:border-rose-500' : 'text-emerald-600 dark:text-emerald-400 focus:border-emerald-500'}`} 
+                  placeholder="0,00" 
                 />
               </div>
             </div>
@@ -374,7 +374,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
 
                     <div className="flex-1 text-right">
                       <p className="text-[10px] font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-0.5">Valor da Parcela</p>
-                      <p className="text-base font-bold text-indigo-600 dark:text-indigo-400">
+                      <p className={`text-base font-bold transition-colors ${type === 'expense' ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
                         {totalAmount && parseInt(totalInstallments) > 0 && !isNaN(parseFloat(totalAmount.replace(',', '.'))) 
                           ? (parseFloat(totalAmount.replace(',', '.')) / parseInt(totalInstallments)).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) 
                           : 'R$ 0,00'}
