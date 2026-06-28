@@ -5,6 +5,7 @@ export interface CustomCategory {
   id: string;
   label: string;
   color: string;
+  icon?: string;
 }
 
 export interface CustomAccount {

@@ -1,12 +1,40 @@
 import React, { useState } from 'react';
 import { useSettings, CustomCategory, CustomAccount } from '../lib/settings';
-import { PlusIcon, Trash2, SaveIcon } from 'lucide-react';
+import { PlusIcon, Trash2, SaveIcon, Utensils, Car, Home, Film, HeartPulse, GraduationCap, Shirt, PawPrint, Sofa, Landmark, TrendingUp, Laptop, Sparkles, Gift, CircleEllipsis, Briefcase, Coffee, Music, ShoppingBag, Plane, Gamepad2, Wrench, Scissors, Zap } from 'lucide-react';
+
+const ICON_OPTIONS = [
+  { name: 'Utensils', icon: Utensils },
+  { name: 'Car', icon: Car },
+  { name: 'Home', icon: Home },
+  { name: 'Film', icon: Film },
+  { name: 'HeartPulse', icon: HeartPulse },
+  { name: 'GraduationCap', icon: GraduationCap },
+  { name: 'Shirt', icon: Shirt },
+  { name: 'PawPrint', icon: PawPrint },
+  { name: 'Sofa', icon: Sofa },
+  { name: 'Landmark', icon: Landmark },
+  { name: 'TrendingUp', icon: TrendingUp },
+  { name: 'Laptop', icon: Laptop },
+  { name: 'Sparkles', icon: Sparkles },
+  { name: 'Gift', icon: Gift },
+  { name: 'Briefcase', icon: Briefcase },
+  { name: 'Coffee', icon: Coffee },
+  { name: 'Music', icon: Music },
+  { name: 'ShoppingBag', icon: ShoppingBag },
+  { name: 'Plane', icon: Plane },
+  { name: 'Gamepad2', icon: Gamepad2 },
+  { name: 'Wrench', icon: Wrench },
+  { name: 'Scissors', icon: Scissors },
+  { name: 'Zap', icon: Zap },
+  { name: 'CircleEllipsis', icon: CircleEllipsis },
+];
 
 export function Settings() {
   const { categories, accounts, saveCategories, saveAccounts } = useSettings();
   
   const [editingCats, setEditingCats] = useState<CustomCategory[]>([]);
   const [editingAccs, setEditingAccs] = useState<CustomAccount[]>([]);
+  const [openPickerId, setOpenPickerId] = useState<string | null>(null);
   const [initialized, setInitialized] = useState(false);
 
   if (!initialized && categories.length > 0) {
@@ -23,7 +51,7 @@ export function Settings() {
 
   const addCategory = () => {
     const id = `cat_${Math.random().toString(36).substr(2, 6)}`;
-    setEditingCats([...editingCats, { id, label: '', color: '#8b5cf6' }]);
+    setEditingCats([...editingCats, { id, label: '', color: '#8b5cf6', icon: 'CircleEllipsis' }]);
   };
 
   const removeCategory = (id: string) => {
@@ -78,22 +106,59 @@ export function Settings() {
           
           <div className="flex flex-col gap-3">
             {editingCats.map(cat => (
-              <div key={cat.id} className="flex gap-3 items-center bg-zinc-50 dark:bg-zinc-800/50 p-2 rounded-xl border border-zinc-100 dark:border-zinc-800">
+              <div key={cat.id} className="flex gap-2 items-center bg-zinc-50 dark:bg-zinc-800/50 p-2 rounded-xl border border-zinc-100 dark:border-zinc-800">
                 <input 
                   type="color" 
                   value={cat.color}
                   onChange={e => updateCategory(cat.id, 'color', e.target.value)}
-                  className="w-10 h-10 rounded cursor-pointer border-0 bg-transparent p-0"
+                  className="w-10 h-10 rounded cursor-pointer border-0 bg-transparent p-0 shrink-0"
                   title="Cor da Categoria"
                 />
+                
+                <div className="relative flex items-center shrink-0 border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 rounded-lg">
+                  <button 
+                    type="button"
+                    onClick={() => setOpenPickerId(openPickerId === cat.id ? null : cat.id)}
+                    className="flex items-center justify-center w-12 h-[38px] text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors rounded-lg outline-none"
+                    title="Escolher Ícone"
+                  >
+                    {(() => {
+                      const SelectedIcon = ICON_OPTIONS.find(opt => opt.name === (cat.icon || 'CircleEllipsis'))?.icon || CircleEllipsis;
+                      return <SelectedIcon className="w-5 h-5" />;
+                    })()}
+                  </button>
+                  
+                  {openPickerId === cat.id && (
+                    <div className="absolute z-50 top-full left-0 mt-1 w-56 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl shadow-xl p-2 grid grid-cols-5 gap-1 h-40 overflow-y-auto">
+                      {ICON_OPTIONS.map(opt => {
+                        const Icon = opt.icon;
+                        return (
+                          <button
+                            key={opt.name}
+                            type="button"
+                            onClick={() => {
+                              updateCategory(cat.id, 'icon', opt.name);
+                              setOpenPickerId(null);
+                            }}
+                            className={`flex items-center justify-center p-2 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors ${cat.icon === opt.name ? 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400' : 'text-zinc-600 dark:text-zinc-400'}`}
+                            title={opt.name}
+                          >
+                            <Icon className="w-5 h-5" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
                 <input 
                   type="text" 
                   value={cat.label}
                   onChange={e => updateCategory(cat.id, 'label', e.target.value)}
                   placeholder="Nome da categoria"
-                  className="flex-1 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  className="flex-1 min-w-0 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20"
                 />
-                <button onClick={() => removeCategory(cat.id)} className="p-2 text-zinc-400 hover:text-rose-600 transition-colors">
+                <button onClick={() => removeCategory(cat.id)} className="p-2 text-zinc-400 hover:text-rose-600 transition-colors shrink-0">
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>

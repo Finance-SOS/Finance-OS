@@ -5,6 +5,14 @@ export const categoryColors: Record<string, string> = {
   lazer: '#ec4899', // pink-500
   saude: '#10b981', // emerald-500
   educacao: '#f59e0b', // amber-500
+  vestuario: '#a855f7', // purple-500
+  pet: '#14b8a6', // teal-500
+  casa: '#6366f1', // indigo-500
+  impostos: '#ef4444', // red-500
+  investimentos: '#22c55e', // green-500
+  tecnologia: '#38bdf8', // sky-400
+  beleza: '#f43f5e', // rose-500
+  presentes: '#fbbf24', // amber-400
   outros: '#6b7280', // gray-500
 };
 
@@ -15,6 +23,14 @@ export const categoryLabels: Record<string, string> = {
   lazer: 'Lazer',
   saude: 'Saúde',
   educacao: 'Educação',
+  vestuario: 'Vestuário',
+  pet: 'Pet / Animal',
+  casa: 'Casa / Decoração',
+  impostos: 'Impostos / Taxas',
+  investimentos: 'Investimentos',
+  tecnologia: 'Tecnologia',
+  beleza: 'Beleza / Cuidados',
+  presentes: 'Presentes / Doações',
   outros: 'Outros',
 };
 
@@ -27,11 +43,19 @@ export const paymentMethodLabels: Record<string, string> = {
 };
 
 export const categoryKeywords: Record<string, string[]> = {
-  alimentacao: ['mercado', 'supermercado', 'padaria', 'restaurante', 'ifood', 'lanche', 'pizza', 'hamburguer', 'comida', 'açougue', 'hortifruti', 'mcdonalds', 'burger', 'bar'],
-  transporte: ['uber', '99', 'taxi', 'onibus', 'metrô', 'combustivel', 'gasolina', 'posto', 'estacionamento', 'pedagio', 'carro', 'moto'],
-  moradia: ['aluguel', 'condominio', 'luz', 'agua', 'internet', 'iptu', 'energia', 'celular', 'telefone', 'tv', 'vivo', 'claro', 'tim'],
-  lazer: ['cinema', 'teatro', 'ingresso', 'show', 'netflix', 'spotify', 'prime video', 'jogo', 'steam', 'playstation', 'viagem', 'hotel', 'passeio', 'festa'],
-  saude: ['farmacia', 'medico', 'consulta', 'exame', 'dentista', 'hospital', 'convenio', 'unimed', 'remedio', 'drogaria', 'terapia'],
-  educacao: ['escola', 'faculdade', 'curso', 'livro', 'material', 'mensalidade', 'ingles', 'idioma', 'udemy'],
+  alimentacao: ['mercado', 'supermercado', 'padaria', 'restaurante', 'ifood', 'lanche', 'pizza', 'hamburguer', 'comida', 'açougue', 'hortifruti', 'mcdonalds', 'burger', 'bar', 'sorvete', 'bebida', 'cafe', 'café', 'doce'],
+  transporte: ['uber', '99', 'taxi', 'onibus', 'ônibus', 'metrô', 'metro', 'combustivel', 'gasolina', 'posto', 'estacionamento', 'pedagio', 'carro', 'moto', 'passagem', 'voo', 'aviao', 'avião', 'trem', 'mecanico', 'oficina'],
+  moradia: ['aluguel', 'condominio', 'luz', 'agua', 'internet', 'iptu', 'energia', 'celular', 'telefone', 'tv', 'vivo', 'claro', 'tim', 'gás', 'gas', 'claro', 'net'],
+  lazer: ['cinema', 'teatro', 'ingresso', 'show', 'netflix', 'spotify', 'prime video', 'jogo', 'steam', 'playstation', 'viagem', 'hotel', 'passeio', 'festa', 'clube', 'ingresso', 'barzinho', 'pub'],
+  saude: ['farmacia', 'medico', 'consulta', 'exame', 'dentista', 'hospital', 'convenio', 'unimed', 'remedio', 'drogaria', 'terapia', 'psicologo', 'academia', 'smartfit', 'suplemento', 'whey'],
+  educacao: ['escola', 'faculdade', 'curso', 'livro', 'material', 'mensalidade', 'ingles', 'idioma', 'udemy', 'alura', 'papelaria'],
+  vestuario: ['roupa', 'sapato', 'camisa', 'shopping', 'tenis', 'renner', 'c&a', 'zara', 'calça', 'vestido', 'loja', 'acessorio', 'bolsa'],
+  pet: ['petshop', 'racao', 'ração', 'veterinario', 'cachorro', 'gato', 'cobasi', 'petz', 'vacina', 'banho', 'tosa'],
+  casa: ['reforma', 'moveis', 'decoracao', 'limpeza', 'eletrodomestico', 'marcenaria', 'ferragem', 'tinta', 'leroy', 'tokstok'],
+  impostos: ['irpf', 'ipva', 'darf', 'imposto', 'taxa', 'multa', 'juros', 'cartorio', 'despachante'],
+  investimentos: ['corretora', 'selic', 'cdi', 'acoes', 'fiis', 'poupanca', 'investimento', 'nubank', 'rico', 'xp', 'tesouro', 'cripto', 'bitcoin', 'binance'],
+  tecnologia: ['computador', 'celular', 'smartphone', 'software', 'app', 'aplicativo', 'fone', 'hardware', 'apple', 'samsung', 'kabum', 'pichau', 'terabyte', 'mouse', 'teclado', 'monitor'],
+  beleza: ['cabelo', 'salao', 'salão', 'maquiagem', 'unha', 'manicure', 'barbearia', 'barbeiro', 'natura', 'boticario', 'perfume', 'estetica', 'skincare'],
+  presentes: ['presente', 'flor', 'namorado', 'namorada', 'aniversario', 'casamento', 'doacao', 'doação', 'caridade'],
   outros: []
 };

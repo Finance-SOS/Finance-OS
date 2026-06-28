@@ -3,7 +3,11 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Transaction } from '../types';
 import { formatCurrency, formatDate } from '../lib/utils';
 import { getCategories, getAccounts, getCategoryLabel, getAccountLabel } from '../lib/settings';
-import { ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, CircleEllipsis, Repeat, Check, X, Search, Filter, Download, Printer, Minus, Plus, Copy, List, AlignJustify, CheckCircle2 } from 'lucide-react';
+import { ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, CircleEllipsis, Repeat, Check, X, Search, Filter, Download, Printer, Minus, Plus, Copy, List, AlignJustify, CheckCircle2, Shirt, PawPrint, Sofa, Landmark, TrendingUp, Laptop, Sparkles, Gift, Briefcase, Coffee, Music, ShoppingBag, Plane, Gamepad2, Wrench, Scissors, Zap } from 'lucide-react';
+
+const ICON_MAP: Record<string, React.ElementType> = {
+  Utensils, Car, Home, Film, HeartPulse, GraduationCap, Shirt, PawPrint, Sofa, Landmark, TrendingUp, Laptop, Sparkles, Gift, Briefcase, Coffee, Music, ShoppingBag, Plane, Gamepad2, Wrench, Scissors, Zap, CircleEllipsis
+};
 
 const getCategoryIcon = (category: string) => {
   switch(category) {
@@ -11,9 +15,24 @@ const getCategoryIcon = (category: string) => {
     case 'transporte': return <Car className="w-4 h-4 text-blue-500" />;
     case 'moradia': return <Home className="w-4 h-4 text-violet-500" />;
     case 'lazer': return <Film className="w-4 h-4 text-pink-500" />;
-    case 'saude': return <HeartPulse className="w-4 h-4 text-indigo-500" />;
+    case 'saude': return <HeartPulse className="w-4 h-4 text-emerald-500" />;
     case 'educacao': return <GraduationCap className="w-4 h-4 text-amber-500" />;
-    default: return <CircleEllipsis className="w-4 h-4 text-gray-500" />;
+    case 'vestuario': return <Shirt className="w-4 h-4 text-purple-500" />;
+    case 'pet': return <PawPrint className="w-4 h-4 text-teal-500" />;
+    case 'casa': return <Sofa className="w-4 h-4 text-indigo-500" />;
+    case 'impostos': return <Landmark className="w-4 h-4 text-red-500" />;
+    case 'investimentos': return <TrendingUp className="w-4 h-4 text-green-500" />;
+    case 'tecnologia': return <Laptop className="w-4 h-4 text-sky-500" />;
+    case 'beleza': return <Sparkles className="w-4 h-4 text-rose-500" />;
+    case 'presentes': return <Gift className="w-4 h-4 text-amber-400" />;
+    default:
+      const customCats = getCategories();
+      const customCat = customCats.find(c => c.id === category);
+      if (customCat && customCat.icon && ICON_MAP[customCat.icon]) {
+        const Icon = ICON_MAP[customCat.icon];
+        return <Icon className="w-4 h-4" style={{ color: customCat.color }} />;
+      }
+      return <CircleEllipsis className="w-4 h-4 text-gray-500" />;
   }
 };
 
