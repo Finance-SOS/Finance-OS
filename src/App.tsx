@@ -520,7 +520,7 @@ export default function App() {
       <div className="fixed bottom-0 right-1/4 w-[600px] h-[600px] bg-emerald-500/10 dark:bg-emerald-500/5 rounded-full blur-[150px] -z-10 pointer-events-none mix-blend-multiply dark:mix-blend-screen" />
       
       {/* Top Navigation Bar */}
-      <nav className="bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 px-6 py-4 flex justify-between items-center z-10 sticky top-0">
+      <nav className="bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 px-6 py-4 flex justify-between items-center z-10 sticky top-0 print:hidden">
         <div className="flex items-center gap-6">
           <h1 className="text-xl font-bold text-zinc-800 dark:text-zinc-100 flex items-center gap-2">
             <WalletIcon className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
@@ -570,7 +570,7 @@ export default function App() {
         {/* Header Actions */}
         <motion.header 
           initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
-          className="dashboard-element flex flex-col md:flex-row justify-between items-start md:items-center shrink-0 gap-4"
+          className="dashboard-element flex flex-col md:flex-row justify-between items-start md:items-center shrink-0 gap-4 print:hidden"
         >
           <div className="flex flex-col gap-2 w-full md:w-auto">
             <div className="flex flex-col md:flex-row items-start md:items-center gap-4">
@@ -636,7 +636,7 @@ export default function App() {
           </button>
         </motion.header>
 
-        <div className="flex border-b border-zinc-200 dark:border-zinc-800 mb-2 overflow-x-auto no-scrollbar">
+        <div className="flex border-b border-zinc-200 dark:border-zinc-800 mb-2 overflow-x-auto no-scrollbar print:hidden">
           <div className="flex space-x-1 min-w-max">
             <button
               onClick={() => setCurrentTab('overview')}

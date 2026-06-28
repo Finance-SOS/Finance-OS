@@ -128,10 +128,10 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
       `"${tx.description.replace(/"/g, '""')}"`,
       getCategoryLabel(tx.category),
       tx.totalInstallments && tx.totalInstallments > 1 ? `${tx.currentInstallment}/${tx.totalInstallments}` : '-',
-      tx.amount.toString(),
+      `"${tx.amount.toFixed(2).replace('.', ',')}"`,
       tx.isPaid ? 'Pago' : 'Pendente'
     ]);
-    const csvContent = [headers.join(','), ...rows.map(e => e.join(','))].join('\\n');
+    const csvContent = '\uFEFF' + [headers.join(';'), ...rows.map(e => e.join(';'))].join('\r\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
@@ -229,7 +229,13 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
   }
 
   return (
-    <div className="w-full flex flex-col gap-4">
+    <div className="w-full flex flex-col gap-4 print:block print:bg-white print:text-black">
+      {/* Print Header */}
+      <div className="hidden print:flex flex-col items-center justify-center border-b-2 border-zinc-900 pb-4 mb-6">
+        <h1 className="text-2xl font-bold uppercase tracking-widest text-zinc-900">Relatório de Finanças</h1>
+        <p className="text-sm font-medium text-zinc-600 mt-1">Gerado em: {new Date().toLocaleDateString('pt-BR')} às {new Date().toLocaleTimeString('pt-BR')}</p>
+      </div>
+
       {/* Toolbar */}
       <div className="flex flex-col xl:flex-row gap-4 justify-between items-start xl:items-center bg-white dark:bg-zinc-900 p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-sm print:hidden">
         <div className="flex flex-col md:flex-row flex-wrap gap-3 w-full xl:w-auto">
@@ -301,12 +307,12 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
       </div>
 
       {/* Desktop Container -> Modern seamless wrapper, Mobile Container -> Transparent for cards */}
-      <div className="w-full md:bg-white md:dark:bg-zinc-900 md:shadow-sm md:border border-zinc-200 dark:border-zinc-800 md:rounded-2xl transition-colors overflow-hidden">
-        <div className="w-full overflow-x-auto">
+      <div className="w-full md:bg-white md:dark:bg-zinc-900 md:shadow-sm md:border border-zinc-200 dark:border-zinc-800 md:rounded-2xl transition-colors overflow-hidden print:shadow-none print:border-none print:rounded-none">
+        <div className="w-full overflow-x-auto print:overflow-visible">
           <table className="w-full text-left text-sm md:text-base border-collapse">
-            <thead className="hidden md:table-header-group bg-zinc-50/50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800">
+            <thead className="hidden md:table-header-group bg-zinc-50/50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 print:bg-transparent print:border-b-2 print:border-zinc-900 print:text-zinc-900">
               <tr>
-                <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 select-none w-10">
+                <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 select-none w-10 print:hidden">
                   <label className="relative flex items-center cursor-pointer justify-center">
                     <input 
                       type="checkbox" 
@@ -354,11 +360,11 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                     exit={{ opacity: 0, scale: 0.95 }}
                     transition={{ duration: 0.2 }}
                     key={tx.id} 
-                    className={`group flex flex-col md:table-row bg-white dark:bg-zinc-900 md:bg-transparent md:dark:bg-transparent mb-4 md:mb-0 rounded-2xl md:rounded-none shadow-sm md:shadow-none border border-zinc-200 dark:border-zinc-800 md:border-none md:border-b md:border-zinc-100 md:dark:border-zinc-800/60 overflow-hidden hover:bg-zinc-50/80 dark:hover:bg-zinc-800/30 transition-colors ${
-                      tx.isFixed ? 'border-l-4 border-l-purple-500 md:border-l-0 relative' :
+                    className={`group flex flex-col md:table-row bg-white dark:bg-zinc-900 md:bg-transparent md:dark:bg-transparent mb-4 md:mb-0 rounded-2xl md:rounded-none shadow-sm md:shadow-none border border-zinc-200 dark:border-zinc-800 md:border-none md:border-b md:border-zinc-100 md:dark:border-zinc-800/60 overflow-hidden hover:bg-zinc-50/80 dark:hover:bg-zinc-800/30 transition-colors print:border-b print:border-zinc-300 print:bg-transparent print:text-zinc-900 ${
+                      tx.isFixed ? 'border-l-4 border-l-purple-500 md:border-l-0 relative print:border-l-0' :
                       tx.totalInstallments && tx.totalInstallments > 1 
-                        ? 'border-l-4 border-l-blue-500 md:border-l-0 relative' 
-                        : 'border-l-4 border-l-transparent md:border-l-0 relative'
+                        ? 'border-l-4 border-l-blue-500 md:border-l-0 relative print:border-l-0' 
+                        : 'border-l-4 border-l-transparent md:border-l-0 relative print:border-l-0'
                     }`}
                   >
                     {isEditing ? (
@@ -554,7 +560,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                       </td>
                     ) : (
                       <>
-                        <td className={`${compactMode ? 'px-3 py-2 md:px-4 md:py-3' : 'px-4 py-4 md:px-6 md:py-5'} flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50`}>
+                        <td className={`${compactMode ? 'px-3 py-2 md:px-4 md:py-3' : 'px-4 py-4 md:px-6 md:py-5'} flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50 print:hidden`}>
                           <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400">Selecionar</span>
                           <div className="flex items-center justify-end md:justify-center">
                             <label className="relative flex items-center cursor-pointer">
@@ -668,9 +674,9 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
               </AnimatePresence>
             </tbody>
             
-            <tfoot className="hidden md:table-footer-group bg-zinc-50/50 dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800">
-              <tr>
-                <td colSpan={5} className="px-4 py-5 font-bold text-zinc-900 dark:text-zinc-100 text-right uppercase tracking-wider text-xs">
+            <tfoot className="hidden md:table-footer-group bg-zinc-50/50 dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 print:bg-transparent print:border-t-2 print:border-zinc-900">
+              <tr className="print:text-zinc-900">
+                <td colSpan={4} className="px-4 py-5 font-bold text-zinc-900 dark:text-zinc-100 text-right uppercase tracking-wider text-xs print:text-zinc-900">
                   {hasSelection ? `${selectedIds.size} Selecionada(s):` : 'Total da Página:'}
                 </td>
                 <td className="px-4 py-5 font-bold text-indigo-600 dark:text-indigo-400 text-base">
