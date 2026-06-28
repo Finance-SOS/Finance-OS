@@ -70,9 +70,9 @@ export function BudgetSettings({ filteredTransactions }: BudgetSettingsProps) {
           const percent = limit > 0 ? Math.min((spent / limit) * 100, 100) : 0;
           const isOverBudget = limit > 0 && spent > limit;
           
-          let progressColor = 'bg-emerald-500';
-          if (percent > 85) progressColor = 'bg-rose-500';
-          else if (percent > 70) progressColor = 'bg-amber-500';
+          let progressColor = 'bg-indigo-500';
+          if (percent >= 100) progressColor = 'bg-rose-500';
+          else if (percent >= 80) progressColor = 'bg-amber-500';
 
           return (
             <div key={catKey} className="flex flex-col gap-3 pb-6 border-b border-zinc-100 dark:border-zinc-800/60 last:border-0 last:pb-0">

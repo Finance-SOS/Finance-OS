@@ -1,9 +1,9 @@
 import { useState, useMemo, useEffect } from 'react';
-import { animate, stagger } from 'animejs';
+import { motion, AnimatePresence } from 'motion/react';
 import { Transaction } from '../types';
 import { formatCurrency, formatDate } from '../lib/utils';
 import { getCategories, getAccounts, getCategoryLabel, getAccountLabel } from '../lib/settings';
-import { ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, CircleEllipsis, Repeat, Check, X, Search, Filter, Download, Printer, Minus, Plus, Copy } from 'lucide-react';
+import { ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, CircleEllipsis, Repeat, Check, X, Search, Filter, Download, Printer, Minus, Plus, Copy, List, AlignJustify, CheckCircle2 } from 'lucide-react';
 
 const getCategoryIcon = (category: string) => {
   switch(category) {
@@ -22,9 +22,11 @@ interface TransactionsTableProps {
   onUpdate: (tx: Transaction) => void;
   onDelete: (id: string) => void;
   onDuplicate: (tx: Transaction) => void;
+  onBulkDelete?: (ids: string[]) => void;
+  onBulkUpdate?: (ids: string[], updates: Partial<Transaction>) => void;
 }
 
-export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicate }: TransactionsTableProps) {
+export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicate, onBulkDelete, onBulkUpdate }: TransactionsTableProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [sortConfig, setSortConfig] = useState<{ key: keyof Transaction, direction: 'asc' | 'desc' } | null>(null);
   const [deleteTx, setDeleteTx] = useState<Transaction | null>(null);
@@ -36,6 +38,8 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
   // Search and Filter state
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [compactMode, setCompactMode] = useState(false);
 
   // Selection state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -143,7 +147,8 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
     let filterableItems = transactions.filter(tx => {
       const matchesSearch = tx.description.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesCategory = categoryFilter === '' || tx.category === categoryFilter;
-      return matchesSearch && matchesCategory;
+      const matchesStatus = statusFilter === 'all' ? true : statusFilter === 'paid' ? tx.isPaid : !tx.isPaid;
+      return matchesSearch && matchesCategory && matchesStatus;
     });
 
     let sortableItems = [...filterableItems];
@@ -197,16 +202,6 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
       : <ArrowDown className="w-3 h-3 ml-2 inline-block text-indigo-500" />;
   };
 
-  useEffect(() => {
-    animate('.transaction-row', {
-      translateY: [10, 0],
-      opacity: [0, 1],
-      duration: 400,
-      easing: 'easeOutQuad',
-      delay: stagger(40)
-    });
-  }, [sortedTransactions]);
-
   const selectedTransactions = useMemo(() => {
     return sortedTransactions.filter(tx => selectedIds.has(tx.id));
   }, [sortedTransactions, selectedIds]);
@@ -236,8 +231,8 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
   return (
     <div className="w-full flex flex-col gap-4">
       {/* Toolbar */}
-      <div className="flex flex-col md:flex-row gap-4 justify-between items-center bg-white dark:bg-zinc-900 p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-sm print:hidden">
-        <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+      <div className="flex flex-col xl:flex-row gap-4 justify-between items-start xl:items-center bg-white dark:bg-zinc-900 p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-sm print:hidden">
+        <div className="flex flex-col md:flex-row flex-wrap gap-3 w-full xl:w-auto">
           <div className="relative">
             <Search className="absolute left-3 top-2.5 w-4 h-4 text-zinc-400" />
             <input 
@@ -261,8 +256,41 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
               ))}
             </select>
           </div>
+          <div className="relative">
+            <select 
+              className="w-full sm:w-36 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all appearance-none font-medium"
+              value={statusFilter}
+              onChange={e => setStatusFilter(e.target.value)}
+            >
+              <option value="all">Status: Todos</option>
+              <option value="paid">Status: Pagos</option>
+              <option value="pending">Status: Pendentes</option>
+            </select>
+          </div>
+          <button 
+            onClick={() => setCompactMode(!compactMode)}
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg border transition-all text-sm font-medium ${compactMode ? 'bg-indigo-50 border-indigo-200 text-indigo-700 dark:bg-indigo-900/30 dark:border-indigo-800/50 dark:text-indigo-400' : 'bg-zinc-50 border-zinc-200 text-zinc-600 dark:bg-zinc-950 dark:border-zinc-700 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'}`}
+          >
+            {compactMode ? <List className="w-4 h-4" /> : <AlignJustify className="w-4 h-4" />}
+            Compacto
+          </button>
         </div>
-        <div className="flex gap-2 w-full md:w-auto">
+        <div className="flex flex-wrap gap-2 w-full xl:w-auto">
+          {hasSelection && (
+            <div className="flex gap-2 mr-auto xl:mr-4 border-r border-zinc-200 dark:border-zinc-700 pr-4">
+              <button onClick={() => onBulkUpdate?.(Array.from(selectedIds), { isPaid: true })} className="flex items-center gap-2 px-3 py-2 bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors text-sm font-medium">
+                <CheckCircle2 className="w-4 h-4" /> Pagar Selecionados
+              </button>
+              <button onClick={() => {
+                  if (confirm(`Tem certeza que deseja excluir ${selectedIds.size} faturas?`)) {
+                    onBulkDelete?.(Array.from(selectedIds));
+                    setSelectedIds(new Set());
+                  }
+                }} className="flex items-center gap-2 px-3 py-2 bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors text-sm font-medium">
+                <Trash2 className="w-4 h-4" /> Excluir Selecionados
+              </button>
+            </div>
+          )}
           <button onClick={handleExportCSV} className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors text-sm font-medium">
             <Download className="w-4 h-4" /> CSV
           </button>
@@ -313,14 +341,20 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
               </tr>
             </thead>
             
-            <tbody className="block md:table-row-group text-sm md:text-sm lg:text-base">
+            <tbody className={`block md:table-row-group ${compactMode ? 'text-xs md:text-xs lg:text-sm' : 'text-sm md:text-sm lg:text-base'}`}>
+              <AnimatePresence>
               {sortedTransactions.map(tx => {
                 const isEditing = editingId === tx.id;
                 
                 return (
-                  <tr 
+                  <motion.tr 
+                    layout
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.95 }}
+                    transition={{ duration: 0.2 }}
                     key={tx.id} 
-                    className={`group transaction-row flex flex-col md:table-row bg-white dark:bg-zinc-900 md:bg-transparent md:dark:bg-transparent mb-4 md:mb-0 rounded-2xl md:rounded-none shadow-sm md:shadow-none border border-zinc-200 dark:border-zinc-800 md:border-none md:border-b md:border-zinc-100 md:dark:border-zinc-800/60 overflow-hidden hover:bg-zinc-50/80 dark:hover:bg-zinc-800/30 transition-colors ${
+                    className={`group flex flex-col md:table-row bg-white dark:bg-zinc-900 md:bg-transparent md:dark:bg-transparent mb-4 md:mb-0 rounded-2xl md:rounded-none shadow-sm md:shadow-none border border-zinc-200 dark:border-zinc-800 md:border-none md:border-b md:border-zinc-100 md:dark:border-zinc-800/60 overflow-hidden hover:bg-zinc-50/80 dark:hover:bg-zinc-800/30 transition-colors ${
                       tx.isFixed ? 'border-l-4 border-l-purple-500 md:border-l-0 relative' :
                       tx.totalInstallments && tx.totalInstallments > 1 
                         ? 'border-l-4 border-l-blue-500 md:border-l-0 relative' 
@@ -520,7 +554,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                       </td>
                     ) : (
                       <>
-                        <td className="px-4 py-4 md:px-6 md:py-5 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50">
+                        <td className={`${compactMode ? 'px-3 py-2 md:px-4 md:py-3' : 'px-4 py-4 md:px-6 md:py-5'} flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50`}>
                           <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400">Selecionar</span>
                           <div className="flex items-center justify-end md:justify-center">
                             <label className="relative flex items-center cursor-pointer">
@@ -536,7 +570,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                             </label>
                           </div>
                         </td>
-                        <td className="px-4 py-4 md:px-6 md:py-5 flex justify-between items-center md:table-cell text-zinc-600 dark:text-zinc-400 border-b md:border-none border-zinc-100 dark:border-zinc-800/50 relative">
+                        <td className={`${compactMode ? 'px-3 py-2 md:px-4 md:py-3' : 'px-4 py-4 md:px-6 md:py-5'} flex justify-between items-center md:table-cell text-zinc-600 dark:text-zinc-400 border-b md:border-none border-zinc-100 dark:border-zinc-800/50 relative`}>
                           {/* Modern row indicators for desktop */}
                           <div className="hidden md:block absolute left-0 top-0 bottom-0 w-1">
                             {tx.isFixed && <div className="absolute inset-0 bg-purple-500"></div>}
@@ -545,7 +579,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                           <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400">Data</span>
                           <span className="text-right md:text-left font-medium">{formatDate(tx.date)}</span>
                         </td>
-                        <td className="px-4 py-4 md:px-6 md:py-5 flex flex-col sm:flex-row sm:justify-between sm:items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50">
+                        <td className={`${compactMode ? 'px-3 py-2 md:px-4 md:py-3' : 'px-4 py-4 md:px-6 md:py-5'} flex flex-col sm:flex-row sm:justify-between sm:items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50`}>
                           <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400 mb-1 sm:mb-0">Descrição</span>
                           <div className="flex flex-col items-end md:items-start gap-1 justify-end md:justify-start">
                             <div className="flex items-center gap-2">
@@ -583,7 +617,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                             )}
                           </div>
                         </td>
-                        <td className="px-4 py-4 md:px-6 md:py-5 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50">
+                        <td className={`${compactMode ? 'px-3 py-2 md:px-4 md:py-3' : 'px-4 py-4 md:px-6 md:py-5'} flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50`}>
                           <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400">Categoria</span>
                           <div className="flex items-center gap-2 justify-end md:justify-start">
                             <div className="p-1.5 rounded-lg bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-800">
@@ -592,7 +626,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                             <span className="font-medium text-zinc-600 dark:text-zinc-300 capitalize">{getCategoryLabel(tx.category)}</span>
                           </div>
                         </td>
-                        <td className="px-4 py-4 md:px-6 md:py-5 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50">
+                        <td className={`${compactMode ? 'px-3 py-2 md:px-4 md:py-3' : 'px-4 py-4 md:px-6 md:py-5'} flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50`}>
                           <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400">Parcela Atual</span>
                           <span className="text-right md:text-left font-medium text-zinc-600 dark:text-zinc-400">
                             {tx.totalInstallments && tx.totalInstallments > 1 
@@ -600,20 +634,20 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                               : <span className="text-zinc-300 dark:text-zinc-600">-</span>}
                           </span>
                         </td>
-                        <td className="px-4 py-4 md:px-6 md:py-5 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50">
+                        <td className={`${compactMode ? 'px-3 py-2 md:px-4 md:py-3' : 'px-4 py-4 md:px-6 md:py-5'} flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50`}>
                           <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400">Valor Parcela</span>
                           <span className={`text-right md:text-left font-bold ${tx.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-900 dark:text-zinc-100'}`}>
                             {tx.type === 'income' ? '+' : ''}{formatCurrency(tx.amount)}
                           </span>
                         </td>
-                        <td className="px-4 py-4 md:px-6 md:py-5 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50">
+                        <td className={`${compactMode ? 'px-3 py-2 md:px-4 md:py-3' : 'px-4 py-4 md:px-6 md:py-5'} flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50`}>
                           <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400">Valor Total</span>
                           <span className={`text-right md:text-left font-medium ${tx.type === 'income' ? 'text-emerald-500 dark:text-emerald-500/80' : 'text-zinc-500 dark:text-zinc-400'}`}>
                             {tx.type === 'income' ? '+' : ''}{formatCurrency(tx.totalAmount || tx.amount)}
                           </span>
                         </td>
                         
-                        <td className="px-4 py-3 md:px-6 md:py-5 flex justify-end items-center md:table-cell bg-zinc-50/50 dark:bg-zinc-800/10 md:bg-transparent md:dark:bg-transparent">
+                        <td className={`${compactMode ? 'px-2 py-1 md:px-4 md:py-2' : 'px-4 py-3 md:px-6 md:py-5'} flex justify-end items-center md:table-cell bg-zinc-50/50 dark:bg-zinc-800/10 md:bg-transparent md:dark:bg-transparent`}>
                           <div className="flex justify-end gap-1.5 w-full md:w-auto opacity-100">
                             <button onClick={() => handleEditClick(tx)} className="flex-1 md:flex-none flex justify-center items-center p-2 rounded-lg text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors" title="Editar">
                               <Pencil className="w-4 h-4" /> <span className="md:hidden text-xs font-semibold ml-2">Editar</span>
@@ -628,9 +662,10 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                         </td>
                       </>
                     )}
-                  </tr>
+                  </motion.tr>
                 );
               })}
+              </AnimatePresence>
             </tbody>
             
             <tfoot className="hidden md:table-footer-group bg-zinc-50/50 dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800">

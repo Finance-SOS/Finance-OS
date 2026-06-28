@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { animate, stagger } from 'animejs';
+import { motion, AnimatePresence } from 'motion/react';
 import { TransactionsTable } from './components/TransactionsTable';
 import { NewTransactionModal } from './components/NewTransactionModal';
 import { Dashboard } from './components/Dashboard';
@@ -267,6 +267,50 @@ export default function App() {
     }
   };
 
+  const handleBulkDelete = async (ids: string[]) => {
+    try {
+      let successCount = 0;
+      await Promise.all(ids.map(async (id) => {
+        const { response } = await fetchJson(`/api/transactions/${id}`, { method: 'DELETE' });
+        if (response.ok) successCount++;
+      }));
+      
+      setTransactions(prev => prev.filter(tx => !ids.includes(tx.id)));
+      setToast({ message: `${successCount} faturas excluídas com sucesso!`, type: 'success' });
+    } catch (error) {
+      setToast({ message: 'Falha ao excluir faturas.', type: 'error' });
+    }
+  };
+
+  const handleBulkUpdate = async (ids: string[], updates: Partial<Transaction>) => {
+    try {
+      const txsToUpdate = transactions.filter(t => ids.includes(t.id));
+      const updatedTxs: Transaction[] = [];
+      let successCount = 0;
+
+      for (const tx of txsToUpdate) {
+        const updatedTx = { ...tx, ...updates };
+        const { response, parsedBody } = await fetchJson(`/api/transactions/${tx.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(updatedTx)
+        });
+        if (response.ok && typeof parsedBody === 'object') {
+          updatedTxs.push(parsedBody as Transaction);
+          successCount++;
+        }
+      }
+
+      setTransactions(prev => prev.map(tx => {
+        const found = updatedTxs.find(u => u.id === tx.id);
+        return found ? found : tx;
+      }));
+      setToast({ message: `${successCount} faturas atualizadas!`, type: 'success' });
+    } catch (error) {
+      setToast({ message: 'Falha ao atualizar faturas.', type: 'error' });
+    }
+  };
+
   const handlePrevMonth = () => {
     if (selectedMonth === 0) {
       setSelectedMonth(11);
@@ -462,15 +506,7 @@ export default function App() {
   }, [filteredTransactions]);
 
   useEffect(() => {
-    if (!token) return;
-    animate('.dashboard-element', {
-      targets: '.dashboard-element',
-      translateY: [20, 0],
-      opacity: [0, 1],
-      duration: 600,
-      easing: 'easeOutQuart',
-      delay: stagger(100)
-    });
+    // Animation handled by framer-motion now
   }, [selectedMonth, selectedYear, isDatabaseConnected, token]);
 
   if (!token) {
@@ -511,7 +547,6 @@ export default function App() {
               {user.email}
             </span>
           )}
-          <CalculatorWidget />
           <button 
             onClick={handleLogout}
             className="w-10 h-10 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-full flex items-center justify-center text-zinc-600 dark:text-zinc-400 hover:bg-rose-100 hover:text-rose-600 dark:hover:bg-rose-900/30 dark:hover:text-rose-400 transition-colors"
@@ -533,7 +568,10 @@ export default function App() {
       <main className="flex-1 w-full max-w-[1400px] mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6">
         
         {/* Header Actions */}
-        <header className="dashboard-element flex flex-col md:flex-row justify-between items-start md:items-center shrink-0 gap-4">
+        <motion.header 
+          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
+          className="dashboard-element flex flex-col md:flex-row justify-between items-start md:items-center shrink-0 gap-4"
+        >
           <div className="flex flex-col gap-2 w-full md:w-auto">
             <div className="flex flex-col md:flex-row items-start md:items-center gap-4">
               <h2 className="text-2xl font-bold text-zinc-800 dark:text-zinc-100 transition-colors mr-2 whitespace-nowrap">
@@ -596,7 +634,7 @@ export default function App() {
             <PlusIcon className="w-4 h-4" />
             Nova fatura
           </button>
-        </header>
+        </motion.header>
 
         <div className="flex border-b border-zinc-200 dark:border-zinc-800 mb-2 overflow-x-auto no-scrollbar">
           <div className="flex space-x-1 min-w-max">
@@ -648,8 +686,16 @@ export default function App() {
         </div>
 
         {/* Content Views */}
-        <div className="dashboard-element flex-1 flex flex-col animate-in fade-in pb-6">
-          {currentTab === 'overview' && (
+        <AnimatePresence mode="wait">
+          <motion.div 
+            key={currentTab + selectedMonth + selectedYear}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.3 }}
+            className="dashboard-element flex-1 flex flex-col pb-6"
+          >
+            {currentTab === 'overview' && (
             <Dashboard 
               transactions={transactions}
               filteredTransactions={filteredTransactions}
@@ -668,6 +714,8 @@ export default function App() {
               onUpdate={handleUpdateTransaction} 
               onDelete={handleDeleteTransaction}
               onDuplicate={handleDuplicateTransaction}
+              onBulkDelete={handleBulkDelete}
+              onBulkUpdate={handleBulkUpdate}
             />
           )}
 
@@ -678,7 +726,8 @@ export default function App() {
           {currentTab === 'settings' && (
             <Settings />
           )}
-        </div>
+          </motion.div>
+        </AnimatePresence>
 
       </main>
       
@@ -707,6 +756,7 @@ export default function App() {
           </div>
         </div>
       )}
+      <CalculatorWidget />
     </div>
   );
 }
