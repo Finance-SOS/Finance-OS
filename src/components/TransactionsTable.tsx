@@ -3,7 +3,7 @@ import { animate, stagger } from 'animejs';
 import { Transaction } from '../types';
 import { formatCurrency, formatDate } from '../lib/utils';
 import { getCategories, getAccounts, getCategoryLabel, getAccountLabel } from '../lib/settings';
-import { ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, CircleEllipsis, Repeat, Check, X, Search, Filter, Download, Printer, ChevronDown, ChevronUp, Copy } from 'lucide-react';
+import { ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, CircleEllipsis, Repeat, Check, X, Search, Filter, Download, Printer, Minus, Plus, Copy } from 'lucide-react';
 
 const getCategoryIcon = (category: string) => {
   switch(category) {
@@ -334,16 +334,16 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                           {tx.isFixed && <div className="absolute inset-0 bg-purple-500"></div>}
                           {tx.totalInstallments && tx.totalInstallments > 1 && !tx.isFixed && <div className="absolute inset-0 bg-blue-500"></div>}
                         </div>
-                        <div className="flex flex-col md:flex-row flex-wrap lg:flex-nowrap gap-4 items-start w-full">
-                          <div className="flex flex-col gap-1.5 w-full md:w-auto shrink-0">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 w-full">
+                          <div className="flex flex-col gap-1.5 w-full">
                             <span className="font-semibold text-[11px] uppercase tracking-wider text-zinc-500">Data</span>
                             <input 
                               type="date"
-                              className="w-full md:w-36 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                              className="w-full bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
                               value={editDate} onChange={e => setEditDate(e.target.value)}
                             />
                           </div>
-                          <div className="flex flex-col gap-1.5 w-full md:w-auto flex-1 min-w-[220px]">
+                          <div className="flex flex-col gap-1.5 w-full">
                             <span className="font-semibold text-[11px] uppercase tracking-wider text-zinc-500">Descrição</span>
                             <div className="flex flex-col gap-2 w-full">
                               <input 
@@ -369,10 +369,10 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                               </label>
                             </div>
                           </div>
-                          <div className="flex flex-col gap-1.5 w-full md:w-auto shrink-0">
+                          <div className="flex flex-col gap-1.5 w-full">
                             <span className="font-semibold text-[11px] uppercase tracking-wider text-zinc-500">Categoria</span>
                             <select 
-                              className="w-full md:w-40 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                              className="w-full bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
                               value={editCategory} onChange={e => setEditCategory(e.target.value)}
                             >
                               {customCats.map(cat => (
@@ -380,10 +380,10 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                               ))}
                             </select>
                           </div>
-                          <div className="flex flex-col gap-1.5 w-full md:w-auto shrink-0">
+                          <div className="flex flex-col gap-1.5 w-full">
                             <span className="font-semibold text-[11px] uppercase tracking-wider text-zinc-500">Método de Pgto</span>
                             <select 
-                              className="w-full md:w-40 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                              className="w-full bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
                               value={editAccount} onChange={e => setEditAccount(e.target.value)}
                             >
                               <option value="">Não informado</option>
@@ -392,29 +392,29 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                               ))}
                             </select>
                           </div>
-                          <div className="flex flex-col gap-1.5 w-full md:w-auto shrink-0">
+                          <div className="flex flex-col gap-1.5 w-full">
                             <span className="font-semibold text-[11px] uppercase tracking-wider text-zinc-500">Anotação / Link</span>
                             <input 
                               type="text" 
-                              className="w-full md:w-40 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                              className="w-full bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
                               value={editAttachment} onChange={e => setEditAttachment(e.target.value)}
                               placeholder="Opcional"
                             />
                           </div>
-                          <div className="flex flex-col gap-1.5 shrink-0">
+                          <div className="flex flex-col gap-1.5 w-full">
                             <span className="font-semibold text-[11px] uppercase tracking-wider text-zinc-500">Parcelas</span>
-                            <div className="flex items-center gap-1 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 rounded-xl px-2 py-1 shadow-sm w-max h-[42px]">
+                            <div className="flex items-center justify-between gap-1 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 rounded-xl px-2 py-1 shadow-sm w-full h-[42px]">
                               <div className="flex items-center gap-1">
                                 <button
                                   type="button"
                                   onClick={() => setEditCurrentInst(Math.max(1, (parseInt(editCurrentInst) || 1) - 1).toString())}
                                   className="w-7 h-7 flex items-center justify-center rounded-lg bg-white dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors shadow-sm border border-zinc-200 dark:border-zinc-700"
                                 >
-                                  <ChevronDown className="w-4 h-4" />
+                                  <Minus className="w-4 h-4" />
                                 </button>
                                 <input 
                                   type="number" 
-                                  className="w-10 bg-transparent text-center text-sm font-bold text-zinc-800 dark:text-white outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                  className="w-8 bg-transparent text-center text-sm font-bold text-zinc-800 dark:text-white outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                   value={editCurrentInst} onChange={e => setEditCurrentInst(e.target.value)} min="1"
                                   max={editTotalInst}
                                 />
@@ -423,7 +423,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                                   onClick={() => setEditCurrentInst(Math.min((parseInt(editTotalInst) || 2), (parseInt(editCurrentInst) || 1) + 1).toString())}
                                   className="w-7 h-7 flex items-center justify-center rounded-lg bg-white dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors shadow-sm border border-zinc-200 dark:border-zinc-700"
                                 >
-                                  <ChevronUp className="w-4 h-4" />
+                                  <Plus className="w-4 h-4" />
                                 </button>
                               </div>
                               <span className="text-zinc-400 font-medium text-xs px-1">de</span>
@@ -441,11 +441,11 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                                   }}
                                   className="w-7 h-7 flex items-center justify-center rounded-lg bg-white dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors shadow-sm border border-zinc-200 dark:border-zinc-700"
                                 >
-                                  <ChevronDown className="w-4 h-4" />
+                                  <Minus className="w-4 h-4" />
                                 </button>
                                 <input 
                                   type="number" 
-                                  className="w-10 bg-transparent text-center text-sm font-bold text-zinc-800 dark:text-white outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                  className="w-8 bg-transparent text-center text-sm font-bold text-zinc-800 dark:text-white outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                   value={editTotalInst} onChange={e => {
                                     const val = e.target.value;
                                     setEditTotalInst(val);
@@ -467,17 +467,17 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                                   }}
                                   className="w-7 h-7 flex items-center justify-center rounded-lg bg-white dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors shadow-sm border border-zinc-200 dark:border-zinc-700"
                                 >
-                                  <ChevronUp className="w-4 h-4" />
+                                  <Plus className="w-4 h-4" />
                                 </button>
                               </div>
                             </div>
                           </div>
-                          <div className="flex flex-col gap-1.5 w-full md:w-auto shrink-0">
+                          <div className="flex flex-col gap-1.5 w-full">
                             <span className="font-semibold text-[11px] uppercase tracking-wider text-zinc-500">Parcela</span>
                             <div className="relative">
                               <span className="absolute left-3 top-2.5 text-zinc-500 dark:text-zinc-400 font-bold text-sm">R$</span>
                               <input 
-                                type="number" step="0.01" className="w-full md:w-32 bg-zinc-100 dark:bg-zinc-900 border-2 border-zinc-200 dark:border-zinc-800 rounded-xl pl-8 pr-3 py-2 text-base font-bold text-indigo-600 dark:text-indigo-400 outline-none focus:border-indigo-500 focus:bg-white dark:focus:bg-zinc-950 shadow-inner transition-colors"
+                                type="number" step="0.01" className="w-full bg-zinc-100 dark:bg-zinc-900 border-2 border-zinc-200 dark:border-zinc-800 rounded-xl pl-8 pr-3 py-2 text-base font-bold text-indigo-600 dark:text-indigo-400 outline-none focus:border-indigo-500 focus:bg-white dark:focus:bg-zinc-950 shadow-inner transition-colors"
                                 value={editAmount} onChange={e => {
                                   const val = e.target.value;
                                   setEditAmount(val);
@@ -490,12 +490,12 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                               />
                             </div>
                           </div>
-                          <div className="flex flex-col gap-1.5 w-full md:w-auto shrink-0">
+                          <div className="flex flex-col gap-1.5 w-full">
                             <span className="font-semibold text-[11px] uppercase tracking-wider text-zinc-500">Total</span>
                             <div className="relative">
                               <span className="absolute left-3 top-2.5 text-zinc-500 dark:text-zinc-400 font-bold text-sm">R$</span>
                               <input 
-                                type="number" step="0.01" className="w-full md:w-32 bg-zinc-100 dark:bg-zinc-900 border-2 border-zinc-200 dark:border-zinc-800 rounded-xl pl-8 pr-3 py-2 text-base font-bold text-indigo-600 dark:text-indigo-400 outline-none focus:border-indigo-500 focus:bg-white dark:focus:bg-zinc-950 shadow-inner transition-colors"
+                                type="number" step="0.01" className="w-full bg-zinc-100 dark:bg-zinc-900 border-2 border-zinc-200 dark:border-zinc-800 rounded-xl pl-8 pr-3 py-2 text-base font-bold text-indigo-600 dark:text-indigo-400 outline-none focus:border-indigo-500 focus:bg-white dark:focus:bg-zinc-950 shadow-inner transition-colors"
                                 value={editTotalAmount} onChange={e => {
                                   const val = e.target.value;
                                   setEditTotalAmount(val);
@@ -508,12 +508,12 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                               />
                             </div>
                           </div>
-                          <div className="flex gap-2 w-full md:w-auto md:ml-auto mt-2 md:mt-6 shrink-0">
-                            <button onClick={() => setEditingId(null)} className="flex-1 md:flex-none flex justify-center items-center px-4 py-2 rounded-lg text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 transition-colors shadow-sm" title="Cancelar">
-                              <X className="w-4 h-4 md:mr-0 mr-2" /> <span className="md:hidden text-sm font-medium">Cancelar</span>
+                          <div className="flex gap-2 w-full sm:col-span-2 lg:col-span-3 xl:col-span-4 justify-end mt-2">
+                            <button onClick={() => setEditingId(null)} className="flex-1 sm:flex-none flex justify-center items-center px-4 py-2 rounded-lg text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 transition-colors shadow-sm" title="Cancelar">
+                              <X className="w-4 h-4 mr-2" /> <span className="text-sm font-medium">Cancelar</span>
                             </button>
-                            <button onClick={() => handleSave(tx)} className="flex-1 md:flex-none flex justify-center items-center px-4 py-2 rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-sm font-medium" title="Salvar">
-                              <Check className="w-4 h-4 md:mr-0 mr-2" /> <span className="md:hidden text-sm">Salvar</span>
+                            <button onClick={() => handleSave(tx)} className="flex-1 sm:flex-none flex justify-center items-center px-4 py-2 rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-sm font-medium" title="Salvar">
+                              <Check className="w-4 h-4 mr-2" /> <span className="text-sm">Salvar</span>
                             </button>
                           </div>
                         </div>

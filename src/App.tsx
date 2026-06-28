@@ -11,6 +11,7 @@ import { PlusIcon, SunIcon, MoonIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, 
 import { formatCurrency, getLocalISODate } from './lib/utils';
 import { categoryColors, categoryLabels } from './lib/constants';
 import { getOccurrences } from './lib/dateUtils';
+import { CalculatorWidget } from './components/Calculator';
 
 const months = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -510,6 +511,7 @@ export default function App() {
               {user.email}
             </span>
           )}
+          <CalculatorWidget />
           <button 
             onClick={handleLogout}
             className="w-10 h-10 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-full flex items-center justify-center text-zinc-600 dark:text-zinc-400 hover:bg-rose-100 hover:text-rose-600 dark:hover:bg-rose-900/30 dark:hover:text-rose-400 transition-colors"

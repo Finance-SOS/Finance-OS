@@ -5,7 +5,7 @@ import { categoryKeywords } from '../lib/constants';
 import { getCategories, getAccounts } from '../lib/settings';
 import { getLocalISODate } from '../lib/utils';
 import { compressImage } from '../lib/imageUtils';
-import { Camera, Paperclip, X, ChevronDown, ChevronUp } from 'lucide-react';
+import { Camera, Paperclip, X, Minus, Plus } from 'lucide-react';
 
 interface NewTransactionModalProps {
   isOpen: boolean;
@@ -317,7 +317,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                           onClick={() => setCurrentInstallment(Math.max(1, (parseInt(currentInstallment) || 1) - 1).toString())}
                           className="w-8 h-8 flex items-center justify-center rounded-xl bg-white dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors shadow-sm border border-zinc-200 dark:border-zinc-700"
                         >
-                          <ChevronDown className="w-5 h-5" />
+                          <Minus className="w-5 h-5" />
                         </button>
                         <input 
                           type="number" 
@@ -332,7 +332,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                           onClick={() => setCurrentInstallment(Math.min((parseInt(totalInstallments) || 2), (parseInt(currentInstallment) || 1) + 1).toString())}
                           className="w-8 h-8 flex items-center justify-center rounded-xl bg-white dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors shadow-sm border border-zinc-200 dark:border-zinc-700"
                         >
-                          <ChevronUp className="w-5 h-5" />
+                          <Plus className="w-5 h-5" />
                         </button>
                       </div>
                       <span className="text-zinc-400 font-medium text-sm px-1">de</span>
@@ -348,7 +348,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                           }}
                           className="w-8 h-8 flex items-center justify-center rounded-xl bg-white dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors shadow-sm border border-zinc-200 dark:border-zinc-700"
                         >
-                          <ChevronDown className="w-5 h-5" />
+                          <Minus className="w-5 h-5" />
                         </button>
                         <input 
                           type="number" 
@@ -367,7 +367,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                           onClick={() => setTotalInstallments(((parseInt(totalInstallments) || 2) + 1).toString())}
                           className="w-8 h-8 flex items-center justify-center rounded-xl bg-white dark:bg-zinc-800 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors shadow-sm border border-zinc-200 dark:border-zinc-700"
                         >
-                          <ChevronUp className="w-5 h-5" />
+                          <Plus className="w-5 h-5" />
                         </button>
                       </div>
                     </div>
