@@ -73,7 +73,7 @@ app.use((0, import_cors.default)({
   credentials: true
 }));
 app.use(import_express.default.json({ limit: "10kb" }));
-app.use((0, import_express_mongo_sanitize.default)());
+app.use("/api", (0, import_express_mongo_sanitize.default)());
 var apiLimiter = (0, import_express_rate_limit.rateLimit)({
   windowMs: 15 * 60 * 1e3,
   // 15 minutes

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { animate } from 'animejs';
+import { motion, AnimatePresence } from 'motion/react';
 import { Transaction, TransactionCategory, TransactionType, PaymentMethod } from '../types';
 import { categoryKeywords } from '../lib/constants';
 import { getCategories, getAccounts } from '../lib/settings';
@@ -32,17 +32,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
   const customCats = getCategories();
   const customAccs = getAccounts();
 
-  useEffect(() => {
-    if (isOpen) {
-      animate('.modal-content', {
-        targets: '.modal-content',
-        scale: [0.9, 1],
-        opacity: [0, 1],
-        duration: 400,
-        easing: 'easeOutElastic(1, .8)'
-      });
-    }
-  }, [isOpen]);
+  // Animation handled by framer-motion
 
   if (!isOpen) return null;
 
@@ -143,7 +133,12 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/40 dark:bg-zinc-950/80 backdrop-blur-sm transition-colors overflow-y-auto">
-      <div className="modal-content bg-white dark:bg-zinc-900 rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl relative border border-transparent dark:border-zinc-800 my-auto">
+      <motion.div 
+        initial={{ opacity: 0, scale: 0.9 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ type: "spring", stiffness: 300, damping: 25 }}
+        className="modal-content bg-white dark:bg-zinc-900 rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl relative border border-transparent dark:border-zinc-800 my-auto"
+      >
         
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-xl font-bold text-zinc-900 dark:text-white transition-colors">Nova Transação</h2>
@@ -393,7 +388,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
           </button>
         </form>
 
-      </div>
+      </motion.div>
     </div>
   );
 }
