@@ -416,22 +416,6 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                                 className="w-full bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
                                 value={editDescription} onChange={e => setEditDescription(e.target.value)}
                               />
-                              <label className="flex items-center gap-2 cursor-pointer w-fit mt-1">
-                                <input 
-                                  type="checkbox" 
-                                  checked={editIsFixed}
-                                  onChange={e => {
-                                    setEditIsFixed(e.target.checked);
-                                    if(e.target.checked) {
-                                      setEditTotalInst('1');
-                                      setEditCurrentInst('1');
-                                      setEditTotalAmount(editAmount);
-                                    }
-                                  }}
-                                  className="w-4 h-4 text-purple-600 rounded border-zinc-300 focus:ring-purple-500 bg-white"
-                                />
-                                <span className="text-xs text-zinc-600 dark:text-zinc-400 font-medium">Fixo / Recorrente</span>
-                              </label>
                             </div>
                           </div>
                           <div className="flex flex-col gap-1.5 w-full">
@@ -573,13 +557,31 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                               />
                             </div>
                           </div>
-                          <div className="flex gap-2 w-full sm:col-span-2 lg:col-span-3 xl:col-span-4 justify-end mt-2">
-                            <button onClick={() => setEditingId(null)} className="flex-1 sm:flex-none flex justify-center items-center px-4 py-2 rounded-lg text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 transition-colors shadow-sm" title="Cancelar">
-                              <X className="w-4 h-4 mr-2" /> <span className="text-sm font-medium">Cancelar</span>
-                            </button>
-                            <button onClick={() => handleSave(tx)} className="flex-1 sm:flex-none flex justify-center items-center px-4 py-2 rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-sm font-medium" title="Salvar">
-                              <Check className="w-4 h-4 mr-2" /> <span className="text-sm">Salvar</span>
-                            </button>
+                          <div className="flex flex-col sm:flex-row gap-4 w-full sm:col-span-2 lg:col-span-3 xl:col-span-4 mt-2 justify-between items-center border-t border-zinc-200 dark:border-zinc-800/60 pt-4">
+                            <label className="flex w-full sm:w-auto items-center gap-3 cursor-pointer bg-zinc-50 dark:bg-zinc-800/30 px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700/50 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">
+                              <input 
+                                type="checkbox" 
+                                checked={editIsFixed}
+                                onChange={e => {
+                                  setEditIsFixed(e.target.checked);
+                                  if(e.target.checked) {
+                                    setEditTotalInst('1');
+                                    setEditCurrentInst('1');
+                                    setEditTotalAmount(editAmount);
+                                  }
+                                }}
+                                className="w-4 h-4 text-purple-600 rounded border-zinc-300 focus:ring-purple-500 bg-white"
+                              />
+                              <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Transformar em Fixo / Recorrente</span>
+                            </label>
+                            <div className="flex gap-2 w-full sm:w-auto justify-end">
+                              <button onClick={() => setEditingId(null)} className="flex-1 sm:flex-none flex justify-center items-center px-4 py-2 rounded-lg text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 transition-colors shadow-sm" title="Cancelar">
+                                <X className="w-4 h-4 mr-2" /> <span className="text-sm font-medium">Cancelar</span>
+                              </button>
+                              <button onClick={() => handleSave(tx)} className="flex-1 sm:flex-none flex justify-center items-center px-4 py-2 rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-sm font-medium" title="Salvar">
+                                <Check className="w-4 h-4 mr-2" /> <span className="text-sm font-medium">Salvar</span>
+                              </button>
+                            </div>
                           </div>
                         </div>
                       </td>
