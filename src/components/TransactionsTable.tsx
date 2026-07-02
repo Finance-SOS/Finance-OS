@@ -116,6 +116,12 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
 
     delete payload.originalDate;
     delete payload.originalCurrentInstallment;
+    
+    // If the user explicitly sets it to fixed or installment during edit, 
+    // it should become a new base transaction, so we clear any existing recurrence.
+    if (payload.isFixed || payload.totalInstallments > 1) {
+      delete payload.recurrence;
+    }
 
     onUpdate(payload);
     setEditingId(null);
@@ -424,7 +430,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                                   }}
                                   className="w-4 h-4 text-purple-600 rounded border-zinc-300 focus:ring-purple-500 bg-white"
                                 />
-                                <span className="text-xs text-zinc-600 dark:text-zinc-400 font-medium">Despesa Fixa</span>
+                                <span className="text-xs text-zinc-600 dark:text-zinc-400 font-medium">Fixo / Recorrente</span>
                               </label>
                             </div>
                           </div>
