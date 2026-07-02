@@ -66,6 +66,10 @@ export function Dashboard({
       let totalExpense = 0;
       let totalIncome = 0;
       transactions.forEach(tx => {
+        // Skip generated clones to avoid double counting, as the original base transaction 
+        // will project itself correctly to all future months in this chart calculation.
+        if (tx.recurrence) return;
+
         const parts = tx.date.split('-');
         if (parts.length >= 2) {
           const txYear = parseInt(parts[0], 10);

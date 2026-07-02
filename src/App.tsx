@@ -402,10 +402,8 @@ export default function App() {
         delete newTx.originalDate;
         delete newTx.originalCurrentInstallment;
         
-        // If it was fixed, the clone shouldn't be fixed (so it doesn't project forever itself)
-        if (newTx.isFixed) {
-          newTx.isFixed = false;
-        }
+        // We no longer need to strip isFixed here, because dateUtils.ts now uses tx.recurrence to prevent infinite projection.
+        // Keeping isFixed=true ensures it stays at the top of the list in the UI.
 
         try {
           await fetchJson('/api/transactions', {
