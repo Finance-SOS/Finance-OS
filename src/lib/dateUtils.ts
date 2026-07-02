@@ -22,7 +22,12 @@ export function getOccurrences(tx: Transaction, start: Date, end: Date): Transac
     return `${y}-${String(m + 1).padStart(2, '0')}-${String(safeDay).padStart(2, '0')}`;
   };
 
-  if (tx.isFixed) {
+  if (tx.recurrence) {
+    const dateObj = new Date(tx.date + 'T00:00:00');
+    if (dateObj >= start && dateObj <= end) {
+      occurrences.push(tx);
+    }
+  } else if (tx.isFixed) {
     // Generate occurrence for every month between start and end that is >= tx start date
     const startM = Math.max(startYear * 12 + startMonth, txYear * 12 + txMonth);
     const endM = endYear * 12 + endMonth;
