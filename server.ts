@@ -299,12 +299,26 @@ app.delete("/api/transactions/:id", authenticateToken, async (req: any, res: any
     if (!isConnected) {
       return res.json({ message: "Transaction deleted successfully (mock)" });
     }
-    // Only delete if it belongs to the user
-    const deletedTx = await TransactionModel.findOneAndDelete({ _id: req.params.id, userId: req.user.userId });
-    if (!deletedTx) {
-      return res.status(404).json({ error: "Transaction not found or unauthorized" });
+    
+    // Find the transaction to get its recurrence info
+    const txToDelete = await TransactionModel.findOne({ _id: req.params.id, userId: req.user.userId });
+    
+    if (!txToDelete) {
+      return res.json({ message: "Transaction already deleted" });
     }
-    res.json({ message: "Transaction deleted successfully" });
+
+    const baseId = txToDelete.recurrence || txToDelete._id;
+
+    // Delete the transaction itself
+    await TransactionModel.findOneAndDelete({ _id: req.params.id, userId: req.user.userId });
+    
+    // Cascade delete: if it's part of a series, delete the base and all other children
+    await TransactionModel.deleteMany({ recurrence: baseId, userId: req.user.userId });
+    if (txToDelete.recurrence) {
+      await TransactionModel.findOneAndDelete({ _id: baseId, userId: req.user.userId });
+    }
+
+    res.json({ message: "Transaction and its series deleted successfully" });
   } catch (error) {
     res.status(500).json({ error: "Failed to delete transaction" });
   }

@@ -246,8 +246,13 @@ export default function App() {
         method: 'DELETE'
       });
       if (response.ok) {
-        setTransactions(prev => prev.filter(tx => tx.id !== id));
-        setToast({ message: 'Fatura excluída com sucesso!', type: 'success' });
+        setTransactions(prev => {
+          const txToDelete = prev.find(tx => tx.id === id);
+          if (!txToDelete) return prev;
+          const baseId = txToDelete.recurrence || txToDelete.id;
+          return prev.filter(tx => tx.id !== baseId && tx.recurrence !== baseId);
+        });
+        setToast({ message: 'Fatura e suas parcelas excluídas com sucesso!', type: 'success' });
       } else {
         const serverSnippet = bodyText.slice(0, 180).replace(/\s+/g, ' ').trim();
         console.error('DELETE /api/transactions failed:', response.status, response.statusText, serverSnippet);
@@ -275,8 +280,12 @@ export default function App() {
         if (response.ok) successCount++;
       }));
       
-      setTransactions(prev => prev.filter(tx => !ids.includes(tx.id)));
-      setToast({ message: `${successCount} faturas excluídas com sucesso!`, type: 'success' });
+      setTransactions(prev => {
+        const txsToDelete = prev.filter(tx => ids.includes(tx.id));
+        const baseIds = new Set(txsToDelete.map(tx => tx.recurrence || tx.id));
+        return prev.filter(tx => !baseIds.has(tx.id) && !baseIds.has(tx.recurrence));
+      });
+      setToast({ message: `${successCount} faturas e suas parcelas excluídas com sucesso!`, type: 'success' });
     } catch (error) {
       setToast({ message: 'Falha ao excluir faturas.', type: 'error' });
     }
