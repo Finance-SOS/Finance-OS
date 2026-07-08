@@ -309,7 +309,10 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
         <div className="flex flex-wrap gap-2 w-full xl:w-auto">
           {hasSelection && (
             <div className="flex gap-2 mr-auto xl:mr-4 border-r border-zinc-200 dark:border-zinc-700 pr-4">
-              <button onClick={() => onBulkUpdate?.(Array.from(selectedIds), { isPaid: true })} className="flex items-center gap-2 px-3 py-2 bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors text-sm font-medium">
+              <button onClick={() => {
+                onBulkUpdate?.(Array.from(selectedIds), { isPaid: true });
+                setSelectedIds(new Set());
+              }} className="flex items-center gap-2 px-3 py-2 bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors text-sm font-medium">
                 <CheckCircle2 className="w-4 h-4" /> Pagar Selecionados
               </button>
               <button onClick={() => {
@@ -620,6 +623,15 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                               {tx.isFixed && (
                                 <span className="flex items-center justify-center text-purple-600 bg-purple-50 dark:text-purple-400 dark:bg-purple-900/20 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border border-purple-100 dark:border-purple-800/50" title="Despesa Fixa">
                                   Fixo
+                                </span>
+                              )}
+                              {tx.isPaid ? (
+                                <span className="flex items-center justify-center text-emerald-600 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-900/20 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border border-emerald-100 dark:border-emerald-800/50" title="Pago">
+                                  Pago
+                                </span>
+                              ) : (
+                                <span className="flex items-center justify-center text-amber-600 bg-amber-50 dark:text-amber-400 dark:bg-amber-900/20 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border border-amber-100 dark:border-amber-800/50" title="Pendente">
+                                  Pendente
                                 </span>
                               )}
                             </div>
