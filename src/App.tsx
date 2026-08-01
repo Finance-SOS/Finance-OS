@@ -204,6 +204,33 @@ export default function App() {
 
   const handleUpdateTransaction = async (updatedTx: Transaction) => {
     try {
+      // Se for uma projeção virtual (ex: mês futuro de despesa fixa ou parcela), salva como nova instância concreta no banco
+      if (updatedTx.originalDate && updatedTx.originalDate !== updatedTx.date) {
+        const concreteTx: Transaction = {
+          ...updatedTx,
+          id: Math.random().toString(36).substring(2, 9),
+          recurrence: updatedTx.recurrence || updatedTx.id,
+        };
+        delete (concreteTx as any).originalDate;
+        delete (concreteTx as any).originalCurrentInstallment;
+
+        const { response, bodyText, parsedBody } = await fetchJson('/api/transactions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(concreteTx)
+        });
+
+        if (response.ok && typeof parsedBody === 'object' && parsedBody !== null) {
+          const savedTx = parsedBody as Transaction;
+          setTransactions(prev => [savedTx, ...prev].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+          setToast({ message: 'Fatura atualizada com sucesso!', type: 'success' });
+        } else {
+          const serverSnippet = bodyText.slice(0, 180).replace(/\s+/g, ' ').trim();
+          setToast({ message: `Falha ao salvar: ${serverSnippet}`, type: 'error' });
+        }
+        return;
+      }
+
       const { response, bodyText, parsedBody } = await fetchJson(`/api/transactions/${updatedTx.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -293,27 +320,13 @@ export default function App() {
 
   const handleBulkUpdate = async (ids: string[], updates: Partial<Transaction>) => {
     try {
-      const txsToUpdate = transactions.filter(t => ids.includes(t.id));
-      const updatedTxs: Transaction[] = [];
+      const txsToUpdate = filteredTransactions.filter(t => ids.includes(t.id));
       let successCount = 0;
 
       for (const tx of txsToUpdate) {
-        const updatedTx = { ...tx, ...updates };
-        const { response, parsedBody } = await fetchJson(`/api/transactions/${tx.id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(updatedTx)
-        });
-        if (response.ok && typeof parsedBody === 'object') {
-          updatedTxs.push(parsedBody as Transaction);
-          successCount++;
-        }
+        await handleUpdateTransaction({ ...tx, ...updates });
+        successCount++;
       }
-
-      setTransactions(prev => prev.map(tx => {
-        const found = updatedTxs.find(u => u.id === tx.id);
-        return found ? found : tx;
-      }));
       setToast({ message: `${successCount} faturas atualizadas!`, type: 'success' });
     } catch (error) {
       setToast({ message: 'Falha ao atualizar faturas.', type: 'error' });
@@ -385,65 +398,7 @@ export default function App() {
     return result.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [transactions, selectedMonth, selectedYear, viewMode, customStartDate, customEndDate]);
 
-  const generateRecurringForMonth = async () => {
-    if (!isDatabaseConnected || viewMode !== 'month') return;
-    
-    const virtualsToCreate = filteredTransactions.filter(tx => tx.originalDate && tx.originalDate !== tx.date);
-    if (virtualsToCreate.length === 0) return;
 
-    let createdCount = 0;
-    
-    for (const virtualTx of virtualsToCreate) {
-      // Check if we already created a concrete transaction for this virtual one in this month
-      const alreadyExists = transactions.some(t => 
-        !t.originalDate && // must be concrete
-        t.recurrence === virtualTx.id && 
-        t.date.startsWith(`${selectedYear}-${String(selectedMonth + 1).padStart(2, '0')}`)
-      );
-
-      if (!alreadyExists) {
-        const newTx: Transaction = {
-          ...virtualTx,
-          id: Math.random().toString(36).substring(2, 9),
-          isPaid: false, // reset paid status for new month
-          recurrence: virtualTx.id,
-        };
-        delete newTx.originalDate;
-        delete newTx.originalCurrentInstallment;
-        
-        // We no longer need to strip isFixed here, because dateUtils.ts now uses tx.recurrence to prevent infinite projection.
-        // Keeping isFixed=true ensures it stays at the top of the list in the UI.
-
-        try {
-          await fetchJson('/api/transactions', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(newTx)
-          });
-          createdCount++;
-        } catch(e) {
-          console.error("Failed to auto-generate recurring", e);
-        }
-      }
-    }
-
-    if (createdCount > 0) {
-      setToast({ message: `${createdCount} faturas recorrentes geradas automaticamente para este mês.`, type: 'success' });
-      // Refresh transactions to get the new concrete ones and avoid duplicating projections
-      const res = await fetchJson('/api/transactions');
-      if (res.response.ok && Array.isArray(res.parsedBody)) {
-        setTransactions(res.parsedBody);
-      }
-    }
-  };
-
-  useEffect(() => {
-    if (transactions.length > 0 && viewMode === 'month') {
-      // Wrap in setTimeout to avoid blocking render
-      const t = setTimeout(() => generateRecurringForMonth(), 1500);
-      return () => clearTimeout(t);
-    }
-  }, [transactions.length, selectedMonth, selectedYear, viewMode]);
 
   const currentMonthIncome = useMemo(() => {
     return filteredTransactions.filter(tx => tx.type === 'income').reduce((acc, tx) => acc + (tx.amount || 0), 0);
