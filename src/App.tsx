@@ -3,11 +3,10 @@ import { motion, AnimatePresence } from 'motion/react';
 import { TransactionsTable } from './components/TransactionsTable';
 import { NewTransactionModal } from './components/NewTransactionModal';
 import { Dashboard } from './components/Dashboard';
-import { BudgetSettings } from './components/BudgetSettings';
 import { Settings } from './components/Settings';
 import { Transaction } from './types';
 import { Auth } from './components/Auth';
-import { PlusIcon, SunIcon, MoonIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, CheckCircleIcon, AlertCircleIcon, WalletIcon, LogOut, LayoutDashboard, ListOrdered, Target, SettingsIcon, Calendar as CalendarIcon } from 'lucide-react';
+import { PlusIcon, SunIcon, MoonIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, CheckCircleIcon, AlertCircleIcon, WalletIcon, LogOut, LayoutDashboard, ListOrdered, SettingsIcon } from 'lucide-react';
 import { formatCurrency, getLocalISODate } from './lib/utils';
 import { categoryColors, categoryLabels } from './lib/constants';
 import { getOccurrences } from './lib/dateUtils';
@@ -21,7 +20,7 @@ const months = [
 type ViewMode = 'month' | '7days' | '30days' | 'custom';
 
 export default function App() {
-  const [currentTab, setCurrentTab] = useState<'overview' | 'transactions' | 'budget' | 'settings'>('overview');
+  const [currentTab, setCurrentTab] = useState<'overview' | 'transactions' | 'settings'>('overview');
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
   const [user, setUser] = useState<any>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -649,17 +648,6 @@ export default function App() {
               Transações
             </button>
             <button
-              onClick={() => setCurrentTab('budget')}
-              className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl transition-all ${
-                currentTab === 'budget' 
-                  ? 'bg-white dark:bg-zinc-800 text-indigo-600 dark:text-indigo-400 shadow-sm border border-slate-200/60 dark:border-zinc-700/60' 
-                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 hover:bg-slate-100/50 dark:hover:bg-zinc-800/40'
-              }`}
-            >
-              <Target className="w-4 h-4" />
-              Orçamentos
-            </button>
-            <button
               onClick={() => setCurrentTab('settings')}
               className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl transition-all ${
                 currentTab === 'settings' 
@@ -705,10 +693,6 @@ export default function App() {
               onBulkDelete={handleBulkDelete}
               onBulkUpdate={handleBulkUpdate}
             />
-          )}
-
-          {currentTab === 'budget' && (
-            <BudgetSettings filteredTransactions={filteredTransactions} />
           )}
 
           {currentTab === 'settings' && (
