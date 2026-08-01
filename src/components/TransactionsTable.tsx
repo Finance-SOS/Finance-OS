@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Transaction } from '../types';
+import { Transaction, TransactionType } from '../types';
 import { formatCurrency, formatDate } from '../lib/utils';
 import { getCategories, getAccounts, getCategoryLabel, getAccountLabel } from '../lib/settings';
 import { ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, CircleEllipsis, Repeat, Check, X, Search, Filter, Download, Printer, Minus, Plus, Copy, List, AlignJustify, CheckCircle2, Shirt, PawPrint, Sofa, Landmark, TrendingUp, Laptop, Sparkles, Gift, Briefcase, Coffee, Music, ShoppingBag, Plane, Gamepad2, Wrench, Scissors, Zap } from 'lucide-react';
@@ -28,8 +28,8 @@ const getCategoryIcon = (category: string) => {
     default:
       const customCats = getCategories();
       const customCat = customCats.find(c => c.id === category);
-      if (customCat && customCat.icon && ICON_MAP[customCat.icon]) {
-        const Icon = ICON_MAP[customCat.icon];
+      if (customCat && (customCat as any).icon && ICON_MAP[(customCat as any).icon]) {
+        const Icon = ICON_MAP[(customCat as any).icon];
         return <Icon className="w-4 h-4" style={{ color: customCat.color }} />;
       }
       return <CircleEllipsis className="w-4 h-4 text-gray-500" />;
@@ -262,22 +262,22 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
       </div>
 
       {/* Toolbar */}
-      <div className="flex flex-col xl:flex-row gap-4 justify-between items-start xl:items-center bg-white dark:bg-zinc-900 p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-sm print:hidden">
+      <div className="glass-card p-4 flex flex-col xl:flex-row gap-4 justify-between items-start xl:items-center print:hidden">
         <div className="flex flex-col md:flex-row flex-wrap gap-3 w-full xl:w-auto">
           <div className="relative">
-            <Search className="absolute left-3 top-2.5 w-4 h-4 text-zinc-400" />
+            <Search className="absolute left-3.5 top-3 w-4 h-4 text-slate-400 dark:text-zinc-500" />
             <input 
               type="text" 
-              placeholder="Buscar descrição..." 
-              className="w-full sm:w-64 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+              placeholder="Buscar descrição ou nota..." 
+              className="w-full sm:w-64 bg-slate-100/60 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-zinc-800 rounded-xl pl-9 pr-3 py-2 text-xs font-semibold text-slate-800 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all placeholder:text-slate-400 dark:placeholder:text-zinc-500"
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
             />
           </div>
           <div className="relative">
-            <Filter className="absolute left-3 top-2.5 w-4 h-4 text-zinc-400" />
+            <Filter className="absolute left-3.5 top-3 w-4 h-4 text-slate-400 dark:text-zinc-500" />
             <select 
-              className="w-full sm:w-48 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg pl-9 pr-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all appearance-none"
+              className="w-full sm:w-48 bg-slate-100/60 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-zinc-800 rounded-xl pl-9 pr-3 py-2 text-xs font-semibold text-slate-800 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all appearance-none cursor-pointer"
               value={categoryFilter}
               onChange={e => setCategoryFilter(e.target.value)}
             >
@@ -289,7 +289,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
           </div>
           <div className="relative">
             <select 
-              className="w-full sm:w-36 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all appearance-none font-medium"
+              className="w-full sm:w-36 bg-slate-100/60 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-zinc-800 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all appearance-none cursor-pointer"
               value={statusFilter}
               onChange={e => setStatusFilter(e.target.value)}
             >
@@ -300,47 +300,48 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
           </div>
           <button 
             onClick={() => setCompactMode(!compactMode)}
-            className={`flex items-center gap-2 px-3 py-2 rounded-lg border transition-all text-sm font-medium ${compactMode ? 'bg-indigo-50 border-indigo-200 text-indigo-700 dark:bg-indigo-900/30 dark:border-indigo-800/50 dark:text-indigo-400' : 'bg-zinc-50 border-zinc-200 text-zinc-600 dark:bg-zinc-950 dark:border-zinc-700 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'}`}
+            className={`flex items-center gap-2 px-3 py-2 rounded-xl border transition-all text-xs font-bold ${compactMode ? 'bg-indigo-50 border-indigo-200 text-indigo-700 dark:bg-indigo-950/50 dark:border-indigo-800/50 dark:text-indigo-400' : 'bg-slate-100/60 border-slate-200/80 text-slate-600 dark:bg-zinc-950/60 dark:border-zinc-800 dark:text-zinc-400 hover:bg-slate-200/50 dark:hover:bg-zinc-800/50'}`}
           >
             {compactMode ? <List className="w-4 h-4" /> : <AlignJustify className="w-4 h-4" />}
             Compacto
           </button>
         </div>
+
         <div className="flex flex-wrap gap-2 w-full xl:w-auto">
           {hasSelection && (
-            <div className="flex gap-2 mr-auto xl:mr-4 border-r border-zinc-200 dark:border-zinc-700 pr-4">
+            <div className="flex gap-2 mr-auto xl:mr-3 border-r border-slate-200 dark:border-zinc-800 pr-3">
               <button onClick={() => {
                 onBulkUpdate?.(Array.from(selectedIds), { isPaid: true });
                 setSelectedIds(new Set());
-              }} className="flex items-center gap-2 px-3 py-2 bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors text-sm font-medium">
-                <CheckCircle2 className="w-4 h-4" /> Pagar Selecionados
+              }} className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/50 rounded-xl hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors text-xs font-bold">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Pagar Selecionados
               </button>
               <button onClick={() => {
                   if (confirm(`Tem certeza que deseja excluir ${selectedIds.size} faturas?`)) {
                     onBulkDelete?.(Array.from(selectedIds));
                     setSelectedIds(new Set());
                   }
-                }} className="flex items-center gap-2 px-3 py-2 bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors text-sm font-medium">
-                <Trash2 className="w-4 h-4" /> Excluir Selecionados
+                }} className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 border border-rose-200 dark:border-rose-800/50 rounded-xl hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors text-xs font-bold">
+                <Trash2 className="w-3.5 h-3.5" /> Excluir
               </button>
             </div>
           )}
-          <button onClick={handleExportCSV} className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors text-sm font-medium">
+          <button onClick={handleExportCSV} className="flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2 bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 rounded-xl hover:bg-slate-200 dark:hover:bg-zinc-700 transition-colors text-xs font-bold">
             <Download className="w-4 h-4" /> CSV
           </button>
-          <button onClick={handlePrint} className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors text-sm font-medium">
+          <button onClick={handlePrint} className="flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2 bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 rounded-xl hover:bg-slate-200 dark:hover:bg-zinc-700 transition-colors text-xs font-bold">
             <Printer className="w-4 h-4" /> PDF
           </button>
         </div>
       </div>
 
-      {/* Desktop Container -> Modern seamless wrapper, Mobile Container -> Transparent for cards */}
-      <div className="w-full md:bg-white md:dark:bg-zinc-900 md:shadow-sm md:border border-zinc-200 dark:border-zinc-800 md:rounded-2xl transition-colors overflow-hidden print:shadow-none print:border-none print:rounded-none">
+      {/* Desktop Container -> Modern seamless wrapper */}
+      <div className="w-full md:bg-white md:dark:bg-zinc-900 md:shadow-sm md:border border-slate-200/80 dark:border-zinc-800/80 md:rounded-2xl transition-colors overflow-hidden print:shadow-none print:border-none print:rounded-none">
         <div className="w-full overflow-x-auto print:overflow-visible">
           <table className="w-full text-left text-sm md:text-base border-collapse">
-            <thead className="hidden md:table-header-group bg-zinc-50/50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 print:bg-transparent print:border-b-2 print:border-zinc-900 print:text-zinc-900">
+            <thead className="hidden md:table-header-group bg-slate-50/80 dark:bg-zinc-900/90 border-b border-slate-200/80 dark:border-zinc-800/80 print:bg-transparent print:border-b-2 print:border-zinc-900 print:text-zinc-900">
               <tr>
-                <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 select-none w-10 print:hidden">
+                <th className="px-4 py-3.5 font-bold text-[11px] uppercase tracking-wider text-slate-400 dark:text-zinc-500 select-none w-10 print:hidden">
                   <label className="relative flex items-center cursor-pointer justify-center">
                     <input 
                       type="checkbox" 
@@ -348,30 +349,30 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                       checked={sortedTransactions.length > 0 && selectedIds.size === sortedTransactions.length}
                       onChange={handleSelectAll}
                     />
-                    <div className="w-5 h-5 bg-white dark:bg-zinc-950 border-2 border-zinc-300 dark:border-zinc-700 rounded peer-checked:bg-indigo-500 peer-checked:border-indigo-500 flex items-center justify-center transition-colors">
-                      {sortedTransactions.length > 0 && selectedIds.size === sortedTransactions.length && <Check className="w-3 h-3 text-white" />}
+                    <div className="w-4 h-4 bg-white dark:bg-zinc-950 border-2 border-slate-300 dark:border-zinc-700 rounded-md peer-checked:bg-indigo-600 peer-checked:border-indigo-600 flex items-center justify-center transition-colors">
+                      {sortedTransactions.length > 0 && selectedIds.size === sortedTransactions.length && <Check className="w-3 h-3 text-white stroke-[3]" />}
                     </div>
                   </label>
                 </th>
-                <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none" onClick={() => requestSort('date')}>
+                <th className="px-4 py-3.5 font-bold text-[11px] uppercase tracking-wider text-slate-400 dark:text-zinc-500 cursor-pointer group hover:text-slate-900 dark:hover:text-zinc-100 transition-colors select-none" onClick={() => requestSort('date')}>
                   <div className="flex items-center">Data {renderSortIcon('date')}</div>
                 </th>
-                <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none" onClick={() => requestSort('description')}>
+                <th className="px-4 py-3.5 font-bold text-[11px] uppercase tracking-wider text-slate-400 dark:text-zinc-500 cursor-pointer group hover:text-slate-900 dark:hover:text-zinc-100 transition-colors select-none" onClick={() => requestSort('description')}>
                   <div className="flex items-center">Descrição {renderSortIcon('description')}</div>
                 </th>
-                <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none" onClick={() => requestSort('category')}>
+                <th className="px-4 py-3.5 font-bold text-[11px] uppercase tracking-wider text-slate-400 dark:text-zinc-500 cursor-pointer group hover:text-slate-900 dark:hover:text-zinc-100 transition-colors select-none" onClick={() => requestSort('category')}>
                   <div className="flex items-center">Categoria {renderSortIcon('category')}</div>
                 </th>
-                <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 select-none">
-                  Parcela Atual
+                <th className="px-4 py-3.5 font-bold text-[11px] uppercase tracking-wider text-slate-400 dark:text-zinc-500 select-none">
+                  Parcela / Tipo
                 </th>
-                <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none" onClick={() => requestSort('amount')}>
+                <th className="px-4 py-3.5 font-bold text-[11px] uppercase tracking-wider text-slate-400 dark:text-zinc-500 cursor-pointer group hover:text-slate-900 dark:hover:text-zinc-100 transition-colors select-none" onClick={() => requestSort('amount')}>
                   <div className="flex items-center">Valor Parcela {renderSortIcon('amount')}</div>
                 </th>
-                <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none" onClick={() => requestSort('totalAmount')}>
+                <th className="px-4 py-3.5 font-bold text-[11px] uppercase tracking-wider text-slate-400 dark:text-zinc-500 cursor-pointer group hover:text-slate-900 dark:hover:text-zinc-100 transition-colors select-none" onClick={() => requestSort('totalAmount')}>
                   <div className="flex items-center">Valor Total {renderSortIcon('totalAmount')}</div>
                 </th>
-                <th className="px-4 py-4 font-semibold text-xs text-zinc-500 dark:text-zinc-400 text-right select-none print:hidden">Ações</th>
+                <th className="px-4 py-3.5 font-bold text-[11px] uppercase tracking-wider text-slate-400 dark:text-zinc-500 text-right select-none print:hidden">Ações</th>
               </tr>
             </thead>
             
@@ -606,53 +607,47 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                             </label>
                           </div>
                         </td>
-                        <td className={`${compactMode ? 'px-3 py-2 md:px-4 md:py-3' : 'px-4 py-4 md:px-6 md:py-5'} flex justify-between items-center md:table-cell text-zinc-600 dark:text-zinc-400 border-b md:border-none border-zinc-100 dark:border-zinc-800/50 relative`}>
-                          {/* Modern row indicators for desktop */}
-                          <div className="hidden md:block absolute left-0 top-0 bottom-0 w-1">
-                            {tx.isFixed && <div className="absolute inset-0 bg-purple-500"></div>}
-                            {tx.totalInstallments && tx.totalInstallments > 1 && !tx.isFixed && <div className="absolute inset-0 bg-blue-500"></div>}
-                          </div>
-                          <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400">Data</span>
-                          <span className="text-right md:text-left font-medium">{formatDate(tx.date)}</span>
+                        <td className={`${compactMode ? 'px-3 py-2 md:px-4 md:py-3' : 'px-4 py-3.5 md:px-5 md:py-4'} flex justify-between items-center md:table-cell text-slate-600 dark:text-zinc-400 border-b md:border-none border-slate-100 dark:border-zinc-800/50 relative`}>
+                          <span className="md:hidden font-bold uppercase text-[10px] text-slate-400">Data</span>
+                          <span className="text-right md:text-left font-semibold font-mono-numbers text-xs text-slate-700 dark:text-zinc-300">{formatDate(tx.date)}</span>
                         </td>
-                        <td className={`${compactMode ? 'px-3 py-2 md:px-4 md:py-3' : 'px-4 py-4 md:px-6 md:py-5'} flex flex-col sm:flex-row sm:justify-between sm:items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50`}>
-                          <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400 mb-1 sm:mb-0">Descrição</span>
+                        <td className={`${compactMode ? 'px-3 py-2 md:px-4 md:py-3' : 'px-4 py-3.5 md:px-5 md:py-4'} flex flex-col sm:flex-row sm:justify-between sm:items-center md:table-cell border-b md:border-none border-slate-100 dark:border-zinc-800/50`}>
+                          <span className="md:hidden font-bold uppercase text-[10px] text-slate-400 mb-1 sm:mb-0">Descrição</span>
                           <div className="flex flex-col items-end md:items-start gap-1 justify-end md:justify-start">
                             <div className="flex items-center gap-2">
-                              <span className="text-right md:text-left font-semibold text-zinc-900 dark:text-zinc-100">{tx.description}</span>
+                              <span className="text-right md:text-left font-bold text-slate-900 dark:text-zinc-100">{tx.description}</span>
                               {tx.isFixed && (
-                                <span className="flex items-center justify-center text-purple-600 bg-purple-50 dark:text-purple-400 dark:bg-purple-900/20 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border border-purple-100 dark:border-purple-800/50" title="Despesa Fixa">
+                                <span className="flex items-center justify-center text-purple-600 bg-purple-50 dark:text-purple-400 dark:bg-purple-950/50 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider border border-purple-200/60 dark:border-purple-800/50" title="Despesa Fixa">
                                   Fixo
                                 </span>
                               )}
                               {tx.isPaid ? (
-                                <span className="flex items-center justify-center text-emerald-600 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-900/20 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border border-emerald-100 dark:border-emerald-800/50" title="Pago">
+                                <span className="flex items-center justify-center text-emerald-600 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-950/50 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider border border-emerald-200/60 dark:border-emerald-800/50" title="Pago">
                                   Pago
                                 </span>
                               ) : (
-                                <span className="flex items-center justify-center text-amber-600 bg-amber-50 dark:text-amber-400 dark:bg-amber-900/20 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border border-amber-100 dark:border-amber-800/50" title="Pendente">
+                                <span className="flex items-center justify-center text-amber-600 bg-amber-50 dark:text-amber-400 dark:bg-amber-950/50 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider border border-amber-200/60 dark:border-amber-800/50" title="Pendente">
                                   Pendente
                                 </span>
                               )}
                             </div>
                             {(tx.account || tx.attachment) && (
-                              <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-500 dark:text-zinc-400 font-medium">
+                              <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-zinc-400 font-medium">
                                 {tx.account && (
-                                  <span className="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700">
+                                  <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 text-xs font-semibold">
                                     {getAccountLabel(tx.account)}
                                   </span>
                                 )}
                                 {tx.attachment && (
                                   <span className="truncate max-w-[120px] md:max-w-[200px]" title="Anexo/Anotação">
                                     {tx.attachment.startsWith('data:image') ? (
-                                      <a href={tx.attachment} target="_blank" rel="noreferrer" className="text-indigo-500 hover:underline font-bold" onClick={(e) => {
-                                        // Open base64 in a new window properly
+                                      <a href={tx.attachment} target="_blank" rel="noreferrer" className="text-indigo-600 dark:text-indigo-400 hover:underline font-bold" onClick={(e) => {
                                         e.preventDefault();
                                         const w = window.open("");
                                         if (w) w.document.write(`<img src="${tx.attachment}" style="max-width: 100%;" />`);
                                       }}>Ver Comprovante</a>
                                     ) : tx.attachment.startsWith('http') ? (
-                                      <a href={tx.attachment} target="_blank" rel="noreferrer" className="text-indigo-500 hover:underline">Link Anexo</a>
+                                      <a href={tx.attachment} target="_blank" rel="noreferrer" className="text-indigo-600 dark:text-indigo-400 hover:underline font-bold">Link Anexo</a>
                                     ) : (
                                       tx.attachment
                                     )}
@@ -662,45 +657,45 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                             )}
                           </div>
                         </td>
-                        <td className={`${compactMode ? 'px-3 py-2 md:px-4 md:py-3' : 'px-4 py-4 md:px-6 md:py-5'} flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50`}>
-                          <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400">Categoria</span>
+                        <td className={`${compactMode ? 'px-3 py-2 md:px-4 md:py-3' : 'px-4 py-3.5 md:px-5 md:py-4'} flex justify-between items-center md:table-cell border-b md:border-none border-slate-100 dark:border-zinc-800/50`}>
+                          <span className="md:hidden font-bold uppercase text-[10px] text-slate-400">Categoria</span>
                           <div className="flex items-center gap-2 justify-end md:justify-start">
-                            <div className="p-1.5 rounded-lg bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-800">
+                            <div className="p-1.5 rounded-lg bg-slate-100/80 dark:bg-zinc-800/60 border border-slate-200/60 dark:border-zinc-700/60">
                               {getCategoryIcon(tx.category)}
                             </div>
-                            <span className="font-medium text-zinc-600 dark:text-zinc-300 capitalize">{getCategoryLabel(tx.category)}</span>
+                            <span className="font-semibold text-xs text-slate-700 dark:text-zinc-300 capitalize">{getCategoryLabel(tx.category)}</span>
                           </div>
                         </td>
-                        <td className={`${compactMode ? 'px-3 py-2 md:px-4 md:py-3' : 'px-4 py-4 md:px-6 md:py-5'} flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50`}>
-                          <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400">Parcela Atual</span>
-                          <span className="text-right md:text-left font-medium text-zinc-600 dark:text-zinc-400">
+                        <td className={`${compactMode ? 'px-3 py-2 md:px-4 md:py-3' : 'px-4 py-3.5 md:px-5 md:py-4'} flex justify-between items-center md:table-cell border-b md:border-none border-slate-100 dark:border-zinc-800/50`}>
+                          <span className="md:hidden font-bold uppercase text-[10px] text-slate-400">Parcela</span>
+                          <span className="text-right md:text-left font-medium text-slate-600 dark:text-zinc-400">
                             {tx.totalInstallments && tx.totalInstallments > 1 
-                              ? <span className="inline-flex items-center px-2 py-1 rounded-md bg-blue-50 dark:bg-blue-900/10 text-blue-700 dark:text-blue-400 font-semibold text-xs border border-blue-100 dark:border-blue-800/50">{tx.currentInstallment} / {tx.totalInstallments}</span> 
-                              : <span className="text-zinc-300 dark:text-zinc-600">-</span>}
+                              ? <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400 font-extrabold text-xs border border-blue-200/60 dark:border-blue-800/50 font-mono-numbers">{tx.currentInstallment} / {tx.totalInstallments}</span> 
+                              : <span className="text-slate-300 dark:text-zinc-600 font-bold">-</span>}
                           </span>
                         </td>
-                        <td className={`${compactMode ? 'px-3 py-2 md:px-4 md:py-3' : 'px-4 py-4 md:px-6 md:py-5'} flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50`}>
-                          <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400">Valor Parcela</span>
-                          <span className={`text-right md:text-left font-bold ${tx.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-900 dark:text-zinc-100'}`}>
+                        <td className={`${compactMode ? 'px-3 py-2 md:px-4 md:py-3' : 'px-4 py-3.5 md:px-5 md:py-4'} flex justify-between items-center md:table-cell border-b md:border-none border-slate-100 dark:border-zinc-800/50`}>
+                          <span className="md:hidden font-bold uppercase text-[10px] text-slate-400">Valor Parcela</span>
+                          <span className={`text-right md:text-left font-bold font-mono-numbers ${tx.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-zinc-100'}`}>
                             {tx.type === 'income' ? '+' : ''}{formatCurrency(tx.amount)}
                           </span>
                         </td>
-                        <td className={`${compactMode ? 'px-3 py-2 md:px-4 md:py-3' : 'px-4 py-4 md:px-6 md:py-5'} flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50`}>
-                          <span className="md:hidden font-semibold uppercase text-[10px] text-zinc-400">Valor Total</span>
-                          <span className={`text-right md:text-left font-medium ${tx.type === 'income' ? 'text-emerald-500 dark:text-emerald-500/80' : 'text-zinc-500 dark:text-zinc-400'}`}>
+                        <td className={`${compactMode ? 'px-3 py-2 md:px-4 md:py-3' : 'px-4 py-3.5 md:px-5 md:py-4'} flex justify-between items-center md:table-cell border-b md:border-none border-slate-100 dark:border-zinc-800/50`}>
+                          <span className="md:hidden font-bold uppercase text-[10px] text-slate-400">Valor Total</span>
+                          <span className={`text-right md:text-left font-medium font-mono-numbers ${tx.type === 'income' ? 'text-emerald-500 dark:text-emerald-400/80' : 'text-slate-500 dark:text-zinc-400'}`}>
                             {tx.type === 'income' ? '+' : ''}{formatCurrency(tx.totalAmount || tx.amount)}
                           </span>
                         </td>
                         
-                        <td className={`${compactMode ? 'px-2 py-1 md:px-4 md:py-2' : 'px-4 py-3 md:px-6 md:py-5'} flex justify-end items-center md:table-cell bg-zinc-50/50 dark:bg-zinc-800/10 md:bg-transparent md:dark:bg-transparent`}>
+                        <td className={`${compactMode ? 'px-2 py-1 md:px-4 md:py-2' : 'px-4 py-3 md:px-5 md:py-4'} flex justify-end items-center md:table-cell bg-slate-50/50 dark:bg-zinc-800/10 md:bg-transparent md:dark:bg-transparent`}>
                           <div className="flex justify-end gap-1.5 w-full md:w-auto opacity-100">
-                            <button onClick={() => handleEditClick(tx)} className="flex-1 md:flex-none flex justify-center items-center p-2 rounded-lg text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors" title="Editar">
+                            <button onClick={() => handleEditClick(tx)} className="flex-1 md:flex-none flex justify-center items-center p-2 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors" title="Editar">
                               <Pencil className="w-4 h-4" /> <span className="md:hidden text-xs font-semibold ml-2">Editar</span>
                             </button>
-                            <button onClick={() => onDuplicate(tx)} className="flex-1 md:flex-none flex justify-center items-center p-2 rounded-lg text-zinc-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors" title="Duplicar">
+                            <button onClick={() => onDuplicate(tx)} className="flex-1 md:flex-none flex justify-center items-center p-2 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors" title="Duplicar">
                               <Copy className="w-4 h-4" /> <span className="md:hidden text-xs font-semibold ml-2">Duplicar</span>
                             </button>
-                            <button onClick={() => setDeleteTx(tx)} className="flex-1 md:flex-none flex justify-center items-center p-2 rounded-lg text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-colors" title="Excluir">
+                            <button onClick={() => setDeleteTx(tx)} className="flex-1 md:flex-none flex justify-center items-center p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors" title="Excluir">
                               <Trash2 className="w-4 h-4" /> <span className="md:hidden text-xs font-semibold ml-2">Excluir</span>
                             </button>
                           </div>
@@ -713,15 +708,15 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
               </AnimatePresence>
             </tbody>
             
-            <tfoot className="hidden md:table-footer-group bg-zinc-50/50 dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 print:bg-transparent print:border-t-2 print:border-zinc-900">
+            <tfoot className="hidden md:table-footer-group bg-slate-50/80 dark:bg-zinc-900/90 border-t border-slate-200/80 dark:border-zinc-800/80 print:bg-transparent print:border-t-2 print:border-zinc-900">
               <tr className="print:text-zinc-900">
-                <td colSpan={4} className="px-4 py-5 font-bold text-zinc-900 dark:text-zinc-100 text-right uppercase tracking-wider text-xs print:text-zinc-900">
+                <td colSpan={5} className="px-6 py-4 font-bold text-slate-700 dark:text-zinc-300 text-right uppercase tracking-wider text-xs">
                   {hasSelection ? `${selectedIds.size} Selecionada(s):` : 'Total da Página:'}
                 </td>
-                <td className="px-4 py-5 font-bold text-indigo-600 dark:text-indigo-400 text-base">
+                <td className="px-4 py-4 font-extrabold text-indigo-600 dark:text-indigo-400 text-sm font-mono-numbers">
                   {formatCurrency(displayTotalInstallment)}
                 </td>
-                <td className="px-4 py-5 font-bold text-zinc-900 dark:text-zinc-100 text-base">
+                <td className="px-4 py-4 font-extrabold text-slate-900 dark:text-white text-sm font-mono-numbers">
                   {formatCurrency(displayTotalFull)}
                 </td>
                 <td></td>

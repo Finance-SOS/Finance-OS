@@ -132,55 +132,62 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/40 dark:bg-zinc-950/80 backdrop-blur-sm transition-colors overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-zinc-950/80 backdrop-blur-md transition-colors overflow-y-auto">
       <motion.div 
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ type: "spring", stiffness: 300, damping: 25 }}
-        className="modal-content bg-white dark:bg-zinc-900 rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl relative border border-transparent dark:border-zinc-800 my-auto"
+        initial={{ opacity: 0, scale: 0.95, y: 10 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 10 }}
+        transition={{ type: "spring", stiffness: 350, damping: 28 }}
+        className="modal-content bg-white dark:bg-zinc-900 rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl relative border border-slate-200/80 dark:border-zinc-800 my-auto"
       >
         
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xl font-bold text-zinc-900 dark:text-white transition-colors">Nova Transação</h2>
-          <button onClick={onClose} className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors">
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        <div className="flex justify-between items-center mb-6 border-b border-slate-100 dark:border-zinc-800/80 pb-4">
+          <div>
+            <h2 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">Nova Transação</h2>
+            <p className="text-xs font-semibold text-slate-500 dark:text-zinc-400 mt-0.5">Registre uma nova entrada ou saída</p>
+          </div>
+          <button 
+            onClick={onClose} 
+            className="w-8 h-8 rounded-full bg-slate-100 dark:bg-zinc-800 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 transition-colors"
+          >
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div className="flex bg-zinc-100 dark:bg-zinc-800 p-1 rounded-xl">
+          <div className="flex bg-slate-100/80 dark:bg-zinc-800/80 p-1.5 rounded-2xl border border-slate-200/60 dark:border-zinc-700/60">
             <button
               type="button"
               onClick={() => setType('expense')}
-              className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${type === 'expense' ? 'bg-white dark:bg-zinc-900 text-rose-600 shadow-sm' : 'text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300'}`}
+              className={`flex-1 py-2 text-xs font-extrabold rounded-xl transition-all ${type === 'expense' ? 'bg-white dark:bg-zinc-900 text-rose-600 dark:text-rose-400 shadow-sm border border-slate-200/60 dark:border-zinc-700/60' : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'}`}
             >
               Despesa
             </button>
             <button
               type="button"
               onClick={() => setType('income')}
-              className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${type === 'income' ? 'bg-white dark:bg-zinc-900 text-emerald-600 shadow-sm' : 'text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300'}`}
+              className={`flex-1 py-2 text-xs font-extrabold rounded-xl transition-all ${type === 'income' ? 'bg-white dark:bg-zinc-900 text-emerald-600 dark:text-emerald-400 shadow-sm border border-slate-200/60 dark:border-zinc-700/60' : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'}`}
             >
               Receita
             </button>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-1.5 transition-colors">Descrição</label>
+            <label className="block text-xs font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider mb-1.5">Descrição</label>
             <input 
               required
               value={description}
               onChange={handleDescriptionChange}
-              className="w-full bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-zinc-800 dark:text-white transition-colors outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500" 
-              placeholder="Ex: Supermercado" 
+              className="w-full bg-slate-50 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-zinc-800 rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-900 dark:text-white transition-all outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 placeholder:text-slate-400" 
+              placeholder="Ex: Supermercado, Aluguel, Salário..." 
             />
           </div>
 
-          <div className="flex gap-4">
+          <div className="flex gap-3">
             <div className="flex-1">
-              <label className="block text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-1.5 transition-colors">Valor Total</label>
+              <label className="block text-xs font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider mb-1.5">Valor Total</label>
               <div className="relative">
-                <span className={`absolute left-4 top-3.5 font-bold text-lg transition-colors ${type === 'expense' ? 'text-rose-500 dark:text-rose-400' : 'text-emerald-500 dark:text-emerald-400'}`}>R$</span>
+                <span className={`absolute left-3.5 top-2.5 font-bold text-base transition-colors ${type === 'expense' ? 'text-rose-500 dark:text-rose-400' : 'text-emerald-500 dark:text-emerald-400'}`}>R$</span>
                 <input 
                   required
                   type="number"
@@ -188,33 +195,33 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                   min="0"
                   value={totalAmount}
                   onChange={e => setTotalAmount(e.target.value)}
-                  className={`w-full bg-zinc-100 dark:bg-zinc-900 border-2 border-zinc-200 dark:border-zinc-800 rounded-2xl pl-12 pr-4 py-3 text-2xl font-bold transition-colors outline-none focus:bg-white dark:focus:bg-zinc-950 shadow-inner ${type === 'expense' ? 'text-rose-600 dark:text-rose-400 focus:border-rose-500' : 'text-emerald-600 dark:text-emerald-400 focus:border-emerald-500'}`} 
+                  className={`w-full bg-slate-100/60 dark:bg-zinc-950/60 border-2 border-slate-200/80 dark:border-zinc-800 rounded-xl pl-10 pr-3 py-2.5 text-lg font-bold font-mono-numbers transition-all outline-none shadow-inner ${type === 'expense' ? 'text-rose-600 dark:text-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20' : 'text-emerald-600 dark:text-emerald-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20'}`} 
                   placeholder="0,00" 
                 />
               </div>
             </div>
             <div className="flex-1">
-              <label className="block text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-1.5 transition-colors">Data</label>
+              <label className="block text-xs font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider mb-1.5">Data</label>
               <input 
                 required
                 type="date"
                 value={date}
                 onChange={e => setDate(e.target.value)}
-                className="w-full bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-zinc-800 dark:text-white transition-colors outline-none focus:border-indigo-500" 
+                className="w-full bg-slate-50 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-zinc-800 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-800 dark:text-zinc-100 transition-all outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" 
               />
             </div>
           </div>
 
-          <div className="flex gap-4">
+          <div className="flex gap-3">
             <div className="flex-1">
-              <label className="block text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-1.5 transition-colors">Categoria</label>
+              <label className="block text-xs font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider mb-1.5">Categoria</label>
               <select 
                 value={category}
                 onChange={e => {
                   setCategory(e.target.value as TransactionCategory);
                   setUserSelectedCategory(true);
                 }}
-                className="w-full bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-zinc-800 dark:text-white transition-colors outline-none focus:border-indigo-500"
+                className="w-full bg-slate-50 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-zinc-800 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-800 dark:text-zinc-100 transition-all outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 cursor-pointer"
               >
                 {customCats.map(cat => (
                   <option key={cat.id} value={cat.id}>{cat.label}</option>
@@ -222,11 +229,11 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
               </select>
             </div>
             <div className="flex-1">
-              <label className="block text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-1.5 transition-colors">Método de Pgto</label>
+              <label className="block text-xs font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider mb-1.5">Método de Pgto</label>
               <select 
                 value={account}
                 onChange={e => setAccount(e.target.value as PaymentMethod)}
-                className="w-full bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-zinc-800 dark:text-white transition-colors outline-none focus:border-indigo-500"
+                className="w-full bg-slate-50 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-zinc-800 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-800 dark:text-zinc-100 transition-all outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 cursor-pointer"
               >
                 <option value="">Não informado</option>
                 {customAccs.map(acc => (
@@ -382,7 +389,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
 
           <button 
             type="submit"
-            className="w-full mt-2 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold transition-colors"
+            className="w-full mt-3 py-3 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.99] text-white rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all shadow-md shadow-indigo-500/20 ring-1 ring-white/20"
           >
             Salvar Fatura
           </button>

@@ -78,16 +78,16 @@ export function Settings() {
   if (!initialized) return <div className="p-8 text-center">Carregando configurações...</div>;
 
   return (
-    <div className="flex flex-col gap-6 w-full max-w-4xl mx-auto pb-6 animate-in fade-in slide-in-from-bottom-4">
+    <div className="flex flex-col gap-6 w-full max-w-5xl mx-auto pb-6 animate-in fade-in slide-in-from-bottom-3">
       
       <div className="flex justify-between items-center mb-2">
         <div>
-          <h2 className="text-2xl font-bold text-zinc-800 dark:text-zinc-100">Configurações</h2>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">Personalize suas categorias e métodos de pagamento.</p>
+          <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-zinc-100">Configurações</h2>
+          <p className="text-xs font-semibold text-slate-500 dark:text-zinc-400 mt-0.5">Personalize suas categorias e métodos de pagamento.</p>
         </div>
         <button 
           onClick={handleSave}
-          className="flex bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl items-center gap-2 transition-colors font-medium shadow-sm"
+          className="flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.98] text-white px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all shadow-md shadow-indigo-500/20 ring-1 ring-white/20"
         >
           <SaveIcon className="w-4 h-4" />
           Salvar Tudo
@@ -96,40 +96,43 @@ export function Settings() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Categories Manager */}
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-6 shadow-sm">
-          <div className="flex justify-between items-center mb-6">
-            <h3 className="text-lg font-bold text-zinc-800 dark:text-zinc-100">Categorias</h3>
-            <button onClick={addCategory} className="text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 p-2 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 rounded-lg transition-colors">
-              <PlusIcon className="w-5 h-5" />
+        <div className="glass-card p-6">
+          <div className="flex justify-between items-center mb-6 pb-3 border-b border-slate-100 dark:border-zinc-800/80">
+            <div>
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-zinc-100">Categorias</h3>
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-zinc-400">Personalize ícones e cores</p>
+            </div>
+            <button onClick={addCategory} className="p-2 text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-xl border border-indigo-200/50 dark:border-indigo-800/40 transition-colors" title="Adicionar Categoria">
+              <PlusIcon className="w-4 h-4" />
             </button>
           </div>
           
           <div className="flex flex-col gap-3">
             {editingCats.map(cat => (
-              <div key={cat.id} className="flex gap-2 items-center bg-zinc-50 dark:bg-zinc-800/50 p-2 rounded-xl border border-zinc-100 dark:border-zinc-800">
+              <div key={cat.id} className="flex gap-2 items-center bg-slate-50 dark:bg-zinc-950/50 p-2 rounded-xl border border-slate-200/70 dark:border-zinc-800">
                 <input 
                   type="color" 
                   value={cat.color}
                   onChange={e => updateCategory(cat.id, 'color', e.target.value)}
-                  className="w-10 h-10 rounded cursor-pointer border-0 bg-transparent p-0 shrink-0"
+                  className="w-9 h-9 rounded-lg cursor-pointer border-0 bg-transparent p-0 shrink-0 shadow-sm"
                   title="Cor da Categoria"
                 />
                 
-                <div className="relative flex items-center shrink-0 border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 rounded-lg">
+                <div className="relative flex items-center shrink-0 border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 rounded-lg">
                   <button 
                     type="button"
                     onClick={() => setOpenPickerId(openPickerId === cat.id ? null : cat.id)}
-                    className="flex items-center justify-center w-12 h-[38px] text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors rounded-lg outline-none"
+                    className="flex items-center justify-center w-10 h-[36px] text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors rounded-lg outline-none"
                     title="Escolher Ícone"
                   >
                     {(() => {
                       const SelectedIcon = ICON_OPTIONS.find(opt => opt.name === (cat.icon || 'CircleEllipsis'))?.icon || CircleEllipsis;
-                      return <SelectedIcon className="w-5 h-5" />;
+                      return <SelectedIcon className="w-4 h-4" />;
                     })()}
                   </button>
                   
                   {openPickerId === cat.id && (
-                    <div className="absolute z-50 top-full left-0 mt-1 w-56 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl shadow-xl p-2 grid grid-cols-5 gap-1 h-40 overflow-y-auto">
+                    <div className="absolute z-50 top-full left-0 mt-1 w-56 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-xl p-2 grid grid-cols-5 gap-1 h-40 overflow-y-auto">
                       {ICON_OPTIONS.map(opt => {
                         const Icon = opt.icon;
                         return (
@@ -140,10 +143,10 @@ export function Settings() {
                               updateCategory(cat.id, 'icon', opt.name);
                               setOpenPickerId(null);
                             }}
-                            className={`flex items-center justify-center p-2 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors ${cat.icon === opt.name ? 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400' : 'text-zinc-600 dark:text-zinc-400'}`}
+                            className={`flex items-center justify-center p-2 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors ${cat.icon === opt.name ? 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400' : 'text-slate-600 dark:text-zinc-400'}`}
                             title={opt.name}
                           >
-                            <Icon className="w-5 h-5" />
+                            <Icon className="w-4 h-4" />
                           </button>
                         );
                       })}
@@ -156,42 +159,45 @@ export function Settings() {
                   value={cat.label}
                   onChange={e => updateCategory(cat.id, 'label', e.target.value)}
                   placeholder="Nome da categoria"
-                  className="flex-1 min-w-0 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  className="flex-1 min-w-0 bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-700 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-indigo-500/30"
                 />
-                <button onClick={() => removeCategory(cat.id)} className="p-2 text-zinc-400 hover:text-rose-600 transition-colors shrink-0">
+                <button onClick={() => removeCategory(cat.id)} className="p-2 text-slate-400 hover:text-rose-600 transition-colors shrink-0">
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
             ))}
-            {editingCats.length === 0 && <p className="text-sm text-zinc-500">Nenhuma categoria adicionada.</p>}
+            {editingCats.length === 0 && <p className="text-xs font-semibold text-slate-500 dark:text-zinc-400">Nenhuma categoria adicionada.</p>}
           </div>
         </div>
 
         {/* Accounts Manager */}
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-6 shadow-sm">
-          <div className="flex justify-between items-center mb-6">
-            <h3 className="text-lg font-bold text-zinc-800 dark:text-zinc-100">Contas e Cartões</h3>
-            <button onClick={addAccount} className="text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 p-2 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 rounded-lg transition-colors">
-              <PlusIcon className="w-5 h-5" />
+        <div className="glass-card p-6">
+          <div className="flex justify-between items-center mb-6 pb-3 border-b border-slate-100 dark:border-zinc-800/80">
+            <div>
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-zinc-100">Contas e Cartões</h3>
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-zinc-400">Cadastre métodos de pagamento</p>
+            </div>
+            <button onClick={addAccount} className="p-2 text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-xl border border-indigo-200/50 dark:border-indigo-800/40 transition-colors" title="Adicionar Conta">
+              <PlusIcon className="w-4 h-4" />
             </button>
           </div>
           
           <div className="flex flex-col gap-3">
             {editingAccs.map(acc => (
-              <div key={acc.id} className="flex gap-3 items-center bg-zinc-50 dark:bg-zinc-800/50 p-2 rounded-xl border border-zinc-100 dark:border-zinc-800">
+              <div key={acc.id} className="flex gap-2 items-center bg-slate-50 dark:bg-zinc-950/50 p-2 rounded-xl border border-slate-200/70 dark:border-zinc-800">
                 <input 
                   type="text" 
                   value={acc.label}
                   onChange={e => updateAccount(acc.id, e.target.value)}
-                  placeholder="Nome da conta (ex: Nubank)"
-                  className="flex-1 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  placeholder="Nome da conta (ex: Nubank, Itaú)"
+                  className="flex-1 bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-700 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-indigo-500/30"
                 />
-                <button onClick={() => removeAccount(acc.id)} className="p-2 text-zinc-400 hover:text-rose-600 transition-colors">
+                <button onClick={() => removeAccount(acc.id)} className="p-2 text-slate-400 hover:text-rose-600 transition-colors">
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
             ))}
-            {editingAccs.length === 0 && <p className="text-sm text-zinc-500">Nenhuma conta adicionada.</p>}
+            {editingAccs.length === 0 && <p className="text-xs font-semibold text-slate-500 dark:text-zinc-400">Nenhuma conta adicionada.</p>}
           </div>
         </div>
       </div>
