@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSettings, CustomCategory, CustomAccount } from '../lib/settings';
-import { PlusIcon, Trash2, SaveIcon, Utensils, Car, Home, Film, HeartPulse, GraduationCap, Shirt, PawPrint, Sofa, Landmark, TrendingUp, Laptop, Sparkles, Gift, CircleEllipsis, Briefcase, Coffee, Music, ShoppingBag, Plane, Gamepad2, Wrench, Scissors, Zap } from 'lucide-react';
+import { PlusIcon, Trash2, SaveIcon, Check, Utensils, Car, Home, Film, HeartPulse, GraduationCap, Shirt, PawPrint, Sofa, Landmark, TrendingUp, Laptop, Sparkles, Gift, CircleEllipsis, Briefcase, Coffee, Music, ShoppingBag, Plane, Gamepad2, Wrench, Scissors, Zap } from 'lucide-react';
 
 const ICON_OPTIONS = [
   { name: 'Utensils', icon: Utensils },
@@ -32,25 +32,27 @@ const ICON_OPTIONS = [
 export function Settings() {
   const { categories, accounts, saveCategories, saveAccounts } = useSettings();
   
-  const [editingCats, setEditingCats] = useState<CustomCategory[]>([]);
-  const [editingAccs, setEditingAccs] = useState<CustomAccount[]>([]);
+  const [editingCats, setEditingCats] = useState<CustomCategory[]>(() => categories);
+  const [editingAccs, setEditingAccs] = useState<CustomAccount[]>(() => accounts);
   const [openPickerId, setOpenPickerId] = useState<string | null>(null);
-  const [initialized, setInitialized] = useState(false);
+  const [savedSuccess, setSavedSuccess] = useState(false);
 
-  if (!initialized && categories.length > 0) {
-    setEditingCats([...categories]);
-    setEditingAccs([...accounts]);
-    setInitialized(true);
-  }
+  useEffect(() => {
+    setEditingCats(categories);
+    setEditingAccs(accounts);
+  }, [categories, accounts]);
 
   const handleSave = () => {
-    saveCategories(editingCats.filter(c => c.label.trim() !== ''));
-    saveAccounts(editingAccs.filter(a => a.label.trim() !== ''));
-    alert('Configurações salvas com sucesso!');
+    const validCats = editingCats.filter(c => c.label.trim() !== '');
+    const validAccs = editingAccs.filter(a => a.label.trim() !== '');
+    saveCategories(validCats);
+    saveAccounts(validAccs);
+    setSavedSuccess(true);
+    setTimeout(() => setSavedSuccess(false), 3000);
   };
 
   const addCategory = () => {
-    const id = `cat_${Math.random().toString(36).substr(2, 6)}`;
+    const id = `cat_${Math.random().toString(36).substring(2, 8)}`;
     setEditingCats([...editingCats, { id, label: '', color: '#8b5cf6', icon: 'CircleEllipsis' }]);
   };
 
@@ -63,7 +65,7 @@ export function Settings() {
   };
 
   const addAccount = () => {
-    const id = `acc_${Math.random().toString(36).substr(2, 6)}`;
+    const id = `acc_${Math.random().toString(36).substring(2, 8)}`;
     setEditingAccs([...editingAccs, { id, label: '' }]);
   };
 
@@ -75,10 +77,14 @@ export function Settings() {
     setEditingAccs(editingAccs.map(a => a.id === id ? { ...a, label } : a));
   };
 
-  if (!initialized) return <div className="p-8 text-center">Carregando configurações...</div>;
-
   return (
-    <div className="flex flex-col gap-6 w-full max-w-5xl mx-auto pb-6 animate-in fade-in slide-in-from-bottom-3">
+    <div className="flex flex-col gap-6 w-full max-w-5xl mx-auto pb-6 animate-in fade-in slide-in-from-bottom-3 relative">
+      {savedSuccess && (
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 bg-emerald-600 text-white font-bold text-xs px-4 py-3 rounded-2xl shadow-xl animate-in slide-in-from-bottom-3">
+          <Check className="w-4 h-4" />
+          Configurações salvas com sucesso!
+        </div>
+      )}
       
       <div className="flex justify-between items-center mb-2">
         <div>

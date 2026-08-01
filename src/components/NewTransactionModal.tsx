@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Transaction, TransactionCategory, TransactionType, PaymentMethod } from '../types';
 import { categoryKeywords } from '../lib/constants';
-import { getCategories, getAccounts } from '../lib/settings';
+import { useSettings } from '../lib/settings';
 import { getLocalISODate } from '../lib/utils';
 import { compressImage } from '../lib/imageUtils';
 import { Camera, Paperclip, X, Minus, Plus } from 'lucide-react';
@@ -29,8 +29,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const customCats = getCategories();
-  const customAccs = getAccounts();
+  const { categories: customCats, accounts: customAccs } = useSettings();
 
   // Animation handled by framer-motion
 

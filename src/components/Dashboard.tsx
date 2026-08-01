@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Transaction } from '../types';
 import { formatCurrency } from '../lib/utils';
-import { getCategories } from '../lib/settings';
+import { useSettings } from '../lib/settings';
 import { WalletIcon, TrendingDownIcon, TrendingUpIcon, ArrowDownToLine, ArrowUpFromLine, PieChart as PieIcon, BarChart3 } from 'lucide-react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
 
@@ -34,7 +34,7 @@ export function Dashboard({
     : 0;
   const isHigherThanAverage = currentMonthExpense > previousMonthsAverageExpense;
 
-  const customCats = useMemo(() => getCategories(), []);
+  const { categories: customCats } = useSettings();
 
   const pieData = useMemo(() => {
     const totals: Record<string, number> = {};

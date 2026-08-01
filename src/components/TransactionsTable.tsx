@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Transaction, TransactionType } from '../types';
 import { formatCurrency, formatDate } from '../lib/utils';
-import { getCategories, getAccounts, getCategoryLabel, getAccountLabel } from '../lib/settings';
+import { useSettings, getCategoryLabel, getAccountLabel } from '../lib/settings';
 import { ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, CircleEllipsis, Repeat, Check, X, Search, Filter, Download, Printer, Minus, Plus, Copy, List, AlignJustify, CheckCircle2, Shirt, PawPrint, Sofa, Landmark, TrendingUp, Laptop, Sparkles, Gift, Briefcase, Coffee, Music, ShoppingBag, Plane, Gamepad2, Wrench, Scissors, Zap } from 'lucide-react';
 
 const ICON_MAP: Record<string, React.ElementType> = {
@@ -26,7 +26,7 @@ const getCategoryIcon = (category: string) => {
     case 'beleza': return <Sparkles className="w-4 h-4 text-rose-500" />;
     case 'presentes': return <Gift className="w-4 h-4 text-amber-400" />;
     default:
-      const customCats = getCategories();
+      const customCats = useSettings().categories;
       const customCat = customCats.find(c => c.id === category);
       if (customCat && (customCat as any).icon && ICON_MAP[(customCat as any).icon]) {
         const Icon = ICON_MAP[(customCat as any).icon];
@@ -51,8 +51,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
   const [deleteTx, setDeleteTx] = useState<Transaction | null>(null);
   
   // Settings
-  const customCats = useMemo(() => getCategories(), []);
-  const customAccs = useMemo(() => getAccounts(), []);
+  const { categories: customCats, accounts: customAccs } = useSettings();
 
   // Search and Filter state
   const [searchTerm, setSearchTerm] = useState('');
