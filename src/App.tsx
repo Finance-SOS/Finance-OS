@@ -20,7 +20,7 @@ const months = [
 type ViewMode = 'month' | '7days' | '30days' | 'custom';
 
 export default function App() {
-  const [currentTab, setCurrentTab] = useState<'overview' | 'transactions' | 'settings'>('overview');
+  const [currentTab, setCurrentTab] = useState<'overview' | 'transactions' | 'settings'>('transactions');
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
   const [user, setUser] = useState<any>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -626,17 +626,6 @@ export default function App() {
         <div className="bg-slate-200/50 dark:bg-zinc-900/60 p-1.5 rounded-2xl border border-slate-200/80 dark:border-zinc-800/80 backdrop-blur-sm self-start print:hidden">
           <div className="flex space-x-1">
             <button
-              onClick={() => setCurrentTab('overview')}
-              className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl transition-all ${
-                currentTab === 'overview' 
-                  ? 'bg-white dark:bg-zinc-800 text-indigo-600 dark:text-indigo-400 shadow-sm border border-slate-200/60 dark:border-zinc-700/60' 
-                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 hover:bg-slate-100/50 dark:hover:bg-zinc-800/40'
-              }`}
-            >
-              <LayoutDashboard className="w-4 h-4" />
-              Visão Geral
-            </button>
-            <button
               onClick={() => setCurrentTab('transactions')}
               className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl transition-all ${
                 currentTab === 'transactions' 
@@ -646,6 +635,17 @@ export default function App() {
             >
               <ListOrdered className="w-4 h-4" />
               Transações
+            </button>
+            <button
+              onClick={() => setCurrentTab('overview')}
+              className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl transition-all ${
+                currentTab === 'overview' 
+                  ? 'bg-white dark:bg-zinc-800 text-indigo-600 dark:text-indigo-400 shadow-sm border border-slate-200/60 dark:border-zinc-700/60' 
+                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 hover:bg-slate-100/50 dark:hover:bg-zinc-800/40'
+              }`}
+            >
+              <LayoutDashboard className="w-4 h-4" />
+              Visão Geral
             </button>
             <button
               onClick={() => setCurrentTab('settings')}
