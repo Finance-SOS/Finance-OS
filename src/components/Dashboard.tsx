@@ -2,15 +2,25 @@ import React, { useMemo } from 'react';
 import { Transaction } from '../types';
 import { formatCurrency } from '../lib/utils';
 import { useSettings } from '../lib/settings';
-import { WalletIcon, TrendingDownIcon, TrendingUpIcon, ArrowDownToLine, ArrowUpFromLine, PieChart as PieIcon, BarChart3 } from 'lucide-react';
+import { 
+  Receipt, 
+  TrendingDownIcon, 
+  TrendingUpIcon, 
+  ArrowUpFromLine, 
+  PieChart as PieIcon, 
+  BarChart3, 
+  Clock, 
+  CheckCircle2, 
+  CalendarDays 
+} from 'lucide-react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
 
 interface DashboardProps {
   transactions: Transaction[];
   filteredTransactions: Transaction[];
-  currentMonthIncome: number;
+  currentMonthIncome?: number;
   currentMonthExpense: number;
-  currentMonthBalance: number;
+  currentMonthBalance?: number;
   previousMonthsAverageExpense: number;
   selectedMonth: number;
   selectedYear: number;
@@ -21,9 +31,7 @@ const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', '
 export function Dashboard({ 
   transactions, 
   filteredTransactions, 
-  currentMonthIncome, 
   currentMonthExpense,
-  currentMonthBalance,
   previousMonthsAverageExpense,
   selectedMonth,
   selectedYear
@@ -35,6 +43,15 @@ export function Dashboard({
   const isHigherThanAverage = currentMonthExpense > previousMonthsAverageExpense;
 
   const { categories: customCats } = useSettings();
+
+  // Pending / Unpaid invoices calculation for selected period
+  const pendingInvoices = useMemo(() => {
+    return filteredTransactions.filter(tx => tx.isPaid === false);
+  }, [filteredTransactions]);
+
+  const pendingTotal = useMemo(() => {
+    return pendingInvoices.reduce((sum, tx) => sum + (tx.amount || 0), 0);
+  }, [pendingInvoices]);
 
   const pieData = useMemo(() => {
     const totals: Record<string, number> = {};
@@ -64,7 +81,6 @@ export function Dashboard({
       let m = d.getMonth();
       
       let totalExpense = 0;
-      let totalIncome = 0;
       transactions.forEach(tx => {
         if (tx.recurrence) return;
 
@@ -83,11 +99,10 @@ export function Dashboard({
             amt = tx.amount || 0;
           }
 
-          if (tx.type === 'income') totalIncome += amt;
-          else totalExpense += amt;
+          if (tx.type !== 'income') totalExpense += amt;
         }
       });
-      data.push({ name: `${months[m]}/${y.toString().slice(-2)}`, Receitas: totalIncome, Despesas: totalExpense });
+      data.push({ name: `${months[m]}/${y.toString().slice(-2)}`, Despesas: totalExpense });
     }
     return data;
   }, [transactions, selectedMonth, selectedYear]);
@@ -99,17 +114,13 @@ export function Dashboard({
           <p className="font-bold text-slate-400 dark:text-zinc-500 mb-2.5 uppercase tracking-wider">{label}</p>
           <div className="flex flex-col gap-2">
             {payload.map((p: any, i: number) => {
-              const isIncome = p.dataKey === 'Receitas';
-              const dotColor = isIncome ? 'bg-emerald-500' : p.dataKey === 'Despesas' ? 'bg-rose-500' : 'bg-indigo-500';
-              const textColor = isIncome ? 'text-emerald-600 dark:text-emerald-400' : p.dataKey === 'Despesas' ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-zinc-200';
-              
               return (
                 <div key={i} className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    <div className={`w-2.5 h-2.5 rounded-full ${dotColor}`} style={p.dataKey !== 'Receitas' && p.dataKey !== 'Despesas' ? { backgroundColor: p.payload.color || p.fill } : {}} />
+                    <div className="w-2.5 h-2.5 rounded-full bg-rose-500" style={p.payload.color ? { backgroundColor: p.payload.color } : {}} />
                     <span className="font-semibold text-slate-600 dark:text-zinc-400">{p.name}</span>
                   </div>
-                  <span className={`font-bold font-mono-numbers ${textColor}`}>
+                  <span className="font-bold font-mono-numbers text-rose-600 dark:text-rose-400">
                     {formatCurrency(p.value)}
                   </span>
                 </div>
@@ -127,71 +138,76 @@ export function Dashboard({
       {/* Cards Row */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         
-        {/* Balance Card */}
-        <div className="glass-card p-6 flex flex-col justify-between relative overflow-hidden group">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-violet-500"></div>
-          <div className="flex justify-between items-start mb-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Saldo Liquido</p>
-              <h3 className={`text-3xl font-extrabold tracking-tight font-mono-numbers mt-1.5 ${currentMonthBalance >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'}`}>
-                {formatCurrency(currentMonthBalance)}
-              </h3>
-            </div>
-            <div className="w-11 h-11 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 rounded-xl flex items-center justify-center border border-indigo-100 dark:border-indigo-500/20 shadow-sm group-hover:scale-105 transition-transform">
-              <WalletIcon className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-zinc-400 mt-2 pt-3 border-t border-slate-100 dark:border-zinc-800/60">
-            <span>Receitas - Despesas do período</span>
-          </div>
-        </div>
-
-        {/* Income Card */}
-        <div className="glass-card p-6 flex flex-col justify-between relative overflow-hidden group">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-400 to-teal-500"></div>
-          <div className="flex justify-between items-start mb-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Total Entradas</p>
-              <h3 className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight font-mono-numbers mt-1.5">
-                {formatCurrency(currentMonthIncome)}
-              </h3>
-            </div>
-            <div className="w-11 h-11 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-xl flex items-center justify-center border border-emerald-100 dark:border-emerald-500/20 shadow-sm group-hover:scale-105 transition-transform">
-              <ArrowDownToLine className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400 mt-2 pt-3 border-t border-slate-100 dark:border-zinc-800/60">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            <span>Fluxo positivo de faturamento</span>
-          </div>
-        </div>
-
-        {/* Expense Card */}
+        {/* Total Faturas Card */}
         <div className="glass-card p-6 flex flex-col justify-between relative overflow-hidden group">
           <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-rose-500 to-pink-500"></div>
           <div className="flex justify-between items-start mb-4">
             <div>
               <div className="flex items-center gap-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Total Saídas</p>
-                <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                  isHigherThanAverage 
-                    ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400' 
-                    : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400'
-                }`} title="Comparado à média de despesas dos últimos 3 meses">
-                  {isHigherThanAverage ? <TrendingUpIcon className="w-3 h-3" /> : <TrendingDownIcon className="w-3 h-3" />}
-                  <span>{Math.abs(diffPercentage).toFixed(1)}%</span>
-                </div>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Total em Faturas</p>
+                {previousMonthsAverageExpense > 0 && (
+                  <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                    isHigherThanAverage 
+                      ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400' 
+                      : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400'
+                  }`} title="Comparado à média dos últimos 3 meses">
+                    {isHigherThanAverage ? <TrendingUpIcon className="w-3 h-3" /> : <TrendingDownIcon className="w-3 h-3" />}
+                    <span>{Math.abs(diffPercentage).toFixed(1)}%</span>
+                  </div>
+                )}
               </div>
               <h3 className="text-3xl font-extrabold text-rose-600 dark:text-rose-400 tracking-tight font-mono-numbers mt-1.5">
                 {formatCurrency(currentMonthExpense)}
               </h3>
             </div>
             <div className="w-11 h-11 bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 rounded-xl flex items-center justify-center border border-rose-100 dark:border-rose-500/20 shadow-sm group-hover:scale-105 transition-transform">
-              <ArrowUpFromLine className="w-5 h-5" />
+              <Receipt className="w-5 h-5" />
             </div>
           </div>
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-zinc-400 mt-2 pt-3 border-t border-slate-100 dark:border-zinc-800/60">
-            <span>vs. Média 3 meses: {formatCurrency(previousMonthsAverageExpense)}</span>
+            <span>Total consolidado do período selecionado</span>
+          </div>
+        </div>
+
+        {/* Pending Invoices Card */}
+        <div className="glass-card p-6 flex flex-col justify-between relative overflow-hidden group">
+          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 to-orange-500"></div>
+          <div className="flex justify-between items-start mb-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Faturas Pendentes</p>
+              <h3 className={`text-3xl font-extrabold tracking-tight font-mono-numbers mt-1.5 ${pendingTotal > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                {formatCurrency(pendingTotal)}
+              </h3>
+            </div>
+            <div className="w-11 h-11 bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 rounded-xl flex items-center justify-center border border-amber-100 dark:border-amber-500/20 shadow-sm group-hover:scale-105 transition-transform">
+              {pendingTotal > 0 ? <Clock className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5 text-emerald-500" />}
+            </div>
+          </div>
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-zinc-400 mt-2 pt-3 border-t border-slate-100 dark:border-zinc-800/60">
+            {pendingInvoices.length > 0 ? (
+              <span className="text-amber-600 dark:text-amber-400 font-bold">{pendingInvoices.length} {pendingInvoices.length === 1 ? 'fatura pendente' : 'faturas pendentes'}</span>
+            ) : (
+              <span className="text-emerald-600 dark:text-emerald-400 font-bold">Todas as faturas estão pagas!</span>
+            )}
+          </div>
+        </div>
+
+        {/* 3-Month Average Card */}
+        <div className="glass-card p-6 flex flex-col justify-between relative overflow-hidden group">
+          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-violet-500"></div>
+          <div className="flex justify-between items-start mb-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Média (Últimos 3 Meses)</p>
+              <h3 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-mono-numbers mt-1.5">
+                {formatCurrency(previousMonthsAverageExpense)}
+              </h3>
+            </div>
+            <div className="w-11 h-11 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 rounded-xl flex items-center justify-center border border-indigo-100 dark:border-indigo-500/20 shadow-sm group-hover:scale-105 transition-transform">
+              <CalendarDays className="w-5 h-5" />
+            </div>
+          </div>
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-zinc-400 mt-2 pt-3 border-t border-slate-100 dark:border-zinc-800/60">
+            <span>Média histórica dos meses anteriores</span>
           </div>
         </div>
 
@@ -206,7 +222,7 @@ export function Dashboard({
               <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
                 <PieIcon className="w-4 h-4" />
               </div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-zinc-100">Despesas por Categoria</h3>
+              <h3 className="text-base font-bold text-slate-900 dark:text-zinc-100">Faturas por Categoria</h3>
             </div>
           </div>
           
@@ -234,7 +250,7 @@ export function Dashboard({
             </div>
           ) : (
             <div className="flex-1 min-h-[280px] flex items-center justify-center text-slate-400 dark:text-zinc-500 text-sm font-medium">
-              Nenhuma despesa registrada para o período selecionado.
+              Nenhuma fatura registrada para o período selecionado.
             </div>
           )}
           
@@ -253,10 +269,10 @@ export function Dashboard({
         <div className="glass-card p-6 flex flex-col">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+              <div className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-500/10 flex items-center justify-center text-rose-600 dark:text-rose-400">
                 <BarChart3 className="w-4 h-4" />
               </div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-zinc-100">Evolução Mensal (6 Meses)</h3>
+              <h3 className="text-base font-bold text-slate-900 dark:text-zinc-100">Evolução de Faturas (6 Meses)</h3>
             </div>
           </div>
 
@@ -264,10 +280,6 @@ export function Dashboard({
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={barData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <defs>
-                  <linearGradient id="colorIncome" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#10b981" stopOpacity={0.9}/>
-                    <stop offset="100%" stopColor="#059669" stopOpacity={0.4}/>
-                  </linearGradient>
                   <linearGradient id="colorExpense" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#f43f5e" stopOpacity={0.9}/>
                     <stop offset="100%" stopColor="#e11d48" stopOpacity={0.4}/>
@@ -291,8 +303,7 @@ export function Dashboard({
                   cursor={{ fill: '#94a3b8', opacity: 0.08 }}
                   content={<CustomTooltip />} 
                 />
-                <Bar dataKey="Receitas" fill="url(#colorIncome)" radius={[6, 6, 0, 0]} maxBarSize={28} />
-                <Bar dataKey="Despesas" fill="url(#colorExpense)" radius={[6, 6, 0, 0]} maxBarSize={28} />
+                <Bar dataKey="Despesas" name="Faturas" fill="url(#colorExpense)" radius={[6, 6, 0, 0]} maxBarSize={32} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -301,4 +312,3 @@ export function Dashboard({
     </div>
   );
 }
-

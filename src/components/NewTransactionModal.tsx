@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Transaction, TransactionCategory, TransactionType, PaymentMethod } from '../types';
+import { Transaction, TransactionCategory, PaymentMethod } from '../types';
 import { categoryKeywords } from '../lib/constants';
 import { useSettings } from '../lib/settings';
 import { getLocalISODate, formatCurrency } from '../lib/utils';
@@ -11,10 +11,8 @@ import {
   Minus, 
   Plus, 
   TrendingDown, 
-  TrendingUp, 
   Calendar, 
   CreditCard, 
-  Tag, 
   Sparkles, 
   CheckCircle2, 
   Clock, 
@@ -22,8 +20,7 @@ import {
   Repeat, 
   Layers, 
   Paperclip,
-  Check,
-  AlertCircle
+  Check
 } from 'lucide-react';
 
 interface NewTransactionModalProps {
@@ -35,7 +32,6 @@ interface NewTransactionModalProps {
 export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionModalProps) {
   const [description, setDescription] = useState('');
   const [totalAmount, setTotalAmount] = useState('');
-  const [type, setType] = useState<TransactionType>('expense');
   const [category, setCategory] = useState<TransactionCategory>('outros');
   const [date, setDate] = useState(getLocalISODate());
   const [isPaid, setIsPaid] = useState(true);
@@ -141,7 +137,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
     let finalCurrent = 1;
     let finalTotalInst = 1;
 
-    if (isInstallment && type === 'expense') {
+    if (isInstallment) {
       const instCount = Math.max(1, parseInt(totalInstallments) || 1);
       const currInst = Math.max(1, parseInt(currentInstallment) || 1);
       finalAmount = amountNum / instCount;
@@ -156,7 +152,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
       totalAmount: finalTotalAmount,
       currentInstallment: finalCurrent,
       totalInstallments: finalTotalInst,
-      type,
+      type: 'expense',
       category,
       date,
       isFixed,
@@ -169,14 +165,12 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
     onSave(tx);
     onClose();
     
-    // Reset form
     resetForm();
   };
 
   const resetForm = () => {
     setDescription('');
     setTotalAmount('');
-    setType('expense');
     setIsPaid(true);
     setIsInstallment(false);
     setIsFixed(false);
@@ -198,7 +192,6 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
   const selectedCatObj = customCats.find(c => c.id === category) || { label: category, color: '#6b7280' };
   const selectedAccObj = customAccs.find(a => a.id === account);
 
-  // Future installment date calculation sample
   const getInstallmentDateSample = () => {
     if (!date) return '';
     const [y, m, d] = date.split('-').map(Number);
@@ -218,30 +211,19 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
         className="relative modal-content bg-white dark:bg-zinc-900 rounded-3xl max-w-xl w-full shadow-2xl overflow-hidden border border-slate-200/80 dark:border-zinc-800 my-auto flex flex-col max-h-[90vh]"
       >
         
-        {/* Dynamic Header */}
-        <div className={`relative px-6 py-5 border-b transition-colors duration-300 ${
-          type === 'expense' 
-            ? 'bg-gradient-to-r from-rose-500/10 via-pink-500/5 to-transparent border-rose-100 dark:border-rose-950/40' 
-            : 'bg-gradient-to-r from-emerald-500/10 via-teal-500/5 to-transparent border-emerald-100 dark:border-emerald-950/40'
-        }`}>
+        {/* Fatura Header */}
+        <div className="relative px-6 py-5 border-b border-rose-100 dark:border-rose-950/40 bg-gradient-to-r from-rose-500/10 via-pink-500/5 to-transparent">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shadow-sm transition-all duration-300 ${
-                type === 'expense'
-                  ? 'bg-rose-500 text-white shadow-rose-500/20'
-                  : 'bg-emerald-500 text-white shadow-emerald-500/20'
-              }`}>
-                {type === 'expense' ? <TrendingDown className="w-5 h-5" /> : <TrendingUp className="w-5 h-5" />}
+              <div className="w-10 h-10 rounded-2xl flex items-center justify-center shadow-sm bg-rose-500 text-white shadow-rose-500/20">
+                <TrendingDown className="w-5 h-5" />
               </div>
               <div>
                 <h2 className="text-lg sm:text-xl font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
                   Nova Fatura
-                  <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400">
-                    {type === 'expense' ? 'Despesa' : 'Receita'}
-                  </span>
                 </h2>
                 <p className="text-xs font-medium text-slate-500 dark:text-zinc-400">
-                  Preencha os detalhes abaixo para lançar no seu controle
+                  Cadastre os detalhes da sua fatura ou despesa
                 </p>
               </div>
             </div>
@@ -260,39 +242,11 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
         {/* Scrollable Form Body */}
         <form id="new-fatura-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-5">
           
-          {/* Type Switcher Pills */}
-          <div className="grid grid-cols-2 gap-2 bg-slate-100/80 dark:bg-zinc-800/60 p-1.5 rounded-2xl border border-slate-200/60 dark:border-zinc-700/50">
-            <button
-              type="button"
-              onClick={() => setType('expense')}
-              className={`flex items-center justify-center gap-2 py-2.5 px-4 text-xs sm:text-sm font-bold rounded-xl transition-all duration-200 ${
-                type === 'expense' 
-                  ? 'bg-white dark:bg-zinc-900 text-rose-600 dark:text-rose-400 shadow-md shadow-rose-500/10 border border-rose-200/50 dark:border-rose-900/40 font-extrabold' 
-                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200'
-              }`}
-            >
-              <TrendingDown className="w-4 h-4" />
-              Despesa (Saída)
-            </button>
-            <button
-              type="button"
-              onClick={() => setType('income')}
-              className={`flex items-center justify-center gap-2 py-2.5 px-4 text-xs sm:text-sm font-bold rounded-xl transition-all duration-200 ${
-                type === 'income' 
-                  ? 'bg-white dark:bg-zinc-900 text-emerald-600 dark:text-emerald-400 shadow-md shadow-emerald-500/10 border border-emerald-200/50 dark:border-emerald-900/40 font-extrabold' 
-                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200'
-              }`}
-            >
-              <TrendingUp className="w-4 h-4" />
-              Receita (Entrada)
-            </button>
-          </div>
-
           {/* Amount Section */}
           <div className="bg-slate-50/70 dark:bg-zinc-950/40 p-4 rounded-2xl border border-slate-200/80 dark:border-zinc-800 space-y-3">
             <div className="flex items-center justify-between">
               <label className="text-xs font-extrabold text-slate-500 dark:text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
-                Valor Total {isInstallment && type === 'expense' && '(Compra Completa)'}
+                Valor Total {isInstallment && '(Compra Completa)'}
               </label>
               
               {/* Quick Add Presets */}
@@ -321,9 +275,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
             </div>
 
             <div className="relative flex items-center">
-              <span className={`absolute left-4 font-black text-xl sm:text-2xl transition-colors ${
-                type === 'expense' ? 'text-rose-500 dark:text-rose-400' : 'text-emerald-500 dark:text-emerald-400'
-              }`}>
+              <span className="absolute left-4 font-black text-xl sm:text-2xl text-rose-500 dark:text-rose-400">
                 R$
               </span>
               <input 
@@ -333,11 +285,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                 min="0.01"
                 value={totalAmount}
                 onChange={e => setTotalAmount(e.target.value)}
-                className={`w-full bg-white dark:bg-zinc-900 border-2 rounded-2xl pl-12 pr-4 py-3.5 text-2xl sm:text-3xl font-black font-mono-numbers transition-all outline-none shadow-sm ${
-                  type === 'expense' 
-                    ? 'border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10' 
-                    : 'border-emerald-200 dark:border-emerald-900/50 text-emerald-600 dark:text-emerald-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10'
-                }`} 
+                className="w-full bg-white dark:bg-zinc-900 border-2 rounded-2xl pl-12 pr-4 py-3.5 text-2xl sm:text-3xl font-black font-mono-numbers transition-all outline-none shadow-sm border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10" 
                 placeholder="0,00" 
               />
             </div>
@@ -361,7 +309,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                 value={description}
                 onChange={handleDescriptionChange}
                 className="w-full bg-slate-50 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-zinc-800 rounded-xl px-4 py-3 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white transition-all outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 placeholder:text-slate-400" 
-                placeholder="Ex: Supermercado, Aluguel, Uber, Salário..." 
+                placeholder="Ex: Supermercado, Aluguel, Uber..." 
               />
             </div>
 
@@ -486,25 +434,23 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
           <div className="bg-slate-50 dark:bg-zinc-800/40 p-4 rounded-2xl border border-slate-200/80 dark:border-zinc-700/60 space-y-4 transition-all">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               {/* Installment Checkbox */}
-              {type === 'expense' && (
-                <label className="flex items-center gap-2.5 cursor-pointer group">
-                  <input 
-                    type="checkbox" 
-                    checked={isInstallment}
-                    onChange={e => { 
-                      setIsInstallment(e.target.checked); 
-                      if (e.target.checked) setIsFixed(false); 
-                    }}
-                    className="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500 bg-white dark:bg-zinc-800" 
-                  />
-                  <div className="flex items-center gap-1.5">
-                    <Layers className="w-4 h-4 text-indigo-500" />
-                    <span className="text-xs font-bold text-slate-700 dark:text-zinc-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                      Compra Parcelada
-                    </span>
-                  </div>
-                </label>
-              )}
+              <label className="flex items-center gap-2.5 cursor-pointer group">
+                <input 
+                  type="checkbox" 
+                  checked={isInstallment}
+                  onChange={e => { 
+                    setIsInstallment(e.target.checked); 
+                    if (e.target.checked) setIsFixed(false); 
+                  }}
+                  className="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500 bg-white dark:bg-zinc-800" 
+                />
+                <div className="flex items-center gap-1.5">
+                  <Layers className="w-4 h-4 text-indigo-500" />
+                  <span className="text-xs font-bold text-slate-700 dark:text-zinc-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                    Compra Parcelada
+                  </span>
+                </div>
+              </label>
 
               {/* Recurring Checkbox */}
               <label className="flex items-center gap-2.5 cursor-pointer group">
@@ -527,7 +473,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
             </div>
 
             {/* Installment Detailed Controls */}
-            {isInstallment && type === 'expense' && (
+            {isInstallment && (
               <motion.div 
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
@@ -748,10 +694,8 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
               </div>
 
               <div className="text-right">
-                <p className={`text-lg font-black font-mono-numbers ${
-                  type === 'expense' ? 'text-rose-400' : 'text-emerald-400'
-                }`}>
-                  {type === 'expense' ? '-' : '+'}{formatCurrency(installmentValue)}
+                <p className="text-lg font-black font-mono-numbers text-rose-400">
+                  -{formatCurrency(installmentValue)}
                 </p>
                 {isInstallment && instCountNum > 1 && (
                   <p className="text-[10px] text-slate-400 font-bold">
