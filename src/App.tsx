@@ -592,7 +592,7 @@ export default function App() {
           <div className="flex flex-col gap-2 w-full md:w-auto">
             <div className="flex flex-col md:flex-row items-start md:items-center gap-3">
               <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
-                Faturas & Painel
+                Faturas
               </h2>
               
               <div className="flex flex-wrap items-center gap-2">
