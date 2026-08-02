@@ -9,7 +9,7 @@ const ICON_MAP: Record<string, React.ElementType> = {
   Utensils, Car, Home, Film, HeartPulse, GraduationCap, Shirt, PawPrint, Sofa, Landmark, TrendingUp, Laptop, Sparkles, Gift, Briefcase, Coffee, Music, ShoppingBag, Plane, Gamepad2, Wrench, Scissors, Zap, CircleEllipsis
 };
 
-const getCategoryIcon = (category: string) => {
+const getCategoryIcon = (category: string, customCats: any[] = []) => {
   switch(category) {
     case 'alimentacao': return <Utensils className="w-4 h-4 text-orange-500" />;
     case 'transporte': return <Car className="w-4 h-4 text-blue-500" />;
@@ -26,7 +26,6 @@ const getCategoryIcon = (category: string) => {
     case 'beleza': return <Sparkles className="w-4 h-4 text-rose-500" />;
     case 'presentes': return <Gift className="w-4 h-4 text-amber-400" />;
     default:
-      const customCats = useSettings().categories;
       const customCat = customCats.find(c => c.id === category);
       if (customCat && (customCat as any).icon && ICON_MAP[(customCat as any).icon]) {
         const Icon = ICON_MAP[(customCat as any).icon];
@@ -660,7 +659,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                           <span className="md:hidden font-bold uppercase text-[10px] text-slate-400">Categoria</span>
                           <div className="flex items-center gap-2 justify-end md:justify-start">
                             <div className="p-1.5 rounded-lg bg-slate-100/80 dark:bg-zinc-800/60 border border-slate-200/60 dark:border-zinc-700/60">
-                              {getCategoryIcon(tx.category)}
+                              {getCategoryIcon(tx.category, customCats)}
                             </div>
                             <span className="font-semibold text-xs text-slate-700 dark:text-zinc-300 capitalize">{getCategoryLabel(tx.category)}</span>
                           </div>

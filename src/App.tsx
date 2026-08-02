@@ -10,6 +10,7 @@ import { PlusIcon, SunIcon, MoonIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, 
 import { formatCurrency, getLocalISODate } from './lib/utils';
 import { categoryColors, categoryLabels } from './lib/constants';
 import { getOccurrences } from './lib/dateUtils';
+import { generateMockTransactions } from './lib/mockData';
 import { CalculatorWidget } from './components/Calculator';
 
 const months = [
@@ -58,15 +59,45 @@ export default function App() {
     setTransactions([]);
   };
 
+  const loadLocalTransactions = (): Transaction[] => {
+    try {
+      const stored = localStorage.getItem('local_transactions');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {
+      console.error('Failed to parse local_transactions', e);
+    }
+    const initialMock = generateMockTransactions();
+    try {
+      localStorage.setItem('local_transactions', JSON.stringify(initialMock));
+    } catch (e) {}
+    return initialMock;
+  };
+
+  const saveLocalTransactions = (txs: Transaction[]) => {
+    try {
+      localStorage.setItem('local_transactions', JSON.stringify(txs));
+    } catch (e) {
+      console.error('Failed to save local_transactions', e);
+    }
+  };
+
   useEffect(() => {
     const fetchTransactions = async () => {
-      if (!token) return;
-      if (token === 'local-offline-mode') {
-        setIsDatabaseConnected(false);
-        setTransactions([]);
+      if (!token) {
         setIsLoading(false);
         return;
       }
+
+      if (token === 'local-offline-mode') {
+        setIsDatabaseConnected(false);
+        setTransactions(loadLocalTransactions());
+        setIsLoading(false);
+        return;
+      }
+
       try {
         const res = await fetch('/api/transactions', {
           headers: { 'Authorization': `Bearer ${token}` }
@@ -76,30 +107,35 @@ export default function App() {
           setIsDatabaseConnected(true);
           try {
             const data = JSON.parse(text);
-            setTransactions(data);
+            if (Array.isArray(data)) {
+              setTransactions(data);
+              saveLocalTransactions(data);
+            } else {
+              setTransactions(loadLocalTransactions());
+            }
           } catch (e) {
             console.error("Failed to parse JSON. Response was:", text.slice(0, 200));
-            throw e;
+            setTransactions(loadLocalTransactions());
           }
-        } else if (res.status === 503 || res.status === 500) {
-          setIsDatabaseConnected(false);
-          console.error("API error status:", res.status, "Response:", text.slice(0, 200));
-          // Fallback to mock data if DB isn't connected
-          setTransactions([]);
         } else {
           setIsDatabaseConnected(false);
-          throw new Error(`Unexpected status \${res.status}`);
+          setTransactions(loadLocalTransactions());
         }
       } catch (error) {
         setIsDatabaseConnected(false);
-        console.error("Failed to fetch transactions:", error);
-        setTransactions([]); // Fallback
+        setTransactions(loadLocalTransactions());
       } finally {
         setIsLoading(false);
       }
     };
     fetchTransactions();
   }, [token]);
+
+  useEffect(() => {
+    if (transactions && transactions.length > 0) {
+      saveLocalTransactions(transactions);
+    }
+  }, [transactions]);
 
   async function fetchJson(input: RequestInfo | URL, init?: RequestInit) {
     if (token === 'local-offline-mode') {

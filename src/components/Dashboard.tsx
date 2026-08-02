@@ -82,7 +82,7 @@ export function Dashboard({
       
       let totalExpense = 0;
       transactions.forEach(tx => {
-        if (tx.recurrence) return;
+        if (!tx || !tx.date || typeof tx.date !== 'string' || tx.recurrence) return;
 
         const parts = tx.date.split('-');
         if (parts.length >= 2) {

@@ -1,6 +1,7 @@
 import { Transaction } from '../types';
 
 export function getOccurrences(tx: Transaction, start: Date, end: Date): Transaction[] {
+  if (!tx || !tx.date || typeof tx.date !== 'string') return [];
   const parts = tx.date.split('-');
   if (parts.length < 3) return [];
   
