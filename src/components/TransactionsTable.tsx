@@ -177,8 +177,11 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
     let sortableItems = [...filterableItems];
     
     sortableItems.sort((a, b) => {
-      if (a.isFixed && !b.isFixed) return -1;
-      if (!a.isFixed && b.isFixed) return 1;
+      const aFixed = Boolean(a.isFixed);
+      const bFixed = Boolean(b.isFixed);
+
+      if (aFixed && !bFixed) return -1;
+      if (!aFixed && bFixed) return 1;
 
       if (sortConfig !== null) {
         let aValue = a[sortConfig.key];
@@ -206,7 +209,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
     });
     
     return sortableItems;
-  }, [transactions, sortConfig, searchTerm, categoryFilter]);
+  }, [transactions, sortConfig, searchTerm, categoryFilter, statusFilter]);
 
   const requestSort = (key: keyof Transaction) => {
     let direction: 'asc' | 'desc' = 'asc';

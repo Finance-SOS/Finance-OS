@@ -23,7 +23,9 @@ export function getOccurrences(tx: Transaction, start: Date, end: Date): Transac
     return `${y}-${String(m + 1).padStart(2, '0')}-${String(safeDay).padStart(2, '0')}`;
   };
 
-  if (tx.recurrence) {
+  const isConcreteSibling = tx.recurrence && tx.recurrence !== tx.id && !['mensal', 'semanal', 'anual'].includes(tx.recurrence);
+
+  if (isConcreteSibling) {
     const dateObj = new Date(tx.date + 'T00:00:00');
     if (dateObj >= start && dateObj <= end) {
       occurrences.push(tx);
@@ -39,7 +41,14 @@ export function getOccurrences(tx: Transaction, start: Date, end: Date): Transac
       const dateStr = getSafeDate(y, mo, txDay);
       const dateObj = new Date(dateStr + 'T00:00:00'); // local midnight
       if (dateObj >= start && dateObj <= end) {
-        occurrences.push({ ...tx, originalDate: tx.date, date: dateStr });
+        const isFutureMonth = (y > txYear) || (y === txYear && mo > txMonth);
+        occurrences.push({ 
+          ...tx, 
+          originalDate: tx.date, 
+          date: dateStr,
+          isFixed: true,
+          isPaid: isFutureMonth ? false : (tx.isPaid ?? false)
+        });
       }
     }
   } else if (tx.totalInstallments && tx.totalInstallments > 1) {
@@ -57,15 +66,22 @@ export function getOccurrences(tx: Transaction, start: Date, end: Date): Transac
         const dateStr = getSafeDate(y, mo, txDay);
         const dateObj = new Date(dateStr + 'T00:00:00');
         if (dateObj >= start && dateObj <= end) {
+          const isFutureMonth = (y > txYear) || (y === txYear && mo > txMonth);
           occurrences.push({ 
             ...tx, 
             originalDate: tx.date, 
             originalCurrentInstallment: tx.currentInstallment,
             date: dateStr, 
-            currentInstallment: inst 
+            currentInstallment: inst,
+            isPaid: isFutureMonth ? false : (tx.isPaid ?? false)
           });
         }
       }
+    }
+  } else if (tx.recurrence) {
+    const dateObj = new Date(tx.date + 'T00:00:00');
+    if (dateObj >= start && dateObj <= end) {
+      occurrences.push(tx);
     }
   } else {
     // Single occurrence

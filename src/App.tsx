@@ -457,6 +457,8 @@ export default function App() {
         let monthTotal = 0;
         transactions.forEach(tx => {
             if (tx.type === 'income') return; // Only average expenses
+            const isConcreteSibling = tx.recurrence && tx.recurrence !== tx.id && !['mensal', 'semanal', 'anual'].includes(tx.recurrence);
+            if (isConcreteSibling) return;
             const parts = tx.date.split('-');
             if (parts.length >= 2) {
                 const txYear = parseInt(parts[0], 10);
