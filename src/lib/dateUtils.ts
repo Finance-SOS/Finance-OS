@@ -42,13 +42,17 @@ export function getOccurrences(tx: Transaction, start: Date, end: Date): Transac
       const dateObj = new Date(dateStr + 'T00:00:00'); // local midnight
       if (dateObj >= start && dateObj <= end) {
         const isFutureMonth = (y > txYear) || (y === txYear && mo > txMonth);
-        occurrences.push({ 
-          ...tx, 
-          originalDate: tx.date, 
-          date: dateStr,
-          isFixed: true,
-          isPaid: isFutureMonth ? false : (tx.isPaid ?? false)
-        });
+        if (dateStr === tx.date) {
+          occurrences.push(tx);
+        } else {
+          occurrences.push({ 
+            ...tx, 
+            originalDate: tx.date, 
+            date: dateStr,
+            isFixed: true,
+            isPaid: isFutureMonth ? false : (tx.isPaid ?? false)
+          });
+        }
       }
     }
   } else if (tx.totalInstallments && tx.totalInstallments > 1) {
@@ -67,14 +71,18 @@ export function getOccurrences(tx: Transaction, start: Date, end: Date): Transac
         const dateObj = new Date(dateStr + 'T00:00:00');
         if (dateObj >= start && dateObj <= end) {
           const isFutureMonth = (y > txYear) || (y === txYear && mo > txMonth);
-          occurrences.push({ 
-            ...tx, 
-            originalDate: tx.date, 
-            originalCurrentInstallment: tx.currentInstallment,
-            date: dateStr, 
-            currentInstallment: inst,
-            isPaid: isFutureMonth ? false : (tx.isPaid ?? false)
-          });
+          if (dateStr === tx.date) {
+            occurrences.push(tx);
+          } else {
+            occurrences.push({ 
+              ...tx, 
+              originalDate: tx.date, 
+              originalCurrentInstallment: tx.currentInstallment,
+              date: dateStr, 
+              currentInstallment: inst,
+              isPaid: isFutureMonth ? false : (tx.isPaid ?? false)
+            });
+          }
         }
       }
     }

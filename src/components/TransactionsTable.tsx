@@ -112,15 +112,6 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
       attachment: editAttachment.trim() || undefined,
     };
 
-    delete payload.originalDate;
-    delete payload.originalCurrentInstallment;
-    
-    // If the user explicitly sets it to fixed or installment during edit, 
-    // it should become a new base transaction, so we clear any existing recurrence.
-    if (payload.isFixed || payload.totalInstallments > 1) {
-      delete payload.recurrence;
-    }
-
     onUpdate(payload);
     setEditingId(null);
   };
