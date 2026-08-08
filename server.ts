@@ -245,21 +245,21 @@ const authenticateToken = (req: any, res: any, next: any) => {
 app.post("/api/auth/register", async (req, res) => {
   try {
     await connectDB();
-    if (!isConnected) return res.status(503).json({ error: "Database not connected" });
+    if (!isConnected) return res.status(503).json({ error: "Banco de dados desconectado" });
     
     let { email, password } = req.body;
-    if (!email || !password) return res.status(400).json({ error: "Email and password are required" });
+    if (!email || !password) return res.status(400).json({ error: "E-mail e senha são obrigatórios" });
 
     email = String(email).trim().toLowerCase();
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) return res.status(400).json({ error: "Invalid email format" });
+    if (!emailRegex.test(email)) return res.status(400).json({ error: "Formato de e-mail inválido" });
 
     if (typeof password !== "string" || password.length < 6) {
-      return res.status(400).json({ error: "Password must be at least 6 characters long" });
+      return res.status(400).json({ error: "A senha deve ter no mínimo 6 caracteres" });
     }
 
     const existingUser = await UserModel.findOne({ email });
-    if (existingUser) return res.status(400).json({ error: "Email already exists" });
+    if (existingUser) return res.status(400).json({ error: "E-mail já cadastrado. Faça login ou utilize outro e-mail." });
 
     const hashedPassword = await bcrypt.hash(password, 12);
     const newUser = new UserModel({ email, password: hashedPassword });
@@ -268,29 +268,29 @@ app.post("/api/auth/register", async (req, res) => {
     const token = jwt.sign({ userId: newUser._id, email: newUser.email }, JWT_SECRET, { expiresIn: '7d' });
     res.status(201).json({ token, user: newUser.toJSON() });
   } catch (error) {
-    res.status(500).json({ error: "Failed to register user" });
+    res.status(500).json({ error: "Falha ao registrar usuário" });
   }
 });
 
 app.post("/api/auth/login", async (req, res) => {
   try {
     await connectDB();
-    if (!isConnected) return res.status(503).json({ error: "Database not connected" });
+    if (!isConnected) return res.status(503).json({ error: "Banco de dados desconectado" });
     
     let { email, password } = req.body;
-    if (!email || !password) return res.status(400).json({ error: "Email and password are required" });
+    if (!email || !password) return res.status(400).json({ error: "E-mail e senha são obrigatórios" });
 
     email = String(email).trim().toLowerCase();
     const user = await UserModel.findOne({ email });
-    if (!user) return res.status(401).json({ error: "Invalid email or password" });
+    if (!user) return res.status(401).json({ error: "E-mail ou senha incorretos" });
 
     const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) return res.status(401).json({ error: "Invalid email or password" });
+    if (!isMatch) return res.status(401).json({ error: "E-mail ou senha incorretos" });
 
     const token = jwt.sign({ userId: user._id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
     res.json({ token, user: user.toJSON() });
   } catch (error) {
-    res.status(500).json({ error: "Failed to login" });
+    res.status(500).json({ error: "Falha ao realizar login" });
   }
 });
 
