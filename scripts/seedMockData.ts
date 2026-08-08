@@ -1,6 +1,6 @@
 import dotenv from "dotenv";
 import mongoose from "mongoose";
-import { generateMockTransactions } from "../src/lib/mockData.ts";
+import { generateMockTransactions } from "../src/lib/mockData";
 
 dotenv.config({ path: ".env.local" });
 dotenv.config();
@@ -31,7 +31,7 @@ const TransactionModel =
   mongoose.models.Transaction || mongoose.model("Transaction", transactionSchema);
 
 async function seedMockData() {
-  await mongoose.connect(uri);
+  await mongoose.connect(uri!);
 
   const mockTransactions = generateMockTransactions();
 

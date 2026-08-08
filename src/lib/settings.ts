@@ -151,6 +151,30 @@ export const FONT_PRESETS: FontPreset[] = [
     sans: '"Roboto", sans-serif',
     display: '"Montserrat", sans-serif',
     mono: '"JetBrains Mono", monospace'
+  },
+  {
+    id: 'dmsans',
+    name: 'DM Sans & Fira Code (Pro Fintech)',
+    description: 'Usado por fintechs globais como Stripe. Design limpo e moderno.',
+    sans: '"DM Sans", sans-serif',
+    display: '"DM Sans", sans-serif',
+    mono: '"Fira Code", monospace'
+  },
+  {
+    id: 'poppins',
+    name: 'Poppins & Lexend (Máxima Legibilidade)',
+    description: 'Fonte desenhada para alta clareza visual e conforto de leitura.',
+    sans: '"Poppins", sans-serif',
+    display: '"Lexend", sans-serif',
+    mono: '"JetBrains Mono", monospace'
+  },
+  {
+    id: 'urbanist',
+    name: 'Urbanist & Manrope (Futurista Elegante)',
+    description: 'Proporções geométricas refinadas para dashboards minimalistas.',
+    sans: '"Urbanist", sans-serif',
+    display: '"Manrope", sans-serif',
+    mono: '"Fira Code", monospace'
   }
 ];
 
