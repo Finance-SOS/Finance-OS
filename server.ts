@@ -74,8 +74,10 @@ const distCandidates = [
 ];
 const staticDistPath = distCandidates.find((candidate) => fs.existsSync(candidate));
 
-// MongoDB connection
+// MongoDB connection caching and pooling
 let isConnected = false;
+let cachedPromise: Promise<typeof mongoose> | null = (global as any).mongoosePromise || null;
+
 function getMongoUri() {
   return (
     process.env.MONGODB_URI ||
@@ -86,21 +88,45 @@ function getMongoUri() {
     ''
   );
 }
+
 async function connectDB() {
-  if (isConnected) return;
-  const uri = getMongoUri();
-  if (!uri) {
-    console.warn("⚠️ MONGODB_URI is not set. Database operations will fail. Please provide it in the environment.");
-    return;
-  }
-  try {
-    await mongoose.connect(uri);
+  if (mongoose.connection.readyState === 1) {
     isConnected = true;
-    console.log("✅ Connected to MongoDB");
-  } catch (error) {
-    console.error("❌ Failed to connect to MongoDB:", error);
+    return mongoose.connection;
   }
+
+  if (!cachedPromise) {
+    const uri = getMongoUri();
+    if (!uri) {
+      console.warn("⚠️ MONGODB_URI is not set. Database operations will fail. Please provide it in the environment.");
+      return null;
+    }
+
+    const opts: mongoose.ConnectOptions = {
+      maxPoolSize: 10,                 // Keep up to 10 active connections in pool
+      minPoolSize: 2,                  // Keep minimum 2 connections pre-warmed
+      serverSelectionTimeoutMS: 5000,  // Fast fail timeout
+      socketTimeoutMS: 45000,          // Socket timeout
+    };
+
+    cachedPromise = mongoose.connect(uri, opts).then((m) => {
+      isConnected = true;
+      console.log("✅ Connected to MongoDB");
+      return m;
+    }).catch((err) => {
+      cachedPromise = null;
+      console.error("❌ Failed to connect to MongoDB:", err);
+      throw err;
+    });
+
+    (global as any).mongoosePromise = cachedPromise;
+  }
+
+  return cachedPromise;
 }
+
+// Proactively pre-warm connection on server initialization
+connectDB().catch(() => {});
 
 // --- Models ---
 
@@ -156,6 +182,9 @@ const transactionSchema = new mongoose.Schema<Transaction>({
   account: { type: String },
   recurrence: { type: String },
 }, { timestamps: true });
+
+transactionSchema.index({ userId: 1, date: -1 });
+transactionSchema.index({ recurrence: 1 });
 
 transactionSchema.set('toJSON', {
   virtuals: true,
@@ -251,7 +280,7 @@ app.get("/api/transactions", authenticateToken, async (req: any, res: any) => {
     if (!isConnected) {
       return res.status(503).json({ error: "Database not connected" });
     }
-    const transactions = await TransactionModel.find({ userId: req.user.userId }).sort({ date: -1 });
+    const transactions = await TransactionModel.find({ userId: req.user.userId }).sort({ date: -1 }).lean();
     res.json(transactions);
   } catch (error) {
     res.status(500).json({ error: "Failed to fetch transactions" });
@@ -307,7 +336,7 @@ app.delete("/api/transactions/:id", authenticateToken, async (req: any, res: any
       return res.json({ message: "Transaction already deleted" });
     }
 
-    const baseId = txToDelete.recurrence || txToDelete._id;
+    const baseId = txToDelete.recurrence || txToDelete._id.toString();
 
     // Delete the transaction itself
     await TransactionModel.findOneAndDelete({ _id: req.params.id, userId: req.user.userId });

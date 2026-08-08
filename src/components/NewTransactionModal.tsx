@@ -212,7 +212,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
       >
         
         {/* Fatura Header */}
-        <div className="relative px-6 py-5 border-b border-rose-100 dark:border-rose-950/40 bg-gradient-to-r from-rose-500/10 via-pink-500/5 to-transparent">
+        <div className="relative px-6 py-5 border-b border-rose-100 dark:border-rose-950/40 bg-linear-to-r from-rose-500/10 via-pink-500/5 to-transparent">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl flex items-center justify-center shadow-sm bg-rose-500 text-white shadow-rose-500/20">
@@ -665,7 +665,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
           </div>
 
           {/* Real-time Fatura Live Summary Card */}
-          <div className="bg-gradient-to-br from-slate-900 to-slate-950 text-white p-4 rounded-2xl shadow-xl space-y-2 border border-slate-800">
+          <div className="bg-linear-to-br from-slate-900 to-slate-950 text-white p-4 rounded-2xl shadow-xl space-y-2 border border-slate-800">
             <div className="flex items-center justify-between text-[11px] text-slate-400 uppercase tracking-widest font-bold border-b border-slate-800 pb-2">
               <span className="flex items-center gap-1.5 text-indigo-400">
                 <Receipt className="w-3.5 h-3.5" /> Prévia do Lançamento
@@ -675,7 +675,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
 
             <div className="flex items-center justify-between pt-1">
               <div>
-                <p className="font-extrabold text-sm text-white truncate max-w-[240px]">
+                <p className="font-extrabold text-sm text-white truncate max-w-60">
                   {description.trim() || 'Descrição da fatura'}
                 </p>
                 <div className="flex items-center gap-2 mt-1">
@@ -722,9 +722,9 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
             id="new-fatura-submit-btn"
             type="submit"
             form="new-fatura-form"
-            className="flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.98] text-white rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all shadow-lg shadow-indigo-500/25 ring-1 ring-white/20"
+            className="flex items-center justify-center gap-2 px-6 py-3 bg-linear-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.98] text-white rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all shadow-lg shadow-indigo-500/25 ring-1 ring-white/20"
           >
-            <Check className="w-4 h-4 stroke-[3]" />
+            <Check className="w-4 h-4 stroke-3" />
             Salvar Fatura
             <kbd className="hidden sm:inline-block ml-1 px-1.5 py-0.5 text-[10px] bg-white/20 text-white rounded font-mono font-normal">
               Ctrl + ↵

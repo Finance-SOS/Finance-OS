@@ -111,7 +111,7 @@ export function Dashboard({
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl p-4 rounded-2xl shadow-xl border border-slate-200/80 dark:border-zinc-800/80 text-xs min-w-[170px] animate-in fade-in zoom-in-95 duration-150">
+        <div className="bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl p-4 rounded-2xl shadow-xl border border-slate-200/80 dark:border-zinc-800/80 text-xs min-w-42.5 animate-in fade-in zoom-in-95 duration-150">
           <p className="font-bold text-slate-400 dark:text-zinc-500 mb-2.5 uppercase tracking-wider">{label}</p>
           <div className="flex flex-col gap-2">
             {payload.map((p: any, i: number) => {
@@ -141,7 +141,7 @@ export function Dashboard({
         
         {/* Total Faturas Card */}
         <div className="glass-card p-6 flex flex-col justify-between relative overflow-hidden group">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-rose-500 to-pink-500"></div>
+          <div className="absolute top-0 left-0 right-0 h-1 bg-linear-to-r from-rose-500 to-pink-500"></div>
           <div className="flex justify-between items-start mb-4">
             <div>
               <div className="flex items-center gap-2">
@@ -172,7 +172,7 @@ export function Dashboard({
 
         {/* Pending Invoices Card */}
         <div className="glass-card p-6 flex flex-col justify-between relative overflow-hidden group">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 to-orange-500"></div>
+          <div className="absolute top-0 left-0 right-0 h-1 bg-linear-to-r from-amber-400 to-orange-500"></div>
           <div className="flex justify-between items-start mb-4">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Faturas Pendentes</p>
@@ -195,7 +195,7 @@ export function Dashboard({
 
         {/* 3-Month Average Card */}
         <div className="glass-card p-6 flex flex-col justify-between relative overflow-hidden group">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-violet-500"></div>
+          <div className="absolute top-0 left-0 right-0 h-1 bg-linear-to-r from-indigo-500 via-purple-500 to-violet-500"></div>
           <div className="flex justify-between items-start mb-4">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Média (Últimos 3 Meses)</p>
@@ -228,7 +228,7 @@ export function Dashboard({
           </div>
           
           {pieData.length > 0 ? (
-            <div className="flex-1 min-h-[280px] flex items-center justify-center">
+            <div className="flex-1 min-h-70 flex items-center justify-center">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
@@ -250,7 +250,7 @@ export function Dashboard({
               </ResponsiveContainer>
             </div>
           ) : (
-            <div className="flex-1 min-h-[280px] flex items-center justify-center text-slate-400 dark:text-zinc-500 text-sm font-medium">
+            <div className="flex-1 min-h-70 flex items-center justify-center text-slate-400 dark:text-zinc-500 text-sm font-medium">
               Nenhuma fatura registrada para o período selecionado.
             </div>
           )}
@@ -277,7 +277,7 @@ export function Dashboard({
             </div>
           </div>
 
-          <div className="flex-1 min-h-[280px]">
+          <div className="flex-1 min-h-70">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={barData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <defs>

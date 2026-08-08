@@ -108,7 +108,7 @@ export function CalculatorWidget() {
     <div className="fixed bottom-6 right-6 z-40">
       <button 
         onClick={() => setIsOpen(!isOpen)}
-        className="w-14 h-14 bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-600 border-none rounded-2xl flex items-center justify-center text-white hover:scale-105 active:scale-95 transition-all shadow-xl shadow-indigo-500/30 ring-1 ring-white/20"
+        className="w-14 h-14 bg-linear-to-tr from-indigo-600 via-indigo-500 to-violet-600 border-none rounded-2xl flex items-center justify-center text-white hover:scale-105 active:scale-95 transition-all shadow-xl shadow-indigo-500/30 ring-1 ring-white/20"
         title="Calculadora Financeira"
       >
         <CalcIcon className="w-6 h-6 stroke-[2.2]" />
@@ -141,7 +141,7 @@ export function CalculatorWidget() {
             </div>
 
             {showHistory ? (
-              <div className="p-4 flex-1 h-[320px] overflow-y-auto">
+              <div className="p-4 flex-1 h-80 overflow-y-auto">
                 <div className="flex justify-between items-center mb-4">
                   <h4 className="text-[11px] font-extrabold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">Histórico</h4>
                   <button onClick={() => setHistory([])} className="text-xs font-semibold text-rose-500 flex items-center gap-1 hover:underline">

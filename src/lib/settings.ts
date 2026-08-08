@@ -101,3 +101,70 @@ export function getAccountLabel(id: string) {
   const found = accs.find(a => a.id === id);
   return found ? found.label : (paymentMethodLabels[id] || id);
 }
+
+export interface FontPreset {
+  id: string;
+  name: string;
+  description: string;
+  sans: string;
+  display: string;
+  mono: string;
+}
+
+export const FONT_PRESETS: FontPreset[] = [
+  {
+    id: 'jakarta',
+    name: 'Plus Jakarta & Space Grotesk (Modern Fintech)',
+    description: 'Tipografia moderna, limpa e de alta legibilidade para finanças.',
+    sans: '"Plus Jakarta Sans", sans-serif',
+    display: '"Space Grotesk", "Plus Jakarta Sans", sans-serif',
+    mono: '"JetBrains Mono", monospace'
+  },
+  {
+    id: 'inter',
+    name: 'Inter & JetBrains (Minimalist SaaS)',
+    description: 'Estilo limpo, preciso e minimalista (estilo Vercel/Linear).',
+    sans: '"Inter", sans-serif',
+    display: '"Inter", sans-serif',
+    mono: '"JetBrains Mono", monospace'
+  },
+  {
+    id: 'outfit',
+    name: 'Outfit & Sora (Vibrante & Geométrico)',
+    description: 'Design arredondado, amigável e com personalidade marcante.',
+    sans: '"Outfit", sans-serif',
+    display: '"Sora", sans-serif',
+    mono: '"Space Mono", monospace'
+  },
+  {
+    id: 'space',
+    name: 'Space Grotesk (Tech Modern)',
+    description: 'Visual futurista e alinhamento numérico impecável.',
+    sans: '"Space Grotesk", sans-serif',
+    display: '"Space Grotesk", sans-serif',
+    mono: '"JetBrains Mono", monospace'
+  },
+  {
+    id: 'montserrat',
+    name: 'Roboto & Montserrat (Editorial Clássico)',
+    description: 'Fontes sólidas com contraste e hierarquia marcantes.',
+    sans: '"Roboto", sans-serif',
+    display: '"Montserrat", sans-serif',
+    mono: '"JetBrains Mono", monospace'
+  }
+];
+
+export function applyFontPreset(presetId: string) {
+  if (typeof window === 'undefined') return;
+  const preset = FONT_PRESETS.find(p => p.id === presetId) || FONT_PRESETS[0];
+  document.documentElement.style.setProperty('--font-app-sans', preset.sans);
+  document.documentElement.style.setProperty('--font-app-display', preset.display);
+  document.documentElement.style.setProperty('--font-app-mono', preset.mono);
+  localStorage.setItem('selectedFontPreset', preset.id);
+  window.dispatchEvent(new Event('font-updated'));
+}
+
+export function getSelectedFontPreset(): string {
+  if (typeof window === 'undefined') return 'jakarta';
+  return localStorage.getItem('selectedFontPreset') || 'jakarta';
+}

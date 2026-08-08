@@ -12,6 +12,7 @@ import { categoryColors, categoryLabels } from './lib/constants';
 import { getOccurrences } from './lib/dateUtils';
 import { generateMockTransactions } from './lib/mockData';
 import { CalculatorWidget } from './components/Calculator';
+import { applyFontPreset, getSelectedFontPreset } from './lib/settings';
 
 const months = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -30,6 +31,10 @@ export default function App() {
   const [viewMode, setViewMode] = useState<ViewMode>('month');
   const [customStartDate, setCustomStartDate] = useState(getLocalISODate());
   const [customEndDate, setCustomEndDate] = useState(getLocalISODate());
+
+  useEffect(() => {
+    applyFontPreset(getSelectedFontPreset());
+  }, []);
 
   useEffect(() => {
     if (token) {
@@ -515,19 +520,19 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-50/70 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 transition-colors duration-200 relative overflow-x-hidden antialiased">
       {/* Dynamic Ambient Background Glows */}
-      <div className="fixed top-0 left-1/3 -translate-x-1/2 w-[600px] h-[400px] bg-indigo-500/10 dark:bg-indigo-600/10 rounded-full blur-[140px] -z-10 pointer-events-none" />
-      <div className="fixed top-1/2 right-0 w-[500px] h-[500px] bg-emerald-500/10 dark:bg-emerald-600/10 rounded-full blur-[160px] -z-10 pointer-events-none" />
-      <div className="fixed bottom-0 left-10 w-[500px] h-[400px] bg-violet-500/10 dark:bg-violet-600/10 rounded-full blur-[140px] -z-10 pointer-events-none" />
+      <div className="fixed top-0 left-1/3 -translate-x-1/2 w-150 h-100 bg-indigo-500/10 dark:bg-indigo-600/10 rounded-full blur-[140px] -z-10 pointer-events-none" />
+      <div className="fixed top-1/2 right-0 w-125 h-125 bg-emerald-500/10 dark:bg-emerald-600/10 rounded-full blur-[160px] -z-10 pointer-events-none" />
+      <div className="fixed bottom-0 left-10 w-125 h-100 bg-violet-500/10 dark:bg-violet-600/10 rounded-full blur-[140px] -z-10 pointer-events-none" />
 
       {/* Top Navigation Bar */}
       <nav className="glass-header px-4 sm:px-8 py-3.5 flex justify-between items-center z-40 print:hidden">
         <div className="flex items-center gap-4 sm:gap-6">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/25 ring-1 ring-white/20">
+            <div className="w-10 h-10 rounded-xl bg-linear-to-tr from-indigo-600 via-indigo-500 to-violet-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/25 ring-1 ring-white/20">
               <WalletIcon className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-lg font-bold bg-gradient-to-r from-slate-900 via-slate-800 to-slate-700 dark:from-white dark:via-zinc-200 dark:to-zinc-400 bg-clip-text text-transparent tracking-tight">
+              <h1 className="text-lg font-bold bg-linear-to-r from-slate-900 via-slate-800 to-slate-700 dark:from-white dark:via-zinc-200 dark:to-zinc-400 bg-clip-text text-transparent tracking-tight">
                 Finanças
               </h1>
               <p className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 -mt-1 hidden sm:block">
@@ -584,7 +589,7 @@ export default function App() {
       </nav>
 
       {/* Main Content Area */}
-      <main className="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6">
+      <main className="flex-1 w-full max-w-350 mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6">
         
         {/* Header Actions & Filters */}
         <motion.header 
@@ -653,7 +658,7 @@ export default function App() {
 
           <button 
             onClick={() => setIsModalOpen(true)} 
-            className="flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.98] text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition-all shadow-md shadow-indigo-500/20 ring-1 ring-white/20 w-full md:w-auto"
+            className="flex items-center justify-center gap-2 bg-linear-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.98] text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition-all shadow-md shadow-indigo-500/20 ring-1 ring-white/20 w-full md:w-auto"
           >
             <PlusIcon className="w-4 h-4 stroke-[2.5]" />
             Nova Fatura

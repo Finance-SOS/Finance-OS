@@ -235,8 +235,8 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
 
   if (transactions.length === 0) {
     return (
-      <div className="bg-white/50 dark:bg-zinc-900/30 border-2 border-dashed border-zinc-200 dark:border-zinc-800/50 rounded-[2rem] p-12 text-center transition-all flex flex-col items-center justify-center min-h-[350px] shadow-sm backdrop-blur-sm mt-4">
-        <div className="w-20 h-20 bg-gradient-to-tr from-indigo-100 to-emerald-100 dark:from-indigo-900/30 dark:to-emerald-900/30 rounded-3xl flex items-center justify-center mb-6 shadow-inner rotate-3 hover:rotate-0 transition-transform">
+      <div className="bg-white/50 dark:bg-zinc-900/30 border-2 border-dashed border-zinc-200 dark:border-zinc-800/50 rounded-4xl p-12 text-center transition-all flex flex-col items-center justify-center min-h-87.5 shadow-sm backdrop-blur-sm mt-4">
+        <div className="w-20 h-20 bg-linear-to-tr from-indigo-100 to-emerald-100 dark:from-indigo-900/30 dark:to-emerald-900/30 rounded-3xl flex items-center justify-center mb-6 shadow-inner rotate-3 hover:rotate-0 transition-transform">
           <CircleEllipsis className="w-10 h-10 text-indigo-500 dark:text-indigo-400" />
         </div>
         <p className="text-zinc-800 dark:text-zinc-200 text-xl font-bold tracking-tight mb-2">Nenhuma fatura encontrada</p>
@@ -342,7 +342,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                       onChange={handleSelectAll}
                     />
                     <div className="w-4 h-4 bg-white dark:bg-zinc-950 border-2 border-slate-300 dark:border-zinc-700 rounded-md peer-checked:bg-indigo-600 peer-checked:border-indigo-600 flex items-center justify-center transition-colors">
-                      {sortedTransactions.length > 0 && selectedIds.size === sortedTransactions.length && <Check className="w-3 h-3 text-white stroke-[3]" />}
+                      {sortedTransactions.length > 0 && selectedIds.size === sortedTransactions.length && <Check className="w-3 h-3 text-white stroke-3" />}
                     </div>
                   </label>
                 </th>
@@ -448,7 +448,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                           </div>
                           <div className="flex flex-col gap-1.5 w-full">
                             <span className="font-semibold text-[11px] uppercase tracking-wider text-zinc-500">Parcelas</span>
-                            <div className="flex items-center justify-between gap-1 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 rounded-xl px-2 py-1 shadow-sm w-full h-[42px]">
+                            <div className="flex items-center justify-between gap-1 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-700 rounded-xl px-2 py-1 shadow-sm w-full h-10.5">
                               <div className="flex items-center gap-1">
                                 <button
                                   type="button"
@@ -631,7 +631,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
                                   </span>
                                 )}
                                 {tx.attachment && (
-                                  <span className="truncate max-w-[120px] md:max-w-[200px]" title="Anexo/Anotação">
+                                  <span className="truncate max-w-30 md:max-w-50" title="Anexo/Anotação">
                                     {tx.attachment.startsWith('data:image') ? (
                                       <a href={tx.attachment} target="_blank" rel="noreferrer" className="text-indigo-600 dark:text-indigo-400 hover:underline font-bold" onClick={(e) => {
                                         e.preventDefault();

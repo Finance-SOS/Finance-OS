@@ -45,15 +45,15 @@ export function Auth({ onLogin }: AuthProps) {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50/80 dark:bg-zinc-950 transition-colors relative overflow-hidden antialiased">
       {/* Dynamic Ambient Background Glows */}
-      <div className="fixed top-1/4 left-1/2 -translate-x-1/2 w-[550px] h-[450px] bg-indigo-500/10 dark:bg-indigo-600/15 rounded-full blur-[140px] -z-10 pointer-events-none" />
-      <div className="fixed bottom-10 right-10 w-[400px] h-[400px] bg-violet-500/10 dark:bg-violet-600/10 rounded-full blur-[140px] -z-10 pointer-events-none" />
+      <div className="fixed top-1/4 left-1/2 -translate-x-1/2 w-137.5 h-112.5 bg-indigo-500/10 dark:bg-indigo-600/15 rounded-full blur-[140px] -z-10 pointer-events-none" />
+      <div className="fixed bottom-10 right-10 w-100 h-100 bg-violet-500/10 dark:bg-violet-600/10 rounded-full blur-[140px] -z-10 pointer-events-none" />
 
       <div className="w-full max-w-md">
         <div className="text-center mb-8 flex flex-col items-center">
-          <div className="w-16 h-16 bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 rounded-2xl flex items-center justify-center mb-4 shadow-xl shadow-indigo-500/25 ring-1 ring-white/20">
+          <div className="w-16 h-16 bg-linear-to-tr from-indigo-600 via-indigo-500 to-violet-500 rounded-2xl flex items-center justify-center mb-4 shadow-xl shadow-indigo-500/25 ring-1 ring-white/20">
             <WalletIcon className="w-8 h-8 text-white" />
           </div>
-          <h1 className="text-3xl font-extrabold bg-gradient-to-r from-slate-900 via-slate-800 to-slate-700 dark:from-white dark:via-zinc-200 dark:to-zinc-400 bg-clip-text text-transparent tracking-tight mb-2">
+          <h1 className="text-3xl font-extrabold bg-linear-to-r from-slate-900 via-slate-800 to-slate-700 dark:from-white dark:via-zinc-200 dark:to-zinc-400 bg-clip-text text-transparent tracking-tight mb-2">
             {isLogin ? 'Bem-vindo de volta' : 'Crie sua conta'}
           </h1>
           <p className="text-xs font-semibold text-slate-500 dark:text-zinc-400">
@@ -109,7 +109,7 @@ export function Auth({ onLogin }: AuthProps) {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full flex items-center justify-center py-3 px-4 border border-transparent rounded-xl shadow-md shadow-indigo-500/20 text-xs font-extrabold uppercase tracking-wider text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.99] disabled:opacity-70 disabled:cursor-not-allowed transition-all"
+              className="w-full flex items-center justify-center py-3 px-4 border border-transparent rounded-xl shadow-md shadow-indigo-500/20 text-xs font-extrabold uppercase tracking-wider text-white bg-linear-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.99] disabled:opacity-70 disabled:cursor-not-allowed transition-all"
             >
               {isLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
