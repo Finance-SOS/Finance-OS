@@ -374,7 +374,12 @@ app.post("/api/auth/verify-reset-code", async (req, res) => {
       }
     );
 
-    res.json({ message: "Senha redefinida com sucesso! Você já pode fazer login com sua nova senha." });
+    const token = jwt.sign({ userId: user._id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
+    res.json({ 
+      message: "Senha redefinida com sucesso!", 
+      token, 
+      user: user.toJSON() 
+    });
   } catch (error: any) {
     console.error("❌ Verify reset code error:", error);
     res.status(500).json({ error: error.message || "Falha ao verificar código e atualizar senha" });

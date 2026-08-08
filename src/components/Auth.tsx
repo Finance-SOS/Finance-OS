@@ -38,9 +38,10 @@ export function Auth({ onLogin }: AuthProps) {
             throw new Error(data.error || 'Falha ao solicitar código de verificação');
           }
 
-          setSuccessMsg('Código de 6 dígitos gerado! Digite o código e sua nova senha.');
+          setSuccessMsg('Código de 6 dígitos gerado e preenchido! Digite sua nova senha para entrar.');
           if (data.code) {
             setDemoCode(data.code);
+            setVerificationCode(data.code);
           }
           setResetStep(2);
         } catch (err: any) {
@@ -63,13 +64,15 @@ export function Auth({ onLogin }: AuthProps) {
             throw new Error(data.error || 'Código inválido ou expirado');
           }
 
-          setSuccessMsg(data.message || 'Senha redefinida com sucesso! Faça login com a nova senha.');
-          setMode('login');
-          setResetStep(1);
-          setPassword('');
-          setNewPassword('');
-          setVerificationCode('');
-          setDemoCode('');
+          if (data.token && data.user) {
+            onLogin(data.token, data.user);
+          } else {
+            setSuccessMsg(data.message || 'Senha redefinida com sucesso! Faça login com a nova senha.');
+            setMode('login');
+            setResetStep(1);
+            setPassword('');
+            setNewPassword('');
+          }
         } catch (err: any) {
           setError(err.message);
         } finally {
