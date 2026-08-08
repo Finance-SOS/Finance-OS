@@ -102,16 +102,17 @@ async function connectDB() {
     return mongoose.connection;
   }
 
-  if (!cachedPromise) {
-    const uri = getMongoUri();
-    if (!uri) {
-      console.warn("⚠️ MONGODB_URI is not set. Database operations will fail. Please provide it in the environment.");
-      return null;
-    }
+  const uri = getMongoUri();
+  if (!uri || (!uri.startsWith("mongodb://") && !uri.startsWith("mongodb+srv://"))) {
+    isConnected = false;
+    console.warn("⚠️ MONGODB_URI está ausente ou inválido (deve começar com 'mongodb://' ou 'mongodb+srv://').");
+    return null;
+  }
 
+  if (!cachedPromise) {
     const opts: mongoose.ConnectOptions = {
       maxPoolSize: 10,                 // Keep up to 10 active connections in pool
-      minPoolSize: 2,                  // Keep minimum 2 connections pre-warmed
+      minPoolSize: 1,                  // Minimum pool size
       serverSelectionTimeoutMS: 5000,  // Fast fail timeout
       socketTimeoutMS: 45000,          // Socket timeout
     };
@@ -122,14 +123,21 @@ async function connectDB() {
       return m;
     }).catch((err) => {
       cachedPromise = null;
-      console.error("❌ Failed to connect to MongoDB:", err);
-      throw err;
+      isConnected = false;
+      console.error("❌ Failed to connect to MongoDB:", err?.message || err);
+      return null as any;
     });
 
     (global as any).mongoosePromise = cachedPromise;
   }
 
-  return cachedPromise;
+  try {
+    await cachedPromise;
+  } catch (err) {
+    isConnected = false;
+  }
+
+  return mongoose.connection;
 }
 
 // Proactively pre-warm connection on server initialization

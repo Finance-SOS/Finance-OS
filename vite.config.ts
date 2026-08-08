@@ -20,9 +20,9 @@ export default defineConfig(() => {
           display: 'standalone',
           icons: [
             {
-              src: '/favicon.png',
+              src: '/favicon.svg',
               sizes: 'any',
-              type: 'image/png',
+              type: 'image/svg+xml',
               purpose: 'any'
             }
           ]
