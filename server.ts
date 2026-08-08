@@ -15,6 +15,8 @@ dotenv.config();
 
 // Initialize express app
 const app = express();
+app.disable('x-powered-by');
+
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 const JWT_SECRET = process.env.JWT_SECRET || "fallback_default_secret_key_change_me";
 
@@ -28,6 +30,8 @@ if (JWT_SECRET === "fallback_default_secret_key_change_me" && process.env.NODE_E
 // Security Middlewares
 app.use(helmet({
   contentSecurityPolicy: process.env.NODE_ENV === "production" ? undefined : false,
+  crossOriginResourcePolicy: { policy: "cross-origin" },
+  referrerPolicy: { policy: "strict-origin-when-cross-origin" },
 }));
 
 // Restrict CORS
@@ -221,13 +225,21 @@ app.post("/api/auth/register", async (req, res) => {
     await connectDB();
     if (!isConnected) return res.status(503).json({ error: "Database not connected" });
     
-    const { email, password } = req.body;
+    let { email, password } = req.body;
     if (!email || !password) return res.status(400).json({ error: "Email and password are required" });
+
+    email = String(email).trim().toLowerCase();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) return res.status(400).json({ error: "Invalid email format" });
+
+    if (typeof password !== "string" || password.length < 6) {
+      return res.status(400).json({ error: "Password must be at least 6 characters long" });
+    }
 
     const existingUser = await UserModel.findOne({ email });
     if (existingUser) return res.status(400).json({ error: "Email already exists" });
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(password, 12);
     const newUser = new UserModel({ email, password: hashedPassword });
     await newUser.save();
 
@@ -243,9 +255,10 @@ app.post("/api/auth/login", async (req, res) => {
     await connectDB();
     if (!isConnected) return res.status(503).json({ error: "Database not connected" });
     
-    const { email, password } = req.body;
+    let { email, password } = req.body;
     if (!email || !password) return res.status(400).json({ error: "Email and password are required" });
 
+    email = String(email).trim().toLowerCase();
     const user = await UserModel.findOne({ email });
     if (!user) return res.status(401).json({ error: "Invalid email or password" });
 
@@ -307,10 +320,11 @@ app.put("/api/transactions/:id", authenticateToken, async (req: any, res: any) =
     if (!isConnected) {
       return res.status(503).json({ error: "Database not connected" });
     }
-    // Only update if it belongs to the user
+    // Sanitize payload to prevent mutating _id or userId
+    const { _id, userId, ...updateData } = req.body;
     const updatedTx = await TransactionModel.findOneAndUpdate(
       { _id: req.params.id, userId: req.user.userId },
-      req.body,
+      updateData,
       { new: true }
     );
     if (!updatedTx) {
