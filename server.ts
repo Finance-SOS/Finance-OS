@@ -138,6 +138,8 @@ connectDB().catch(() => {});
 const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true },
   password: { type: String, required: true },
+  resetCode: { type: String },
+  resetCodeExpires: { type: Date },
 }, { timestamps: true });
 
 userSchema.set('toJSON', {
@@ -147,10 +149,19 @@ userSchema.set('toJSON', {
     ret.id = ret._id;
     delete ret._id;
     delete ret.password; // Don't expose password hash
+    delete ret.resetCode;
+    delete ret.resetCodeExpires;
   }
 });
 
-const UserModel = (mongoose.models.User) || mongoose.model<any>('User', userSchema);
+interface UserDoc extends mongoose.Document {
+  email: string;
+  password: string;
+  resetCode?: string;
+  resetCodeExpires?: Date;
+}
+
+const UserModel = (mongoose.models.User as mongoose.Model<UserDoc>) || mongoose.model<UserDoc>('User', userSchema);
 
 // Transaction Model
 interface Transaction {
@@ -269,6 +280,93 @@ app.post("/api/auth/login", async (req, res) => {
     res.json({ token, user: user.toJSON() });
   } catch (error) {
     res.status(500).json({ error: "Failed to login" });
+  }
+});
+
+app.post("/api/auth/forgot-password", async (req, res) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.status(503).json({ error: "Banco de dados desconectado. Conecte o MongoDB para utilizar esta função." });
+    
+    let { email } = req.body;
+    if (!email) return res.status(400).json({ error: "E-mail é obrigatório" });
+
+    email = String(email).trim().toLowerCase();
+    
+    // Generate a 6-digit verification code (expires in 15 minutes)
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const expires = new Date(Date.now() + 15 * 60 * 1000); // 15 mins
+
+    const user = await UserModel.findOneAndUpdate(
+      { email },
+      { resetCode: code, resetCodeExpires: expires },
+      { new: true }
+    );
+
+    if (!user) {
+      return res.status(404).json({ error: "Nenhuma conta foi encontrada com este e-mail" });
+    }
+
+    console.log(`🔑 Verification code for ${email}: ${code}`);
+
+    res.json({ 
+      message: "Código de verificação de 6 dígitos gerado com sucesso!",
+      code: code // In dev/demo, code is returned for instant testing
+    });
+  } catch (error: any) {
+    console.error("❌ Forgot password error:", error);
+    res.status(500).json({ error: error.message || "Falha ao processar solicitação de recuperação de senha" });
+  }
+});
+
+app.post("/api/auth/verify-reset-code", async (req, res) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.status(503).json({ error: "Banco de dados desconectado. Conecte o MongoDB para utilizar esta função." });
+    
+    let { email, code, newPassword } = req.body;
+    if (!email || !code || !newPassword) {
+      return res.status(400).json({ error: "E-mail, código de verificação e nova senha são obrigatórios" });
+    }
+
+    email = String(email).trim().toLowerCase();
+    code = String(code).trim();
+
+    if (typeof newPassword !== "string" || newPassword.length < 6) {
+      return res.status(400).json({ error: "A senha deve ter no mínimo 6 caracteres" });
+    }
+
+    const user = await UserModel.findOne({ email });
+    if (!user) {
+      return res.status(404).json({ error: "Usuário não encontrado" });
+    }
+
+    if (!user.resetCode || !user.resetCodeExpires) {
+      return res.status(400).json({ error: "Nenhuma solicitação de redefinição encontrada. Solicite um código primeiro." });
+    }
+
+    if (new Date() > new Date(user.resetCodeExpires)) {
+      return res.status(400).json({ error: "O código de verificação expirou. Por favor, solicite um novo código." });
+    }
+
+    if (user.resetCode !== code) {
+      return res.status(400).json({ error: "Código de verificação incorreto. Verifique o código e tente novamente." });
+    }
+
+    // Code is valid! Hash new password and clear resetCode atomic update
+    const hashedPassword = await bcrypt.hash(newPassword, 12);
+    await UserModel.updateOne(
+      { _id: user._id },
+      { 
+        $set: { password: hashedPassword },
+        $unset: { resetCode: "", resetCodeExpires: "" }
+      }
+    );
+
+    res.json({ message: "Senha redefinida com sucesso! Você já pode fazer login com sua nova senha." });
+  } catch (error: any) {
+    console.error("❌ Verify reset code error:", error);
+    res.status(500).json({ error: error.message || "Falha ao verificar código e atualizar senha" });
   }
 });
 
