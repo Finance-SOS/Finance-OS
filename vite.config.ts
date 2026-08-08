@@ -21,13 +21,9 @@ export default defineConfig(() => {
           icons: [
             {
               src: '/favicon.png',
-              sizes: '192x192',
-              type: 'image/png'
-            },
-            {
-              src: '/favicon.png',
-              sizes: '512x512',
-              type: 'image/png'
+              sizes: 'any',
+              type: 'image/png',
+              purpose: 'any'
             }
           ]
         }
