@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Transaction, TransactionType } from '../types';
 import { formatCurrency, formatDate } from '../lib/utils';
 import { useSettings, getCategoryLabel, getAccountLabel } from '../lib/settings';
-import { ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, CircleEllipsis, Repeat, Check, X, Search, Filter, Download, Printer, Minus, Plus, Copy, List, AlignJustify, CheckCircle2, Shirt, PawPrint, Sofa, Landmark, TrendingUp, Laptop, Sparkles, Gift, Briefcase, Coffee, Music, ShoppingBag, Plane, Gamepad2, Wrench, Scissors, Zap } from 'lucide-react';
+import { ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, CircleEllipsis, Repeat, Check, X, Search, Filter, Download, Printer, Minus, Plus, Copy, List, AlignJustify, CheckCircle2, Receipt, Clock, Shirt, PawPrint, Sofa, Landmark, TrendingUp, Laptop, Sparkles, Gift, Briefcase, Coffee, Music, ShoppingBag, Plane, Gamepad2, Wrench, Scissors, Zap } from 'lucide-react';
 
 const ICON_MAP: Record<string, React.ElementType> = {
   Utensils, Car, Home, Film, HeartPulse, GraduationCap, Shirt, PawPrint, Sofa, Landmark, TrendingUp, Laptop, Sparkles, Gift, Briefcase, Coffee, Music, ShoppingBag, Plane, Gamepad2, Wrench, Scissors, Zap, CircleEllipsis
@@ -251,6 +251,45 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
       <div className="hidden print:flex flex-col items-center justify-center border-b-2 border-zinc-900 pb-4 mb-6">
         <h1 className="text-2xl font-bold uppercase tracking-widest text-zinc-900">Relatório de Finanças</h1>
         <p className="text-sm font-medium text-zinc-600 mt-1">Gerado em: {new Date().toLocaleDateString('pt-BR')} às {new Date().toLocaleTimeString('pt-BR')}</p>
+      </div>
+
+      {/* Quick Summary Cards Banner */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 print:hidden">
+        <div className="glass-card p-3.5 px-4 flex items-center justify-between">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Total Faturas</p>
+            <p className="text-base font-extrabold text-slate-900 dark:text-zinc-100 font-mono-numbers mt-0.5">
+              {formatCurrency(sortedTransactions.reduce((a, b) => a + (b.amount || 0), 0))}
+            </p>
+          </div>
+          <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+            <Receipt className="w-4 h-4" />
+          </div>
+        </div>
+
+        <div className="glass-card p-3.5 px-4 flex items-center justify-between">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Pagas</p>
+            <p className="text-base font-extrabold text-emerald-600 dark:text-emerald-400 font-mono-numbers mt-0.5">
+              {formatCurrency(sortedTransactions.filter(t => t.isPaid).reduce((a, b) => a + (b.amount || 0), 0))}
+            </p>
+          </div>
+          <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+            <CheckCircle2 className="w-4 h-4" />
+          </div>
+        </div>
+
+        <div className="glass-card p-3.5 px-4 flex items-center justify-between">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Pendentes</p>
+            <p className="text-base font-extrabold text-amber-600 dark:text-amber-400 font-mono-numbers mt-0.5">
+              {formatCurrency(sortedTransactions.filter(t => !t.isPaid).reduce((a, b) => a + (b.amount || 0), 0))}
+            </p>
+          </div>
+          <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+            <Clock className="w-4 h-4" />
+          </div>
+        </div>
       </div>
 
       {/* Toolbar */}

@@ -667,40 +667,38 @@ export default function App() {
 
         {/* Navigation Tabs */}
         <div className="bg-slate-200/50 dark:bg-zinc-900/60 p-1.5 rounded-2xl border border-slate-200/80 dark:border-zinc-800/80 backdrop-blur-sm self-start print:hidden">
-          <div className="flex space-x-1">
-            <button
-              onClick={() => setCurrentTab('transactions')}
-              className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl transition-all ${
-                currentTab === 'transactions' 
-                  ? 'bg-white dark:bg-zinc-800 text-indigo-600 dark:text-indigo-400 shadow-sm border border-slate-200/60 dark:border-zinc-700/60' 
-                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 hover:bg-slate-100/50 dark:hover:bg-zinc-800/40'
-              }`}
-            >
-              <ListOrdered className="w-4 h-4" />
-              Transações
-            </button>
-            <button
-              onClick={() => setCurrentTab('overview')}
-              className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl transition-all ${
-                currentTab === 'overview' 
-                  ? 'bg-white dark:bg-zinc-800 text-indigo-600 dark:text-indigo-400 shadow-sm border border-slate-200/60 dark:border-zinc-700/60' 
-                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 hover:bg-slate-100/50 dark:hover:bg-zinc-800/40'
-              }`}
-            >
-              <LayoutDashboard className="w-4 h-4" />
-              Visão Geral
-            </button>
-            <button
-              onClick={() => setCurrentTab('settings')}
-              className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl transition-all ${
-                currentTab === 'settings' 
-                  ? 'bg-white dark:bg-zinc-800 text-indigo-600 dark:text-indigo-400 shadow-sm border border-slate-200/60 dark:border-zinc-700/60' 
-                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 hover:bg-slate-100/50 dark:hover:bg-zinc-800/40'
-              }`}
-            >
-              <SettingsIcon className="w-4 h-4" />
-              Configurações
-            </button>
+          <div className="flex space-x-1 relative">
+            {[
+              { id: 'transactions', label: 'Transações', icon: ListOrdered },
+              { id: 'overview', label: 'Visão Geral', icon: LayoutDashboard },
+              { id: 'settings', label: 'Configurações', icon: SettingsIcon },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const isActive = currentTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setCurrentTab(tab.id as any)}
+                  className={`relative flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl transition-colors cursor-pointer ${
+                    isActive 
+                      ? 'text-indigo-600 dark:text-indigo-400' 
+                      : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.div
+                      layoutId="activeTabPill"
+                      className="absolute inset-0 bg-white dark:bg-zinc-800 rounded-xl shadow-sm border border-slate-200/60 dark:border-zinc-700/60"
+                      transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center gap-2">
+                    <Icon className="w-4 h-4" />
+                    {tab.label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
