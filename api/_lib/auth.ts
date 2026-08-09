@@ -5,6 +5,8 @@ import type { IncomingMessage, ServerResponse } from 'http';
 const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true },
   password: { type: String, required: true },
+  resetCode: { type: String },
+  resetCodeExpires: { type: Date },
 }, { timestamps: true });
 
 userSchema.set('toJSON', {
@@ -14,6 +16,8 @@ userSchema.set('toJSON', {
     ret.id = ret._id;
     delete ret._id;
     delete ret.password;
+    delete ret.resetCode;
+    delete ret.resetCodeExpires;
   }
 });
 
