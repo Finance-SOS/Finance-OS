@@ -111,17 +111,17 @@ export function Dashboard({
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl p-4 rounded-2xl shadow-xl border border-slate-200/80 dark:border-zinc-800/80 text-xs min-w-42.5 animate-in fade-in zoom-in-95 duration-150">
-          <p className="font-bold text-slate-400 dark:text-zinc-500 mb-2.5 uppercase tracking-wider">{label}</p>
+        <div className="glass-card backdrop-blur-2xl p-4 rounded-2xl shadow-2xl border border-white/60 dark:border-white/20 text-xs min-w-44 animate-in fade-in zoom-in-95 duration-150">
+          <p className="font-extrabold text-slate-500 dark:text-zinc-400 mb-2.5 uppercase tracking-widest text-[10px]">{label}</p>
           <div className="flex flex-col gap-2">
             {payload.map((p: any, i: number) => {
               return (
                 <div key={i} className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    <div className="w-2.5 h-2.5 rounded-full bg-rose-500" style={p.payload.color ? { backgroundColor: p.payload.color } : {}} />
-                    <span className="font-semibold text-slate-600 dark:text-zinc-400">{p.name}</span>
+                    <div className="w-2.5 h-2.5 rounded-full shadow-sm" style={p.payload.color ? { backgroundColor: p.payload.color } : { backgroundColor: '#f43f5e' }} />
+                    <span className="font-bold text-slate-700 dark:text-zinc-200">{p.name}</span>
                   </div>
-                  <span className="font-bold font-mono-numbers text-rose-600 dark:text-rose-400">
+                  <span className="font-extrabold font-mono-numbers text-rose-600 dark:text-rose-400">
                     {formatCurrency(p.value)}
                   </span>
                 </div>
@@ -137,77 +137,77 @@ export function Dashboard({
   return (
     <div className="flex flex-col gap-6 w-full pb-6">
       {/* Cards Row */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         
         {/* Total Faturas Card */}
         <div className="glass-card p-6 flex flex-col justify-between relative overflow-hidden group">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-linear-to-r from-rose-500 to-pink-500"></div>
+          <div className="absolute top-0 left-0 right-0 h-1.5 bg-linear-to-r from-rose-500 via-pink-500 to-amber-500"></div>
           <div className="flex justify-between items-start mb-4">
             <div>
               <div className="flex items-center gap-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Total em Faturas</p>
+                <p className="text-[11px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-zinc-400">Total em Faturas</p>
                 {previousMonthsAverageExpense > 0 && (
-                  <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                  <div className={`flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold backdrop-blur-md border ${
                     isHigherThanAverage 
-                      ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400' 
-                      : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400'
+                      ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30' 
+                      : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
                   }`} title="Comparado à média dos últimos 3 meses">
                     {isHigherThanAverage ? <TrendingUpIcon className="w-3 h-3" /> : <TrendingDownIcon className="w-3 h-3" />}
                     <span>{Math.abs(diffPercentage).toFixed(1)}%</span>
                   </div>
                 )}
               </div>
-              <h3 className="text-3xl font-extrabold text-rose-600 dark:text-rose-400 tracking-tight font-mono-numbers mt-1.5">
+              <h3 className="text-3xl font-black text-rose-600 dark:text-rose-400 tracking-tight font-mono-numbers mt-2 drop-shadow-xs">
                 {formatCurrency(currentMonthExpense)}
               </h3>
             </div>
-            <div className="w-11 h-11 bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 rounded-xl flex items-center justify-center border border-rose-100 dark:border-rose-500/20 shadow-sm group-hover:scale-105 transition-transform">
-              <Receipt className="w-5 h-5" />
+            <div className="w-12 h-12 glass-button text-rose-600 dark:text-rose-400 rounded-2xl flex items-center justify-center border-rose-200/60 dark:border-rose-500/30 shadow-md group-hover:scale-110 transition-transform">
+              <Receipt className="w-6 h-6" />
             </div>
           </div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-zinc-400 mt-2 pt-3 border-t border-slate-100 dark:border-zinc-800/60">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-zinc-400 mt-2 pt-3 border-t border-slate-200/50 dark:border-white/10">
             <span>Total consolidado do período selecionado</span>
           </div>
         </div>
 
         {/* Pending Invoices Card */}
         <div className="glass-card p-6 flex flex-col justify-between relative overflow-hidden group">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-linear-to-r from-amber-400 to-orange-500"></div>
+          <div className="absolute top-0 left-0 right-0 h-1.5 bg-linear-to-r from-amber-400 via-orange-500 to-rose-500"></div>
           <div className="flex justify-between items-start mb-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Faturas Pendentes</p>
-              <h3 className={`text-3xl font-extrabold tracking-tight font-mono-numbers mt-1.5 ${pendingTotal > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+              <p className="text-[11px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-zinc-400">Faturas Pendentes</p>
+              <h3 className={`text-3xl font-black tracking-tight font-mono-numbers mt-2 drop-shadow-xs ${pendingTotal > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
                 {formatCurrency(pendingTotal)}
               </h3>
             </div>
-            <div className="w-11 h-11 bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 rounded-xl flex items-center justify-center border border-amber-100 dark:border-amber-500/20 shadow-sm group-hover:scale-105 transition-transform">
-              {pendingTotal > 0 ? <Clock className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5 text-emerald-500" />}
+            <div className="w-12 h-12 glass-button text-amber-600 dark:text-amber-400 rounded-2xl flex items-center justify-center border-amber-200/60 dark:border-amber-500/30 shadow-md group-hover:scale-110 transition-transform">
+              {pendingTotal > 0 ? <Clock className="w-6 h-6" /> : <CheckCircle2 className="w-6 h-6 text-emerald-500" />}
             </div>
           </div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-zinc-400 mt-2 pt-3 border-t border-slate-100 dark:border-zinc-800/60">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-zinc-400 mt-2 pt-3 border-t border-slate-200/50 dark:border-white/10">
             {pendingInvoices.length > 0 ? (
-              <span className="text-amber-600 dark:text-amber-400 font-bold">{pendingInvoices.length} {pendingInvoices.length === 1 ? 'fatura pendente' : 'faturas pendentes'}</span>
+              <span className="text-amber-600 dark:text-amber-400 font-extrabold">{pendingInvoices.length} {pendingInvoices.length === 1 ? 'fatura pendente' : 'faturas pendentes'}</span>
             ) : (
-              <span className="text-emerald-600 dark:text-emerald-400 font-bold">Todas as faturas estão pagas!</span>
+              <span className="text-emerald-600 dark:text-emerald-400 font-extrabold">Todas as faturas estão pagas!</span>
             )}
           </div>
         </div>
 
         {/* 3-Month Average Card */}
         <div className="glass-card p-6 flex flex-col justify-between relative overflow-hidden group">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-linear-to-r from-indigo-500 via-purple-500 to-violet-500"></div>
+          <div className="absolute top-0 left-0 right-0 h-1.5 bg-linear-to-r from-indigo-500 via-purple-500 to-cyan-500"></div>
           <div className="flex justify-between items-start mb-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Média (Últimos 3 Meses)</p>
-              <h3 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-mono-numbers mt-1.5">
+              <p className="text-[11px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-zinc-400">Média (Últimos 3 Meses)</p>
+              <h3 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight font-mono-numbers mt-2 drop-shadow-xs">
                 {formatCurrency(previousMonthsAverageExpense)}
               </h3>
             </div>
-            <div className="w-11 h-11 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 rounded-xl flex items-center justify-center border border-indigo-100 dark:border-indigo-500/20 shadow-sm group-hover:scale-105 transition-transform">
-              <CalendarDays className="w-5 h-5" />
+            <div className="w-12 h-12 glass-button text-indigo-600 dark:text-indigo-400 rounded-2xl flex items-center justify-center border-indigo-200/60 dark:border-indigo-500/30 shadow-md group-hover:scale-110 transition-transform">
+              <CalendarDays className="w-6 h-6" />
             </div>
           </div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-zinc-400 mt-2 pt-3 border-t border-slate-100 dark:border-zinc-800/60">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-zinc-400 mt-2 pt-3 border-t border-slate-200/50 dark:border-white/10">
             <span>Média histórica dos meses anteriores</span>
           </div>
         </div>
@@ -219,11 +219,11 @@ export function Dashboard({
         {/* Categories Pie Chart */}
         <div className="glass-card p-6 flex flex-col">
           <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                <PieIcon className="w-4 h-4" />
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl glass-button flex items-center justify-center text-indigo-600 dark:text-indigo-400 shadow-sm">
+                <PieIcon className="w-5 h-5" />
               </div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-zinc-100">Faturas por Categoria</h3>
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-zinc-100">Faturas por Categoria</h3>
             </div>
           </div>
           
@@ -250,17 +250,17 @@ export function Dashboard({
               </ResponsiveContainer>
             </div>
           ) : (
-            <div className="flex-1 min-h-70 flex items-center justify-center text-slate-400 dark:text-zinc-500 text-sm font-medium">
+            <div className="flex-1 min-h-70 flex items-center justify-center text-slate-400 dark:text-zinc-500 text-sm font-semibold">
               Nenhuma fatura registrada para o período selecionado.
             </div>
           )}
           
-          <div className="mt-4 pt-4 border-t border-slate-100 dark:border-zinc-800/80 flex flex-wrap justify-center gap-x-4 gap-y-2">
+          <div className="mt-4 pt-4 border-t border-slate-200/50 dark:border-white/10 flex flex-wrap justify-center gap-x-3 gap-y-2">
             {pieData.map((entry, index) => (
-              <div key={index} className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-zinc-400 bg-slate-100/60 dark:bg-zinc-800/50 px-2.5 py-1 rounded-lg">
-                <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: entry.color }}></span>
+              <div key={index} className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-zinc-300 glass-button px-3 py-1.5 rounded-xl">
+                <span className="w-2.5 h-2.5 rounded-full shadow-xs" style={{ backgroundColor: entry.color }}></span>
                 <span>{entry.name}</span>
-                <span className="font-mono-numbers text-slate-400 dark:text-zinc-500 ml-1">{formatCurrency(entry.value)}</span>
+                <span className="font-mono-numbers text-slate-500 dark:text-zinc-400 ml-1">{formatCurrency(entry.value)}</span>
               </div>
             ))}
           </div>
@@ -269,11 +269,11 @@ export function Dashboard({
         {/* 6 Months Bar Chart */}
         <div className="glass-card p-6 flex flex-col">
           <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-500/10 flex items-center justify-center text-rose-600 dark:text-rose-400">
-                <BarChart3 className="w-4 h-4" />
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl glass-button flex items-center justify-center text-rose-600 dark:text-rose-400 shadow-sm">
+                <BarChart3 className="w-5 h-5" />
               </div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-zinc-100">Evolução de Faturas (6 Meses)</h3>
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-zinc-100">Evolução de Faturas (6 Meses)</h3>
             </div>
           </div>
 
@@ -282,29 +282,29 @@ export function Dashboard({
               <BarChart data={barData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorExpense" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#f43f5e" stopOpacity={0.9}/>
-                    <stop offset="100%" stopColor="#e11d48" stopOpacity={0.4}/>
+                    <stop offset="0%" stopColor="#f43f5e" stopOpacity={0.95}/>
+                    <stop offset="100%" stopColor="#818cf8" stopOpacity={0.4}/>
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#94a3b8" opacity={0.15} />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.2)" />
                 <XAxis 
                   dataKey="name" 
                   axisLine={false} 
                   tickLine={false} 
-                  tick={{ fontSize: 11, fill: '#94a3b8', fontWeight: 600 }} 
+                  tick={{ fontSize: 11, fill: '#94a3b8', fontWeight: 700 }} 
                   dy={10}
                 />
                 <YAxis 
                   axisLine={false} 
                   tickLine={false} 
-                  tick={{ fontSize: 11, fill: '#94a3b8', fontWeight: 600 }}
+                  tick={{ fontSize: 11, fill: '#94a3b8', fontWeight: 700 }}
                   tickFormatter={(val) => `R$${val >= 1000 ? `${(val/1000).toFixed(0)}k` : val}`}
                 />
                 <Tooltip 
-                  cursor={{ fill: '#94a3b8', opacity: 0.08 }}
+                  cursor={{ fill: 'rgba(99, 102, 241, 0.08)' }}
                   content={<CustomTooltip />} 
                 />
-                <Bar dataKey="Despesas" name="Faturas" fill="url(#colorExpense)" radius={[6, 6, 0, 0]} maxBarSize={32} />
+                <Bar dataKey="Despesas" name="Faturas" fill="url(#colorExpense)" radius={[8, 8, 0, 0]} maxBarSize={36} />
               </BarChart>
             </ResponsiveContainer>
           </div>

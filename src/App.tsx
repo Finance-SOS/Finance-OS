@@ -6,13 +6,13 @@ import { Dashboard } from './components/Dashboard';
 import { Settings } from './components/Settings';
 import { Transaction } from './types';
 import { Auth } from './components/Auth';
-import { PlusIcon, SunIcon, MoonIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, CheckCircleIcon, AlertCircleIcon, WalletIcon, LogOut, LayoutDashboard, ListOrdered, SettingsIcon } from 'lucide-react';
+import { PlusIcon, SunIcon, MoonIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, CheckCircleIcon, AlertCircleIcon, WalletIcon, LogOut, LayoutDashboard, ListOrdered, SettingsIcon, Eye, EyeOff, Keyboard } from 'lucide-react';
 import { formatCurrency, getLocalISODate } from './lib/utils';
 import { categoryColors, categoryLabels } from './lib/constants';
 import { getOccurrences } from './lib/dateUtils';
 import { generateMockTransactions } from './lib/mockData';
 import { CalculatorWidget } from './components/Calculator';
-import { applyFontPreset, getSelectedFontPreset } from './lib/settings';
+import { applyFontPreset, getSelectedFontPreset, applyPreferences, usePreferences } from './lib/settings';
 
 const months = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -32,8 +32,11 @@ export default function App() {
   const [customStartDate, setCustomStartDate] = useState(getLocalISODate());
   const [customEndDate, setCustomEndDate] = useState(getLocalISODate());
 
+  const { preferences, updatePreferences } = usePreferences();
+
   useEffect(() => {
     applyFontPreset(getSelectedFontPreset());
+    applyPreferences();
   }, []);
 
   useEffect(() => {
@@ -211,6 +214,46 @@ export default function App() {
       localStorage.setItem('theme', 'light');
     }
   }, [isDark]);
+
+  // Global Keyboard Shortcuts (N = New Fatura, P = Privacy, D = Dark Mode, 1/2/3 = Tabs)
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      const activeEl = document.activeElement;
+      const isTyping = activeEl && (
+        activeEl.tagName === 'INPUT' || 
+        activeEl.tagName === 'TEXTAREA' || 
+        activeEl.tagName === 'SELECT' || 
+        (activeEl as HTMLElement).isContentEditable
+      );
+
+      if (isTyping) return;
+
+      const key = e.key.toLowerCase();
+
+      if (key === 'n') {
+        e.preventDefault();
+        setIsModalOpen(true);
+      } else if (key === 'd') {
+        e.preventDefault();
+        setIsDark(prev => !prev);
+      } else if (key === 'p') {
+        e.preventDefault();
+        updatePreferences({ privacyMode: !preferences.privacyMode });
+      } else if (key === '1') {
+        e.preventDefault();
+        setCurrentTab('overview');
+      } else if (key === '2') {
+        e.preventDefault();
+        setCurrentTab('transactions');
+      } else if (key === '3') {
+        e.preventDefault();
+        setCurrentTab('settings');
+      }
+    };
+
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, [preferences.privacyMode, updatePreferences]);
   const handleSaveTransaction = async (tx: Transaction) => {
     try {
       const { response, bodyText, parsedBody } = await fetchJson('/api/transactions', {
@@ -518,44 +561,48 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50/70 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 transition-colors duration-200 relative overflow-x-hidden antialiased">
-      {/* Dynamic Ambient Background Glows */}
-      <div className="fixed top-0 left-1/3 -translate-x-1/2 w-150 h-100 bg-indigo-500/10 dark:bg-indigo-600/10 rounded-full blur-[140px] -z-10 pointer-events-none" />
-      <div className="fixed top-1/2 right-0 w-125 h-125 bg-emerald-500/10 dark:bg-emerald-600/10 rounded-full blur-[160px] -z-10 pointer-events-none" />
-      <div className="fixed bottom-0 left-10 w-125 h-100 bg-violet-500/10 dark:bg-violet-600/10 rounded-full blur-[140px] -z-10 pointer-events-none" />
+    <div className="min-h-screen bg-slate-50/80 dark:bg-[#05070d] text-slate-900 dark:text-zinc-100 transition-colors duration-300 relative overflow-x-hidden antialiased">
+      {/* Ambient Liquid Gradient Blobs Canvas */}
+      <div className="liquid-canvas">
+        <div className="liquid-orb animate-liquid-blob-1 top-[-10%] left-[-5%] w-[600px] h-[600px] bg-indigo-500/20 dark:bg-indigo-600/25" />
+        <div className="liquid-orb animate-liquid-blob-2 top-[30%] right-[-10%] w-[550px] h-[550px] bg-cyan-500/15 dark:bg-cyan-500/20" />
+        <div className="liquid-orb animate-liquid-blob-3 bottom-[-10%] left-[20%] w-[650px] h-[650px] bg-violet-500/20 dark:bg-purple-600/25" />
+        <div className="liquid-orb animate-liquid-blob-1 bottom-[40%] left-[50%] w-[450px] h-[450px] bg-rose-500/15 dark:bg-rose-500/15" />
+      </div>
 
       {/* Top Navigation Bar */}
-      <nav className="glass-header px-4 sm:px-8 py-3.5 flex justify-between items-center z-40 print:hidden">
+      <nav className="glass-header sticky top-0 px-4 sm:px-8 py-3.5 flex justify-between items-center z-40 print:hidden backdrop-blur-2xl">
         <div className="flex items-center gap-4 sm:gap-6">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-linear-to-tr from-indigo-600 via-indigo-500 to-violet-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/25 ring-1 ring-white/20">
-              <WalletIcon className="w-5 h-5" />
+            <div className="w-10 h-10 rounded-2xl bg-linear-to-br from-indigo-500 via-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30 border-t border-white/40 ring-1 ring-white/20 relative overflow-hidden group">
+              <div className="absolute inset-0 bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity" />
+              <WalletIcon className="w-5 h-5 relative z-10" />
             </div>
             <div>
-              <h1 className="text-lg font-bold bg-linear-to-r from-slate-900 via-slate-800 to-slate-700 dark:from-white dark:via-zinc-200 dark:to-zinc-400 bg-clip-text text-transparent tracking-tight">
+              <h1 className="text-lg font-extrabold bg-linear-to-r from-slate-900 via-indigo-950 to-slate-800 dark:from-white dark:via-indigo-100 dark:to-zinc-300 bg-clip-text text-transparent tracking-tight">
                 Finanças
               </h1>
-              <p className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 -mt-1 hidden sm:block">
-                Gestão Pessoal
+              <p className="text-[11px] font-semibold text-indigo-600/80 dark:text-indigo-400/80 -mt-1 hidden sm:block tracking-wide">
+                Liquid Glass Management
               </p>
             </div>
           </div>
 
-          <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100/80 dark:bg-zinc-900/80 border border-slate-200/80 dark:border-zinc-800/80 text-xs">
+          <div className="hidden md:flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-button text-xs font-bold">
             {isDatabaseConnected ? (
               <>
-                <span className="relative flex h-2 w-2">
+                <span className="relative flex h-2.5 w-2.5">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
                 </span>
-                <span className="font-semibold text-emerald-700 dark:text-emerald-400">Online</span>
+                <span className="text-emerald-700 dark:text-emerald-400">Online</span>
               </>
             ) : (
               <>
-                <span className="relative flex h-2 w-2">
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
                 </span>
-                <span className="font-semibold text-amber-700 dark:text-amber-400">Modo Local</span>
+                <span className="text-amber-700 dark:text-amber-400">Modo Local</span>
               </>
             )}
           </div>
@@ -563,33 +610,47 @@ export default function App() {
 
         <div className="flex gap-2.5 items-center">
           {user && (
-            <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100/60 dark:bg-zinc-900/60 border border-slate-200/60 dark:border-zinc-800/60 text-xs font-medium text-slate-600 dark:text-zinc-400">
-              <span className="w-2 h-2 rounded-full bg-indigo-500"></span>
+            <div className="hidden lg:flex items-center gap-2 px-3.5 py-1.5 rounded-xl glass-button text-xs font-semibold text-slate-700 dark:text-zinc-300">
+              <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
               {user.email}
             </div>
           )}
 
+          {/* Quick Privacy Mode Toggle Button */}
           <button 
-            onClick={() => setIsDark(!isDark)}
-            className="w-9 h-9 bg-slate-100/80 dark:bg-zinc-900/80 border border-slate-200/80 dark:border-zinc-800/80 rounded-xl flex items-center justify-center text-slate-600 dark:text-zinc-400 hover:bg-slate-200 dark:hover:bg-zinc-800 transition-all shadow-sm"
-            aria-label="Toggle Dark Mode"
-            title={isDark ? "Alternar para Modo Claro" : "Alternar para Modo Escuro"}
+            onClick={() => updatePreferences({ privacyMode: !preferences.privacyMode })}
+            className={`w-10 h-10 glass-button rounded-xl flex items-center justify-center transition-all cursor-pointer ${
+              preferences.privacyMode ? 'bg-rose-500/20 border-rose-500/40 ring-2 ring-rose-500/30' : ''
+            }`}
+            aria-label="Toggle Privacy Mode"
+            title={preferences.privacyMode ? "Modo Privacidade Ativo (Clique ou pressione 'P' para revelar)" : "Ocultar Valores Sensíveis (Clique ou pressione 'P')"}
           >
-            {isDark ? <SunIcon className="w-4 h-4 text-amber-400 pointer-events-none" /> : <MoonIcon className="w-4 h-4 text-slate-700 pointer-events-none" />}
+            {preferences.privacyMode ? <EyeOff className="w-4.5 h-4.5 text-rose-500 pointer-events-none" /> : <Eye className="w-4.5 h-4.5 text-slate-700 dark:text-zinc-300 pointer-events-none" />}
           </button>
 
+          {/* Dark Mode Toggle */}
+          <button 
+            onClick={() => setIsDark(!isDark)}
+            className="w-10 h-10 glass-button rounded-xl flex items-center justify-center text-slate-700 dark:text-zinc-300 hover:scale-105 transition-all cursor-pointer"
+            aria-label="Toggle Dark Mode"
+            title={isDark ? "Alternar para Modo Claro (D)" : "Alternar para Modo Escuro (D)"}
+          >
+            {isDark ? <SunIcon className="w-4.5 h-4.5 text-amber-400 pointer-events-none" /> : <MoonIcon className="w-4.5 h-4.5 text-indigo-600 pointer-events-none" />}
+          </button>
+
+          {/* Logout */}
           <button 
             onClick={handleLogout}
-            className="w-9 h-9 bg-slate-100/80 dark:bg-zinc-900/80 border border-slate-200/80 dark:border-zinc-800/80 rounded-xl flex items-center justify-center text-slate-600 dark:text-zinc-400 hover:bg-rose-500/10 hover:text-rose-600 dark:hover:bg-rose-500/20 dark:hover:text-rose-400 hover:border-rose-200 dark:hover:border-rose-900/50 transition-all shadow-sm"
+            className="w-10 h-10 glass-button rounded-xl flex items-center justify-center text-slate-600 dark:text-zinc-400 hover:bg-rose-500/15 hover:text-rose-600 dark:hover:bg-rose-500/25 dark:hover:text-rose-400 border-rose-200/50 dark:border-rose-900/40 hover:scale-105 transition-all cursor-pointer"
             title="Sair da Conta"
           >
-            <LogOut className="w-4 h-4 pointer-events-none" />
+            <LogOut className="w-4.5 h-4.5 pointer-events-none" />
           </button>
         </div>
       </nav>
 
       {/* Main Content Area */}
-      <main className="flex-1 w-full max-w-350 mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6">
+      <main className="flex-1 w-full max-w-350 mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-6 relative z-10">
         
         {/* Header Actions & Filters */}
         <motion.header 
@@ -598,7 +659,7 @@ export default function App() {
         >
           <div className="flex flex-col gap-2 w-full md:w-auto">
             <div className="flex flex-col md:flex-row items-start md:items-center gap-3">
-              <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
+              <h2 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white whitespace-nowrap drop-shadow-xs">
                 Faturas
               </h2>
               
@@ -606,42 +667,42 @@ export default function App() {
                 <select 
                   value={viewMode}
                   onChange={(e) => setViewMode(e.target.value as ViewMode)}
-                  className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-zinc-200 outline-none focus:ring-2 focus:ring-indigo-500/30 shadow-sm transition-all cursor-pointer"
+                  className="glass-input rounded-xl px-3.5 py-2 text-xs font-bold text-slate-800 dark:text-zinc-100 outline-none cursor-pointer"
                 >
-                  <option value="month">Mensal</option>
-                  <option value="7days">Últimos 7 dias</option>
-                  <option value="30days">Últimos 30 dias</option>
-                  <option value="custom">Personalizado</option>
+                  <option value="month" className="bg-slate-100 dark:bg-zinc-900">Mensal</option>
+                  <option value="7days" className="bg-slate-100 dark:bg-zinc-900">Últimos 7 dias</option>
+                  <option value="30days" className="bg-slate-100 dark:bg-zinc-900">Últimos 30 dias</option>
+                  <option value="custom" className="bg-slate-100 dark:bg-zinc-900">Personalizado</option>
                 </select>
 
                 {viewMode === 'month' && (
-                  <div className="flex items-center bg-white dark:bg-zinc-900 rounded-xl border border-slate-200 dark:border-zinc-800 p-1 shadow-sm">
-                    <button onClick={handlePrevMonth} className="p-1 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg transition-colors text-slate-600 dark:text-zinc-400">
+                  <div className="flex items-center glass-pill-container rounded-xl p-1 shadow-sm">
+                    <button onClick={handlePrevMonth} className="p-1.5 hover:bg-white/60 dark:hover:bg-white/10 rounded-lg transition-colors text-slate-700 dark:text-zinc-300 cursor-pointer">
                       <ChevronLeftIcon className="w-4 h-4" />
                     </button>
-                    <span className="w-32 text-center text-xs font-bold capitalize text-slate-800 dark:text-zinc-100 whitespace-nowrap">
+                    <span className="w-36 text-center text-xs font-extrabold capitalize text-slate-900 dark:text-white whitespace-nowrap tracking-wide">
                       {months[selectedMonth]} {selectedYear}
                     </span>
-                    <button onClick={handleNextMonth} className="p-1 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg transition-colors text-slate-600 dark:text-zinc-400">
+                    <button onClick={handleNextMonth} className="p-1.5 hover:bg-white/60 dark:hover:bg-white/10 rounded-lg transition-colors text-slate-700 dark:text-zinc-300 cursor-pointer">
                       <ChevronRightIcon className="w-4 h-4" />
                     </button>
                   </div>
                 )}
 
                 {viewMode === 'custom' && (
-                  <div className="flex items-center gap-2 bg-white dark:bg-zinc-900 rounded-xl border border-slate-200 dark:border-zinc-800 p-1 px-2 shadow-sm">
+                  <div className="flex items-center gap-2 glass-pill-container rounded-xl p-1 px-3 shadow-sm">
                     <input 
                       type="date" 
                       value={customStartDate}
                       onChange={e => setCustomStartDate(e.target.value)}
-                      className="bg-transparent text-xs font-medium outline-none text-slate-700 dark:text-zinc-300"
+                      className="bg-transparent text-xs font-bold outline-none text-slate-800 dark:text-zinc-200 cursor-pointer"
                     />
-                    <span className="text-slate-400 text-xs font-semibold">até</span>
+                    <span className="text-slate-400 dark:text-zinc-500 text-xs font-bold">até</span>
                     <input 
                       type="date" 
                       value={customEndDate}
                       onChange={e => setCustomEndDate(e.target.value)}
-                      className="bg-transparent text-xs font-medium outline-none text-slate-700 dark:text-zinc-300"
+                      className="bg-transparent text-xs font-bold outline-none text-slate-800 dark:text-zinc-200 cursor-pointer"
                     />
                   </div>
                 )}
@@ -649,7 +710,7 @@ export default function App() {
             </div>
 
             {!isDatabaseConnected && (
-              <div className="inline-flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-1 text-xs font-semibold text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300 w-fit backdrop-blur-sm">
+              <div className="inline-flex items-center gap-2 rounded-xl border border-amber-300/40 bg-amber-500/10 px-3.5 py-1.5 text-xs font-bold text-amber-800 dark:text-amber-300 w-fit backdrop-blur-md shadow-xs">
                 <AlertCircleIcon className="w-3.5 h-3.5 shrink-0" />
                 Sem conexão com BD (usando armazenamento offline)
               </div>
@@ -658,16 +719,16 @@ export default function App() {
 
           <button 
             onClick={() => setIsModalOpen(true)} 
-            className="flex items-center justify-center gap-2 bg-linear-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.98] text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition-all shadow-md shadow-indigo-500/20 ring-1 ring-white/20 w-full md:w-auto"
+            className="flex items-center justify-center gap-2.5 bg-linear-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.98] text-white px-5 py-3 rounded-2xl font-bold text-sm transition-all shadow-lg shadow-indigo-500/30 border-t border-white/40 ring-1 ring-white/20 w-full md:w-auto cursor-pointer hover:shadow-indigo-500/50"
           >
-            <PlusIcon className="w-4 h-4 stroke-[2.5]" />
+            <PlusIcon className="w-4.5 h-4.5 stroke-[2.5]" />
             Nova Fatura
           </button>
         </motion.header>
 
-        {/* Navigation Tabs */}
-        <div className="bg-slate-200/50 dark:bg-zinc-900/60 p-1.5 rounded-2xl border border-slate-200/80 dark:border-zinc-800/80 backdrop-blur-sm self-start print:hidden">
-          <div className="flex space-x-1 relative">
+        {/* Navigation Tabs (Liquid Glass Pill Switcher) */}
+        <div className="glass-pill-container p-1.5 rounded-2xl self-start print:hidden shadow-md">
+          <div className="flex space-x-1.5 relative">
             {[
               { id: 'transactions', label: 'Transações', icon: ListOrdered },
               { id: 'overview', label: 'Visão Geral', icon: LayoutDashboard },
@@ -679,17 +740,17 @@ export default function App() {
                 <button
                   key={tab.id}
                   onClick={() => setCurrentTab(tab.id as any)}
-                  className={`relative flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl transition-colors cursor-pointer ${
+                  className={`relative flex items-center gap-2 px-5 py-2.5 text-xs font-extrabold rounded-xl transition-all cursor-pointer ${
                     isActive 
-                      ? 'text-indigo-600 dark:text-indigo-400' 
+                      ? 'text-indigo-600 dark:text-white' 
                       : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200'
                   }`}
                 >
                   {isActive && (
                     <motion.div
                       layoutId="activeTabPill"
-                      className="absolute inset-0 bg-white dark:bg-zinc-800 rounded-xl shadow-sm border border-slate-200/60 dark:border-zinc-700/60"
-                      transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                      className="absolute inset-0 glass-pill-active rounded-xl"
+                      transition={{ type: 'spring', stiffness: 450, damping: 35 }}
                     />
                   )}
                   <span className="relative z-10 flex items-center gap-2">
@@ -706,39 +767,39 @@ export default function App() {
         <AnimatePresence mode="wait">
           <motion.div 
             key={currentTab + selectedMonth + selectedYear}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.3 }}
+            initial={{ opacity: 0, y: 12, scale: 0.99 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -12, scale: 0.99 }}
+            transition={{ duration: 0.25 }}
             className="dashboard-element flex-1 flex flex-col pb-6"
           >
             {currentTab === 'overview' && (
-            <Dashboard 
-              transactions={transactions}
-              filteredTransactions={filteredTransactions}
-              currentMonthIncome={currentMonthIncome}
-              currentMonthExpense={currentMonthExpense}
-              currentMonthBalance={currentMonthBalance}
-              previousMonthsAverageExpense={previousMonthsAverageExpense}
-              selectedMonth={selectedMonth}
-              selectedYear={selectedYear}
-            />
-          )}
+              <Dashboard 
+                transactions={transactions}
+                filteredTransactions={filteredTransactions}
+                currentMonthIncome={currentMonthIncome}
+                currentMonthExpense={currentMonthExpense}
+                currentMonthBalance={currentMonthBalance}
+                previousMonthsAverageExpense={previousMonthsAverageExpense}
+                selectedMonth={selectedMonth}
+                selectedYear={selectedYear}
+              />
+            )}
 
-          {currentTab === 'transactions' && (
-            <TransactionsTable 
-              transactions={filteredTransactions} 
-              onUpdate={handleUpdateTransaction} 
-              onDelete={handleDeleteTransaction}
-              onDuplicate={handleDuplicateTransaction}
-              onBulkDelete={handleBulkDelete}
-              onBulkUpdate={handleBulkUpdate}
-            />
-          )}
+            {currentTab === 'transactions' && (
+              <TransactionsTable 
+                transactions={filteredTransactions} 
+                onUpdate={handleUpdateTransaction} 
+                onDelete={handleDeleteTransaction}
+                onDuplicate={handleDuplicateTransaction}
+                onBulkDelete={handleBulkDelete}
+                onBulkUpdate={handleBulkUpdate}
+              />
+            )}
 
-          {currentTab === 'settings' && (
-            <Settings />
-          )}
+            {currentTab === 'settings' && (
+              <Settings />
+            )}
           </motion.div>
         </AnimatePresence>
 
@@ -751,21 +812,20 @@ export default function App() {
       />
 
       {toast && (
-        <div className={`fixed bottom-6 right-6 z-50 flex flex-col overflow-hidden rounded-xl shadow-2xl border backdrop-blur-xl animate-in slide-in-from-bottom-5 fade-in transition-all ${
+        <div className={`fixed bottom-6 right-6 z-50 flex flex-col overflow-hidden rounded-2xl shadow-2xl glass-card backdrop-blur-2xl animate-in slide-in-from-bottom-5 fade-in transition-all border-t border-white/60 ${
           toast.type === 'success' 
-            ? 'bg-emerald-50/90 border-emerald-200/50 text-emerald-800 dark:bg-emerald-950/80 dark:border-emerald-500/20 dark:text-emerald-300'
-            : 'bg-rose-50/90 border-rose-200/50 text-rose-800 dark:bg-rose-950/80 dark:border-rose-500/20 dark:text-rose-300'
+            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-950 dark:text-emerald-200'
+            : 'bg-rose-500/10 border-rose-500/30 text-rose-950 dark:text-rose-200'
         }`}>
           <div className="flex items-center gap-3 px-5 py-4">
-            {toast.type === 'success' ? <CheckCircleIcon className="w-5 h-5 shrink-0" /> : <AlertCircleIcon className="w-5 h-5 shrink-0" />}
-            <p className="text-sm font-semibold truncate pr-2">{toast.message}</p>
-            <button onClick={() => setToast(null)} className="ml-2 opacity-70 hover:opacity-100 transition-opacity bg-white/20 dark:bg-black/20 rounded-full p-1">
+            {toast.type === 'success' ? <CheckCircleIcon className="w-5 h-5 text-emerald-500 shrink-0" /> : <AlertCircleIcon className="w-5 h-5 text-rose-500 shrink-0" />}
+            <p className="text-xs font-bold truncate pr-2 tracking-wide">{toast.message}</p>
+            <button onClick={() => setToast(null)} className="ml-2 opacity-70 hover:opacity-100 transition-opacity bg-white/20 dark:bg-black/30 rounded-full p-1 cursor-pointer">
               <XIcon className="w-4 h-4" />
             </button>
           </div>
-          {/* Progress bar simulation */}
-          <div className="h-1 w-full bg-black/5 dark:bg-white/5">
-            <div className={`h-full ${toast.type === 'success' ? 'bg-emerald-500/50' : 'bg-rose-500/50'}`} style={{ animation: 'progress 3s linear forwards' }} />
+          <div className="h-1 w-full bg-black/5 dark:bg-white/10">
+            <div className={`h-full ${toast.type === 'success' ? 'bg-emerald-500' : 'bg-rose-500'}`} style={{ animation: 'progress 3s linear forwards' }} />
           </div>
         </div>
       )}
