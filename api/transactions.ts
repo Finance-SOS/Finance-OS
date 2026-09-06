@@ -79,7 +79,34 @@ export default async function handler(req: IncomingMessage & { method?: string; 
       }
     }
 
-    res.setHeader('Allow', 'GET,POST,DELETE,OPTIONS');
+    if (method === 'PUT') {
+      const connected = await connectDB();
+      if (!connected) {
+        return res.status(503).json({ error: 'Database not connected' });
+      }
+      const urlParts = (req.url || '').split('?')[0].split('/');
+      const lastPart = urlParts[urlParts.length - 1];
+      const id = (req as any).query?.id || (lastPart && lastPart !== 'transactions' ? lastPart : null);
+
+      if (!id) {
+        return res.status(400).json({ error: 'Transaction id is required' });
+      }
+
+      const payload = parseRequestBody(req.body);
+      const updatedTransaction = await TransactionModel.findOneAndUpdate(
+        { _id: id, userId: userPayload.userId },
+        payload,
+        { new: true }
+      );
+
+      if (!updatedTransaction) {
+        return res.status(404).json({ error: 'Transaction not found or unauthorized' });
+      }
+
+      return res.status(200).json(updatedTransaction);
+    }
+
+    res.setHeader('Allow', 'GET,POST,PUT,DELETE,OPTIONS');
     return res.status(405).json({ error: 'Method not allowed' });
 
   } catch (error: any) {
