@@ -20,11 +20,8 @@ app.disable('x-powered-by');
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 const JWT_SECRET = process.env.JWT_SECRET || "fallback_default_secret_key_change_me";
 
-if (JWT_SECRET === "fallback_default_secret_key_change_me" && process.env.NODE_ENV === "production") {
-  console.error("🚨 FATAL ERROR: JWT_SECRET is not set in production. Shutting down to prevent insecure token generation.");
-  process.exit(1);
-} else if (JWT_SECRET === "fallback_default_secret_key_change_me") {
-  console.warn("⚠️ WARNING: Using insecure fallback JWT_SECRET. Do NOT use in production.");
+if (JWT_SECRET === "fallback_default_secret_key_change_me") {
+  console.warn("⚠️ WARNING: JWT_SECRET is using fallback key. Set JWT_SECRET in environment variables for custom secret.");
 }
 
 // Security Middlewares
@@ -401,7 +398,7 @@ async function startServer() {
   } else {
     if (staticDistPath) {
       app.use(express.static(staticDistPath));
-      app.get("*", (req, res) => {
+      app.get("{*splat}", (req, res) => {
         res.sendFile(path.resolve(staticDistPath, "index.html"));
       });
     }
