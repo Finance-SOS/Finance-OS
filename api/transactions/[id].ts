@@ -17,7 +17,14 @@ export default async function handler(req: IncomingMessage & {
 } & VercelLikeResponse) {
   try {
     const TransactionModel = getTransactionModel();
-    const id = Array.isArray(req.query?.id) ? req.query?.id[0] : req.query?.id;
+    let id = Array.isArray(req.query?.id) ? req.query?.id[0] : req.query?.id;
+    if (!id && req.url) {
+      const parts = req.url.split('?')[0].split('/');
+      const last = parts[parts.length - 1];
+      if (last && last !== '[id]' && last !== 'transactions') {
+        id = last;
+      }
+    }
     const method = (req.method || 'GET').toUpperCase();
 
     if (!id) {
