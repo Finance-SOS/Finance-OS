@@ -364,7 +364,9 @@ export default function App() {
       if (!txToDelete) {
         return prev.filter(tx => tx.id !== id);
       }
-      const baseId = txToDelete.recurrence || txToDelete.id;
+      const rec = txToDelete.recurrence;
+      const isSeriesId = rec && !['mensal', 'semanal', 'anual'].includes(rec);
+      const baseId = isSeriesId ? rec : txToDelete.id;
       return prev.filter(tx => tx.id !== id && tx.id !== baseId && tx.recurrence !== baseId);
     });
     setToast({ message: 'Fatura excluída com sucesso!', type: 'success' });
@@ -383,7 +385,12 @@ export default function App() {
 
     setTransactions(prev => {
       const txsToDelete = prev.filter(tx => ids.includes(tx.id));
-      const baseIds = new Set(txsToDelete.map(tx => tx.recurrence || tx.id));
+      const baseIds = new Set(
+        txsToDelete.map(tx => {
+          const rec = tx.recurrence;
+          return (rec && !['mensal', 'semanal', 'anual'].includes(rec)) ? rec : tx.id;
+        })
+      );
       const idsSet = new Set(ids);
       return prev.filter(tx => !idsSet.has(tx.id) && !baseIds.has(tx.id) && !(tx.recurrence && baseIds.has(tx.recurrence)));
     });

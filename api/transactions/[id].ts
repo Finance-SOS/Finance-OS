@@ -39,7 +39,20 @@ export default async function handler(req: IncomingMessage & {
         return res.status(200).json({ message: 'Transaction deleted successfully (local)' });
       }
       try {
-        await TransactionModel.findOneAndDelete({ _id: id, userId: userPayload.userId });
+        const txToDelete = await TransactionModel.findOne({ _id: id, userId: userPayload.userId });
+        if (txToDelete) {
+          await TransactionModel.findOneAndDelete({ _id: id, userId: userPayload.userId });
+          const rec = txToDelete.recurrence;
+          const isSeriesId = rec && !['mensal', 'semanal', 'anual'].includes(rec);
+          if (isSeriesId) {
+            await TransactionModel.deleteMany({ recurrence: rec, userId: userPayload.userId });
+            if (rec && typeof rec === 'string' && rec.length === 24) {
+              await TransactionModel.findOneAndDelete({ _id: rec, userId: userPayload.userId });
+            }
+          } else {
+            await TransactionModel.deleteMany({ recurrence: id, userId: userPayload.userId });
+          }
+        }
         return res.status(200).json({ message: 'Transaction deleted successfully' });
       } catch (err) {
         return res.status(200).json({ message: 'Transaction deleted successfully (local)' });
