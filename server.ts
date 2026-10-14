@@ -11,8 +11,8 @@ import { rateLimit } from "express-rate-limit";
 import mongoSanitize from "express-mongo-sanitize";
 import { sendPasswordResetEmail } from "./api/_lib/emailService.js";
 
-dotenv.config({ path: ".env.local" });
-dotenv.config();
+dotenv.config({ path: ".env.local", override: true });
+dotenv.config({ override: true });
 
 // Initialize express app
 const app = express();
@@ -88,6 +88,10 @@ let isConnected = false;
 let cachedPromise: Promise<typeof mongoose> | null = (global as any).mongoosePromise || null;
 
 function getMongoUri() {
+  if (!isConnected) {
+    dotenv.config({ path: ".env.local", override: true });
+    dotenv.config({ override: true });
+  }
   return (
     process.env.MONGODB_URI ||
     process.env.MONGODB_URL ||

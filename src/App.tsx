@@ -507,10 +507,10 @@ export default function App() {
     <div className="min-h-screen bg-slate-50/80 dark:bg-[#05070d] text-slate-900 dark:text-zinc-100 transition-colors duration-300 relative overflow-x-hidden antialiased">
       {/* Ambient Liquid Gradient Blobs Canvas */}
       <div className="liquid-canvas">
-        <div className="liquid-orb animate-liquid-blob-1 top-[-10%] left-[-5%] w-[600px] h-[600px] bg-indigo-500/20 dark:bg-indigo-600/25" />
-        <div className="liquid-orb animate-liquid-blob-2 top-[30%] right-[-10%] w-[550px] h-[550px] bg-cyan-500/15 dark:bg-cyan-500/20" />
-        <div className="liquid-orb animate-liquid-blob-3 bottom-[-10%] left-[20%] w-[650px] h-[650px] bg-violet-500/20 dark:bg-purple-600/25" />
-        <div className="liquid-orb animate-liquid-blob-1 bottom-[40%] left-[50%] w-[450px] h-[450px] bg-rose-500/15 dark:bg-rose-500/15" />
+        <div className="liquid-orb animate-liquid-blob-1 top-[-10%] left-[-5%] w-150 h-150 bg-indigo-500/20 dark:bg-indigo-600/25" />
+        <div className="liquid-orb animate-liquid-blob-2 top-[30%] right-[-10%] w-137.5 h-137.5 bg-cyan-500/15 dark:bg-cyan-500/20" />
+        <div className="liquid-orb animate-liquid-blob-3 bottom-[-10%] left-[20%] w-162.5 h-162.5 bg-violet-500/20 dark:bg-purple-600/25" />
+        <div className="liquid-orb animate-liquid-blob-1 bottom-[40%] left-[50%] w-112.5 h-112.5 bg-rose-500/15 dark:bg-rose-500/15" />
       </div>
 
       {/* Top Navigation Bar */}

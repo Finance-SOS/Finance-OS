@@ -165,9 +165,9 @@ export function Auth({ onLogin }: AuthProps) {
     <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50/80 dark:bg-[#05070d] transition-colors relative overflow-hidden antialiased">
       {/* Ambient Liquid Gradient Blobs Canvas */}
       <div className="liquid-canvas">
-        <div className="liquid-orb animate-liquid-blob-1 top-[-10%] left-[-10%] w-[600px] h-[600px] bg-indigo-500/25 dark:bg-indigo-600/30" />
-        <div className="liquid-orb animate-liquid-blob-2 bottom-[-10%] right-[-10%] w-[550px] h-[550px] bg-violet-500/20 dark:bg-purple-600/30" />
-        <div className="liquid-orb animate-liquid-blob-3 top-[40%] right-[30%] w-[450px] h-[450px] bg-cyan-500/20 dark:bg-cyan-500/20" />
+        <div className="liquid-orb animate-liquid-blob-1 top-[-10%] left-[-10%] w-150 h-150 bg-indigo-500/25 dark:bg-indigo-600/30" />
+        <div className="liquid-orb animate-liquid-blob-2 bottom-[-10%] right-[-10%] w-137.5 h-137.5 bg-violet-500/20 dark:bg-purple-600/30" />
+        <div className="liquid-orb animate-liquid-blob-3 top-[40%] right-[30%] w-112.5 h-112.5 bg-cyan-500/20 dark:bg-cyan-500/20" />
       </div>
 
       <div className="w-full max-w-md relative z-10">
