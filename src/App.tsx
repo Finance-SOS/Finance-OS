@@ -11,7 +11,7 @@ import { formatCurrency, getLocalISODate } from './lib/utils';
 import { categoryColors, categoryLabels } from './lib/constants';
 import { getOccurrences } from './lib/dateUtils';
 import { CalculatorWidget } from './components/Calculator';
-import { applyFontPreset, getSelectedFontPreset, applyPreferences, usePreferences } from './lib/settings';
+import { applyPreferences, usePreferences } from './lib/settings';
 
 const months = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -34,7 +34,6 @@ export default function App() {
   const { preferences, updatePreferences } = usePreferences();
 
   useEffect(() => {
-    applyFontPreset(getSelectedFontPreset());
     applyPreferences();
   }, []);
 
@@ -741,7 +740,7 @@ export default function App() {
             )}
 
             {currentTab === 'settings' && (
-              <Settings />
+              <Settings transactions={transactions} />
             )}
           </motion.div>
         </AnimatePresence>

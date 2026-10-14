@@ -77,11 +77,9 @@ const authLimiter = rateLimit({
 });
 app.use("/api/auth/", authLimiter);
 
-const distCandidates = [
-  path.resolve(process.cwd(), "finanças-automáticas", "dist"),
-  path.resolve(process.cwd(), "dist"),
-];
-const staticDistPath = distCandidates.find((candidate) => fs.existsSync(candidate));
+const staticDistPath = fs.existsSync(path.resolve(process.cwd(), "dist"))
+  ? path.resolve(process.cwd(), "dist")
+  : null;
 
 // MongoDB connection caching and pooling
 let isConnected = false;
