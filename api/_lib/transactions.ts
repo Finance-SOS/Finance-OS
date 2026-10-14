@@ -64,6 +64,10 @@ function getMongoUri() {
 }
 
 export async function connectDB() {
+  if (mongoose.connection.readyState === 1) {
+    isConnected = true;
+    return true;
+  }
   if (isConnected) return true;
 
   const uri = getMongoUri();
@@ -74,11 +78,14 @@ export async function connectDB() {
 
   try {
     console.log(`Attempting MongoDB connection using ${uri.startsWith('mongodb+srv://') ? 'mongodb+srv' : 'mongodb'} URI`);
-    await mongoose.connect(uri);
+    await mongoose.connect(uri, {
+      serverSelectionTimeoutMS: 5000,
+    });
     isConnected = true;
     console.log('MongoDB connection established');
     return true;
   } catch (error) {
+    isConnected = false;
     console.error('Failed to connect to MongoDB:', error);
     return false;
   }
