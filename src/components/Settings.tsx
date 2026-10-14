@@ -3,9 +3,6 @@ import {
   useSettings, 
   CustomCategory, 
   CustomAccount, 
-  FONT_PRESETS, 
-  applyFontPreset, 
-  getSelectedFontPreset,
   usePreferences,
   exportBackupData,
   importBackupData
@@ -15,7 +12,6 @@ import {
   Trash2, 
   SaveIcon, 
   Check, 
-  Type, 
   Utensils, 
   Car, 
   Home, 
@@ -88,15 +84,9 @@ export function Settings() {
   const [editingAccs, setEditingAccs] = useState<CustomAccount[]>(() => accounts);
   const [openPickerId, setOpenPickerId] = useState<string | null>(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
-  const [selectedFont, setSelectedFont] = useState<string>(() => getSelectedFontPreset());
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const handleFontChange = (presetId: string) => {
-    setSelectedFont(presetId);
-    applyFontPreset(presetId);
-  };
 
   useEffect(() => {
     setEditingCats(categories);
@@ -472,62 +462,7 @@ export function Settings() {
           </div>
         </div>
 
-        {/* 5. Typography & Font Preset Selector Card */}
-        <div className="glass-card p-6 md:col-span-2 border-t border-white/80 dark:border-white/20 shadow-2xl">
-          <div className="flex items-center gap-3 mb-4 pb-3 border-b border-slate-200/50 dark:border-white/10">
-            <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
-              <Type className="w-5 h-5 stroke-[2.5]" />
-            </div>
-            <div>
-              <h3 className="text-base font-black text-slate-900 dark:text-zinc-100">Estilo de Fonte e Tipografia</h3>
-              <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">Escolha o estilo de fontes para personalizar toda a planilha</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            {FONT_PRESETS.map((preset) => {
-              const isSelected = selectedFont === preset.id;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => handleFontChange(preset.id)}
-                  className={`p-4 rounded-2xl text-left transition-all relative flex flex-col justify-between cursor-pointer border-t ${
-                    isSelected
-                      ? 'glass-card bg-indigo-500/15 border-indigo-500 shadow-lg ring-2 ring-indigo-500/40'
-                      : 'glass-panel hover:border-indigo-400/50'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-start justify-between mb-1.5">
-                      <span className="text-xs font-black text-slate-900 dark:text-zinc-100">
-                        {preset.name}
-                      </span>
-                      {isSelected && (
-                        <span className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0 ml-2 shadow-sm border-t border-white/40">
-                          <Check className="w-3 h-3 stroke-3" />
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-slate-500 dark:text-zinc-400 font-bold mb-3">
-                      {preset.description}
-                    </p>
-                  </div>
-                  <div className="pt-2.5 border-t border-slate-200/50 dark:border-white/10 flex items-center justify-between text-[11px]">
-                    <span style={{ fontFamily: preset.display }} className="font-extrabold text-slate-800 dark:text-zinc-200">
-                      Finanças
-                    </span>
-                    <span style={{ fontFamily: preset.mono }} className="font-mono font-black text-indigo-600 dark:text-indigo-400">
-                      R$ 1.250,00
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* 6. Backup & Data Management Card */}
+        {/* 5. Backup & Data Management Card */}
         <div className="glass-card p-6 md:col-span-2 border-t border-white/80 dark:border-white/20 shadow-2xl space-y-4">
           <div className="flex items-center gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
             <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
