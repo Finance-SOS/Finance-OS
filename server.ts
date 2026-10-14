@@ -64,15 +64,15 @@ app.use("/api", (req, _res, next) => {
 // Rate Limiting
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // Limit each IP to 100 requests per 15 minutes
-  message: { error: "Too many requests from this IP, please try again after 15 minutes" },
+  max: 300, // Limit each IP to 300 requests per 15 minutes
+  message: { error: "Muitas requisições a partir deste IP. Por favor, aguarde alguns instantes." },
 });
 app.use("/api/", apiLimiter);
 
 const authLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000, // 1 hour
-  max: 10, // Limit each IP to 10 login/register requests per hour
-  message: { error: "Too many authentication attempts from this IP, please try again after an hour" },
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 50, // Limit each IP to 50 auth requests per 15 minutes
+  message: { error: "Muitas tentativas de autenticação a partir deste IP. Por favor, tente novamente em alguns minutos." },
 });
 app.use("/api/auth/", authLimiter);
 
@@ -309,6 +309,87 @@ app.get("/api/auth/verify", authenticateToken, async (req: any, res: any) => {
   }
 });
 
+app.post("/api/auth/forgot-password", async (req, res) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.status(503).json({ error: "Banco de dados desconectado" });
+
+    let { email } = req.body;
+    if (!email) return res.status(400).json({ error: "O e-mail é obrigatório" });
+
+    email = String(email).trim().toLowerCase();
+    const user = await UserModel.findOne({ email });
+    if (!user) {
+      return res.status(404).json({ error: "Não encontramos nenhuma conta cadastrada com este e-mail" });
+    }
+
+    // Gerar código numérico de 6 dígitos
+    const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
+    user.resetCode = resetCode;
+    user.resetCodeExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutos
+    await user.save();
+
+    console.log(`🔑 [RECUPERAÇÃO DE SENHA] Código para ${email}: ${resetCode}`);
+
+    return res.json({
+      message: "Código de recuperação gerado com sucesso! Válido por 15 minutos.",
+      code: resetCode, // Retornado para exibição/teste local sem requerer servidor SMTP
+    });
+  } catch (error) {
+    console.error("Forgot password error:", error);
+    return res.status(500).json({ error: "Falha ao processar solicitação de recuperação de senha" });
+  }
+});
+
+app.post("/api/auth/reset-password", async (req, res) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.status(503).json({ error: "Banco de dados desconectado" });
+
+    let { email, code, newPassword } = req.body;
+    if (!email || !code || !newPassword) {
+      return res.status(400).json({ error: "E-mail, código e nova senha são obrigatórios" });
+    }
+
+    email = String(email).trim().toLowerCase();
+    code = String(code).trim();
+
+    if (typeof newPassword !== "string" || newPassword.length < 6) {
+      return res.status(400).json({ error: "A nova senha deve ter no mínimo 6 caracteres" });
+    }
+
+    const user = await UserModel.findOne({ email });
+    if (!user) {
+      return res.status(404).json({ error: "Usuário não encontrado" });
+    }
+
+    if (!user.resetCode || user.resetCode !== code) {
+      return res.status(400).json({ error: "Código de recuperação inválido ou incorreto" });
+    }
+
+    if (!user.resetCodeExpires || new Date() > user.resetCodeExpires) {
+      return res.status(400).json({ error: "Código de recuperação expirado. Por favor, solicite um novo código." });
+    }
+
+    // Hash da nova senha
+    user.password = await bcrypt.hash(newPassword, 12);
+    user.resetCode = undefined;
+    user.resetCodeExpires = undefined;
+    await user.save();
+
+    // Gera token para auto-login
+    const token = jwt.sign({ userId: user._id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
+    return res.json({
+      message: "Senha redefinida com sucesso!",
+      token,
+      user: user.toJSON()
+    });
+  } catch (error) {
+    console.error("Reset password error:", error);
+    return res.status(500).json({ error: "Falha ao redefinir a senha" });
+  }
+});
+
 // Transaction Routes (Protected)
 app.get("/api/transactions", authenticateToken, async (req: any, res: any) => {
   try {
@@ -342,6 +423,9 @@ app.put("/api/transactions/:id", authenticateToken, async (req: any, res: any) =
     await connectDB();
     if (!isConnected) {
       return res.status(503).json({ error: "Database not connected" });
+    }
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: "ID de transação inválido" });
     }
     // Sanitize payload to prevent mutating _id or userId
     const { _id, userId, ...updateData } = req.body;
