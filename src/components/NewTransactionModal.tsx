@@ -95,7 +95,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
     setDescription(val);
     
     if (!userSelectedCategory) {
-      const lowerVal = val.toLowerCase();
+      const lowerVal = (val || '').toLowerCase();
       let foundCategory = false;
       for (const [cat, keywords] of Object.entries(categoryKeywords)) {
         if (keywords.some(kw => lowerVal.includes(kw))) {

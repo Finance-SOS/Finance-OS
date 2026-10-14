@@ -159,7 +159,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
 
   const sortedTransactions = useMemo(() => {
     let filterableItems = transactions.filter(tx => {
-      const matchesSearch = tx.description.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesSearch = (tx.description || '').toLowerCase().includes((searchTerm || '').toLowerCase());
       const matchesCategory = categoryFilter === '' || tx.category === categoryFilter;
       const matchesStatus = statusFilter === 'all' ? true : statusFilter === 'paid' ? tx.isPaid : !tx.isPaid;
       return matchesSearch && matchesCategory && matchesStatus;

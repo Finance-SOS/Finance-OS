@@ -174,7 +174,7 @@ export default function App() {
       );
 
       if (isTyping) return;
-
+      if (!e.key) return;
       const key = e.key.toLowerCase();
 
       if (key === 'n') {
