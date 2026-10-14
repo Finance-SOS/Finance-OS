@@ -317,8 +317,8 @@ export function Settings({ transactions = [] }: SettingsProps) {
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer shrink-0 border ${
                 isActive
-                  ? 'glass-card bg-indigo-600 text-white border-white/30 shadow-md ring-2 ring-indigo-500/30'
-                  : 'glass-panel text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white border-transparent'
+                  ? 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/25 border-t border-white/40 ring-1 ring-white/20'
+                  : 'glass-panel text-slate-700 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white border-slate-200/60 dark:border-white/10'
               }`}
             >
               <Icon className="w-4 h-4 stroke-[2.2]" />
