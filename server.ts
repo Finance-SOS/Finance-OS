@@ -9,6 +9,7 @@ import jwt from "jsonwebtoken";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 import mongoSanitize from "express-mongo-sanitize";
+import { sendPasswordResetEmail } from "./api/_lib/emailService.js";
 
 dotenv.config({ path: ".env.local" });
 dotenv.config();
@@ -329,11 +330,13 @@ app.post("/api/auth/forgot-password", async (req, res) => {
     user.resetCodeExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutos
     await user.save();
 
-    console.log(`🔑 [RECUPERAÇÃO DE SENHA] Código para ${email}: ${resetCode}`);
+    // Envia o e-mail noreply com o código
+    const emailResult = await sendPasswordResetEmail(email, resetCode);
 
     return res.json({
-      message: "Código de recuperação gerado com sucesso! Válido por 15 minutos.",
-      code: resetCode, // Retornado para exibição/teste local sem requerer servidor SMTP
+      message: "Código de verificação enviado para o seu e-mail! Verifique sua caixa de entrada e spam.",
+      emailSent: emailResult.success,
+      previewUrl: emailResult.previewUrl || undefined,
     });
   } catch (error) {
     console.error("Forgot password error:", error);

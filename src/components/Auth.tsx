@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Mail, Lock, ArrowRight, ArrowLeft, Loader2, WalletIcon, CheckCircle2, KeyRound, Eye, EyeOff, ShieldCheck, Copy, Check } from 'lucide-react';
+import { Mail, Lock, ArrowRight, ArrowLeft, Loader2, WalletIcon, CheckCircle2, KeyRound, Eye, EyeOff, ShieldCheck, ExternalLink, RotateCcw } from 'lucide-react';
 
 interface AuthProps {
   onLogin: (token: string, user: any) => void;
@@ -13,8 +13,7 @@ export function Auth({ onLogin }: AuthProps) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [resetCode, setResetCode] = useState('');
-  const [generatedCode, setGeneratedCode] = useState<string | null>(null);
-  const [copiedCode, setCopiedCode] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -28,16 +27,16 @@ export function Auth({ onLogin }: AuthProps) {
     setSuccessMsg('');
   };
 
-  const handleCopyCode = (code: string) => {
-    navigator.clipboard.writeText(code);
-    setCopiedCode(true);
-    setTimeout(() => setCopiedCode(false), 2000);
-  };
-
-  // Enviar pedido de código de recuperação
-  const handleForgotPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // Enviar pedido de código de recuperação por e-mail noreply
+  const handleForgotPassword = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     clearMessages();
+
+    if (!email) {
+      setError('Por favor, informe seu e-mail cadastrado');
+      return;
+    }
+
     setIsLoading(true);
 
     try {
@@ -53,11 +52,8 @@ export function Auth({ onLogin }: AuthProps) {
         throw new Error(data.error || 'Falha ao solicitar código de recuperação');
       }
 
-      setSuccessMsg(data.message || 'Código gerado com sucesso!');
-      if (data.code) {
-        setGeneratedCode(data.code);
-        setResetCode(data.code);
-      }
+      setSuccessMsg(data.message || 'Código enviado para o seu e-mail!');
+      setPreviewUrl(data.previewUrl || null);
       setMode('reset');
     } catch (err: any) {
       setError(err.message);
@@ -66,10 +62,15 @@ export function Auth({ onLogin }: AuthProps) {
     }
   };
 
-  // Redefinir a senha com o código
+  // Redefinir a senha com o código que chegou no e-mail
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     clearMessages();
+
+    if (!resetCode || resetCode.length !== 6) {
+      setError('Informe o código de 6 dígitos recebido por e-mail');
+      return;
+    }
 
     if (password.length < 6) {
       setError('A nova senha deve ter no mínimo 6 caracteres');
@@ -187,8 +188,8 @@ export function Auth({ onLogin }: AuthProps) {
           <p className="text-xs font-bold text-slate-500 dark:text-zinc-400 max-w-xs">
             {mode === 'login' && 'Insira suas credenciais para acessar sua planilha financeira.'}
             {mode === 'register' && 'Comece a organizar suas finanças com tecnologia moderna.'}
-            {mode === 'forgot' && 'Digite seu e-mail cadastrado para gerar o código de recuperação.'}
-            {mode === 'reset' && 'Digite o código recebido e escolha sua nova senha de acesso.'}
+            {mode === 'forgot' && 'Digite seu e-mail cadastrado para receber o código via noreply.'}
+            {mode === 'reset' && 'Insira o código de 6 dígitos que enviamos para o seu e-mail.'}
           </p>
         </div>
 
@@ -206,26 +207,28 @@ export function Auth({ onLogin }: AuthProps) {
             </div>
           )}
 
-          {/* Destaque do Código Gerado para Facilitar Testes e Uso Local */}
-          {generatedCode && (mode === 'reset' || mode === 'forgot') && (
-            <div className="mb-4 p-3.5 bg-indigo-500/15 border border-indigo-500/30 rounded-2xl backdrop-blur-md">
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 block">
-                    Código de Verificação:
-                  </span>
-                  <span className="text-xl font-black tracking-widest text-indigo-900 dark:text-white">
-                    {generatedCode}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleCopyCode(generatedCode)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shadow-sm active:scale-95"
-                >
-                  {copiedCode ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copiedCode ? 'Copiado!' : 'Copiar'}
-                </button>
+          {/* Banner de instrução sobre o código enviado por e-mail */}
+          {mode === 'reset' && (
+            <div className="mb-5 p-4 bg-indigo-500/10 border border-indigo-500/20 rounded-2xl backdrop-blur-md flex items-start gap-3">
+              <Mail className="w-5 h-5 text-indigo-500 shrink-0 mt-0.5" />
+              <div className="text-xs text-slate-700 dark:text-zinc-300 leading-relaxed">
+                <span className="font-extrabold text-indigo-600 dark:text-indigo-400 block mb-1">
+                  Código enviado por e-mail:
+                </span>
+                Enviamos o código de 6 dígitos para <strong className="text-slate-900 dark:text-white">{email}</strong>. Verifique sua caixa de entrada e a pasta de <strong>spam/lixo eletrônico</strong>.
+                {previewUrl && (
+                  <div className="mt-2.5">
+                    <a
+                      href={previewUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-[11px] font-bold transition-all shadow-sm"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      Visualizar e-mail de teste (Ethereal)
+                    </a>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -261,7 +264,7 @@ export function Auth({ onLogin }: AuthProps) {
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
                   <>
-                    Gerar Código de Recuperação
+                    Enviar Código por E-mail
                     <ArrowRight className="ml-2 w-4 h-4 stroke-[2.5]" />
                   </>
                 )}
@@ -288,26 +291,7 @@ export function Auth({ onLogin }: AuthProps) {
             <form onSubmit={handleResetPassword} className="space-y-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-extrabold uppercase tracking-widest text-slate-500 dark:text-zinc-400">
-                  E-mail
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 dark:text-zinc-500">
-                    <Mail className="h-4 w-4" />
-                  </div>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="block w-full pl-10 pr-3.5 py-2.5 glass-input rounded-2xl text-xs font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
-                    placeholder="seu@email.com"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-extrabold uppercase tracking-widest text-slate-500 dark:text-zinc-400">
-                  Código de 6 dígitos
+                  Código de 6 dígitos recebido
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 dark:text-zinc-500">
@@ -318,9 +302,10 @@ export function Auth({ onLogin }: AuthProps) {
                     value={resetCode}
                     onChange={(e) => setResetCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     className="block w-full pl-10 pr-3.5 py-2.5 glass-input rounded-2xl text-xs font-black tracking-widest text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
-                    placeholder="123456"
+                    placeholder="Ex: 849201"
                     required
                     maxLength={6}
+                    autoFocus
                   />
                 </div>
               </div>
@@ -388,20 +373,30 @@ export function Auth({ onLogin }: AuthProps) {
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
                   <>
-                    Redefinir Senha
+                    Salvar Nova Senha
                     <ArrowRight className="ml-2 w-4 h-4 stroke-[2.5]" />
                   </>
                 )}
               </button>
 
-              <div className="pt-2 text-center">
+              <div className="pt-2 flex flex-col items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleForgotPassword()}
+                  disabled={isLoading}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Não recebeu o código? Reenviar e-mail
+                </button>
+
                 <button
                   type="button"
                   onClick={() => {
                     setMode('login');
                     clearMessages();
                   }}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer mt-1"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   Voltar para o Login

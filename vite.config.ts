@@ -6,6 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
   return {
+    root: path.resolve(import.meta.dirname, '.'),
     plugins: [
       react(), 
       tailwindcss(),

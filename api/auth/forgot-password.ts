@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import { connectDB, parseRequestBody } from '../_lib/transactions.js';
 import { UserModel } from '../_lib/auth.js';
+import { sendPasswordResetEmail } from '../_lib/emailService.js';
 
 type VercelLikeResponse = {
   status: (code: number) => VercelLikeResponse;
@@ -44,11 +45,12 @@ export default async function handler(
       user.resetCodeExpires = new Date(Date.now() + 15 * 60 * 1000);
       await user.save();
 
-      console.log(`🔑 [RECUPERAÇÃO DE SENHA] Código para ${email}: ${resetCode}`);
+      const emailResult = await sendPasswordResetEmail(email, resetCode);
 
       return res.status(200).json({
-        message: "Código de recuperação gerado com sucesso! Válido por 15 minutos.",
-        code: resetCode,
+        message: "Código de verificação enviado para o seu e-mail! Verifique sua caixa de entrada e spam.",
+        emailSent: emailResult.success,
+        previewUrl: emailResult.previewUrl || undefined,
       });
     }
 
