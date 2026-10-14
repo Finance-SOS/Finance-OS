@@ -10,7 +10,6 @@ import { PlusIcon, SunIcon, MoonIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, 
 import { formatCurrency, getLocalISODate } from './lib/utils';
 import { categoryColors, categoryLabels } from './lib/constants';
 import { getOccurrences } from './lib/dateUtils';
-import { generateMockTransactions } from './lib/mockData';
 import { CalculatorWidget } from './components/Calculator';
 import { applyFontPreset, getSelectedFontPreset, applyPreferences, usePreferences } from './lib/settings';
 
@@ -41,11 +40,11 @@ export default function App() {
 
   useEffect(() => {
     if (token) {
-      localStorage.setItem('token', token);
       if (token === 'local-offline-mode') {
-        setUser({ email: 'usuario-local@offline.com' });
+        handleLogout();
         return;
       }
+      localStorage.setItem('token', token);
       fetch('/api/auth/verify', { headers: { 'Authorization': `Bearer ${token}` } })
         .then(res => { if (!res.ok) throw new Error('Invalid token'); return res.json(); })
         .then(data => setUser(data.user))
@@ -67,41 +66,9 @@ export default function App() {
     setTransactions([]);
   };
 
-  const loadLocalTransactions = (): Transaction[] => {
-    try {
-      const stored = localStorage.getItem('local_transactions');
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch (e) {
-      console.error('Failed to parse local_transactions', e);
-    }
-    const initialMock = generateMockTransactions();
-    try {
-      localStorage.setItem('local_transactions', JSON.stringify(initialMock));
-    } catch (e) {}
-    return initialMock;
-  };
-
-  const saveLocalTransactions = (txs: Transaction[]) => {
-    try {
-      localStorage.setItem('local_transactions', JSON.stringify(txs));
-    } catch (e) {
-      console.error('Failed to save local_transactions', e);
-    }
-  };
-
   useEffect(() => {
     const fetchTransactions = async () => {
-      if (!token) {
-        setIsLoading(false);
-        return;
-      }
-
-      if (token === 'local-offline-mode') {
-        setIsDatabaseConnected(false);
-        setTransactions(loadLocalTransactions());
+      if (!token || token === 'local-offline-mode') {
         setIsLoading(false);
         return;
       }
@@ -117,21 +84,20 @@ export default function App() {
             const data = JSON.parse(text);
             if (Array.isArray(data)) {
               setTransactions(data);
-              saveLocalTransactions(data);
             } else {
-              setTransactions(loadLocalTransactions());
+              setTransactions([]);
             }
           } catch (e) {
             console.error("Failed to parse JSON. Response was:", text.slice(0, 200));
-            setTransactions(loadLocalTransactions());
+            setTransactions([]);
           }
         } else {
           setIsDatabaseConnected(false);
-          setTransactions(loadLocalTransactions());
+          setTransactions([]);
         }
       } catch (error) {
         setIsDatabaseConnected(false);
-        setTransactions(loadLocalTransactions());
+        setTransactions([]);
       } finally {
         setIsLoading(false);
       }
@@ -139,26 +105,7 @@ export default function App() {
     fetchTransactions();
   }, [token]);
 
-  useEffect(() => {
-    if (transactions && transactions.length > 0) {
-      saveLocalTransactions(transactions);
-    }
-  }, [transactions]);
-
   async function fetchJson(input: RequestInfo | URL, init?: RequestInit) {
-    if (token === 'local-offline-mode') {
-      // Simula uma resposta de sucesso para o modo offline local
-      const method = init?.method || 'GET';
-      let parsed = {};
-      if (method === 'POST' || method === 'PUT') {
-        parsed = JSON.parse(init?.body as string || '{}');
-      }
-      return {
-        response: { ok: true, status: 200, statusText: 'OK' } as Response,
-        bodyText: JSON.stringify(parsed),
-        parsedBody: parsed
-      };
-    }
 
     const headers: Record<string, string> = {
       ...(init?.headers as Record<string, string>),
@@ -706,9 +653,9 @@ export default function App() {
             </div>
 
             {!isDatabaseConnected && (
-              <div className="inline-flex items-center gap-2 rounded-xl border border-amber-300/40 bg-amber-500/10 px-3.5 py-1.5 text-xs font-bold text-amber-800 dark:text-amber-300 w-fit backdrop-blur-md shadow-xs">
+              <div className="inline-flex items-center gap-2 rounded-xl border border-rose-300/40 bg-rose-500/10 px-3.5 py-1.5 text-xs font-bold text-rose-800 dark:text-rose-300 w-fit backdrop-blur-md shadow-xs">
                 <AlertCircleIcon className="w-3.5 h-3.5 shrink-0" />
-                Sem conexão com BD (usando armazenamento offline)
+                Sem conexão com o banco de dados
               </div>
             )}
           </div>

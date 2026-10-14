@@ -54,8 +54,12 @@ app.use(cors({
 // Body parser with payload limit
 app.use(express.json({ limit: "10kb" }));
 
-// Prevent NoSQL Injection
-app.use("/api", mongoSanitize());
+// Prevent NoSQL Injection (compatible with Express 5)
+app.use("/api", (req, _res, next) => {
+  if (req.body) mongoSanitize.sanitize(req.body);
+  if (req.params) mongoSanitize.sanitize(req.params);
+  next();
+});
 
 // Rate Limiting
 const apiLimiter = rateLimit({

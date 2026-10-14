@@ -149,16 +149,6 @@ export function Auth({ onLogin }: AuthProps) {
                 ? 'Não tem uma conta? Cadastre-se' 
                 : 'Já tem uma conta? Entre'}
             </button>
-
-            <div className="pt-4 border-t border-slate-200/50 dark:border-white/10">
-              <button
-                type="button"
-                onClick={() => onLogin('local-offline-mode', { email: 'usuario-local@offline.com' })}
-                className="text-xs font-bold text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 transition-colors cursor-pointer"
-              >
-                Acessar modo offline (Sem banco de dados)
-              </button>
-            </div>
           </div>
         </div>
       </div>
