@@ -49,7 +49,6 @@ import {
   Bell,
   Sparkle,
   Palette,
-  Droplets,
   CreditCard,
   Target,
   Database,
@@ -333,83 +332,44 @@ export function Settings({ transactions = [] }: SettingsProps) {
       {activeTab === 'visual' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-in fade-in">
           {/* Accent Color Theme */}
-          <div className="glass-card p-6 border-t border-white/80 dark:border-white/20 shadow-xl space-y-4">
+          <div className="glass-card p-6 md:col-span-2 border-t border-white/80 dark:border-white/20 shadow-xl space-y-4">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
               <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
                 <Palette className="w-5 h-5 stroke-[2.5]" />
               </div>
               <div>
                 <h3 className="text-base font-black text-slate-900 dark:text-zinc-100">Tema de Cor de Acento</h3>
-                <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">Personaliza os realces visuais da aplicação</p>
+                <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">Personaliza os realces visuais da iluminação e botões</p>
               </div>
             </div>
 
-            <div className="grid grid-cols-5 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
               {[
-                { id: 'indigo', label: 'Índigo', bg: 'bg-indigo-600' },
-                { id: 'emerald', label: 'Esmeralda', bg: 'bg-emerald-500' },
-                { id: 'cyan', label: 'Ciano', bg: 'bg-cyan-500' },
-                { id: 'rose', label: 'Rosa', bg: 'bg-rose-500' },
-                { id: 'amber', label: 'Âmbar', bg: 'bg-amber-500' },
+                { id: 'indigo', label: 'Índigo Real', desc: 'Moderno & Fintech', bg: 'bg-indigo-600' },
+                { id: 'emerald', label: 'Esmeralda', desc: 'Orgânico & Financeiro', bg: 'bg-emerald-500' },
+                { id: 'cyan', label: 'Ciano Neón', desc: 'Vibrante & Tecnológico', bg: 'bg-cyan-500' },
+                { id: 'rose', label: 'Rosa Elétrico', desc: 'Elegante & Quente', bg: 'bg-rose-500' },
+                { id: 'amber', label: 'Âmbar Dourado', desc: 'Premium & Sofisticado', bg: 'bg-amber-500' },
               ].map(t => (
                 <button
                   key={t.id}
                   type="button"
                   onClick={() => updatePreferences({ accentTheme: t.id as any })}
-                  className={`py-3 px-1 rounded-2xl text-center flex flex-col items-center gap-2 transition-all cursor-pointer border ${
+                  className={`p-4 rounded-2xl text-center flex flex-col items-center gap-2.5 transition-all cursor-pointer border ${
                     preferences.accentTheme === t.id
-                      ? 'glass-card bg-indigo-500/15 ring-2 ring-indigo-500 scale-105 shadow-md border-indigo-400/50'
-                      : 'glass-panel opacity-80 hover:opacity-100 hover:scale-102 border-transparent'
+                      ? 'glass-card bg-indigo-500/15 ring-2 ring-indigo-500 scale-102 shadow-lg border-indigo-400/60'
+                      : 'glass-panel opacity-85 hover:opacity-100 hover:scale-102 border-transparent'
                   }`}
                 >
-                  <div className={`w-6 h-6 rounded-full ${t.bg} border-2 border-white/60 shadow-sm`} />
-                  <span className="text-[11px] font-black text-slate-800 dark:text-zinc-200">{t.label}</span>
+                  <div className={`w-8 h-8 rounded-full ${t.bg} border-2 border-white/70 shadow-md flex items-center justify-center`}>
+                    {preferences.accentTheme === t.id && <Check className="w-4 h-4 text-white stroke-[3]" />}
+                  </div>
+                  <div>
+                    <span className="text-xs font-black block text-slate-900 dark:text-zinc-100">{t.label}</span>
+                    <span className="text-[10px] font-bold text-slate-500 dark:text-zinc-400 block mt-0.5">{t.desc}</span>
+                  </div>
                 </button>
               ))}
-            </div>
-          </div>
-
-          {/* Glass Blur Level */}
-          <div className="glass-card p-6 border-t border-white/80 dark:border-white/20 shadow-xl space-y-4">
-            <div className="flex items-center gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
-              <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
-                <Droplets className="w-5 h-5 stroke-[2.5]" />
-              </div>
-              <div>
-                <h3 className="text-base font-black text-slate-900 dark:text-zinc-100">Intensidade do Vidro (Blur)</h3>
-                <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">Ajuste o nível de desfoque translúcido Liquid Glass</p>
-              </div>
-            </div>
-
-            <div className="flex glass-pill-container p-1 rounded-2xl shadow-xs">
-              {[
-                { id: 'high', label: 'Pro (Ultra Blur)' },
-                { id: 'medium', label: 'Médio' },
-                { id: 'low', label: 'Sutil' }
-              ].map(b => (
-                <button
-                  key={b.id}
-                  type="button"
-                  onClick={() => updatePreferences({ blurLevel: b.id as any })}
-                  className={`flex-1 py-2.5 text-xs font-black rounded-xl transition-all cursor-pointer ${
-                    preferences.blurLevel === b.id
-                      ? 'bg-indigo-600 text-white shadow-md border-t border-white/40'
-                      : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  {b.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Live Glass Preview Card */}
-            <div className="glass-panel p-4 rounded-2xl border border-white/20 flex items-center justify-between mt-2">
-              <span className="text-xs font-bold text-slate-700 dark:text-zinc-300">
-                Pré-visualização do efeito vidro
-              </span>
-              <span className="text-xs font-black text-indigo-600 dark:text-indigo-400">
-                Ativo
-              </span>
             </div>
           </div>
 

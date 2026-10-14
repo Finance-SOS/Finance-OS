@@ -110,7 +110,6 @@ export function getAccountLabel(id: string) {
 export interface AppPreferences {
   currency: 'BRL' | 'USD' | 'EUR' | 'GBP';
   privacyMode: boolean;
-  blurLevel: 'high' | 'medium' | 'low';
   accentTheme: 'indigo' | 'emerald' | 'cyan' | 'rose' | 'amber';
   animatedBg: boolean;
   reminderDays: number;
@@ -119,7 +118,6 @@ export interface AppPreferences {
 export const DEFAULT_PREFERENCES: AppPreferences = {
   currency: 'BRL',
   privacyMode: false,
-  blurLevel: 'high',
   accentTheme: 'indigo',
   animatedBg: true,
   reminderDays: 3,
@@ -150,10 +148,6 @@ export function applyPreferences(prefs = getPreferences()) {
   
   // Set accent theme attribute
   document.documentElement.setAttribute('data-accent-theme', prefs.accentTheme);
-  
-  // Set glass blur level
-  const blurMap = { high: '24px', medium: '12px', low: '4px' };
-  document.documentElement.style.setProperty('--glass-blur-amount', blurMap[prefs.blurLevel] || '24px');
   
   // Set animated bg toggle
   if (prefs.animatedBg) {
