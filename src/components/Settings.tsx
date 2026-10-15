@@ -362,7 +362,7 @@ export function Settings({ transactions = [] }: SettingsProps) {
                   }`}
                 >
                   <div className={`w-8 h-8 rounded-full ${t.bg} border-2 border-white/70 shadow-md flex items-center justify-center`}>
-                    {preferences.accentTheme === t.id && <Check className="w-4 h-4 text-white stroke-[3]" />}
+                    {preferences.accentTheme === t.id && <Check className="w-4 h-4 text-white stroke-3" />}
                   </div>
                   <div>
                     <span className="text-xs font-black block text-slate-900 dark:text-zinc-100">{t.label}</span>
@@ -533,7 +533,7 @@ export function Settings({ transactions = [] }: SettingsProps) {
           </div>
 
           {/* Categories Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[460px] overflow-y-auto pr-1">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-115 overflow-y-auto pr-1">
             {filteredCats.map(cat => {
               const SelectedIcon = ICON_OPTIONS.find(opt => opt.name === (cat.icon || 'CircleEllipsis'))?.icon || CircleEllipsis;
 
@@ -637,7 +637,7 @@ export function Settings({ transactions = [] }: SettingsProps) {
           </div>
 
           {/* Accounts List */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[460px] overflow-y-auto pr-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-115 overflow-y-auto pr-1">
             {editingAccs.map(acc => (
               <div key={acc.id} className="glass-panel p-3 rounded-2xl flex items-center gap-2.5 border border-slate-200/40 dark:border-white/10 hover:border-indigo-400/40 transition-all">
                 <div className="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
@@ -688,7 +688,7 @@ export function Settings({ transactions = [] }: SettingsProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[460px] overflow-y-auto pr-1">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-115 overflow-y-auto pr-1">
             {allAvailableCategoryKeys.map(catKey => {
               const label = categoryLabels[catKey] || editingCats.find(c => c.id === catKey)?.label || catKey;
               const color = categoryColors[catKey] || editingCats.find(c => c.id === catKey)?.color || '#6366f1';

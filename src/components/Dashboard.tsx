@@ -28,7 +28,33 @@ interface DashboardProps {
 
 const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
-export function Dashboard({ 
+const CustomTooltip = ({ active, payload, label }: any) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="glass-card backdrop-blur-md p-4 rounded-2xl shadow-xl border border-white/60 dark:border-white/20 text-xs min-w-44">
+        <p className="font-extrabold text-slate-500 dark:text-zinc-400 mb-2.5 uppercase tracking-widest text-[10px]">{label}</p>
+        <div className="flex flex-col gap-2">
+          {payload.map((p: any, i: number) => {
+            return (
+              <div key={i} className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <div className="w-2.5 h-2.5 rounded-full shadow-sm" style={p.payload.color ? { backgroundColor: p.payload.color } : { backgroundColor: '#f43f5e' }} />
+                  <span className="font-bold text-slate-700 dark:text-zinc-200">{p.name}</span>
+                </div>
+                <span className="font-extrabold font-mono-numbers text-rose-600 dark:text-rose-400">
+                  {formatCurrency(p.value)}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+  return null;
+};
+
+export const Dashboard = React.memo(function Dashboard({ 
   transactions, 
   filteredTransactions, 
   currentMonthExpense,
@@ -107,32 +133,6 @@ export function Dashboard({
     }
     return data;
   }, [transactions, selectedMonth, selectedYear]);
-
-  const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="glass-card backdrop-blur-2xl p-4 rounded-2xl shadow-2xl border border-white/60 dark:border-white/20 text-xs min-w-44 animate-in fade-in zoom-in-95 duration-150">
-          <p className="font-extrabold text-slate-500 dark:text-zinc-400 mb-2.5 uppercase tracking-widest text-[10px]">{label}</p>
-          <div className="flex flex-col gap-2">
-            {payload.map((p: any, i: number) => {
-              return (
-                <div key={i} className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <div className="w-2.5 h-2.5 rounded-full shadow-sm" style={p.payload.color ? { backgroundColor: p.payload.color } : { backgroundColor: '#f43f5e' }} />
-                    <span className="font-bold text-slate-700 dark:text-zinc-200">{p.name}</span>
-                  </div>
-                  <span className="font-extrabold font-mono-numbers text-rose-600 dark:text-rose-400">
-                    {formatCurrency(p.value)}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      );
-    }
-    return null;
-  };
 
   return (
     <div className="flex flex-col gap-6 w-full pb-6">
@@ -312,4 +312,4 @@ export function Dashboard({
       </div>
     </div>
   );
-}
+});

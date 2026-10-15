@@ -9,10 +9,32 @@
     <link rel="alternate icon" href="/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
     <title>Planilha de Finanças</title>
-    <script type="module" crossorigin src="/assets/index-8fbd94SS.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-CBNrA-DI.css">
+    <script>
+      // Desativa Service Workers e limpa caches no localhost para garantir que as alterações sejam sempre exibidas
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function(regs) {
+          for (var i = 0; i < regs.length; i++) {
+            regs[i].unregister();
+          }
+        });
+      }
+      if ('caches' in window) {
+        caches.keys().then(function(keys) {
+          for (var i = 0; i < keys.length; i++) {
+            caches.delete(keys[i]);
+          }
+        });
+      }
+    </script>
+    <script type="module" crossorigin src="/assets/index-F9wW3msQ.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-XKyaHtl9.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-charts-C3hrpLMm.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-react-CIhFGpwK.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-motion-CgiYX_vM.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-icons-CpONEspH.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-DojdwBJ6.css">
   <link rel="manifest" href="/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script></head>
   <body>
     <div id="root"></div>

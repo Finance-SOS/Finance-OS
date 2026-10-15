@@ -52,6 +52,49 @@ app.use(cors({
   credentials: true
 }));
 
+// Disable browser caching in development to ensure fresh updates
+if (process.env.NODE_ENV !== "production") {
+  app.use((_req, res, next) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("Expires", "0");
+    next();
+  });
+}
+
+// Intercept Service Worker requests to kill any stale PWA cache on localhost
+app.get("/sw.js", (_req, res) => {
+  res.setHeader("Content-Type", "application/javascript");
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+  res.send(`
+    self.addEventListener('install', () => self.skipWaiting());
+    self.addEventListener('activate', (event) => {
+      event.waitUntil(
+        caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+          .then(() => self.registration.unregister())
+          .then(() => self.clients.matchAll({ type: 'window' }))
+          .then((clients) => {
+            clients.forEach((client) => {
+              if (client.url && 'navigate' in client) client.navigate(client.url);
+            });
+          })
+      );
+    });
+  `);
+});
+
+app.get("/registerSW.js", (_req, res) => {
+  res.setHeader("Content-Type", "application/javascript");
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+  res.send(`
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then((registrations) => {
+        for (const reg of registrations) reg.unregister();
+      });
+    }
+  `);
+});
+
 // Body parser with payload limit
 app.use(express.json({ limit: "10kb" }));
 
@@ -115,10 +158,12 @@ async function connectDB() {
 
   if (!cachedPromise) {
     const opts: mongoose.ConnectOptions = {
-      maxPoolSize: 10,                 // Keep up to 10 active connections in pool
-      minPoolSize: 1,                  // Minimum pool size
-      serverSelectionTimeoutMS: 5000,  // Fast fail timeout
+      maxPoolSize: 20,                 // Pool expandido para conexões simultâneas rápidas
+      minPoolSize: 2,                  // Mantém conexões TCP/TLS sempre abertas e aquecidas
+      serverSelectionTimeoutMS: 5000,  // Timeout ágil para seleção de servidor
       socketTimeoutMS: 45000,          // Socket timeout
+      family: 4,                       // Força IPv4 imediato (elimina atrasos de DNS IPv6 no Windows)
+      compressors: ['zlib'],           // Compactação de dados para respostas mais rápidas
     };
 
     cachedPromise = mongoose.connect(uri, opts).then((m) => {

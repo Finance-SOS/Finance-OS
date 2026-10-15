@@ -1,17 +1,18 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { TransactionsTable } from './components/TransactionsTable';
-import { NewTransactionModal } from './components/NewTransactionModal';
-import { Dashboard } from './components/Dashboard';
-import { Settings } from './components/Settings';
 import { Transaction } from './types';
 import { Auth } from './components/Auth';
 import { PlusIcon, SunIcon, MoonIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, CheckCircleIcon, AlertCircleIcon, WalletIcon, LogOut, LayoutDashboard, ListOrdered, SettingsIcon, Eye, EyeOff, Keyboard } from 'lucide-react';
 import { formatCurrency, getLocalISODate } from './lib/utils';
 import { categoryColors, categoryLabels } from './lib/constants';
 import { getOccurrences } from './lib/dateUtils';
-import { CalculatorWidget } from './components/Calculator';
 import { applyPreferences, usePreferences } from './lib/settings';
+
+const Dashboard = lazy(() => import('./components/Dashboard').then(m => ({ default: m.Dashboard })));
+const Settings = lazy(() => import('./components/Settings').then(m => ({ default: m.Settings })));
+const NewTransactionModal = lazy(() => import('./components/NewTransactionModal').then(m => ({ default: m.NewTransactionModal })));
+const CalculatorWidget = lazy(() => import('./components/Calculator').then(m => ({ default: m.CalculatorWidget })));
 
 const months = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -23,10 +24,28 @@ type ViewMode = 'month' | '7days' | '30days' | 'custom';
 export default function App() {
   const [currentTab, setCurrentTab] = useState<'overview' | 'transactions' | 'settings'>('transactions');
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
-  const [user, setUser] = useState<any>(null);
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isDatabaseConnected, setIsDatabaseConnected] = useState(false);
+  const [user, setUser] = useState<any>(() => {
+    try {
+      const s = localStorage.getItem('user_data');
+      return s ? JSON.parse(s) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [transactions, setTransactions] = useState<Transaction[]>(() => {
+    try {
+      const s = localStorage.getItem('cached_transactions');
+      return s ? JSON.parse(s) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [isLoading, setIsLoading] = useState(() => {
+    return !Boolean(localStorage.getItem('cached_transactions'));
+  });
+  const [isDatabaseConnected, setIsDatabaseConnected] = useState<boolean>(() => {
+    return Boolean(localStorage.getItem('token') && localStorage.getItem('db_online') === 'true');
+  });
   const [viewMode, setViewMode] = useState<ViewMode>('month');
   const [customStartDate, setCustomStartDate] = useState(getLocalISODate());
   const [customEndDate, setCustomEndDate] = useState(getLocalISODate());
@@ -46,10 +65,16 @@ export default function App() {
       localStorage.setItem('token', token);
       fetch('/api/auth/verify', { headers: { 'Authorization': `Bearer ${token}` } })
         .then(res => { if (!res.ok) throw new Error('Invalid token'); return res.json(); })
-        .then(data => setUser(data.user))
+        .then(data => {
+          setUser(data.user);
+          localStorage.setItem('user_data', JSON.stringify(data.user));
+          setIsDatabaseConnected(true);
+          localStorage.setItem('db_online', 'true');
+        })
         .catch(() => handleLogout());
     } else {
       localStorage.removeItem('token');
+      localStorage.removeItem('user_data');
       setUser(null);
     }
   }, [token]);
@@ -57,12 +82,20 @@ export default function App() {
   const handleLogin = (newToken: string, userData: any) => {
     setToken(newToken);
     setUser(userData);
+    localStorage.setItem('token', newToken);
+    if (userData) localStorage.setItem('user_data', JSON.stringify(userData));
+    setIsDatabaseConnected(true);
+    localStorage.setItem('db_online', 'true');
   };
 
   const handleLogout = () => {
     setToken(null);
     setUser(null);
     setTransactions([]);
+    localStorage.removeItem('token');
+    localStorage.removeItem('user_data');
+    localStorage.removeItem('cached_transactions');
+    localStorage.removeItem('db_online');
   };
 
   useEffect(() => {
@@ -79,10 +112,12 @@ export default function App() {
         const text = await res.text();
         if (res.ok) {
           setIsDatabaseConnected(true);
+          localStorage.setItem('db_online', 'true');
           try {
             const data = JSON.parse(text);
             if (Array.isArray(data)) {
               setTransactions(data);
+              localStorage.setItem('cached_transactions', JSON.stringify(data));
             } else {
               setTransactions([]);
             }
@@ -92,11 +127,11 @@ export default function App() {
           }
         } else {
           setIsDatabaseConnected(false);
-          setTransactions([]);
+          localStorage.setItem('db_online', 'false');
         }
       } catch (error) {
         setIsDatabaseConnected(false);
-        setTransactions([]);
+        localStorage.setItem('db_online', 'false');
       } finally {
         setIsLoading(false);
       }
@@ -506,10 +541,8 @@ export default function App() {
     <div className="min-h-screen bg-slate-50/80 dark:bg-[#05070d] text-slate-900 dark:text-zinc-100 transition-colors duration-300 relative overflow-x-hidden antialiased">
       {/* Ambient Liquid Gradient Blobs Canvas */}
       <div className="liquid-canvas">
-        <div className="liquid-orb animate-liquid-blob-1 top-[-10%] left-[-5%] w-150 h-150 bg-indigo-500/20 dark:bg-indigo-600/25" />
-        <div className="liquid-orb animate-liquid-blob-2 top-[30%] right-[-10%] w-137.5 h-137.5 bg-cyan-500/15 dark:bg-cyan-500/20" />
-        <div className="liquid-orb animate-liquid-blob-3 bottom-[-10%] left-[20%] w-162.5 h-162.5 bg-violet-500/20 dark:bg-purple-600/25" />
-        <div className="liquid-orb animate-liquid-blob-1 bottom-[40%] left-[50%] w-112.5 h-112.5 bg-rose-500/15 dark:bg-rose-500/15" />
+        <div className="liquid-orb animate-liquid-blob-1 top-[-10%] left-[-5%] w-100 h-100 bg-indigo-500/20 dark:bg-indigo-600/25" />
+        <div className="liquid-orb animate-liquid-blob-2 bottom-[-10%] right-[-5%] w-100 h-100 bg-cyan-500/15 dark:bg-violet-600/25" />
       </div>
 
       {/* Top Navigation Bar */}
@@ -651,7 +684,7 @@ export default function App() {
               </div>
             </div>
 
-            {!isDatabaseConnected && (
+            {!isDatabaseConnected && !isLoading && (
               <div className="inline-flex items-center gap-2 rounded-xl border border-rose-300/40 bg-rose-500/10 px-3.5 py-1.5 text-xs font-bold text-rose-800 dark:text-rose-300 w-fit backdrop-blur-md shadow-xs">
                 <AlertCircleIcon className="w-3.5 h-3.5 shrink-0" />
                 Sem conexão com o banco de dados
@@ -708,24 +741,26 @@ export default function App() {
         {/* Content Views */}
         <AnimatePresence mode="wait">
           <motion.div 
-            key={currentTab + selectedMonth + selectedYear}
-            initial={{ opacity: 0, y: 12, scale: 0.99 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -12, scale: 0.99 }}
-            transition={{ duration: 0.25 }}
+            key={currentTab}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.18 }}
             className="dashboard-element flex-1 flex flex-col pb-6"
           >
             {currentTab === 'overview' && (
-              <Dashboard 
-                transactions={transactions}
-                filteredTransactions={filteredTransactions}
-                currentMonthIncome={currentMonthIncome}
-                currentMonthExpense={currentMonthExpense}
-                currentMonthBalance={currentMonthBalance}
-                previousMonthsAverageExpense={previousMonthsAverageExpense}
-                selectedMonth={selectedMonth}
-                selectedYear={selectedYear}
-              />
+              <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-slate-500">Carregando painel...</div>}>
+                <Dashboard 
+                  transactions={transactions}
+                  filteredTransactions={filteredTransactions}
+                  currentMonthIncome={currentMonthIncome}
+                  currentMonthExpense={currentMonthExpense}
+                  currentMonthBalance={currentMonthBalance}
+                  previousMonthsAverageExpense={previousMonthsAverageExpense}
+                  selectedMonth={selectedMonth}
+                  selectedYear={selectedYear}
+                />
+              </Suspense>
             )}
 
             {currentTab === 'transactions' && (
@@ -740,21 +775,27 @@ export default function App() {
             )}
 
             {currentTab === 'settings' && (
-              <Settings transactions={transactions} />
+              <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-slate-500">Carregando configurações...</div>}>
+                <Settings transactions={transactions} />
+              </Suspense>
             )}
           </motion.div>
         </AnimatePresence>
 
       </main>
       
-      <NewTransactionModal 
-        isOpen={isModalOpen} 
-        onClose={() => setIsModalOpen(false)} 
-        onSave={handleSaveTransaction} 
-      />
+      {isModalOpen && (
+        <Suspense fallback={null}>
+          <NewTransactionModal 
+            isOpen={isModalOpen} 
+            onClose={() => setIsModalOpen(false)} 
+            onSave={handleSaveTransaction} 
+          />
+        </Suspense>
+      )}
 
       {toast && (
-        <div className={`fixed bottom-6 right-6 z-50 flex flex-col overflow-hidden rounded-2xl shadow-2xl glass-card backdrop-blur-2xl animate-in slide-in-from-bottom-5 fade-in transition-all border-t border-white/60 ${
+        <div className={`fixed bottom-6 right-6 z-50 flex flex-col overflow-hidden rounded-2xl shadow-2xl glass-card backdrop-blur-md animate-in slide-in-from-bottom-5 fade-in transition-all border-t border-white/60 ${
           toast.type === 'success' 
             ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-950 dark:text-emerald-200'
             : 'bg-rose-500/10 border-rose-500/30 text-rose-950 dark:text-rose-200'
@@ -771,7 +812,9 @@ export default function App() {
           </div>
         </div>
       )}
-      <CalculatorWidget />
+      <Suspense fallback={null}>
+        <CalculatorWidget />
+      </Suspense>
     </div>
   );
 }

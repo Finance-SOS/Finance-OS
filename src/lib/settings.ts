@@ -13,13 +13,49 @@ export interface CustomAccount {
   label: string;
 }
 
+// In-memory cache to prevent blocking synchronous localStorage reads and JSON.parse in render loops
+let cachedCategories: CustomCategory[] | null = null;
+let cachedAccounts: CustomAccount[] | null = null;
+let categoryLabelMap = new Map<string, string>();
+let categoryColorMap = new Map<string, string>();
+let accountLabelMap = new Map<string, string>();
+
+function updateCategoryCache(cats: CustomCategory[]) {
+  cachedCategories = cats;
+  categoryLabelMap.clear();
+  categoryColorMap.clear();
+  Object.keys(categoryLabels).forEach(k => {
+    categoryLabelMap.set(k, categoryLabels[k]);
+    categoryColorMap.set(k, categoryColors[k] || '#6b7280');
+  });
+  cats.forEach(c => {
+    categoryLabelMap.set(c.id, c.label);
+    categoryColorMap.set(c.id, c.color);
+  });
+}
+
+function updateAccountCache(accs: CustomAccount[]) {
+  cachedAccounts = accs;
+  accountLabelMap.clear();
+  Object.keys(paymentMethodLabels).forEach(k => {
+    accountLabelMap.set(k, paymentMethodLabels[k]);
+  });
+  accs.forEach(a => {
+    accountLabelMap.set(a.id, a.label);
+  });
+}
+
 export function getCategories(): CustomCategory[] {
+  if (cachedCategories) return cachedCategories;
   if (typeof window === 'undefined') return [];
   const saved = localStorage.getItem('customCategories');
   if (saved) {
     try {
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed as CustomCategory[];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        updateCategoryCache(parsed as CustomCategory[]);
+        return parsed as CustomCategory[];
+      }
     } catch (e) {
       console.error('Failed to parse customCategories', e);
     }
@@ -30,16 +66,21 @@ export function getCategories(): CustomCategory[] {
     color: categoryColors[key] || '#6b7280'
   }));
   localStorage.setItem('customCategories', JSON.stringify(defaults));
+  updateCategoryCache(defaults);
   return defaults;
 }
 
 export function getAccounts(): CustomAccount[] {
+  if (cachedAccounts) return cachedAccounts;
   if (typeof window === 'undefined') return [];
   const saved = localStorage.getItem('customAccounts');
   if (saved) {
     try {
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed as CustomAccount[];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        updateAccountCache(parsed as CustomAccount[]);
+        return parsed as CustomAccount[];
+      }
     } catch (e) {
       console.error('Failed to parse customAccounts', e);
     }
@@ -49,6 +90,7 @@ export function getAccounts(): CustomAccount[] {
     label: paymentMethodLabels[key]
   }));
   localStorage.setItem('customAccounts', JSON.stringify(defaults));
+  updateAccountCache(defaults);
   return defaults;
 }
 
@@ -58,6 +100,8 @@ export function useSettings() {
 
   useEffect(() => {
     const syncSettings = () => {
+      cachedCategories = null;
+      cachedAccounts = null;
       setCategories(getCategories());
       setAccounts(getAccounts());
     };
@@ -70,12 +114,14 @@ export function useSettings() {
   }, []);
 
   const saveCategories = (newCategories: CustomCategory[]) => {
+    updateCategoryCache(newCategories);
     setCategories(newCategories);
     localStorage.setItem('customCategories', JSON.stringify(newCategories));
     window.dispatchEvent(new Event('settings-updated'));
   };
 
   const saveAccounts = (newAccounts: CustomAccount[]) => {
+    updateAccountCache(newAccounts);
     setAccounts(newAccounts);
     localStorage.setItem('customAccounts', JSON.stringify(newAccounts));
     window.dispatchEvent(new Event('settings-updated'));
@@ -84,22 +130,19 @@ export function useSettings() {
   return { categories, accounts, saveCategories, saveAccounts };
 }
 
-export function getCategoryLabel(id: string) {
-  const cats = getCategories();
-  const found = cats.find(c => c.id === id);
-  return found ? found.label : (categoryLabels[id] || id);
+export function getCategoryLabel(id: string): string {
+  if (!cachedCategories) getCategories();
+  return categoryLabelMap.get(id) || categoryLabels[id] || id;
 }
 
-export function getCategoryColor(id: string) {
-  const cats = getCategories();
-  const found = cats.find(c => c.id === id);
-  return found ? found.color : (categoryColors[id] || '#8884d8');
+export function getCategoryColor(id: string): string {
+  if (!cachedCategories) getCategories();
+  return categoryColorMap.get(id) || categoryColors[id] || '#8884d8';
 }
 
-export function getAccountLabel(id: string) {
-  const accs = getAccounts();
-  const found = accs.find(a => a.id === id);
-  return found ? found.label : (paymentMethodLabels[id] || id);
+export function getAccountLabel(id: string): string {
+  if (!cachedAccounts) getAccounts();
+  return accountLabelMap.get(id) || paymentMethodLabels[id] || id;
 }
 
 
@@ -123,21 +166,28 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
   reminderDays: 3,
 };
 
+let cachedPreferences: AppPreferences | null = null;
+
 export function getPreferences(): AppPreferences {
+  if (cachedPreferences) return cachedPreferences;
   if (typeof window === 'undefined') return DEFAULT_PREFERENCES;
   const saved = localStorage.getItem('appPreferences');
   if (saved) {
     try {
-      return { ...DEFAULT_PREFERENCES, ...JSON.parse(saved) };
+      const parsedPrefs = { ...DEFAULT_PREFERENCES, ...JSON.parse(saved) };
+      cachedPreferences = parsedPrefs;
+      return parsedPrefs;
     } catch (e) {
       console.error('Failed to parse appPreferences', e);
     }
   }
+  cachedPreferences = DEFAULT_PREFERENCES;
   return DEFAULT_PREFERENCES;
 }
 
 export function savePreferences(prefs: AppPreferences) {
   if (typeof window === 'undefined') return;
+  cachedPreferences = prefs;
   localStorage.setItem('appPreferences', JSON.stringify(prefs));
   applyPreferences(prefs);
   window.dispatchEvent(new Event('preferences-updated'));
@@ -164,6 +214,7 @@ export function usePreferences() {
     applyPreferences(preferences);
 
     const handleSync = () => {
+      cachedPreferences = null;
       setPrefs(getPreferences());
     };
     window.addEventListener('preferences-updated', handleSync);

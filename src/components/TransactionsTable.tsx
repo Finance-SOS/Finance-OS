@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Transaction, TransactionType } from '../types';
 import { formatCurrency, formatDate } from '../lib/utils';
 import { useSettings, getCategoryLabel, getAccountLabel } from '../lib/settings';
-import { ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, CircleEllipsis, Repeat, Check, X, Search, Filter, Download, Printer, Minus, Plus, Copy, List, AlignJustify, CheckCircle2, Receipt, Clock, Shirt, PawPrint, Sofa, Landmark, TrendingUp, Laptop, Sparkles, Gift, Briefcase, Coffee, Music, ShoppingBag, Plane, Gamepad2, Wrench, Scissors, Zap } from 'lucide-react';
+import { ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, CircleEllipsis, Repeat, Check, X, Search, Filter, Download, Printer, Minus, Plus, Copy, List, AlignJustify, CheckCircle2, Receipt, Clock, Shirt, PawPrint, Sofa, Landmark, TrendingUp, Laptop, Sparkles, Gift, Briefcase, Coffee, Music, ShoppingBag, Plane, Gamepad2, Wrench, Scissors, Zap, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const ICON_MAP: Record<string, React.ElementType> = {
   Utensils, Car, Home, Film, HeartPulse, GraduationCap, Shirt, PawPrint, Sofa, Landmark, TrendingUp, Laptop, Sparkles, Gift, Briefcase, Coffee, Music, ShoppingBag, Plane, Gamepad2, Wrench, Scissors, Zap, CircleEllipsis
@@ -219,6 +219,34 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
       : <ArrowDown className="w-3 h-3 ml-2 inline-block text-indigo-500" />;
   };
 
+  const summaryMetrics = useMemo(() => {
+    let total = 0;
+    let paid = 0;
+    let pending = 0;
+    for (let i = 0; i < sortedTransactions.length; i++) {
+      const tx = sortedTransactions[i];
+      const amt = tx.amount || 0;
+      total += amt;
+      if (tx.isPaid) paid += amt;
+      else pending += amt;
+    }
+    return { total, paid, pending };
+  }, [sortedTransactions]);
+
+  const [pageSize, setPageSize] = useState<number>(25);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, categoryFilter, statusFilter, sortConfig]);
+
+  const totalPages = Math.max(1, Math.ceil(sortedTransactions.length / (pageSize > 0 ? pageSize : 1)));
+  const paginatedTransactions = useMemo(() => {
+    if (pageSize <= 0) return sortedTransactions;
+    const start = (currentPage - 1) * pageSize;
+    return sortedTransactions.slice(start, start + pageSize);
+  }, [sortedTransactions, currentPage, pageSize]);
+
   const selectedTransactions = useMemo(() => {
     return sortedTransactions.filter(tx => selectedIds.has(tx.id));
   }, [sortedTransactions, selectedIds]);
@@ -227,7 +255,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
   
   const displayTotalInstallment = hasSelection 
     ? selectedTransactions.reduce((acc, tx) => acc + tx.amount, 0)
-    : sortedTransactions.reduce((acc, tx) => acc + tx.amount, 0);
+    : summaryMetrics.total;
 
   const displayTotalFull = hasSelection
     ? selectedTransactions.reduce((acc, tx) => acc + (tx.totalAmount || tx.amount), 0)
@@ -259,7 +287,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
           <div>
             <p className="text-[10px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-zinc-400">Total Faturas</p>
             <p className="text-lg font-black text-slate-900 dark:text-zinc-100 font-mono-numbers mt-0.5 drop-shadow-xs">
-              {formatCurrency(sortedTransactions.reduce((a, b) => a + (b.amount || 0), 0))}
+              {formatCurrency(summaryMetrics.total)}
             </p>
           </div>
           <div className="w-9 h-9 rounded-xl glass-button text-indigo-600 dark:text-indigo-400 flex items-center justify-center group-hover:scale-110 transition-transform">
@@ -271,7 +299,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
           <div>
             <p className="text-[10px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-zinc-400">Pagas</p>
             <p className="text-lg font-black text-emerald-600 dark:text-emerald-400 font-mono-numbers mt-0.5 drop-shadow-xs">
-              {formatCurrency(sortedTransactions.filter(t => t.isPaid).reduce((a, b) => a + (b.amount || 0), 0))}
+              {formatCurrency(summaryMetrics.paid)}
             </p>
           </div>
           <div className="w-9 h-9 rounded-xl glass-button text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover:scale-110 transition-transform">
@@ -283,7 +311,7 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
           <div>
             <p className="text-[10px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-zinc-400">Pendentes</p>
             <p className="text-lg font-black text-amber-600 dark:text-amber-400 font-mono-numbers mt-0.5 drop-shadow-xs">
-              {formatCurrency(sortedTransactions.filter(t => !t.isPaid).reduce((a, b) => a + (b.amount || 0), 0))}
+              {formatCurrency(summaryMetrics.pending)}
             </p>
           </div>
           <div className="w-9 h-9 rounded-xl glass-button text-amber-600 dark:text-amber-400 flex items-center justify-center group-hover:scale-110 transition-transform">
@@ -408,17 +436,16 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
             </thead>
             
             <tbody className={`block md:table-row-group ${compactMode ? 'text-xs md:text-xs lg:text-sm' : 'text-sm md:text-sm lg:text-base'}`}>
-              <AnimatePresence>
-              {sortedTransactions.map(tx => {
+              <AnimatePresence initial={false}>
+              {paginatedTransactions.map(tx => {
                 const isEditing = editingId === tx.id;
                 
                 return (
                   <motion.tr 
-                    layout
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.95 }}
-                    transition={{ duration: 0.2 }}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.15 }}
                     key={tx.id} 
                     className={`group flex flex-col md:table-row bg-white/40 dark:bg-zinc-900/30 md:bg-transparent md:dark:bg-transparent mb-4 md:mb-0 rounded-2xl md:rounded-none shadow-sm md:shadow-none border border-slate-200/60 dark:border-white/5 md:border-none md:border-b md:border-slate-200/50 md:dark:border-white/5 overflow-hidden hover:bg-white/70 dark:hover:bg-white/5 transition-all print:border-b print:border-zinc-300 print:bg-transparent print:text-zinc-900 ${
                       tx.isFixed ? 'border-l-4 border-l-purple-500 md:border-l-0 relative print:border-l-0' :
@@ -756,6 +783,56 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
           </table>
         </div>
       </div>
+
+      {/* Pagination & Row Stats Controls */}
+      {sortedTransactions.length > 0 && (
+        <div className="glass-card px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-bold text-slate-600 dark:text-zinc-400 print:hidden">
+          <div className="flex items-center gap-2">
+            <span>Mostrar:</span>
+            <select
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setCurrentPage(1);
+              }}
+              className="glass-input rounded-lg px-2.5 py-1 text-xs font-bold text-slate-800 dark:text-zinc-100 outline-none cursor-pointer"
+            >
+              <option value="15" className="bg-slate-100 dark:bg-zinc-900">15 por página</option>
+              <option value="25" className="bg-slate-100 dark:bg-zinc-900">25 por página</option>
+              <option value="50" className="bg-slate-100 dark:bg-zinc-900">50 por página</option>
+              <option value="100" className="bg-slate-100 dark:bg-zinc-900">100 por página</option>
+              <option value="-1" className="bg-slate-100 dark:bg-zinc-900">Todas ({sortedTransactions.length})</option>
+            </select>
+            <span className="hidden sm:inline text-slate-400 dark:text-zinc-500">
+              | Exibindo {pageSize <= 0 ? sortedTransactions.length : Math.min((currentPage - 1) * pageSize + 1, sortedTransactions.length)} - {pageSize <= 0 ? sortedTransactions.length : Math.min(currentPage * pageSize, sortedTransactions.length)} de {sortedTransactions.length}
+            </span>
+          </div>
+
+          {pageSize > 0 && totalPages > 1 && (
+            <div className="flex items-center gap-1.5">
+              <button
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                className="p-1.5 rounded-lg glass-button disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-slate-700 dark:text-zinc-300"
+                title="Página Anterior"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <span className="px-2 text-xs font-extrabold text-slate-800 dark:text-zinc-200">
+                {currentPage} / {totalPages}
+              </span>
+              <button
+                disabled={currentPage >= totalPages}
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                className="p-1.5 rounded-lg glass-button disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-slate-700 dark:text-zinc-300"
+                title="Próxima Página"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
       
       {/* Mobile Footer Card */}
       <div className="md:hidden glass-card p-5 mt-2 flex flex-col gap-3">
