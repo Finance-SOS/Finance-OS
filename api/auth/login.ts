@@ -30,7 +30,7 @@ export default async function handler(req: IncomingMessage & { method?: string; 
       }
 
       const payload = parseRequestBody(req.body);
-      const { email, password } = payload as any;
+      const { email, password, rememberMe } = payload as any;
 
       if (!email || !password) return res.status(400).json({ error: "Email and password are required" });
 
@@ -40,7 +40,8 @@ export default async function handler(req: IncomingMessage & { method?: string; 
       const isMatch = await bcrypt.compare(password, user.password);
       if (!isMatch) return res.status(401).json({ error: "Invalid email or password" });
 
-      const token = jwt.sign({ userId: user._id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
+      const expiresIn = rememberMe === false ? '12h' : '30d';
+      const token = jwt.sign({ userId: user._id, email: user.email }, JWT_SECRET, { expiresIn });
       return res.status(200).json({ token, user: user.toJSON() });
     }
 

@@ -326,7 +326,7 @@ app.post("/api/auth/login", async (req, res) => {
     await connectDB();
     if (!isConnected) return res.status(503).json({ error: "Banco de dados desconectado" });
     
-    let { email, password } = req.body;
+    let { email, password, rememberMe } = req.body;
     if (!email || !password) return res.status(400).json({ error: "E-mail e senha são obrigatórios" });
 
     email = String(email).trim().toLowerCase();
@@ -336,7 +336,8 @@ app.post("/api/auth/login", async (req, res) => {
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) return res.status(401).json({ error: "E-mail ou senha incorretos" });
 
-    const token = jwt.sign({ userId: user._id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
+    const expiresIn = rememberMe === false ? '12h' : '30d';
+    const token = jwt.sign({ userId: user._id, email: user.email }, JWT_SECRET, { expiresIn });
     res.json({ token, user: user.toJSON() });
   } catch (error) {
     res.status(500).json({ error: "Falha ao realizar login" });

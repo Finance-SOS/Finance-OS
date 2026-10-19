@@ -58,8 +58,15 @@ import {
   AlertTriangle,
   Wallet,
   PiggyBank,
-  CheckCircle2
+  CheckCircle2,
+  Clock,
+  ShieldCheck,
+  Timer,
+  Activity,
+  LogOut,
+  Lock
 } from 'lucide-react';
+import { getSessionInfo, formatDuration, formatTimeAgo, clearSession, SessionInfo } from '../lib/session';
 
 const ICON_OPTIONS = [
   { name: 'Utensils', icon: Utensils, label: 'Alimentação' },
@@ -117,13 +124,14 @@ const ACCOUNT_SUGGESTIONS = [
   'Banco do Brasil'
 ];
 
-type SettingsTab = 'visual' | 'geral' | 'categorias' | 'contas' | 'orcamentos' | 'dados';
+type SettingsTab = 'visual' | 'geral' | 'seguranca' | 'categorias' | 'contas' | 'orcamentos' | 'dados';
 
 interface SettingsProps {
   transactions?: Transaction[];
+  onLogout?: () => void;
 }
 
-export function Settings({ transactions = [] }: SettingsProps) {
+export function Settings({ transactions = [], onLogout }: SettingsProps) {
   const { categories, accounts, saveCategories, saveAccounts } = useSettings();
   const { preferences, updatePreferences } = usePreferences();
   
@@ -148,6 +156,45 @@ export function Settings({ transactions = [] }: SettingsProps) {
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Session state for active session tab
+  const [sessionInfo, setSessionInfo] = useState<SessionInfo>(() => getSessionInfo());
+
+  useEffect(() => {
+    if (activeTab !== 'seguranca') return;
+    setSessionInfo(getSessionInfo());
+    const interval = setInterval(() => {
+      setSessionInfo(getSessionInfo());
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [activeTab]);
+
+  const currentUser = useMemo(() => {
+    try {
+      const s = localStorage.getItem('user_data');
+      return s ? JSON.parse(s) : null;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const remainingInactivityMs = useMemo(() => {
+    if (!sessionInfo.lastActivity || !preferences.sessionTimeoutMinutes) return null;
+    const timeoutMs = preferences.sessionTimeoutMinutes * 60 * 1000;
+    const elapsed = Date.now() - sessionInfo.lastActivity;
+    return Math.max(0, timeoutMs - elapsed);
+  }, [sessionInfo.lastActivity, preferences.sessionTimeoutMinutes]);
+
+  const handleTerminateSession = () => {
+    if (window.confirm('Deseja realmente encerrar a sua sessão ativa agora?')) {
+      if (onLogout) {
+        onLogout();
+      } else {
+        clearSession('manual');
+        window.location.reload();
+      }
+    }
+  };
 
   useEffect(() => {
     setEditingCats(categories);
@@ -303,6 +350,7 @@ export function Settings({ transactions = [] }: SettingsProps) {
         {[
           { id: 'visual' as SettingsTab, label: 'Aparência', icon: Palette },
           { id: 'geral' as SettingsTab, label: 'Preferências', icon: Globe },
+          { id: 'seguranca' as SettingsTab, label: 'Sessão & Regras', icon: ShieldCheck },
           { id: 'categorias' as SettingsTab, label: `Categorias (${editingCats.length})`, icon: Layers },
           { id: 'contas' as SettingsTab, label: `Contas (${editingAccs.length})`, icon: CreditCard },
           { id: 'orcamentos' as SettingsTab, label: 'Tetos de Gastos', icon: Target },
@@ -489,6 +537,226 @@ export function Settings({ transactions = [] }: SettingsProps) {
             >
               <div className={`w-5 h-5 rounded-full bg-white shadow-md transition-all ${preferences.privacyMode ? 'translate-x-7' : 'translate-x-0'}`} />
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* TAB CONTENT: Sessão & Regras de Segurança */}
+      {activeTab === 'seguranca' && (
+        <div className="space-y-6 animate-in fade-in">
+          {/* Card 1: Status da Sessão Ativa em Tempo Real */}
+          <div className="glass-card p-6 border-t border-white/80 dark:border-white/20 shadow-xl space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/50 dark:border-white/10">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400">
+                  <ShieldCheck className="w-5 h-5 stroke-[2.5]" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-base font-black text-slate-900 dark:text-zinc-100">Status da Sessão Atual</h3>
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
+                      Conectado
+                    </span>
+                  </div>
+                  <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">
+                    Monitoramento contínuo de segurança e atividade financeira
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleTerminateSession}
+                className="flex items-center gap-2 px-4 py-2.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30 rounded-xl text-xs font-black transition-all cursor-pointer self-start sm:self-auto shrink-0 shadow-xs active:scale-[0.98]"
+              >
+                <LogOut className="w-4 h-4 stroke-[2.5]" />
+                <span>Encerrar Esta Sessão</span>
+              </button>
+            </div>
+
+            {/* Grid with Session Stats */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {/* Stat 1: Conta Logada */}
+              <div className="glass-panel p-4 rounded-2xl border border-slate-200/50 dark:border-white/10">
+                <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-1">
+                  Usuário Autenticado
+                </div>
+                <div className="text-sm font-extrabold text-slate-900 dark:text-white truncate" title={currentUser?.email || 'Usuário Atual'}>
+                  {currentUser?.email || 'Usuário Ativo'}
+                </div>
+                <div className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3" /> Token JWT Ativo
+                </div>
+              </div>
+
+              {/* Stat 2: Tempo Conectado */}
+              <div className="glass-panel p-4 rounded-2xl border border-slate-200/50 dark:border-white/10">
+                <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-1">
+                  Tempo Desta Sessão
+                </div>
+                <div className="text-sm font-extrabold text-slate-900 dark:text-white font-mono">
+                  {formatDuration(sessionInfo.elapsedMs)}
+                </div>
+                <div className="text-[10px] font-semibold text-slate-500 dark:text-zinc-400 mt-1">
+                  Iniciada {sessionInfo.startTime ? new Date(sessionInfo.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'recentemente'}
+                </div>
+              </div>
+
+              {/* Stat 3: Última Interação */}
+              <div className="glass-panel p-4 rounded-2xl border border-slate-200/50 dark:border-white/10">
+                <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-1">
+                  Última Interação
+                </div>
+                <div className="text-sm font-extrabold text-indigo-600 dark:text-indigo-400">
+                  {formatTimeAgo(sessionInfo.lastActivity)}
+                </div>
+                <div className="text-[10px] font-semibold text-slate-500 dark:text-zinc-400 mt-1">
+                  Mouse, teclado ou toque
+                </div>
+              </div>
+
+              {/* Stat 4: Tempo até Inatividade */}
+              <div className="glass-panel p-4 rounded-2xl border border-slate-200/50 dark:border-white/10">
+                <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-1">
+                  Limite por Inatividade
+                </div>
+                <div className="text-sm font-extrabold text-amber-600 dark:text-amber-400 font-mono">
+                  {remainingInactivityMs !== null ? formatDuration(remainingInactivityMs) : 'Desativado'}
+                </div>
+                <div className="text-[10px] font-semibold text-slate-500 dark:text-zinc-400 mt-1">
+                  {preferences.sessionTimeoutMinutes ? `${preferences.sessionTimeoutMinutes} min configurados` : 'Sem timeout automático'}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Card 2: Regra de Tempo Limite por Inatividade */}
+          <div className="glass-card p-6 border-t border-white/80 dark:border-white/20 shadow-xl space-y-4">
+            <div className="flex items-center gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
+              <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
+                <Clock className="w-5 h-5 stroke-[2.5]" />
+              </div>
+              <div>
+                <h3 className="text-base font-black text-slate-900 dark:text-zinc-100">
+                  Tempo Limite por Inatividade
+                </h3>
+                <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">
+                  Encerra a sessão automaticamente caso nenhuma interação seja detectada pelo mouse ou teclado
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+              {[
+                { value: 15, label: '15 Minutos', tag: 'Alta Segurança' },
+                { value: 30, label: '30 Minutos', tag: 'Recomendado' },
+                { value: 60, label: '1 Hora', tag: 'Padrão' },
+                { value: 120, label: '2 Horas', tag: 'Estendido' },
+                { value: 240, label: '4 Horas', tag: 'Trabalho Longo' },
+                { value: 0, label: 'Desativado', tag: 'Sem Limite' },
+              ].map(opt => {
+                const isSelected = preferences.sessionTimeoutMinutes === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => updatePreferences({ sessionTimeoutMinutes: opt.value })}
+                    className={`p-3 rounded-2xl flex flex-col items-center justify-center text-center transition-all cursor-pointer border ${
+                      isSelected
+                        ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/25 border-t border-white/40 ring-1 ring-white/20'
+                        : 'glass-panel text-slate-700 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white border-slate-200/60 dark:border-white/10'
+                    }`}
+                  >
+                    <span className="text-xs font-black">{opt.label}</span>
+                    <span className={`text-[10px] font-bold mt-1 px-1.5 py-0.5 rounded-md ${
+                      isSelected ? 'bg-white/20 text-white' : 'bg-slate-200/50 dark:bg-white/10 text-slate-500 dark:text-zinc-400'
+                    }`}>
+                      {opt.tag}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Card 3: Regra de Aviso Prévio e Contagem Regressiva & Duração Máxima */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="glass-card p-6 border-t border-white/80 dark:border-white/20 shadow-xl space-y-4">
+              <div className="flex items-center gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
+                <div className="p-2.5 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400">
+                  <Timer className="w-5 h-5 stroke-[2.5]" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-slate-900 dark:text-zinc-100">
+                    Aviso Prévio de Expiração
+                  </h3>
+                  <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">
+                    Tempo de contagem regressiva no alerta antes do encerramento automático
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { value: 30, label: '30 Segundos' },
+                  { value: 60, label: '1 Minuto (Padrão)' },
+                  { value: 120, label: '2 Minutos' },
+                ].map(opt => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => updatePreferences({ sessionWarningSeconds: opt.value })}
+                    className={`py-3 px-2 text-xs font-black rounded-xl transition-all cursor-pointer border text-center ${
+                      preferences.sessionWarningSeconds === opt.value
+                        ? 'bg-indigo-600 text-white shadow-md border-t border-white/40'
+                        : 'glass-button text-slate-700 dark:text-zinc-300 border-transparent'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Card 4: Duração Máxima da Sessão */}
+            <div className="glass-card p-6 border-t border-white/80 dark:border-white/20 shadow-xl space-y-4">
+              <div className="flex items-center gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
+                <div className="p-2.5 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-600 dark:text-cyan-400">
+                  <Activity className="w-5 h-5 stroke-[2.5]" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-slate-900 dark:text-zinc-100">
+                    Duração Máxima da Sessão
+                  </h3>
+                  <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">
+                    Tempo total contínuo permitido antes de exigir nova autenticação
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {[
+                  { value: 12, label: '12 Horas' },
+                  { value: 24, label: '24 Horas' },
+                  { value: 168, label: '7 Dias (Padrão)' },
+                  { value: 720, label: '30 Dias' },
+                ].map(opt => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => updatePreferences({ maxSessionHours: opt.value })}
+                    className={`py-3 px-2 text-xs font-black rounded-xl transition-all cursor-pointer border text-center ${
+                      preferences.maxSessionHours === opt.value
+                        ? 'bg-indigo-600 text-white shadow-md border-t border-white/40'
+                        : 'glass-button text-slate-700 dark:text-zinc-300 border-transparent'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       )}

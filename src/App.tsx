@@ -8,6 +8,9 @@ import { formatCurrency, getLocalISODate } from './lib/utils';
 import { categoryColors, categoryLabels } from './lib/constants';
 import { getOccurrences } from './lib/dateUtils';
 import { applyPreferences, usePreferences } from './lib/settings';
+import { InactivityWarningModal } from './components/InactivityWarningModal';
+import { useSessionManager } from './lib/useSessionManager';
+import { initSession, clearSession, SessionLogoutReason } from './lib/session';
 
 const Dashboard = lazy(() => import('./components/Dashboard').then(m => ({ default: m.Dashboard })));
 const Settings = lazy(() => import('./components/Settings').then(m => ({ default: m.Settings })));
@@ -52,6 +55,24 @@ export default function App() {
 
   const { preferences, updatePreferences } = usePreferences();
 
+  const handleLogout = (reason: SessionLogoutReason = 'manual') => {
+    setToken(null);
+    setUser(null);
+    setTransactions([]);
+    clearSession(reason);
+  };
+
+  const {
+    showWarningModal,
+    countdownSeconds,
+    extendSession,
+    forceLogout,
+  } = useSessionManager({
+    token,
+    preferences,
+    onLogout: handleLogout,
+  });
+
   useEffect(() => {
     applyPreferences();
   }, []);
@@ -59,7 +80,7 @@ export default function App() {
   useEffect(() => {
     if (token) {
       if (token === 'local-offline-mode') {
-        handleLogout();
+        handleLogout('manual');
         return;
       }
       localStorage.setItem('token', token);
@@ -71,7 +92,7 @@ export default function App() {
           setIsDatabaseConnected(true);
           localStorage.setItem('db_online', 'true');
         })
-        .catch(() => handleLogout());
+        .catch(() => handleLogout('server'));
     } else {
       localStorage.removeItem('token');
       localStorage.removeItem('user_data');
@@ -79,23 +100,12 @@ export default function App() {
     }
   }, [token]);
 
-  const handleLogin = (newToken: string, userData: any) => {
+  const handleLogin = (newToken: string, userData: any, rememberMe = true) => {
+    initSession(newToken, userData, rememberMe);
     setToken(newToken);
     setUser(userData);
-    localStorage.setItem('token', newToken);
-    if (userData) localStorage.setItem('user_data', JSON.stringify(userData));
     setIsDatabaseConnected(true);
     localStorage.setItem('db_online', 'true');
-  };
-
-  const handleLogout = () => {
-    setToken(null);
-    setUser(null);
-    setTransactions([]);
-    localStorage.removeItem('token');
-    localStorage.removeItem('user_data');
-    localStorage.removeItem('cached_transactions');
-    localStorage.removeItem('db_online');
   };
 
   useEffect(() => {
@@ -109,6 +119,13 @@ export default function App() {
         const res = await fetch('/api/transactions', {
           headers: { 'Authorization': `Bearer ${token}` }
         });
+
+        if (res.status === 401 || res.status === 403) {
+          handleLogout('server');
+          setToast({ message: 'Sua sessão expirou no servidor. Faça login novamente.', type: 'error' });
+          return;
+        }
+
         const text = await res.text();
         if (res.ok) {
           setIsDatabaseConnected(true);
@@ -154,6 +171,11 @@ export default function App() {
       ...init,
       headers,
     });
+
+    if (response.status === 401 || response.status === 403) {
+      handleLogout('server');
+      setToast({ message: 'Sua sessão expirou no servidor. Faça login novamente.', type: 'error' });
+    }
 
     const contentType = response.headers.get('content-type') || '';
     const bodyText = await response.text();
@@ -615,7 +637,7 @@ export default function App() {
 
           {/* Logout */}
           <button 
-            onClick={handleLogout}
+            onClick={() => handleLogout('manual')}
             className="w-10 h-10 glass-button rounded-xl flex items-center justify-center text-slate-600 dark:text-zinc-400 hover:bg-rose-500/15 hover:text-rose-600 dark:hover:bg-rose-500/25 dark:hover:text-rose-400 border-rose-200/50 dark:border-rose-900/40 hover:scale-105 transition-all cursor-pointer"
             title="Sair da Conta"
           >
@@ -776,7 +798,7 @@ export default function App() {
 
             {currentTab === 'settings' && (
               <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-slate-500">Carregando configurações...</div>}>
-                <Settings transactions={transactions} />
+                <Settings transactions={transactions} onLogout={() => handleLogout('manual')} />
               </Suspense>
             )}
           </motion.div>
@@ -793,6 +815,15 @@ export default function App() {
           />
         </Suspense>
       )}
+
+      {/* Inactivity Warning Modal */}
+      <InactivityWarningModal
+        isOpen={showWarningModal}
+        countdownSeconds={countdownSeconds}
+        totalWarningSeconds={preferences.sessionWarningSeconds || 60}
+        onExtend={extendSession}
+        onLogout={() => forceLogout('manual')}
+      />
 
       {toast && (
         <div className={`fixed bottom-6 right-6 z-50 flex flex-col overflow-hidden rounded-2xl shadow-2xl glass-card backdrop-blur-md animate-in slide-in-from-bottom-5 fade-in transition-all border-t border-white/60 ${

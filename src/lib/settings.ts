@@ -156,6 +156,9 @@ export interface AppPreferences {
   accentTheme: 'indigo' | 'emerald' | 'cyan' | 'rose' | 'amber';
   animatedBg: boolean;
   reminderDays: number;
+  sessionTimeoutMinutes: number;
+  sessionWarningSeconds: number;
+  maxSessionHours: number;
 }
 
 export const DEFAULT_PREFERENCES: AppPreferences = {
@@ -164,6 +167,9 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
   accentTheme: 'indigo',
   animatedBg: true,
   reminderDays: 3,
+  sessionTimeoutMinutes: 30,
+  sessionWarningSeconds: 60,
+  maxSessionHours: 168,
 };
 
 let cachedPreferences: AppPreferences | null = null;

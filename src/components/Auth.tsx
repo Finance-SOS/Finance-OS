@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Mail, Lock, ArrowRight, ArrowLeft, Loader2, WalletIcon, CheckCircle2, KeyRound, Eye, EyeOff, ShieldCheck, ExternalLink, RotateCcw } from 'lucide-react';
+import { Mail, Lock, ArrowRight, ArrowLeft, Loader2, WalletIcon, CheckCircle2, KeyRound, Eye, EyeOff, ShieldCheck, ExternalLink, RotateCcw, Clock, X } from 'lucide-react';
+import { getSessionLogoutReason, clearSessionLogoutReason } from '../lib/session';
 
 interface AuthProps {
-  onLogin: (token: string, user: any) => void;
+  onLogin: (token: string, user: any, rememberMe?: boolean) => void;
 }
 
 type AuthMode = 'login' | 'register' | 'forgot' | 'reset';
@@ -14,6 +15,21 @@ export function Auth({ onLogin }: AuthProps) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [resetCode, setResetCode] = useState('');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [rememberMe, setRememberMe] = useState(true);
+
+  const [sessionExpiredNotice, setSessionExpiredNotice] = useState<string | null>(() => {
+    const reason = getSessionLogoutReason();
+    if (reason === 'inactivity') {
+      return 'Sua sessão foi encerrada por inatividade para a segurança dos seus dados.';
+    }
+    if (reason === 'max_time') {
+      return 'O tempo limite máximo da sua sessão ativa expirou. Faça login novamente.';
+    }
+    if (reason === 'server') {
+      return 'Sua sessão expirou no servidor. Por favor, autentique-se novamente.';
+    }
+    return null;
+  });
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -25,6 +41,8 @@ export function Auth({ onLogin }: AuthProps) {
   const clearMessages = () => {
     setError('');
     setSuccessMsg('');
+    setSessionExpiredNotice(null);
+    clearSessionLogoutReason();
   };
 
   // Enviar pedido de código de recuperação por e-mail noreply
@@ -144,7 +162,7 @@ export function Auth({ onLogin }: AuthProps) {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, rememberMe }),
       });
 
       const data = await response.json();
@@ -153,7 +171,8 @@ export function Auth({ onLogin }: AuthProps) {
         throw new Error(data.error || 'Falha na autenticação');
       }
 
-      onLogin(data.token, data.user);
+      clearSessionLogoutReason();
+      onLogin(data.token, data.user, rememberMe);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -194,6 +213,25 @@ export function Auth({ onLogin }: AuthProps) {
         </div>
 
         <div className="glass-card rounded-3xl p-8 shadow-2xl relative border-t border-white/80 dark:border-white/20 backdrop-blur-2xl">
+          {sessionExpiredNotice && !error && (
+            <div className="mb-4 p-3.5 bg-amber-500/15 border border-amber-500/30 rounded-2xl text-amber-800 dark:text-amber-200 text-xs font-bold flex items-start justify-between gap-2.5 backdrop-blur-md">
+              <div className="flex items-start gap-2">
+                <Clock className="w-4 h-4 shrink-0 text-amber-500 mt-0.5" />
+                <span>{sessionExpiredNotice}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSessionExpiredNotice(null);
+                  clearSessionLogoutReason();
+                }}
+                className="text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-200 p-0.5 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           {error && (
             <div className="mb-4 p-3.5 bg-rose-500/15 border border-rose-500/30 rounded-2xl text-rose-700 dark:text-rose-300 text-xs font-extrabold backdrop-blur-md">
               {error}
@@ -494,6 +532,25 @@ export function Auth({ onLogin }: AuthProps) {
                       {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
+                </div>
+              )}
+
+              {mode === 'login' && (
+                <div className="flex items-center justify-between pt-1">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                      className="w-4 h-4 rounded-md text-indigo-600 focus:ring-indigo-500 border-slate-300 dark:border-white/20 dark:bg-black/40 cursor-pointer"
+                    />
+                    <span className="text-xs font-bold text-slate-600 dark:text-zinc-300">
+                      Manter conectado
+                    </span>
+                  </label>
+                  <span className="text-[10px] text-slate-400 dark:text-zinc-500 font-semibold">
+                    {rememberMe ? 'Sessão estendida' : 'Expira ao fechar'}
+                  </span>
                 </div>
               )}
 
