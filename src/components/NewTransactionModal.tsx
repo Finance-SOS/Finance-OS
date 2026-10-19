@@ -202,17 +202,17 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 glass-modal-backdrop transition-all overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-xs transition-all overflow-y-auto">
       <motion.div 
         initial={{ opacity: 0, scale: 0.95, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 15 }}
         transition={{ type: "spring", stiffness: 380, damping: 30 }}
-        className="relative modal-content glass-card rounded-3xl max-w-xl w-full shadow-2xl overflow-hidden border-t border-white/80 dark:border-white/20 my-auto flex flex-col max-h-[90vh] backdrop-blur-3xl"
+        className="relative modal-content bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-3xl max-w-xl w-full shadow-2xl overflow-hidden my-auto flex flex-col max-h-[90vh]"
       >
         
         {/* Fatura Header */}
-        <div className="relative px-6 py-5 border-b border-rose-500/20 bg-linear-to-r from-rose-500/15 via-pink-500/10 to-transparent backdrop-blur-md">
+        <div className="relative px-6 py-5 border-b border-rose-500/20 bg-linear-to-r from-rose-500/15 via-pink-500/10 to-transparent">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl flex items-center justify-center shadow-md bg-linear-to-br from-rose-500 to-pink-600 text-white border-t border-white/40 ring-1 ring-white/20">
@@ -223,7 +223,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                   Nova Fatura
                 </h2>
                 <p className="text-xs font-bold text-slate-500 dark:text-zinc-400">
-                  Cadastre os detalhes da sua fatura ou despesa em Liquid Glass
+                  Cadastre os detalhes da sua fatura ou despesa
                 </p>
               </div>
             </div>
@@ -231,7 +231,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
             <button 
               onClick={onClose} 
               type="button"
-              className="w-9 h-9 rounded-xl glass-button flex items-center justify-center text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+              className="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-xs"
               title="Fechar (ESC)"
             >
               <X className="w-5 h-5" />
@@ -243,7 +243,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
         <form id="new-fatura-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-5">
           
           {/* Amount Section */}
-          <div className="glass-panel p-4 rounded-2xl space-y-3">
+          <div className="bg-slate-50 dark:bg-[#0d1424] border border-slate-200 dark:border-slate-800 p-4 rounded-2xl space-y-3">
             <div className="flex items-center justify-between">
               <label className="text-xs font-black text-slate-500 dark:text-zinc-400 uppercase tracking-widest flex items-center gap-1.5">
                 Valor Total {isInstallment && '(Compra Completa)'}
@@ -256,7 +256,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                     key={preset}
                     type="button"
                     onClick={() => handleQuickAdd(preset)}
-                    className="text-[11px] font-extrabold px-2.5 py-1 rounded-lg glass-button text-slate-700 dark:text-zinc-300 hover:scale-105 transition-all cursor-pointer"
+                    className="text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all cursor-pointer shadow-xs"
                     title={`Adicionar +R$ ${preset}`}
                   >
                     +{preset}
@@ -285,7 +285,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                 min="0.01"
                 value={totalAmount}
                 onChange={e => setTotalAmount(e.target.value)}
-                className="w-full glass-input rounded-2xl pl-12 pr-4 py-3.5 text-2xl sm:text-3xl font-black font-mono-numbers transition-all outline-none text-rose-600 dark:text-rose-400 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/20" 
+                className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-2xl sm:text-3xl font-black font-mono-numbers transition-all outline-none text-rose-600 dark:text-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 shadow-xs" 
                 placeholder="0,00" 
               />
             </div>
@@ -308,7 +308,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                 required
                 value={description}
                 onChange={handleDescriptionChange}
-                className="w-full glass-input rounded-2xl px-4 py-3 text-xs sm:text-sm font-bold text-slate-900 dark:text-white transition-all outline-none placeholder:text-slate-400" 
+                className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl px-4 py-3 text-xs sm:text-sm font-bold text-slate-900 dark:text-white transition-all outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 shadow-xs" 
                 placeholder="Ex: Supermercado, Aluguel, Uber..." 
               />
             </div>
@@ -331,7 +331,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                       setUserSelectedCategory(true);
                       setAutoDetected(false);
                     }}
-                    className="w-full glass-input rounded-2xl pl-9 pr-3 py-2.5 text-xs font-bold text-slate-800 dark:text-zinc-100 transition-all outline-none cursor-pointer"
+                    className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl pl-9 pr-3 py-2.5 text-xs font-bold text-slate-800 dark:text-zinc-100 transition-all outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 cursor-pointer shadow-xs"
                   >
                     {customCats.map(cat => (
                       <option key={cat.id} value={cat.id} className="bg-slate-100 dark:bg-zinc-900">{cat.label}</option>
@@ -350,7 +350,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                   <select 
                     value={account}
                     onChange={e => setAccount(e.target.value as PaymentMethod)}
-                    className="w-full glass-input rounded-2xl pl-9 pr-3 py-2.5 text-xs font-bold text-slate-800 dark:text-zinc-100 transition-all outline-none cursor-pointer"
+                    className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl pl-9 pr-3 py-2.5 text-xs font-bold text-slate-800 dark:text-zinc-100 transition-all outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 cursor-pointer shadow-xs"
                   >
                     <option value="" className="bg-slate-100 dark:bg-zinc-900">Não informado</option>
                     {customAccs.map(acc => (
@@ -392,7 +392,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                 type="date"
                 value={date}
                 onChange={e => setDate(e.target.value)}
-                className="w-full glass-input rounded-2xl px-3.5 py-2.5 text-xs font-bold text-slate-800 dark:text-zinc-100 transition-all outline-none cursor-pointer" 
+                className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs font-bold text-slate-800 dark:text-zinc-100 transition-all outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 cursor-pointer shadow-xs" 
               />
             </div>
 
@@ -401,7 +401,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
               <label className="block text-xs font-extrabold text-slate-500 dark:text-zinc-400 uppercase tracking-widest mb-1.5">
                 Status de Pagamento
               </label>
-              <div className="flex glass-pill-container p-1 rounded-2xl shadow-xs">
+              <div className="flex bg-slate-100 dark:bg-[#0a0f1d] border border-slate-200 dark:border-slate-800 p-1 rounded-2xl shadow-xs">
                 <button
                   type="button"
                   onClick={() => setIsPaid(true)}
@@ -431,7 +431,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
           </div>
 
           {/* Advanced Switches: Installments & Recurring */}
-          <div className="glass-panel p-4 rounded-2xl space-y-4 transition-all">
+          <div className="bg-slate-50 dark:bg-[#0d1424] border border-slate-200 dark:border-slate-800 p-4 rounded-2xl space-y-4 transition-all">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               {/* Installment Checkbox */}
               <label className="flex items-center gap-2.5 cursor-pointer group">
@@ -496,7 +496,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                         className={`text-[11px] font-extrabold px-2.5 py-1 rounded-xl transition-all cursor-pointer ${
                           instCountNum === num
                             ? 'bg-indigo-600 text-white shadow-md border-t border-white/40'
-                            : 'glass-button text-slate-700 dark:text-zinc-300'
+                            : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-slate-700'
                         }`}
                       >
                         {num}x
@@ -506,12 +506,12 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
 
                   {/* Steppers */}
                   <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-1 glass-pill-container rounded-xl p-1 shadow-xs">
+                    <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-1 shadow-xs">
                       <span className="text-[10px] font-black uppercase px-2 text-slate-400">Parcela:</span>
                       <button 
                         type="button" 
                         onClick={() => setCurrentInstallment(Math.max(1, currentInstNum - 1).toString())}
-                        className="w-7 h-7 flex items-center justify-center rounded-lg glass-button text-slate-600 dark:text-zinc-300 hover:text-indigo-600 transition-colors cursor-pointer"
+                        className="w-7 h-7 flex items-center justify-center rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-zinc-300 hover:text-indigo-600 transition-colors cursor-pointer"
                       >
                         <Minus className="w-3.5 h-3.5" />
                       </button>
@@ -521,13 +521,13 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                       <button 
                         type="button" 
                         onClick={() => setCurrentInstallment(Math.min(instCountNum, currentInstNum + 1).toString())}
-                        className="w-7 h-7 flex items-center justify-center rounded-lg glass-button text-slate-600 dark:text-zinc-300 hover:text-indigo-600 transition-colors cursor-pointer"
+                        className="w-7 h-7 flex items-center justify-center rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-zinc-300 hover:text-indigo-600 transition-colors cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
                       </button>
                     </div>
 
-                    <div className="flex items-center gap-1 glass-pill-container rounded-xl p-1 shadow-xs">
+                    <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-1 shadow-xs">
                       <span className="text-[10px] font-black uppercase px-2 text-slate-400">Total:</span>
                       <button 
                         type="button" 
@@ -536,7 +536,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                           setTotalInstallments(newVal);
                           if (currentInstNum > parseInt(newVal)) setCurrentInstallment(newVal);
                         }}
-                        className="w-7 h-7 flex items-center justify-center rounded-lg glass-button text-slate-600 dark:text-zinc-300 hover:text-indigo-600 transition-colors cursor-pointer"
+                        className="w-7 h-7 flex items-center justify-center rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-zinc-300 hover:text-indigo-600 transition-colors cursor-pointer"
                       >
                         <Minus className="w-3.5 h-3.5" />
                       </button>
@@ -546,7 +546,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                       <button 
                         type="button" 
                         onClick={() => setTotalInstallments((instCountNum + 1).toString())}
-                        className="w-7 h-7 flex items-center justify-center rounded-lg glass-button text-slate-600 dark:text-zinc-300 hover:text-indigo-600 transition-colors cursor-pointer"
+                        className="w-7 h-7 flex items-center justify-center rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-zinc-300 hover:text-indigo-600 transition-colors cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
                       </button>
@@ -556,7 +556,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                 </div>
 
                 {/* Calculation summary banner */}
-                <div className="flex items-center justify-between glass-button p-3 rounded-2xl text-xs">
+                <div className="flex items-center justify-between bg-white dark:bg-[#172033] border border-slate-200 dark:border-slate-700 p-3 rounded-2xl text-xs shadow-xs">
                   <div>
                     <span className="font-semibold text-slate-600 dark:text-zinc-300">Valor de cada parcela: </span>
                     <strong className="text-indigo-600 dark:text-indigo-400 font-mono-numbers text-sm font-black">
@@ -590,7 +590,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                       className={`text-xs font-extrabold px-3.5 py-1.5 rounded-xl capitalize transition-all cursor-pointer ${
                         recurrence === freq
                           ? 'bg-purple-600 text-white shadow-md border-t border-white/40'
-                          : 'glass-button text-slate-700 dark:text-zinc-300'
+                          : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-slate-700'
                       }`}
                     >
                       {freq}
@@ -631,7 +631,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                   <input 
                     value={attachment}
                     onChange={e => setAttachment(e.target.value)}
-                    className="w-full glass-input rounded-2xl pl-9 pr-3 py-2.5 text-xs text-slate-800 dark:text-white outline-none" 
+                    className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl pl-9 pr-3 py-2.5 text-xs text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 shadow-xs" 
                     placeholder="Link do recibo ou anotações..." 
                     disabled={isUploading}
                   />
@@ -647,7 +647,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                 <button 
                   type="button" 
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex items-center gap-2 glass-button text-slate-700 dark:text-zinc-200 rounded-2xl px-4 py-2.5 text-xs font-extrabold transition-all shrink-0 cursor-pointer"
+                  className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-2xl px-4 py-2.5 text-xs font-extrabold transition-all shrink-0 cursor-pointer shadow-xs"
                   disabled={isUploading}
                   title="Anexar Comprovante / Foto"
                 >
@@ -665,7 +665,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
           </div>
 
           {/* Real-time Fatura Live Summary Card */}
-          <div className="glass-card bg-slate-900/90 dark:bg-zinc-950/90 text-white p-4.5 rounded-2xl shadow-xl space-y-2 border-t border-white/20">
+          <div className="bg-slate-900 dark:bg-[#0b101c] border border-slate-800 text-white p-4.5 rounded-2xl shadow-xl space-y-2">
             <div className="flex items-center justify-between text-[11px] text-slate-400 uppercase tracking-widest font-extrabold border-b border-white/10 pb-2">
               <span className="flex items-center gap-1.5 text-indigo-400">
                 <Receipt className="w-3.5 h-3.5" /> Prévia do Lançamento
@@ -709,11 +709,11 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
         </form>
 
         {/* Footer Actions */}
-        <div className="p-4 sm:p-6 glass-header border-t border-slate-200/50 dark:border-white/10 flex items-center justify-end gap-3 shrink-0">
+        <div className="p-4 sm:p-6 bg-slate-50 dark:bg-[#0b101c] border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-3 shrink-0">
           <button 
             type="button"
             onClick={onClose}
-            className="px-5 py-3 rounded-2xl text-xs font-extrabold uppercase tracking-wider glass-button text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+            className="px-5 py-3 rounded-2xl text-xs font-extrabold uppercase tracking-wider bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer shadow-xs"
           >
             Cancelar
           </button>

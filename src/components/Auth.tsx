@@ -181,21 +181,14 @@ export function Auth({ onLogin }: AuthProps) {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50/80 dark:bg-[#05070d] transition-colors relative overflow-hidden antialiased">
-      {/* Ambient Liquid Gradient Blobs Canvas */}
-      <div className="liquid-canvas">
-        <div className="liquid-orb animate-liquid-blob-1 top-[-10%] left-[-10%] w-150 h-150 bg-indigo-500/25 dark:bg-indigo-600/30" />
-        <div className="liquid-orb animate-liquid-blob-2 bottom-[-10%] right-[-10%] w-137.5 h-137.5 bg-violet-500/20 dark:bg-purple-600/30" />
-        <div className="liquid-orb animate-liquid-blob-3 top-[40%] right-[30%] w-112.5 h-112.5 bg-cyan-500/20 dark:bg-cyan-500/20" />
-      </div>
-
+    <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50 dark:bg-[#090d16] transition-colors relative antialiased">
       <div className="w-full max-w-md relative z-10">
         <div className="text-center mb-8 flex flex-col items-center">
-          <div className="w-16 h-16 bg-linear-to-br from-indigo-500 via-indigo-600 to-violet-600 rounded-3xl flex items-center justify-center mb-4 shadow-xl shadow-indigo-500/30 border-t border-white/40 ring-1 ring-white/20">
+          <div className="w-14 h-14 bg-indigo-600 rounded-2xl flex items-center justify-center mb-4 shadow-lg shadow-indigo-500/25">
             {mode === 'forgot' || mode === 'reset' ? (
-              <ShieldCheck className="w-8 h-8 text-white" />
+              <ShieldCheck className="w-7 h-7 text-white" />
             ) : (
-              <WalletIcon className="w-8 h-8 text-white" />
+              <WalletIcon className="w-7 h-7 text-white" />
             )}
           </div>
           <h1 className="text-3xl font-black bg-linear-to-r from-slate-900 via-indigo-950 to-slate-800 dark:from-white dark:via-indigo-100 dark:to-zinc-300 bg-clip-text text-transparent tracking-tight mb-2 drop-shadow-xs">
@@ -212,7 +205,7 @@ export function Auth({ onLogin }: AuthProps) {
           </p>
         </div>
 
-        <div className="glass-card rounded-3xl p-8 shadow-2xl relative border-t border-white/80 dark:border-white/20 backdrop-blur-2xl">
+        <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-3xl p-8 shadow-2xl relative">
           {sessionExpiredNotice && !error && (
             <div className="mb-4 p-3.5 bg-amber-500/15 border border-amber-500/30 rounded-2xl text-amber-800 dark:text-amber-200 text-xs font-bold flex items-start justify-between gap-2.5 backdrop-blur-md">
               <div className="flex items-start gap-2">
@@ -286,7 +279,7 @@ export function Auth({ onLogin }: AuthProps) {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="block w-full pl-10 pr-3.5 py-2.5 glass-input rounded-2xl text-xs font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
+                    className="block w-full pl-10 pr-3.5 py-2.5 bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl text-xs font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 shadow-xs transition-all"
                     placeholder="seu@email.com"
                     required
                   />
@@ -339,7 +332,7 @@ export function Auth({ onLogin }: AuthProps) {
                     type="text"
                     value={resetCode}
                     onChange={(e) => setResetCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    className="block w-full pl-10 pr-3.5 py-2.5 glass-input rounded-2xl text-xs font-black tracking-widest text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
+                    className="block w-full pl-10 pr-3.5 py-2.5 bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl text-xs font-black tracking-widest text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 shadow-xs transition-all"
                     placeholder="Ex: 849201"
                     required
                     maxLength={6}
@@ -360,7 +353,7 @@ export function Auth({ onLogin }: AuthProps) {
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="block w-full pl-10 pr-10 py-2.5 glass-input rounded-2xl text-xs font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
+                    className="block w-full pl-10 pr-10 py-2.5 bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl text-xs font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 shadow-xs transition-all"
                     placeholder="Mínimo 6 caracteres"
                     required
                     minLength={6}
@@ -387,7 +380,7 @@ export function Auth({ onLogin }: AuthProps) {
                     type={showConfirmPassword ? 'text' : 'password'}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="block w-full pl-10 pr-10 py-2.5 glass-input rounded-2xl text-xs font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
+                    className="block w-full pl-10 pr-10 py-2.5 bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl text-xs font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 shadow-xs transition-all"
                     placeholder="Repita a nova senha"
                     required
                     minLength={6}
@@ -458,7 +451,7 @@ export function Auth({ onLogin }: AuthProps) {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="block w-full pl-10 pr-3.5 py-2.5 glass-input rounded-2xl text-xs font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none disabled:opacity-70"
+                    className="block w-full pl-10 pr-3.5 py-2.5 bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl text-xs font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 shadow-xs transition-all disabled:opacity-70"
                     placeholder="seu@email.com"
                     required
                   />
@@ -491,7 +484,7 @@ export function Auth({ onLogin }: AuthProps) {
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="block w-full pl-10 pr-10 py-2.5 glass-input rounded-2xl text-xs font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
+                    className="block w-full pl-10 pr-10 py-2.5 bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl text-xs font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 shadow-xs transition-all"
                     placeholder="••••••••"
                     required
                     minLength={6}
@@ -519,7 +512,7 @@ export function Auth({ onLogin }: AuthProps) {
                       type={showConfirmPassword ? 'text' : 'password'}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="block w-full pl-10 pr-10 py-2.5 glass-input rounded-2xl text-xs font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
+                      className="block w-full pl-10 pr-10 py-2.5 bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl text-xs font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 shadow-xs transition-all"
                       placeholder="Repita sua senha"
                       required
                       minLength={6}

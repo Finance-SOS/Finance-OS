@@ -560,32 +560,25 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50/80 dark:bg-[#05070d] text-slate-900 dark:text-zinc-100 transition-colors duration-300 relative overflow-x-hidden antialiased">
-      {/* Ambient Liquid Gradient Blobs Canvas */}
-      <div className="liquid-canvas">
-        <div className="liquid-orb animate-liquid-blob-1 top-[-10%] left-[-5%] w-100 h-100 bg-indigo-500/20 dark:bg-indigo-600/25" />
-        <div className="liquid-orb animate-liquid-blob-2 bottom-[-10%] right-[-5%] w-100 h-100 bg-cyan-500/15 dark:bg-violet-600/25" />
-      </div>
-
+    <div className="min-h-screen bg-slate-50 dark:bg-[#090d16] text-slate-900 dark:text-zinc-100 transition-colors duration-200 relative overflow-x-hidden antialiased">
       {/* Top Navigation Bar */}
-      <nav className="glass-header sticky top-0 px-4 sm:px-8 py-3.5 flex justify-between items-center z-40 print:hidden backdrop-blur-2xl">
+      <nav className="sticky top-0 px-4 sm:px-8 py-3.5 flex justify-between items-center z-40 print:hidden bg-white/95 dark:bg-[#0b101c]/95 border-b border-slate-200 dark:border-slate-800 shadow-xs backdrop-blur-md">
         <div className="flex items-center gap-4 sm:gap-6">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-linear-to-br from-indigo-500 via-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30 border-t border-white/40 ring-1 ring-white/20 relative overflow-hidden group">
-              <div className="absolute inset-0 bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className="w-10 h-10 rounded-2xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20 relative overflow-hidden">
               <WalletIcon className="w-5 h-5 relative z-10" />
             </div>
             <div>
-              <h1 className="text-lg font-extrabold bg-linear-to-r from-slate-900 via-indigo-950 to-slate-800 dark:from-white dark:via-indigo-100 dark:to-zinc-300 bg-clip-text text-transparent tracking-tight">
+              <h1 className="text-lg font-black text-slate-900 dark:text-white tracking-tight">
                 Finanças
               </h1>
-              <p className="text-[11px] font-semibold text-indigo-600/80 dark:text-indigo-400/80 -mt-1 hidden sm:block tracking-wide">
-                Liquid Glass Management
+              <p className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 -mt-1 hidden sm:block tracking-wide">
+                Gestão Financeira & Faturas
               </p>
             </div>
           </div>
 
-          <div className="hidden md:flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-button text-xs font-bold">
+          <div className="hidden md:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-bold shadow-xs">
             {isDatabaseConnected ? (
               <>
                 <span className="relative flex h-2.5 w-2.5">
@@ -607,7 +600,7 @@ export default function App() {
 
         <div className="flex gap-2.5 items-center">
           {user && (
-            <div className="hidden lg:flex items-center gap-2 px-3.5 py-1.5 rounded-xl glass-button text-xs font-semibold text-slate-700 dark:text-zinc-300">
+            <div className="hidden lg:flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-zinc-300 shadow-xs">
               <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
               {user.email}
             </div>
@@ -616,8 +609,8 @@ export default function App() {
           {/* Quick Privacy Mode Toggle Button */}
           <button 
             onClick={() => updatePreferences({ privacyMode: !preferences.privacyMode })}
-            className={`w-10 h-10 glass-button rounded-xl flex items-center justify-center transition-all cursor-pointer ${
-              preferences.privacyMode ? 'bg-rose-500/20 border-rose-500/40 ring-2 ring-rose-500/30' : ''
+            className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all cursor-pointer bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-slate-700/80 shadow-xs ${
+              preferences.privacyMode ? 'bg-rose-500/15 border-rose-500/40 ring-2 ring-rose-500/30' : ''
             }`}
             aria-label="Toggle Privacy Mode"
             title={preferences.privacyMode ? "Modo Privacidade Ativo (Clique ou pressione 'P' para revelar)" : "Ocultar Valores Sensíveis (Clique ou pressione 'P')"}
@@ -628,7 +621,7 @@ export default function App() {
           {/* Dark Mode Toggle */}
           <button 
             onClick={() => setIsDark(!isDark)}
-            className="w-10 h-10 glass-button rounded-xl flex items-center justify-center text-slate-700 dark:text-zinc-300 hover:scale-105 transition-all cursor-pointer"
+            className="w-10 h-10 rounded-xl flex items-center justify-center bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-slate-700/80 hover:scale-105 transition-all cursor-pointer shadow-xs"
             aria-label="Toggle Dark Mode"
             title={isDark ? "Alternar para Modo Claro (D)" : "Alternar para Modo Escuro (D)"}
           >
@@ -638,7 +631,7 @@ export default function App() {
           {/* Logout */}
           <button 
             onClick={() => handleLogout('manual')}
-            className="w-10 h-10 glass-button rounded-xl flex items-center justify-center text-slate-600 dark:text-zinc-400 hover:bg-rose-500/15 hover:text-rose-600 dark:hover:bg-rose-500/25 dark:hover:text-rose-400 border-rose-200/50 dark:border-rose-900/40 hover:scale-105 transition-all cursor-pointer"
+            className="w-10 h-10 rounded-xl flex items-center justify-center bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-zinc-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-300 dark:hover:border-rose-800 hover:scale-105 transition-all cursor-pointer shadow-xs"
             title="Sair da Conta"
           >
             <LogOut className="w-4.5 h-4.5 pointer-events-none" />
@@ -647,88 +640,110 @@ export default function App() {
       </nav>
 
       {/* Main Content Area */}
-      <main className="flex-1 w-full max-w-350 mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-6 relative z-10">
+      <main className="flex-1 w-full max-w-350 mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6 relative z-10">
         
         {/* Header Actions & Filters */}
         <motion.header 
-          initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
-          className="dashboard-element flex flex-col md:flex-row justify-between items-start md:items-center gap-4 print:hidden"
+          initial={{ opacity: 0, y: 15 }} 
+          animate={{ opacity: 1, y: 0 }} 
+          transition={{ duration: 0.35 }}
+          className="dashboard-element flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 print:hidden"
         >
-          <div className="flex flex-col gap-2 w-full md:w-auto">
-            <div className="flex flex-col md:flex-row items-start md:items-center gap-3">
-              <h2 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white whitespace-nowrap drop-shadow-xs">
-                Faturas
-              </h2>
-              
-              <div className="flex flex-wrap items-center gap-2">
-                <select 
-                  value={viewMode}
-                  onChange={(e) => setViewMode(e.target.value as ViewMode)}
-                  className="glass-input rounded-xl px-3.5 py-2 text-xs font-bold text-slate-800 dark:text-zinc-100 outline-none cursor-pointer"
-                >
-                  <option value="month" className="bg-slate-100 dark:bg-zinc-900">Mensal</option>
-                  <option value="7days" className="bg-slate-100 dark:bg-zinc-900">Últimos 7 dias</option>
-                  <option value="30days" className="bg-slate-100 dark:bg-zinc-900">Últimos 30 dias</option>
-                  <option value="custom" className="bg-slate-100 dark:bg-zinc-900">Personalizado</option>
-                </select>
-
-                {viewMode === 'month' && (
-                  <div className="flex items-center glass-pill-container rounded-xl p-1 shadow-sm">
-                    <button onClick={handlePrevMonth} className="p-1.5 hover:bg-white/60 dark:hover:bg-white/10 rounded-lg transition-colors text-slate-700 dark:text-zinc-300 cursor-pointer">
-                      <ChevronLeftIcon className="w-4 h-4" />
-                    </button>
-                    <span className="w-36 text-center text-xs font-extrabold capitalize text-slate-900 dark:text-white whitespace-nowrap tracking-wide">
-                      {months[selectedMonth]} {selectedYear}
-                    </span>
-                    <button onClick={handleNextMonth} className="p-1.5 hover:bg-white/60 dark:hover:bg-white/10 rounded-lg transition-colors text-slate-700 dark:text-zinc-300 cursor-pointer">
-                      <ChevronRightIcon className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
-
-                {viewMode === 'custom' && (
-                  <div className="flex items-center gap-2 glass-pill-container rounded-xl p-1 px-3 shadow-sm">
-                    <input 
-                      type="date" 
-                      value={customStartDate}
-                      onChange={e => setCustomStartDate(e.target.value)}
-                      className="bg-transparent text-xs font-bold outline-none text-slate-800 dark:text-zinc-200 cursor-pointer"
-                    />
-                    <span className="text-slate-400 dark:text-zinc-500 text-xs font-bold">até</span>
-                    <input 
-                      type="date" 
-                      value={customEndDate}
-                      onChange={e => setCustomEndDate(e.target.value)}
-                      className="bg-transparent text-xs font-bold outline-none text-slate-800 dark:text-zinc-200 cursor-pointer"
-                    />
-                  </div>
-                )}
+          <div className="flex flex-col gap-2 w-full lg:w-auto">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+              <div>
+                <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white whitespace-nowrap drop-shadow-xs">
+                  {currentTab === 'overview' && 'Painel Geral'}
+                  {currentTab === 'transactions' && 'Lançamentos & Faturas'}
+                  {currentTab === 'settings' && 'Preferências & Sistema'}
+                </h2>
+                <p className="text-xs font-bold text-slate-500 dark:text-zinc-400">
+                  {currentTab === 'overview' && 'Resumo executivo consolidado e indicadores financeiros'}
+                  {currentTab === 'transactions' && 'Controle detalhado de vencimentos, parcelas e pagamentos'}
+                  {currentTab === 'settings' && 'Personalize temas, segurança, tetos e categorias'}
+                </p>
               </div>
+
+              {!isDatabaseConnected && !isLoading && (
+                <div className="inline-flex items-center gap-2 rounded-xl border border-rose-300/40 bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-800 dark:text-rose-300 w-fit backdrop-blur-md shadow-xs">
+                  <AlertCircleIcon className="w-3.5 h-3.5 shrink-0" />
+                  Offline
+                </div>
+              )}
             </div>
-
-            {!isDatabaseConnected && !isLoading && (
-              <div className="inline-flex items-center gap-2 rounded-xl border border-rose-300/40 bg-rose-500/10 px-3.5 py-1.5 text-xs font-bold text-rose-800 dark:text-rose-300 w-fit backdrop-blur-md shadow-xs">
-                <AlertCircleIcon className="w-3.5 h-3.5 shrink-0" />
-                Sem conexão com o banco de dados
-              </div>
-            )}
           </div>
 
-          <button 
-            onClick={() => setIsModalOpen(true)} 
-            className="flex items-center justify-center gap-2.5 bg-linear-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.98] text-white px-5 py-3 rounded-2xl font-bold text-sm transition-all shadow-lg shadow-indigo-500/30 border-t border-white/40 ring-1 ring-white/20 w-full md:w-auto cursor-pointer hover:shadow-indigo-500/50"
-          >
-            <PlusIcon className="w-4.5 h-4.5 stroke-[2.5]" />
-            Nova Fatura
-          </button>
+          {/* Right Toolbar Controls (Period selector & New Invoice) */}
+          <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-between lg:justify-end">
+            <div className="flex items-center gap-2 flex-wrap">
+              <select 
+                value={viewMode}
+                onChange={(e) => setViewMode(e.target.value as ViewMode)}
+                className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs font-bold text-slate-800 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 cursor-pointer shadow-xs"
+              >
+                <option value="month" className="bg-slate-100 dark:bg-zinc-900">Visão Mensal</option>
+                <option value="7days" className="bg-slate-100 dark:bg-zinc-900">Últimos 7 dias</option>
+                <option value="30days" className="bg-slate-100 dark:bg-zinc-900">Últimos 30 dias</option>
+                <option value="custom" className="bg-slate-100 dark:bg-zinc-900">Personalizado</option>
+              </select>
+
+              {viewMode === 'month' && (
+                <div className="flex items-center bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-1 shadow-xs">
+                  <button 
+                    onClick={handlePrevMonth} 
+                    className="p-1.5 hover:bg-white dark:hover:bg-slate-800 rounded-xl transition-colors text-slate-700 dark:text-zinc-300 cursor-pointer"
+                    title="Mês Anterior"
+                  >
+                    <ChevronLeftIcon className="w-4 h-4" />
+                  </button>
+                  <span className="w-32 text-center text-xs font-black capitalize text-slate-900 dark:text-white whitespace-nowrap tracking-wide">
+                    {months[selectedMonth]} {selectedYear}
+                  </span>
+                  <button 
+                    onClick={handleNextMonth} 
+                    className="p-1.5 hover:bg-white dark:hover:bg-slate-800 rounded-xl transition-colors text-slate-700 dark:text-zinc-300 cursor-pointer"
+                    title="Próximo Mês"
+                  >
+                    <ChevronRightIcon className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
+              {viewMode === 'custom' && (
+                <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-1.5 px-3 shadow-xs">
+                  <input 
+                    type="date" 
+                    value={customStartDate}
+                    onChange={e => setCustomStartDate(e.target.value)}
+                    className="bg-transparent text-xs font-bold outline-none text-slate-800 dark:text-zinc-200 cursor-pointer"
+                  />
+                  <span className="text-slate-400 dark:text-zinc-500 text-xs font-bold">até</span>
+                  <input 
+                    type="date" 
+                    value={customEndDate}
+                    onChange={e => setCustomEndDate(e.target.value)}
+                    className="bg-transparent text-xs font-bold outline-none text-slate-800 dark:text-zinc-200 cursor-pointer"
+                  />
+                </div>
+              )}
+            </div>
+
+            <button 
+              onClick={() => setIsModalOpen(true)} 
+              className="flex items-center justify-center gap-2 bg-linear-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.98] text-white px-5 py-2.5 rounded-2xl font-black text-xs uppercase tracking-wider transition-all shadow-lg shadow-indigo-500/25 border-t border-white/40 ring-1 ring-white/20 cursor-pointer hover:shadow-indigo-500/40 shrink-0"
+            >
+              <PlusIcon className="w-4 h-4 stroke-[3]" />
+              <span>Nova Fatura</span>
+            </button>
+          </div>
         </motion.header>
 
-        {/* Navigation Tabs (Liquid Glass Pill Switcher) */}
-        <div className="glass-pill-container p-1.5 rounded-2xl self-start print:hidden shadow-md">
+        {/* Navigation Tabs (Tailwind Pill Switcher) */}
+        <div className="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-1.5 rounded-2xl self-start print:hidden shadow-xs">
           <div className="flex space-x-1.5 relative">
             {[
-              { id: 'transactions', label: 'Transações', icon: ListOrdered },
               { id: 'overview', label: 'Visão Geral', icon: LayoutDashboard },
+              { id: 'transactions', label: 'Faturas & Lançamentos', icon: ListOrdered },
               { id: 'settings', label: 'Configurações', icon: SettingsIcon },
             ].map((tab) => {
               const Icon = tab.icon;
@@ -737,7 +752,7 @@ export default function App() {
                 <button
                   key={tab.id}
                   onClick={() => setCurrentTab(tab.id as any)}
-                  className={`relative flex items-center gap-2 px-5 py-2.5 text-xs font-extrabold rounded-xl transition-all cursor-pointer ${
+                  className={`relative flex items-center gap-2 px-4 sm:px-5 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
                     isActive 
                       ? 'text-indigo-600 dark:text-white' 
                       : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200'
@@ -746,12 +761,12 @@ export default function App() {
                   {isActive && (
                     <motion.div
                       layoutId="activeTabPill"
-                      className="absolute inset-0 glass-pill-active rounded-xl"
+                      className="absolute inset-0 bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-xl shadow-xs"
                       transition={{ type: 'spring', stiffness: 450, damping: 35 }}
                     />
                   )}
                   <span className="relative z-10 flex items-center gap-2">
-                    <Icon className="w-4 h-4" />
+                    <Icon className="w-4 h-4 stroke-[2.2]" />
                     {tab.label}
                   </span>
                 </button>
@@ -826,19 +841,19 @@ export default function App() {
       />
 
       {toast && (
-        <div className={`fixed bottom-6 right-6 z-50 flex flex-col overflow-hidden rounded-2xl shadow-2xl glass-card backdrop-blur-md animate-in slide-in-from-bottom-5 fade-in transition-all border-t border-white/60 ${
+        <div className={`fixed bottom-6 right-6 z-50 flex flex-col overflow-hidden rounded-2xl shadow-xl border bg-white dark:bg-[#111726] animate-in slide-in-from-bottom-5 fade-in transition-all ${
           toast.type === 'success' 
-            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-950 dark:text-emerald-200'
-            : 'bg-rose-500/10 border-rose-500/30 text-rose-950 dark:text-rose-200'
+            ? 'border-emerald-500/40 text-emerald-950 dark:text-emerald-200' 
+            : 'border-rose-500/40 text-rose-950 dark:text-rose-200'
         }`}>
           <div className="flex items-center gap-3 px-5 py-4">
             {toast.type === 'success' ? <CheckCircleIcon className="w-5 h-5 text-emerald-500 shrink-0" /> : <AlertCircleIcon className="w-5 h-5 text-rose-500 shrink-0" />}
             <p className="text-xs font-bold truncate pr-2 tracking-wide">{toast.message}</p>
-            <button onClick={() => setToast(null)} className="ml-2 opacity-70 hover:opacity-100 transition-opacity bg-white/20 dark:bg-black/30 rounded-full p-1 cursor-pointer">
-              <XIcon className="w-4 h-4" />
+            <button onClick={() => setToast(null)} className="ml-2 opacity-70 hover:opacity-100 transition-opacity bg-slate-100 dark:bg-slate-800 rounded-full p-1 cursor-pointer">
+              <XIcon className="w-4 h-4 text-slate-500" />
             </button>
           </div>
-          <div className="h-1 w-full bg-black/5 dark:bg-white/10">
+          <div className="h-1 w-full bg-slate-100 dark:bg-slate-800">
             <div className={`h-full ${toast.type === 'success' ? 'bg-emerald-500' : 'bg-rose-500'}`} style={{ animation: 'progress 3s linear forwards' }} />
           </div>
         </div>

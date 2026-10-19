@@ -47,35 +47,29 @@ export function InactivityWarningModal({
     <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          {/* Backdrop with intense blur */}
+          {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-slate-950/70 dark:bg-black/80 backdrop-blur-md"
+            className="fixed inset-0 bg-slate-900/60 dark:bg-black/75"
             onClick={onExtend}
           />
 
           {/* Modal Container */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.92, y: 20 }}
+            initial={{ opacity: 0, scale: 0.95, y: 15 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.92, y: 20 }}
+            exit={{ opacity: 0, scale: 0.95, y: 15 }}
             transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-            className="relative w-full max-w-md glass-card border-t border-white/90 dark:border-white/20 p-6 sm:p-8 rounded-3xl shadow-2xl shadow-black/40 z-10 overflow-hidden text-center"
+            className="relative w-full max-w-md bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 p-6 sm:p-8 rounded-2xl shadow-2xl z-10 overflow-hidden text-center"
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="inactivity-warning-title"
           >
-            {/* Ambient amber glowing blur orb */}
-            <div className="absolute top-[-20%] left-[25%] w-56 h-56 bg-amber-500/20 rounded-full blur-3xl pointer-events-none -z-10" />
-
-            {/* Pulsing Warning Icon */}
-            <div className="relative mx-auto w-16 h-16 sm:w-20 sm:h-20 mb-5 flex items-center justify-center">
-              <div className="absolute inset-0 rounded-3xl bg-amber-500/20 animate-ping opacity-75" />
-              <div className="relative w-full h-full rounded-3xl bg-linear-to-br from-amber-400 via-amber-500 to-orange-500 flex items-center justify-center text-white shadow-xl shadow-amber-500/30 border-t border-white/40 ring-1 ring-white/20">
-                <ShieldAlert className="w-8 h-8 sm:w-10 sm:h-10 stroke-[2.2]" />
-              </div>
+            {/* Warning Icon */}
+            <div className="mx-auto w-14 h-14 mb-4 flex items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 shadow-xs">
+              <ShieldAlert className="w-7 h-7 stroke-[2.2]" />
             </div>
 
             {/* Pill Badge */}
@@ -96,7 +90,7 @@ export function InactivityWarningModal({
             </p>
 
             {/* Countdown Display Card */}
-            <div className="glass-panel rounded-2xl p-4 sm:p-5 mb-6 border border-amber-500/30 bg-amber-500/5 relative overflow-hidden">
+            <div className="bg-amber-500/5 dark:bg-amber-950/20 rounded-2xl p-4 sm:p-5 mb-6 border border-amber-500/30 relative overflow-hidden">
               <div className="text-4xl sm:text-5xl font-black font-mono tracking-tight text-amber-600 dark:text-amber-400 mb-2">
                 {timeFormatted}
               </div>

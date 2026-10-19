@@ -321,7 +321,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
       )}
 
       {/* Header */}
-      <div className="glass-card p-6 border-t border-white/80 dark:border-white/20 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5 mb-1">
             <div className="p-2 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
@@ -366,7 +366,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
               className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer shrink-0 border ${
                 isActive
                   ? 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/25 border-t border-white/40 ring-1 ring-white/20'
-                  : 'glass-panel text-slate-700 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white border-slate-200/60 dark:border-white/10'
+                  : 'bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-slate-700 shadow-xs'
               }`}
             >
               <Icon className="w-4 h-4 stroke-[2.2]" />
@@ -380,7 +380,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
       {activeTab === 'visual' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-in fade-in">
           {/* Accent Color Theme */}
-          <div className="glass-card p-6 md:col-span-2 border-t border-white/80 dark:border-white/20 shadow-xl space-y-4">
+          <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 md:col-span-2 shadow-xs space-y-4">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
               <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
                 <Palette className="w-5 h-5 stroke-[2.5]" />
@@ -405,8 +405,8 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
                   onClick={() => updatePreferences({ accentTheme: t.id as any })}
                   className={`p-4 rounded-2xl text-center flex flex-col items-center gap-2.5 transition-all cursor-pointer border ${
                     preferences.accentTheme === t.id
-                      ? 'glass-card bg-indigo-500/15 ring-2 ring-indigo-500 scale-102 shadow-lg border-indigo-400/60'
-                      : 'glass-panel opacity-85 hover:opacity-100 hover:scale-102 border-transparent'
+                      ? 'bg-indigo-500/10 dark:bg-indigo-950/30 border-2 border-indigo-600 shadow-sm scale-102'
+                      : 'bg-slate-50 dark:bg-[#0d1424] border border-slate-200 dark:border-slate-800 opacity-85 hover:opacity-100 hover:scale-102'
                   }`}
                 >
                   <div className={`w-8 h-8 rounded-full ${t.bg} border-2 border-white/70 shadow-md flex items-center justify-center`}>
@@ -421,27 +421,23 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
             </div>
           </div>
 
-          {/* Animated Background Blobs Toggle */}
-          <div className="glass-card p-6 md:col-span-2 border-t border-white/80 dark:border-white/20 shadow-xl flex items-center justify-between">
+          {/* Clean Layout Mode */}
+          <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 md:col-span-2 shadow-xs flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
+              <div className="p-2.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400">
                 <Sparkle className="w-5 h-5 stroke-[2.5]" />
               </div>
               <div>
-                <h3 className="text-base font-black text-slate-900 dark:text-zinc-100">Malha Fluida Animada no Fundo</h3>
-                <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">Ativa a rotação dos orbes orgânicos luminosos no plano de fundo</p>
+                <h3 className="text-base font-black text-slate-900 dark:text-zinc-100">Layout Minimalista Neo-Fintech</h3>
+                <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">Superfícies sólidas de alto contraste, alta legibilidade e performance otimizada</p>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => updatePreferences({ animatedBg: !preferences.animatedBg })}
-              className={`w-14 h-7 rounded-full transition-all relative p-1 cursor-pointer shrink-0 ${
-                preferences.animatedBg ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-zinc-700'
-              }`}
-            >
-              <div className={`w-5 h-5 rounded-full bg-white shadow-md transition-all ${preferences.animatedBg ? 'translate-x-7' : 'translate-x-0'}`} />
-            </button>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-black px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                Ativo
+              </span>
+            </div>
           </div>
         </div>
       )}
@@ -450,7 +446,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
       {activeTab === 'geral' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-in fade-in">
           {/* Currency Selection */}
-          <div className="glass-card p-6 border-t border-white/80 dark:border-white/20 shadow-xl space-y-4">
+          <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
               <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
                 <Globe className="w-5 h-5 stroke-[2.5]" />
@@ -475,7 +471,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
                   className={`py-3 text-xs font-black rounded-xl transition-all cursor-pointer border ${
                     preferences.currency === c.id
                       ? 'bg-indigo-600 text-white shadow-md border-t border-white/40'
-                      : 'glass-button text-slate-700 dark:text-zinc-300 border-transparent'
+                      : 'bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-zinc-300 hover:bg-white dark:hover:bg-slate-700'
                   }`}
                 >
                   {c.label}
@@ -485,7 +481,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
           </div>
 
           {/* Reminder Days Stepper */}
-          <div className="glass-card p-6 border-t border-white/80 dark:border-white/20 shadow-xl space-y-4">
+          <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
               <div className="p-2.5 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400">
                 <Bell className="w-5 h-5 stroke-[2.5]" />
@@ -496,7 +492,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 glass-pill-container p-1 rounded-2xl">
+            <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-1 rounded-2xl">
               {[3, 5, 7, 10].map(days => (
                 <button
                   key={days}
@@ -515,7 +511,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
           </div>
 
           {/* Privacy Mode Toggle */}
-          <div className="glass-card p-6 md:col-span-2 border-t border-white/80 dark:border-white/20 shadow-xl flex items-center justify-between">
+          <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 md:col-span-2 shadow-xs flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
                 {preferences.privacyMode ? <EyeOff className="w-5 h-5 text-rose-500" /> : <Eye className="w-5 h-5 text-indigo-500" />}
@@ -545,7 +541,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
       {activeTab === 'seguranca' && (
         <div className="space-y-6 animate-in fade-in">
           {/* Card 1: Status da Sessão Ativa em Tempo Real */}
-          <div className="glass-card p-6 border-t border-white/80 dark:border-white/20 shadow-xl space-y-5">
+          <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/50 dark:border-white/10">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400">
@@ -578,7 +574,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
             {/* Grid with Session Stats */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {/* Stat 1: Conta Logada */}
-              <div className="glass-panel p-4 rounded-2xl border border-slate-200/50 dark:border-white/10">
+              <div className="bg-slate-50 dark:bg-[#0d1424] p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
                 <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-1">
                   Usuário Autenticado
                 </div>
@@ -591,7 +587,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
               </div>
 
               {/* Stat 2: Tempo Conectado */}
-              <div className="glass-panel p-4 rounded-2xl border border-slate-200/50 dark:border-white/10">
+              <div className="bg-slate-50 dark:bg-[#0d1424] p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
                 <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-1">
                   Tempo Desta Sessão
                 </div>
@@ -604,7 +600,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
               </div>
 
               {/* Stat 3: Última Interação */}
-              <div className="glass-panel p-4 rounded-2xl border border-slate-200/50 dark:border-white/10">
+              <div className="bg-slate-50 dark:bg-[#0d1424] p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
                 <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-1">
                   Última Interação
                 </div>
@@ -617,7 +613,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
               </div>
 
               {/* Stat 4: Tempo até Inatividade */}
-              <div className="glass-panel p-4 rounded-2xl border border-slate-200/50 dark:border-white/10">
+              <div className="bg-slate-50 dark:bg-[#0d1424] p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
                 <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-1">
                   Limite por Inatividade
                 </div>
@@ -632,7 +628,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
           </div>
 
           {/* Card 2: Regra de Tempo Limite por Inatividade */}
-          <div className="glass-card p-6 border-t border-white/80 dark:border-white/20 shadow-xl space-y-4">
+          <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
               <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
                 <Clock className="w-5 h-5 stroke-[2.5]" />
@@ -665,7 +661,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
                     className={`p-3 rounded-2xl flex flex-col items-center justify-center text-center transition-all cursor-pointer border ${
                       isSelected
                         ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/25 border-t border-white/40 ring-1 ring-white/20'
-                        : 'glass-panel text-slate-700 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white border-slate-200/60 dark:border-white/10'
+                        : 'bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-zinc-300 hover:bg-white dark:hover:bg-slate-700'
                     }`}
                   >
                     <span className="text-xs font-black">{opt.label}</span>
@@ -682,7 +678,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
 
           {/* Card 3: Regra de Aviso Prévio e Contagem Regressiva & Duração Máxima */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="glass-card p-6 border-t border-white/80 dark:border-white/20 shadow-xl space-y-4">
+            <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
               <div className="flex items-center gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
                 <div className="p-2.5 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400">
                   <Timer className="w-5 h-5 stroke-[2.5]" />
@@ -710,7 +706,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
                     className={`py-3 px-2 text-xs font-black rounded-xl transition-all cursor-pointer border text-center ${
                       preferences.sessionWarningSeconds === opt.value
                         ? 'bg-indigo-600 text-white shadow-md border-t border-white/40'
-                        : 'glass-button text-slate-700 dark:text-zinc-300 border-transparent'
+                        : 'bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-zinc-300 hover:bg-white dark:hover:bg-slate-700'
                     }`}
                   >
                     {opt.label}
@@ -720,7 +716,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
             </div>
 
             {/* Card 4: Duração Máxima da Sessão */}
-            <div className="glass-card p-6 border-t border-white/80 dark:border-white/20 shadow-xl space-y-4">
+            <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
               <div className="flex items-center gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
                 <div className="p-2.5 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-600 dark:text-cyan-400">
                   <Activity className="w-5 h-5 stroke-[2.5]" />
@@ -749,7 +745,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
                     className={`py-3 px-2 text-xs font-black rounded-xl transition-all cursor-pointer border text-center ${
                       preferences.maxSessionHours === opt.value
                         ? 'bg-indigo-600 text-white shadow-md border-t border-white/40'
-                        : 'glass-button text-slate-700 dark:text-zinc-300 border-transparent'
+                        : 'bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-zinc-300 hover:bg-white dark:hover:bg-slate-700'
                     }`}
                   >
                     {opt.label}
@@ -763,7 +759,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
 
       {/* TAB CONTENT: 3. Categorias */}
       {activeTab === 'categorias' && (
-        <div className="glass-card p-6 border-t border-white/80 dark:border-white/20 shadow-xl space-y-4 animate-in fade-in">
+        <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4 animate-in fade-in">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200/50 dark:border-white/10">
             <div>
               <h3 className="text-base font-black text-slate-900 dark:text-zinc-100 flex items-center gap-2">
@@ -786,7 +782,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
                   value={categorySearch}
                   onChange={e => setCategorySearch(e.target.value)}
                   placeholder="Buscar categoria..."
-                  className="pl-8 pr-3 py-1.5 text-xs glass-input rounded-xl outline-none font-bold text-slate-800 dark:text-zinc-100 w-40 sm:w-48"
+                  className="pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl outline-none font-bold text-slate-800 dark:text-zinc-100 w-40 sm:w-48 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
                 />
               </div>
 
@@ -806,7 +802,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
               const SelectedIcon = ICON_OPTIONS.find(opt => opt.name === (cat.icon || 'CircleEllipsis'))?.icon || CircleEllipsis;
 
               return (
-                <div key={cat.id} className="glass-panel p-3 rounded-2xl flex items-center gap-3 border border-slate-200/40 dark:border-white/10 hover:border-indigo-400/40 transition-all">
+                <div key={cat.id} className="bg-slate-50 dark:bg-[#0d1424] p-3 rounded-2xl flex items-center gap-3 border border-slate-200 dark:border-slate-800 hover:border-indigo-400/40 transition-all">
                   {/* Color Picker with Native Swatch */}
                   <div className="relative shrink-0">
                     <input 
@@ -823,7 +819,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
                     type="button"
                     onClick={() => setIconPickerCatId(cat.id)}
                     style={{ color: cat.color }}
-                    className="flex items-center justify-center w-10 h-10 rounded-xl glass-button border-slate-200/60 dark:border-white/15 cursor-pointer shrink-0 transition-transform active:scale-95"
+                    className="flex items-center justify-center w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer shrink-0 transition-transform active:scale-95 shadow-xs"
                     title="Mudar Ícone"
                   >
                     <SelectedIcon className="w-5 h-5 stroke-[2.2]" />
@@ -835,7 +831,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
                     value={cat.label}
                     onChange={e => updateCategory(cat.id, 'label', e.target.value)}
                     placeholder="Nome da Categoria"
-                    className="flex-1 min-w-0 glass-input rounded-xl px-3 py-2 text-xs font-black text-slate-800 dark:text-zinc-100 outline-none"
+                    className="flex-1 min-w-0 bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-black text-slate-800 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
                   />
 
                   {/* Delete Button */}
@@ -861,7 +857,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
 
       {/* TAB CONTENT: 4. Contas & Cartões */}
       {activeTab === 'contas' && (
-        <div className="glass-card p-6 border-t border-white/80 dark:border-white/20 shadow-xl space-y-4 animate-in fade-in">
+        <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4 animate-in fade-in">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200/50 dark:border-white/10">
             <div>
               <h3 className="text-base font-black text-slate-900 dark:text-zinc-100 flex items-center gap-2">
@@ -895,7 +891,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
                   key={s}
                   type="button"
                   onClick={() => addAccount(s)}
-                  className="px-2.5 py-1 rounded-xl text-[11px] font-extrabold glass-button hover:border-indigo-500/50 text-slate-700 dark:text-zinc-300 transition-all cursor-pointer flex items-center gap-1"
+                  className="px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-500/50 text-slate-700 dark:text-zinc-300 transition-all cursor-pointer flex items-center gap-1 shadow-xs"
                 >
                   <PlusIcon className="w-3 h-3 text-indigo-500" />
                   <span>{s}</span>
@@ -907,7 +903,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
           {/* Accounts List */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-115 overflow-y-auto pr-1">
             {editingAccs.map(acc => (
-              <div key={acc.id} className="glass-panel p-3 rounded-2xl flex items-center gap-2.5 border border-slate-200/40 dark:border-white/10 hover:border-indigo-400/40 transition-all">
+              <div key={acc.id} className="bg-slate-50 dark:bg-[#0d1424] p-3 rounded-2xl flex items-center gap-2.5 border border-slate-200 dark:border-slate-800 hover:border-indigo-400/40 transition-all">
                 <div className="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
                   <Wallet className="w-4 h-4" />
                 </div>
@@ -917,7 +913,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
                   value={acc.label}
                   onChange={e => updateAccount(acc.id, e.target.value)}
                   placeholder="Nome da conta (ex: Nubank, Itaú)"
-                  className="flex-1 min-w-0 glass-input rounded-xl px-3 py-2 text-xs font-black text-slate-800 dark:text-zinc-100 outline-none"
+                  className="flex-1 min-w-0 bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-black text-slate-800 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
                 />
 
                 <button 
@@ -941,7 +937,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
 
       {/* TAB CONTENT: 5. Tetos & Orçamentos */}
       {activeTab === 'orcamentos' && (
-        <div className="glass-card p-6 border-t border-white/80 dark:border-white/20 shadow-xl space-y-4 animate-in fade-in">
+        <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4 animate-in fade-in">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200/50 dark:border-white/10">
             <div>
               <h3 className="text-base font-black text-slate-900 dark:text-zinc-100 flex items-center gap-2">
@@ -966,7 +962,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
               const isOverBudget = budgetVal > 0 && spent > budgetVal;
 
               return (
-                <div key={catKey} className="glass-panel p-4 rounded-2xl border border-slate-200/40 dark:border-white/10 space-y-3">
+                <div key={catKey} className="bg-slate-50 dark:bg-[#0d1424] p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: color }} />
@@ -988,7 +984,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
                       placeholder="Sem limite (R$ 0,00)"
                       value={budgets[catKey] || ''}
                       onChange={e => updateBudget(catKey, e.target.value)}
-                      className="flex-1 glass-input rounded-xl px-3 py-1.5 text-xs font-black text-slate-800 dark:text-zinc-100 outline-none"
+                      className="flex-1 bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs font-black text-slate-800 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
                     />
                   </div>
 
@@ -1016,7 +1012,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
 
       {/* TAB CONTENT: 6. Backup & Dados */}
       {activeTab === 'dados' && (
-        <div className="glass-card p-6 border-t border-white/80 dark:border-white/20 shadow-xl space-y-4 animate-in fade-in">
+        <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4 animate-in fade-in">
           <div className="flex items-center gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
             <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
               <Database className="w-5 h-5 stroke-[2.5]" />
@@ -1029,7 +1025,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {/* Export JSON Backup */}
-            <div className="glass-panel p-4 rounded-2xl space-y-3 flex flex-col justify-between">
+            <div className="bg-slate-50 dark:bg-[#0d1424] border border-slate-200 dark:border-slate-800 p-4 rounded-2xl space-y-3 flex flex-col justify-between">
               <div>
                 <p className="text-xs font-black text-slate-900 dark:text-zinc-100 flex items-center gap-1.5">
                   <Download className="w-4 h-4 text-indigo-500" /> Exportar Backup JSON
@@ -1041,14 +1037,14 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
               <button
                 type="button"
                 onClick={exportBackupData}
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-3 glass-button text-indigo-600 dark:text-indigo-300 rounded-xl text-xs font-black transition-all hover:scale-[1.02] cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-indigo-600 dark:text-indigo-300 rounded-xl text-xs font-black transition-all cursor-pointer shadow-xs"
               >
                 <Download className="w-4 h-4" /> Exportar Arquivo
               </button>
             </div>
 
             {/* Import JSON Backup */}
-            <div className="glass-panel p-4 rounded-2xl space-y-3 flex flex-col justify-between">
+            <div className="bg-slate-50 dark:bg-[#0d1424] border border-slate-200 dark:border-slate-800 p-4 rounded-2xl space-y-3 flex flex-col justify-between">
               <div>
                 <p className="text-xs font-black text-slate-900 dark:text-zinc-100 flex items-center gap-1.5">
                   <Upload className="w-4 h-4 text-indigo-500" /> Importar Backup
@@ -1067,14 +1063,14 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-3 glass-button text-slate-800 dark:text-zinc-200 rounded-xl text-xs font-black transition-all hover:scale-[1.02] cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-zinc-200 rounded-xl text-xs font-black transition-all cursor-pointer shadow-xs"
               >
                 <Upload className="w-4 h-4" /> Selecionar Arquivo
               </button>
             </div>
 
             {/* Reset Workspace */}
-            <div className="glass-panel p-4 rounded-2xl space-y-3 flex flex-col justify-between">
+            <div className="bg-slate-50 dark:bg-[#0d1424] border border-slate-200 dark:border-slate-800 p-4 rounded-2xl space-y-3 flex flex-col justify-between">
               <div>
                 <p className="text-xs font-black text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
                   <RotateCcw className="w-4 h-4" /> Restaurar Padrões
@@ -1088,14 +1084,14 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
                   <button
                     type="button"
                     onClick={handleResetWorkspace}
-                    className="flex-1 py-2 bg-rose-600 text-white rounded-xl text-xs font-black hover:bg-rose-700 transition-all cursor-pointer"
+                    className="flex-1 py-2 bg-rose-600 text-white rounded-xl text-xs font-black hover:bg-rose-700 transition-all cursor-pointer shadow-xs"
                   >
                     Confirmar
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowResetConfirm(false)}
-                    className="flex-1 py-2 glass-button text-slate-600 dark:text-zinc-400 rounded-xl text-xs font-extrabold cursor-pointer"
+                    className="flex-1 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-zinc-400 rounded-xl text-xs font-extrabold cursor-pointer shadow-xs"
                   >
                     Cancelar
                   </button>
@@ -1104,7 +1100,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
                 <button
                   type="button"
                   onClick={() => setShowResetConfirm(true)}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 px-3 bg-rose-500/15 border border-rose-500/30 text-rose-700 dark:text-rose-300 rounded-xl text-xs font-black transition-all hover:bg-rose-500/25 cursor-pointer"
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-3 bg-rose-500/15 border border-rose-500/30 text-rose-700 dark:text-rose-300 rounded-xl text-xs font-black transition-all hover:bg-rose-500/25 cursor-pointer shadow-xs"
                 >
                   <RotateCcw className="w-4 h-4" /> Redefinir Dados
                 </button>
@@ -1116,8 +1112,8 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
 
       {/* Floating Icon Picker Modal */}
       {iconPickerCatId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in">
-          <div className="glass-card max-w-sm w-full p-5 rounded-3xl border-t border-white/80 dark:border-white/20 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in">
+          <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200/50 dark:border-white/10">
               <h3 className="text-sm font-black text-slate-900 dark:text-zinc-100 flex items-center gap-2">
                 <Palette className="w-4 h-4 text-indigo-500" />
@@ -1151,7 +1147,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
                     className={`flex flex-col items-center gap-1.5 p-2.5 rounded-2xl transition-all cursor-pointer border ${
                       isSelected
                         ? 'bg-indigo-600 text-white shadow-md border-indigo-400'
-                        : 'glass-panel text-slate-700 dark:text-zinc-300 hover:border-indigo-400/50 border-transparent'
+                        : 'bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-zinc-300 hover:border-indigo-400/50'
                     }`}
                   >
                     <Icon className="w-5 h-5" />

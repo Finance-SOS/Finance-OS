@@ -147,7 +147,7 @@ export function getAccountLabel(id: string): string {
 
 
 /* ==========================================================================
-   APP PREFERENCES & LIQUID GLASS CONFIGURATION
+   APP PREFERENCES & DESIGN CONFIGURATION
    ========================================================================== */
 
 export interface AppPreferences {
