@@ -42,9 +42,18 @@ interface TransactionsTableProps {
   onDuplicate: (tx: Transaction) => void;
   onBulkDelete?: (ids: string[]) => void;
   onBulkUpdate?: (ids: string[], updates: Partial<Transaction>) => void;
+  initialFilter?: { status?: string; category?: string };
 }
 
-export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicate, onBulkDelete, onBulkUpdate }: TransactionsTableProps) {
+export function TransactionsTable({ 
+  transactions, 
+  onUpdate, 
+  onDelete, 
+  onDuplicate, 
+  onBulkDelete, 
+  onBulkUpdate,
+  initialFilter 
+}: TransactionsTableProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [sortConfig, setSortConfig] = useState<{ key: keyof Transaction, direction: 'asc' | 'desc' } | null>(null);
   const [deleteTx, setDeleteTx] = useState<Transaction | null>(null);
@@ -54,9 +63,16 @@ export function TransactionsTable({ transactions, onUpdate, onDelete, onDuplicat
 
   // Search and Filter state
   const [searchTerm, setSearchTerm] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState(initialFilter?.category || '');
+  const [statusFilter, setStatusFilter] = useState(initialFilter?.status || 'all');
   const [compactMode, setCompactMode] = useState(false);
+
+  useEffect(() => {
+    if (initialFilter) {
+      if (initialFilter.category !== undefined) setCategoryFilter(initialFilter.category);
+      if (initialFilter.status !== undefined) setStatusFilter(initialFilter.status);
+    }
+  }, [initialFilter]);
 
   // Selection state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());

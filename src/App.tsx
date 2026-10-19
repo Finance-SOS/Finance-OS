@@ -26,6 +26,14 @@ type ViewMode = 'month' | '7days' | '30days' | 'custom';
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<'overview' | 'transactions' | 'settings'>('transactions');
+  const [tableFilter, setTableFilter] = useState<{ status?: string; category?: string }>({ status: 'all', category: '' });
+
+  const handleNavigateToTransactions = (filters?: { status?: string; category?: string }) => {
+    if (filters) {
+      setTableFilter(filters);
+    }
+    setCurrentTab('transactions');
+  };
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
   const [user, setUser] = useState<any>(() => {
     try {
@@ -796,6 +804,9 @@ export default function App() {
                   previousMonthsAverageExpense={previousMonthsAverageExpense}
                   selectedMonth={selectedMonth}
                   selectedYear={selectedYear}
+                  onNavigateToTransactions={handleNavigateToTransactions}
+                  onUpdateTransaction={handleUpdateTransaction}
+                  onOpenNewTransaction={() => setIsModalOpen(true)}
                 />
               </Suspense>
             )}
@@ -808,6 +819,7 @@ export default function App() {
                 onDuplicate={handleDuplicateTransaction}
                 onBulkDelete={handleBulkDelete}
                 onBulkUpdate={handleBulkUpdate}
+                initialFilter={tableFilter}
               />
             )}
 
