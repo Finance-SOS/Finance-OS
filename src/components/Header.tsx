@@ -346,7 +346,7 @@ export function Header({
               className="flex items-center justify-center gap-2 bg-linear-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.98] text-white px-5 py-2.5 rounded-2xl font-black text-xs uppercase tracking-wider transition-all shadow-lg shadow-indigo-500/25 border-t border-white/40 ring-1 ring-white/20 cursor-pointer hover:shadow-indigo-500/40 shrink-0"
               title="Criar novo lançamento ou fatura (Atalho: N)"
             >
-              <PlusIcon className="w-4 h-4 stroke-[3]" />
+              <PlusIcon className="w-4 h-4 stroke-3" />
               <span>Nova Fatura</span>
               <kbd className="hidden sm:inline-block ml-0.5 px-1.5 py-0.5 text-[9px] bg-white/20 rounded-md font-mono font-bold">
                 N
