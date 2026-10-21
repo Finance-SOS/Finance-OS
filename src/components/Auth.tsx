@@ -15,6 +15,7 @@ export function Auth({ onLogin }: AuthProps) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [resetCode, setResetCode] = useState('');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isTestMode, setIsTestMode] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
 
   const [sessionExpiredNotice, setSessionExpiredNotice] = useState<string | null>(() => {
@@ -43,6 +44,7 @@ export function Auth({ onLogin }: AuthProps) {
     setSuccessMsg('');
     setSessionExpiredNotice(null);
     clearSessionLogoutReason();
+    setIsTestMode(false);
   };
 
   // Enviar pedido de código de recuperação por e-mail noreply
@@ -72,6 +74,7 @@ export function Auth({ onLogin }: AuthProps) {
 
       setSuccessMsg(data.message || 'Código enviado para o seu e-mail!');
       setPreviewUrl(data.previewUrl || null);
+      setIsTestMode(Boolean(data.isTestAccount || data.previewUrl));
       setMode('reset');
     } catch (err: any) {
       setError(err.message);
@@ -240,25 +243,46 @@ export function Auth({ onLogin }: AuthProps) {
 
           {/* Banner de instrução sobre o código enviado por e-mail */}
           {mode === 'reset' && (
-            <div className="mb-5 p-4 bg-indigo-500/10 border border-indigo-500/20 rounded-2xl backdrop-blur-md flex items-start gap-3">
-              <Mail className="w-5 h-5 text-indigo-500 shrink-0 mt-0.5" />
+            <div className={`mb-5 p-4 rounded-2xl backdrop-blur-md flex items-start gap-3 border ${
+              previewUrl || isTestMode
+                ? 'bg-amber-500/10 border-amber-500/25'
+                : 'bg-indigo-500/10 border-indigo-500/20'
+            }`}>
+              <Mail className={`w-5 h-5 shrink-0 mt-0.5 ${
+                previewUrl || isTestMode ? 'text-amber-500' : 'text-indigo-500'
+              }`} />
               <div className="text-xs text-slate-700 dark:text-zinc-300 leading-relaxed">
-                <span className="font-extrabold text-indigo-600 dark:text-indigo-400 block mb-1">
-                  Código enviado por e-mail:
+                <span className={`font-extrabold block mb-1 ${
+                  previewUrl || isTestMode ? 'text-amber-600 dark:text-amber-400' : 'text-indigo-600 dark:text-indigo-400'
+                }`}>
+                  {previewUrl || isTestMode ? 'Ambiente de Teste (SMTP não configurado no .env):' : 'Código enviado por e-mail:'}
                 </span>
-                Enviamos o código de 6 dígitos para <strong className="text-slate-900 dark:text-white">{email}</strong>. Verifique sua caixa de entrada e a pasta de <strong>spam/lixo eletrônico</strong>.
-                {previewUrl && (
-                  <div className="mt-2.5">
-                    <a
-                      href={previewUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-[11px] font-bold transition-all shadow-sm"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      Visualizar e-mail de teste (Ethereal)
-                    </a>
+
+                {previewUrl || isTestMode ? (
+                  <div className="space-y-2">
+                    <p className="text-[11.5px] text-amber-800 dark:text-amber-300 font-medium">
+                      Para que o e-mail chegue diretamente à sua caixa do <strong>Gmail</strong>, configure as variáveis de SMTP no arquivo <code className="px-1.5 py-0.5 bg-black/10 dark:bg-white/10 rounded font-mono font-bold">.env</code>.
+                      <br />
+                      No momento, o código foi gerado na simulação (Ethereal) e no terminal do servidor.
+                    </p>
+                    {previewUrl && (
+                      <div className="pt-1">
+                        <a
+                          href={previewUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-[11px] font-bold transition-all shadow-sm cursor-pointer"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          Abrir e-mail simulado com o código
+                        </a>
+                      </div>
+                    )}
                   </div>
+                ) : (
+                  <span>
+                    Enviamos o código de 6 dígitos para <strong className="text-slate-900 dark:text-white">{email}</strong>. Verifique sua caixa de entrada e a pasta de <strong>spam/lixo eletrônico</strong>.
+                  </span>
                 )}
               </div>
             </div>

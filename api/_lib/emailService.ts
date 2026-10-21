@@ -5,28 +5,53 @@ export interface SendEmailResult {
   messageId?: string;
   previewUrl?: string | false;
   error?: string;
+  isTestAccount?: boolean;
 }
 
 export async function sendPasswordResetEmail(toEmail: string, resetCode: string): Promise<SendEmailResult> {
-  const host = process.env.SMTP_HOST;
-  const port = parseInt(process.env.SMTP_PORT || '587', 10);
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
-  const from = process.env.SMTP_FROM || `"Planilha de Finanças" <noreply@${process.env.EMAIL_DOMAIN || 'financas.app'}>`;
+  const host = process.env.SMTP_HOST?.trim();
+  const port = parseInt(process.env.SMTP_PORT?.trim() || '587', 10);
+  const user = process.env.SMTP_USER?.trim();
+  const pass = process.env.SMTP_PASS?.trim();
+  
+  // No Gmail, o remetente DEVE ser o mesmo e-mail autenticado em SMTP_USER
+  const isGmail = (host && host.toLowerCase().includes('gmail')) || (user && user.toLowerCase().endsWith('@gmail.com'));
+  const defaultFrom = user 
+    ? `"Planilha de Finanças" <${user}>` 
+    : `"Planilha de Finanças" <noreply@${process.env.EMAIL_DOMAIN || 'financas.app'}>`;
+  const from = process.env.SMTP_FROM?.trim() || defaultFrom;
 
   let transporter: Transporter;
   let isTestAccount = false;
 
+  console.log(`🔑 [CÓDIGO DE RECUPERAÇÃO] Código para ${toEmail}: ${resetCode}`);
+
   if (host && user && pass) {
-    transporter = nodemailer.createTransport({
-      host,
-      port,
-      secure: port === 465 || process.env.SMTP_SECURE === 'true',
-      auth: {
-        user,
-        pass,
-      },
-    });
+    if (isGmail) {
+      transporter = nodemailer.createTransport({
+        service: 'gmail',
+        auth: {
+          user,
+          pass,
+        },
+        connectionTimeout: 10000,
+        greetingTimeout: 10000,
+        socketTimeout: 15000,
+      });
+    } else {
+      transporter = nodemailer.createTransport({
+        host,
+        port,
+        secure: port === 465 || process.env.SMTP_SECURE === 'true',
+        auth: {
+          user,
+          pass,
+        },
+        connectionTimeout: 10000,
+        greetingTimeout: 10000,
+        socketTimeout: 15000,
+      });
+    }
   } else {
     // Modo teste com Ethereal Email se não houver SMTP configurado no .env
     isTestAccount = true;
@@ -42,8 +67,8 @@ export async function sendPasswordResetEmail(toEmail: string, resetCode: string)
         },
       });
     } catch (e) {
-      console.log(`📧 [NOREPLY FALLBACK] Código para ${toEmail}: ${resetCode}`);
-      return { success: true, previewUrl: false };
+      console.log(`📧 [NOREPLY FALLBACK] Ethereal indisponível. Código no console para ${toEmail}: ${resetCode}`);
+      return { success: true, previewUrl: false, isTestAccount: true };
     }
   }
 
@@ -134,9 +159,9 @@ export async function sendPasswordResetEmail(toEmail: string, resetCode: string)
     }
 
     console.log(`✅ [NOREPLY EMAIL] Código enviado para ${toEmail} (MessageId: ${info.messageId})`);
-    return { success: true, messageId: info.messageId, previewUrl };
+    return { success: true, messageId: info.messageId, previewUrl, isTestAccount };
   } catch (error: any) {
     console.error(`❌ [EMAIL ERROR] Falha ao enviar e-mail para ${toEmail}:`, error.message || error);
-    return { success: false, error: error.message };
+    return { success: false, error: error.message, isTestAccount };
   }
 }

@@ -1,0 +1,362 @@
+import React from 'react';
+import { motion } from 'motion/react';
+import { 
+  WalletIcon, 
+  PlusIcon, 
+  SunIcon, 
+  MoonIcon, 
+  Eye, 
+  EyeOff, 
+  LogOut, 
+  LayoutDashboard, 
+  ListOrdered, 
+  SettingsIcon, 
+  ChevronLeftIcon, 
+  ChevronRightIcon, 
+  Calendar,
+  Sparkles,
+  Database,
+  RotateCcw
+} from 'lucide-react';
+import { AppPreferences } from '../lib/settings';
+
+export type ViewMode = 'month' | '7days' | '30days' | 'custom';
+
+export interface HeaderProps {
+  // Navigation Tabs
+  currentTab: 'overview' | 'transactions' | 'settings';
+  setCurrentTab: (tab: 'overview' | 'transactions' | 'settings') => void;
+
+  // System & User Status
+  isDatabaseConnected: boolean;
+  isLoading?: boolean;
+  user?: { email?: string; name?: string } | null;
+
+  // Preferences & Appearance
+  preferences: AppPreferences;
+  updatePreferences: (updates: Partial<AppPreferences>) => void;
+  isDark: boolean;
+  setIsDark: React.Dispatch<React.SetStateAction<boolean>>;
+
+  // Date / Period Controls
+  viewMode: ViewMode;
+  setViewMode: (mode: ViewMode) => void;
+  selectedMonth: number;
+  selectedYear: number;
+  months: string[];
+  onPrevMonth: () => void;
+  onNextMonth: () => void;
+  customStartDate: string;
+  setCustomStartDate: (date: string) => void;
+  customEndDate: string;
+  setCustomEndDate: (date: string) => void;
+
+  // Main Actions
+  onOpenNewTransaction: () => void;
+  onLogout: () => void;
+}
+
+export function Header({
+  currentTab,
+  setCurrentTab,
+  isDatabaseConnected,
+  isLoading,
+  user,
+  preferences,
+  updatePreferences,
+  isDark,
+  setIsDark,
+  viewMode,
+  setViewMode,
+  selectedMonth,
+  selectedYear,
+  months,
+  onPrevMonth,
+  onNextMonth,
+  customStartDate,
+  setCustomStartDate,
+  customEndDate,
+  setCustomEndDate,
+  onOpenNewTransaction,
+  onLogout,
+}: HeaderProps) {
+  const now = new Date();
+  const isCurrentMonthActive = selectedMonth === now.getMonth() && selectedYear === now.getFullYear();
+
+  const navTabs = [
+    { id: 'overview' as const, label: 'Visão Geral', icon: LayoutDashboard },
+    { id: 'transactions' as const, label: 'Faturas & Lançamentos', icon: ListOrdered },
+    { id: 'settings' as const, label: 'Configurações', icon: SettingsIcon },
+  ];
+
+  return (
+    <div className="w-full print:hidden">
+      {/* 1. TOP NAVBAR (Fixa com efeito Glassmorphism) */}
+      <nav className="sticky top-0 px-4 sm:px-8 py-3 flex justify-between items-center z-40 bg-white/90 dark:bg-[#0b101c]/90 border-b border-slate-200/80 dark:border-slate-800/80 shadow-xs backdrop-blur-md transition-colors">
+        
+        {/* Brand & Connection Status */}
+        <div className="flex items-center gap-3 sm:gap-6">
+          <div 
+            onClick={() => setCurrentTab('overview')}
+            className="flex items-center gap-3 cursor-pointer group"
+          >
+            <div className="w-10 h-10 rounded-2xl bg-linear-to-tr from-indigo-600 via-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/25 group-hover:scale-105 transition-transform">
+              <WalletIcon className="w-5 h-5 drop-shadow-xs" />
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <h1 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight leading-none">
+                  Finanças
+                </h1>
+                <span className="hidden sm:inline-block px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+                  Pro
+                </span>
+              </div>
+              <p className="text-[11px] font-bold text-slate-400 dark:text-zinc-500 hidden sm:block tracking-wide mt-0.5">
+                Gestão Pessoal & Faturas
+              </p>
+            </div>
+          </div>
+
+          {/* Database Connection Indicator */}
+          <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-[11px] font-bold shadow-2xs">
+            {isDatabaseConnected ? (
+              <>
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </span>
+                <span className="text-emerald-700 dark:text-emerald-400">Atlas Online</span>
+              </>
+            ) : (
+              <>
+                <span className="relative flex h-2 w-2">
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
+                </span>
+                <span className="text-amber-700 dark:text-amber-400">Modo Local</span>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Center: Desktop Navigation Tabs */}
+        <div className="hidden lg:flex items-center bg-slate-100 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 p-1 rounded-2xl shadow-xs">
+          <div className="flex space-x-1 relative">
+            {navTabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = currentTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setCurrentTab(tab.id)}
+                  className={`relative flex items-center gap-2 px-4 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                    isActive 
+                      ? 'text-indigo-600 dark:text-white' 
+                      : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.div
+                      layoutId="headerActiveTab"
+                      className="absolute inset-0 bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-xl shadow-xs"
+                      transition={{ type: 'spring', stiffness: 450, damping: 35 }}
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center gap-1.5">
+                    <Icon className="w-3.5 h-3.5 stroke-[2.2]" />
+                    {tab.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Right Controls: User Profile, Privacy, Theme, Logout */}
+        <div className="flex gap-2 items-center">
+          {user && (
+            <div className="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-zinc-300 shadow-2xs">
+              <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
+              <span className="truncate max-w-40">{user.email}</span>
+            </div>
+          )}
+
+          {/* Quick Privacy Mode Toggle Button */}
+          <button 
+            type="button"
+            onClick={() => updatePreferences({ privacyMode: !preferences.privacyMode })}
+            className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer border shadow-xs ${
+              preferences.privacyMode 
+                ? 'bg-rose-500/15 border-rose-500/40 text-rose-600 dark:text-rose-400 ring-2 ring-rose-500/20' 
+                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-slate-700/80'
+            }`}
+            aria-label="Alternar Modo Privacidade"
+            title={preferences.privacyMode ? "Modo Privacidade Ativo: Valores ocultados (Atalho: P)" : "Ocultar Valores Sensíveis (Atalho: P)"}
+          >
+            {preferences.privacyMode ? (
+              <EyeOff className="w-4 h-4 text-rose-500" />
+            ) : (
+              <Eye className="w-4 h-4 text-slate-700 dark:text-zinc-300" />
+            )}
+          </button>
+
+          {/* Dark Mode Toggle */}
+          <button 
+            type="button"
+            onClick={() => setIsDark(prev => !prev)}
+            className="w-9 h-9 rounded-xl flex items-center justify-center bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-slate-700/80 transition-all cursor-pointer shadow-xs"
+            aria-label="Alternar Tema Escuro"
+            title={isDark ? "Alternar para Modo Claro (Atalho: D)" : "Alternar para Modo Escuro (Atalho: D)"}
+          >
+            {isDark ? (
+              <SunIcon className="w-4 h-4 text-amber-400" />
+            ) : (
+              <MoonIcon className="w-4 h-4 text-indigo-600" />
+            )}
+          </button>
+
+          {/* Logout */}
+          <button 
+            type="button"
+            onClick={onLogout}
+            className="w-9 h-9 rounded-xl flex items-center justify-center bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-zinc-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-300 dark:hover:border-rose-800 transition-all cursor-pointer shadow-xs"
+            title="Encerrar Sessão"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
+        </div>
+      </nav>
+
+      {/* 2. SUB-HEADER DE CONTEXTO & AÇÕES (Barra de Filtros, Título e Nova Fatura) */}
+      <div className="w-full max-w-350 mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-3">
+        
+        {/* Mobile Navigation Pills (Visível apenas em telas menores onde a navbar não exibe) */}
+        <div className="lg:hidden mb-5 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-1 rounded-2xl shadow-xs">
+          <div className="flex space-x-1 relative">
+            {navTabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = currentTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setCurrentTab(tab.id)}
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                    isActive 
+                      ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-white shadow-xs border border-slate-200/80 dark:border-slate-700' 
+                      : 'text-slate-600 dark:text-zinc-400'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 stroke-[2.2]" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Action Header Card */}
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+          
+          {/* Section Title & Subtitle */}
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white drop-shadow-xs">
+                {currentTab === 'overview' && 'Painel Geral'}
+                {currentTab === 'transactions' && 'Faturas & Lançamentos'}
+                {currentTab === 'settings' && 'Preferências & Sistema'}
+              </h2>
+            </div>
+            <p className="text-xs font-bold text-slate-500 dark:text-zinc-400 mt-0.5">
+              {currentTab === 'overview' && 'Resumo executivo consolidado, projeções e indicadores financeiros'}
+              {currentTab === 'transactions' && 'Gerencie despesas, receitas, parcelamentos e status de pagamento'}
+              {currentTab === 'settings' && 'Personalize aparência, categorias, bancos, tetos e políticas de sessão'}
+            </p>
+          </div>
+
+          {/* Right Toolbar Controls (Period Filters & New Invoice Button) */}
+          <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto justify-between lg:justify-end">
+            
+            {/* Period Navigator (Exibido no Painel e nas Faturas) */}
+            {currentTab !== 'settings' && (
+              <div className="flex items-center gap-2 flex-wrap">
+                {/* View Mode Dropdown */}
+                <select 
+                  value={viewMode}
+                  onChange={(e) => setViewMode(e.target.value as ViewMode)}
+                  className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs font-bold text-slate-800 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 cursor-pointer shadow-xs"
+                >
+                  <option value="month" className="bg-slate-100 dark:bg-zinc-900">Visão Mensal</option>
+                  <option value="7days" className="bg-slate-100 dark:bg-zinc-900">Últimos 7 dias</option>
+                  <option value="30days" className="bg-slate-100 dark:bg-zinc-900">Últimos 30 dias</option>
+                  <option value="custom" className="bg-slate-100 dark:bg-zinc-900">Período Customizado</option>
+                </select>
+
+                {/* Monthly Stepper (< Mês Ano >) */}
+                {viewMode === 'month' && (
+                  <div className="flex items-center bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-1 shadow-xs">
+                    <button 
+                      type="button"
+                      onClick={onPrevMonth} 
+                      className="p-1.5 hover:bg-white dark:hover:bg-slate-800 rounded-xl transition-colors text-slate-700 dark:text-zinc-300 cursor-pointer"
+                      title="Mês Anterior"
+                    >
+                      <ChevronLeftIcon className="w-4 h-4" />
+                    </button>
+                    
+                    <span className="w-32 text-center text-xs font-black capitalize text-slate-900 dark:text-white whitespace-nowrap tracking-wide">
+                      {months[selectedMonth]} {selectedYear}
+                    </span>
+
+                    <button 
+                      type="button"
+                      onClick={onNextMonth} 
+                      className="p-1.5 hover:bg-white dark:hover:bg-slate-800 rounded-xl transition-colors text-slate-700 dark:text-zinc-300 cursor-pointer"
+                      title="Próximo Mês"
+                    >
+                      <ChevronRightIcon className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+
+                {/* Custom Date Range Inputs */}
+                {viewMode === 'custom' && (
+                  <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-1.5 px-3 shadow-xs">
+                    <input 
+                      type="date" 
+                      value={customStartDate}
+                      onChange={e => setCustomStartDate(e.target.value)}
+                      className="bg-transparent text-xs font-bold outline-none text-slate-800 dark:text-zinc-200 cursor-pointer"
+                    />
+                    <span className="text-slate-400 dark:text-zinc-500 text-xs font-bold">até</span>
+                    <input 
+                      type="date" 
+                      value={customEndDate}
+                      onChange={e => setCustomEndDate(e.target.value)}
+                      className="bg-transparent text-xs font-bold outline-none text-slate-800 dark:text-zinc-200 cursor-pointer"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* "+ Nova Fatura" Button */}
+            <button 
+              type="button"
+              onClick={onOpenNewTransaction} 
+              className="flex items-center justify-center gap-2 bg-linear-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.98] text-white px-5 py-2.5 rounded-2xl font-black text-xs uppercase tracking-wider transition-all shadow-lg shadow-indigo-500/25 border-t border-white/40 ring-1 ring-white/20 cursor-pointer hover:shadow-indigo-500/40 shrink-0"
+              title="Criar novo lançamento ou fatura (Atalho: N)"
+            >
+              <PlusIcon className="w-4 h-4 stroke-[3]" />
+              <span>Nova Fatura</span>
+              <kbd className="hidden sm:inline-block ml-0.5 px-1.5 py-0.5 text-[9px] bg-white/20 rounded-md font-mono font-bold">
+                N
+              </kbd>
+            </button>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+}

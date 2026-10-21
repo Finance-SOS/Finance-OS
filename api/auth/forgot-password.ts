@@ -47,9 +47,19 @@ export default async function handler(
 
       const emailResult = await sendPasswordResetEmail(email, resetCode);
 
+      if (!emailResult.success) {
+        return res.status(502).json({
+          error: `Falha no envio de e-mail: ${emailResult.error || 'Não foi possível conectar ao servidor SMTP'}`,
+          emailSent: false,
+        });
+      }
+
       return res.status(200).json({
-        message: "Código de verificação enviado para o seu e-mail! Verifique sua caixa de entrada e spam.",
-        emailSent: emailResult.success,
+        message: emailResult.isTestAccount
+          ? "Ambiente de teste: código gerado via Ethereal (SMTP não configurado no .env)."
+          : "Código de verificação enviado para o seu e-mail! Verifique sua caixa de entrada e spam.",
+        emailSent: true,
+        isTestAccount: emailResult.isTestAccount,
         previewUrl: emailResult.previewUrl || undefined,
       });
     }
