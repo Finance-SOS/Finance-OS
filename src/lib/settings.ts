@@ -20,6 +20,42 @@ let categoryLabelMap = new Map<string, string>();
 let categoryColorMap = new Map<string, string>();
 let accountLabelMap = new Map<string, string>();
 
+/**
+ * Obtém o ID do usuário atualmente autenticado para isolar as configurações e dados por conta.
+ */
+export function getCurrentUserId(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem('user_data');
+    if (!raw) return null;
+    const user = JSON.parse(raw);
+    return user?.id || user?._id || user?.userId || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Retorna uma chave do localStorage atrelada ao usuário atual.
+ * Ex: customCategories_6717a... ou fallback customCategories se não autenticado.
+ */
+export function getUserStorageKey(baseKey: string): string {
+  const userId = getCurrentUserId();
+  return userId ? `${baseKey}_${userId}` : baseKey;
+}
+
+/**
+ * Invalida todos os caches em memória de configurações para que a troca de usuário
+ * ou desautenticação carregue de imediato as configurações exclusivas do novo usuário.
+ */
+export function invalidateSettingsCache(): void {
+  cachedCategories = null;
+  cachedAccounts = null;
+  categoryLabelMap.clear();
+  categoryColorMap.clear();
+  accountLabelMap.clear();
+}
+
 function updateCategoryCache(cats: CustomCategory[]) {
   cachedCategories = cats;
   categoryLabelMap.clear();
@@ -48,7 +84,15 @@ function updateAccountCache(accs: CustomAccount[]) {
 export function getCategories(): CustomCategory[] {
   if (cachedCategories) return cachedCategories;
   if (typeof window === 'undefined') return [];
-  const saved = localStorage.getItem('customCategories');
+
+  const scopedKey = getUserStorageKey('customCategories');
+  let saved = localStorage.getItem(scopedKey);
+
+  // Fallback para a chave legada genérica se o usuário ainda não tiver a chave com seu ID
+  if (!saved && scopedKey !== 'customCategories') {
+    saved = localStorage.getItem('customCategories');
+  }
+
   if (saved) {
     try {
       const parsed = JSON.parse(saved);
@@ -60,20 +104,44 @@ export function getCategories(): CustomCategory[] {
       console.error('Failed to parse customCategories', e);
     }
   }
+
   const defaults = Object.keys(categoryLabels).map(key => ({
     id: key,
     label: categoryLabels[key],
     color: categoryColors[key] || '#6b7280'
   }));
-  localStorage.setItem('customCategories', JSON.stringify(defaults));
+  localStorage.setItem(scopedKey, JSON.stringify(defaults));
   updateCategoryCache(defaults);
   return defaults;
+}
+
+export function saveCategories(newCategories: CustomCategory[], syncToDatabase = true): void {
+  updateCategoryCache(newCategories);
+  const scopedKey = getUserStorageKey('customCategories');
+  localStorage.setItem(scopedKey, JSON.stringify(newCategories));
+  window.dispatchEvent(new Event('settings-updated'));
+
+  // Sincronização em segundo plano com o banco de dados MongoDB Atlas
+  if (syncToDatabase) {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    if (token) {
+      exportCategoriesToDatabase(newCategories, token).catch(() => {});
+    }
+  }
 }
 
 export function getAccounts(): CustomAccount[] {
   if (cachedAccounts) return cachedAccounts;
   if (typeof window === 'undefined') return [];
-  const saved = localStorage.getItem('customAccounts');
+
+  const scopedKey = getUserStorageKey('customAccounts');
+  let saved = localStorage.getItem(scopedKey);
+
+  // Fallback para chave legada se a chave específica do usuário ainda não existir
+  if (!saved && scopedKey !== 'customAccounts') {
+    saved = localStorage.getItem('customAccounts');
+  }
+
   if (saved) {
     try {
       const parsed = JSON.parse(saved);
@@ -85,13 +153,59 @@ export function getAccounts(): CustomAccount[] {
       console.error('Failed to parse customAccounts', e);
     }
   }
+
   const defaults = Object.keys(paymentMethodLabels).map(key => ({
     id: key,
     label: paymentMethodLabels[key]
   }));
-  localStorage.setItem('customAccounts', JSON.stringify(defaults));
+  localStorage.setItem(scopedKey, JSON.stringify(defaults));
   updateAccountCache(defaults);
   return defaults;
+}
+
+export function saveAccounts(newAccounts: CustomAccount[], syncToDatabase = true): void {
+  updateAccountCache(newAccounts);
+  const scopedKey = getUserStorageKey('customAccounts');
+  localStorage.setItem(scopedKey, JSON.stringify(newAccounts));
+  window.dispatchEvent(new Event('settings-updated'));
+
+  if (syncToDatabase) {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    if (token) {
+      exportAccountsToDatabase(newAccounts, token).catch(() => {});
+    }
+  }
+}
+
+export function getBudgets(): Record<string, number> {
+  if (typeof window === 'undefined') return {};
+  const scopedKey = getUserStorageKey('user_budgets');
+  let saved = localStorage.getItem(scopedKey);
+  if (!saved && scopedKey !== 'user_budgets') {
+    saved = localStorage.getItem('user_budgets');
+  }
+  if (saved) {
+    try {
+      return JSON.parse(saved);
+    } catch {
+      return {};
+    }
+  }
+  return {};
+}
+
+export function saveBudgets(budgets: Record<string, number>, syncToDatabase = true): void {
+  if (typeof window === 'undefined') return;
+  const scopedKey = getUserStorageKey('user_budgets');
+  localStorage.setItem(scopedKey, JSON.stringify(budgets));
+  window.dispatchEvent(new Event('settings-updated'));
+
+  if (syncToDatabase) {
+    const token = localStorage.getItem('token');
+    if (token) {
+      exportBudgetsToDatabase(budgets, token).catch(() => {});
+    }
+  }
 }
 
 export function useSettings() {
@@ -100,43 +214,19 @@ export function useSettings() {
 
   useEffect(() => {
     const syncSettings = () => {
-      cachedCategories = null;
-      cachedAccounts = null;
+      invalidateSettingsCache();
       setCategories(getCategories());
       setAccounts(getAccounts());
     };
     window.addEventListener('settings-updated', syncSettings);
+    window.addEventListener('session-updated', syncSettings);
     window.addEventListener('storage', syncSettings);
     return () => {
       window.removeEventListener('settings-updated', syncSettings);
+      window.removeEventListener('session-updated', syncSettings);
       window.removeEventListener('storage', syncSettings);
     };
   }, []);
-
-  const saveCategories = (newCategories: CustomCategory[]) => {
-    updateCategoryCache(newCategories);
-    setCategories(newCategories);
-    localStorage.setItem('customCategories', JSON.stringify(newCategories));
-    window.dispatchEvent(new Event('settings-updated'));
-
-    // Sincronização em segundo plano com o banco de dados MongoDB Atlas
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    if (token) {
-      exportCategoriesToDatabase(newCategories, token).catch(() => {});
-    }
-  };
-
-  const saveAccounts = (newAccounts: CustomAccount[]) => {
-    updateAccountCache(newAccounts);
-    setAccounts(newAccounts);
-    localStorage.setItem('customAccounts', JSON.stringify(newAccounts));
-    window.dispatchEvent(new Event('settings-updated'));
-
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    if (token) {
-      exportAccountsToDatabase(newAccounts, token).catch(() => {});
-    }
-  };
 
   return { categories, accounts, saveCategories, saveAccounts };
 }
@@ -211,14 +301,14 @@ export async function fetchCategoriesFromDatabase(token?: string | null): Promis
     if (!Array.isArray(data) || data.length === 0) return null;
 
     const loadedCats: CustomCategory[] = data.map((d: any) => ({
-      id: d.categoryId || d.id,
+      id: d.categoryId || d.id || d._id?.toString(),
       label: d.label,
       color: d.color,
       icon: d.icon,
     }));
 
     updateCategoryCache(loadedCats);
-    localStorage.setItem('customCategories', JSON.stringify(loadedCats));
+    localStorage.setItem(getUserStorageKey('customCategories'), JSON.stringify(loadedCats));
     window.dispatchEvent(new Event('settings-updated'));
     return loadedCats;
   } catch {
@@ -291,12 +381,12 @@ export async function fetchAccountsFromDatabase(token?: string | null): Promise<
     if (!Array.isArray(data) || data.length === 0) return null;
 
     const loadedAccs: CustomAccount[] = data.map((d: any) => ({
-      id: d.accountId || d.id,
+      id: d.accountId || d.id || d._id?.toString(),
       label: d.label,
     }));
 
     updateAccountCache(loadedAccs);
-    localStorage.setItem('customAccounts', JSON.stringify(loadedAccs));
+    localStorage.setItem(getUserStorageKey('customAccounts'), JSON.stringify(loadedAccs));
     window.dispatchEvent(new Event('settings-updated'));
     return loadedAccs;
   } catch {
@@ -319,14 +409,7 @@ export async function exportBudgetsToDatabase(
 
     const budgetsToUse = Object.keys(budgetsMap).length > 0
       ? budgetsMap
-      : (() => {
-          try {
-            const saved = localStorage.getItem('user_budgets');
-            return saved ? JSON.parse(saved) : {};
-          } catch {
-            return {};
-          }
-        })();
+      : getBudgets();
 
     const res = await fetch('/api/budgets/sync', {
       method: 'POST',
@@ -372,7 +455,7 @@ export async function fetchBudgetsFromDatabase(token?: string | null): Promise<R
     if (!res.ok) return null;
     const data = await res.json();
     const map = data.budgets || {};
-    localStorage.setItem('user_budgets', JSON.stringify(map));
+    localStorage.setItem(getUserStorageKey('user_budgets'), JSON.stringify(map));
     window.dispatchEvent(new Event('settings-updated'));
     return map;
   } catch {
@@ -599,7 +682,11 @@ let cachedPreferences: AppPreferences | null = null;
 export function getPreferences(): AppPreferences {
   if (cachedPreferences) return cachedPreferences;
   if (typeof window === 'undefined') return DEFAULT_PREFERENCES;
-  const saved = localStorage.getItem('appPreferences');
+  const scopedKey = getUserStorageKey('appPreferences');
+  let saved = localStorage.getItem(scopedKey);
+  if (!saved && scopedKey !== 'appPreferences') {
+    saved = localStorage.getItem('appPreferences');
+  }
   if (saved) {
     try {
       const parsedPrefs = { ...DEFAULT_PREFERENCES, ...JSON.parse(saved) };
@@ -613,16 +700,19 @@ export function getPreferences(): AppPreferences {
   return DEFAULT_PREFERENCES;
 }
 
-export function savePreferences(prefs: AppPreferences) {
+export function savePreferences(prefs: AppPreferences, syncToDatabase = true) {
   if (typeof window === 'undefined') return;
   cachedPreferences = prefs;
-  localStorage.setItem('appPreferences', JSON.stringify(prefs));
+  const scopedKey = getUserStorageKey('appPreferences');
+  localStorage.setItem(scopedKey, JSON.stringify(prefs));
   applyPreferences(prefs);
   window.dispatchEvent(new Event('preferences-updated'));
 
-  const token = localStorage.getItem('token');
-  if (token) {
-    exportPreferencesToDatabase(prefs, token).catch(() => {});
+  if (syncToDatabase) {
+    const token = localStorage.getItem('token');
+    if (token) {
+      exportPreferencesToDatabase(prefs, token).catch(() => {});
+    }
   }
 }
 
@@ -647,13 +737,17 @@ export function usePreferences() {
     applyPreferences(preferences);
 
     const handleSync = () => {
-      cachedPreferences = null;
-      setPrefs(getPreferences());
+      invalidateSettingsCache();
+      const fresh = getPreferences();
+      setPrefs(fresh);
+      applyPreferences(fresh);
     };
     window.addEventListener('preferences-updated', handleSync);
+    window.addEventListener('session-updated', handleSync);
     window.addEventListener('storage', handleSync);
     return () => {
       window.removeEventListener('preferences-updated', handleSync);
+      window.removeEventListener('session-updated', handleSync);
       window.removeEventListener('storage', handleSync);
     };
   }, []);
@@ -672,11 +766,12 @@ export function exportBackupData() {
   const backup = {
     version: '2.0',
     exportDate: new Date().toISOString(),
+    userId: getCurrentUserId(),
     transactions: JSON.parse(localStorage.getItem('transactions') || '[]'),
-    customCategories: JSON.parse(localStorage.getItem('customCategories') || '[]'),
-    customAccounts: JSON.parse(localStorage.getItem('customAccounts') || '[]'),
-    user_budgets: JSON.parse(localStorage.getItem('user_budgets') || '{}'),
-    appPreferences: JSON.parse(localStorage.getItem('appPreferences') || '{}'),
+    customCategories: getCategories(),
+    customAccounts: getAccounts(),
+    user_budgets: getBudgets(),
+    appPreferences: getPreferences(),
   };
 
   const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backup, null, 2));
@@ -696,19 +791,16 @@ export async function importBackupData(jsonString: string): Promise<boolean> {
       localStorage.setItem('cached_transactions', JSON.stringify(parsed.transactions));
     }
     if (parsed.customCategories && Array.isArray(parsed.customCategories)) {
-      localStorage.setItem('customCategories', JSON.stringify(parsed.customCategories));
-      updateCategoryCache(parsed.customCategories);
+      saveCategories(parsed.customCategories);
     }
     if (parsed.customAccounts && Array.isArray(parsed.customAccounts)) {
-      localStorage.setItem('customAccounts', JSON.stringify(parsed.customAccounts));
-      updateAccountCache(parsed.customAccounts);
+      saveAccounts(parsed.customAccounts);
     }
     if (parsed.user_budgets) {
-      localStorage.setItem('user_budgets', JSON.stringify(parsed.user_budgets));
+      saveBudgets(parsed.user_budgets);
     }
     if (parsed.appPreferences) {
-      localStorage.setItem('appPreferences', JSON.stringify(parsed.appPreferences));
-      applyPreferences(parsed.appPreferences);
+      savePreferences(parsed.appPreferences);
     }
     window.dispatchEvent(new Event('settings-updated'));
     window.dispatchEvent(new Event('preferences-updated'));

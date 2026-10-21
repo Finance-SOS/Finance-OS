@@ -3,6 +3,8 @@ import mongoose from 'mongoose';
 import { connectDB, parseRequestBody } from './_lib/transactions.js';
 import { authenticateToken } from './_lib/auth.js';
 
+import { seedInitialUserData } from './_lib/initialUserData.js';
+
 type VercelLikeResponse = {
   status: (code: number) => VercelLikeResponse;
   json: (data: unknown) => void;
@@ -45,8 +47,16 @@ export default async function handler(
     if (!connected) return res.status(503).json({ error: 'Database not connected' });
 
     if (method === 'GET') {
-      const accounts = await AccountModel.find({ userId: userPayload.userId }).sort({ label: 1 }).lean();
-      return res.status(200).json(accounts);
+      let accounts = await AccountModel.find({ userId: userPayload.userId }).sort({ order: 1, label: 1 }).lean();
+      if (!accounts || accounts.length === 0) {
+        await seedInitialUserData(userPayload.userId);
+        accounts = await AccountModel.find({ userId: userPayload.userId }).sort({ order: 1, label: 1 }).lean();
+      }
+      const mapped = accounts.map((a: any) => ({
+        ...a,
+        id: a.accountId || a.id || a._id?.toString(),
+      }));
+      return res.status(200).json(mapped);
     }
 
     if (method === 'POST') {
@@ -54,7 +64,7 @@ export default async function handler(
       const list = Array.isArray(payload) ? payload : payload.accounts;
 
       if (Array.isArray(list)) {
-        const bulkOps = list.map((acc: any) => {
+        const bulkOps = list.map((acc: any, index: number) => {
           const accountId = String(acc.id || acc.accountId || acc.label).toLowerCase().trim().replace(/\s+/g, '_');
           return {
             updateOne: {
@@ -68,6 +78,7 @@ export default async function handler(
                   color: acc.color || '#3b82f6',
                   institution: acc.institution,
                   isDefault: Boolean(acc.isDefault),
+                  order: index,
                 },
               },
               upsert: true,
@@ -76,6 +87,14 @@ export default async function handler(
         });
 
         const result = await AccountModel.bulkWrite(bulkOps);
+        const sentAccountIds = list.map((acc: any) =>
+          String(acc.id || acc.accountId || acc.label).toLowerCase().trim().replace(/\s+/g, '_')
+        );
+        await AccountModel.deleteMany({
+          userId: userPayload.userId,
+          accountId: { $nin: sentAccountIds },
+        });
+
         const count = await AccountModel.countDocuments({ userId: userPayload.userId });
         return res.status(200).json({
           message: `${list.length} contas bancárias sincronizadas com sucesso!`,

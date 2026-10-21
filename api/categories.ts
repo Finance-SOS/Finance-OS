@@ -3,6 +3,8 @@ import { connectDB, parseRequestBody } from './_lib/transactions.js';
 import { getCategoryModel } from './_lib/categories.js';
 import { authenticateToken } from './_lib/auth.js';
 
+import { seedInitialUserData } from './_lib/initialUserData.js';
+
 type VercelLikeResponse = {
   status: (code: number) => VercelLikeResponse;
   json: (data: unknown) => void;
@@ -33,8 +35,16 @@ export default async function handler(
     }
 
     if (method === 'GET') {
-      const categories = await CategoryModel.find({ userId: userPayload.userId }).sort({ label: 1 });
-      return res.status(200).json(categories);
+      let categories = await CategoryModel.find({ userId: userPayload.userId }).sort({ order: 1, label: 1 }).lean();
+      if (!categories || categories.length === 0) {
+        await seedInitialUserData(userPayload.userId);
+        categories = await CategoryModel.find({ userId: userPayload.userId }).sort({ order: 1, label: 1 }).lean();
+      }
+      const mapped = categories.map((c: any) => ({
+        ...c,
+        id: c.categoryId || c.id || c._id?.toString(),
+      }));
+      return res.status(200).json(mapped);
     }
 
     if (method === 'POST') {
@@ -43,7 +53,7 @@ export default async function handler(
       // Support bulk sync if 'categories' array is passed
       const list = Array.isArray(payload) ? payload : payload.categories;
       if (Array.isArray(list)) {
-        const bulkOps = list.map((cat: any) => {
+        const bulkOps = list.map((cat: any, index: number) => {
           const categoryId = String(cat.id || cat.categoryId || cat.label).toLowerCase().trim().replace(/\s+/g, '_');
           return {
             updateOne: {
@@ -57,6 +67,7 @@ export default async function handler(
                   icon: cat.icon || undefined,
                   keywords: Array.isArray(cat.keywords) ? cat.keywords : undefined,
                   isDefault: Boolean(cat.isDefault),
+                  order: index,
                 },
               },
               upsert: true,
@@ -65,9 +76,17 @@ export default async function handler(
         });
 
         const result = await CategoryModel.bulkWrite(bulkOps);
+        const sentCategoryIds = list.map((cat: any) =>
+          String(cat.id || cat.categoryId || cat.label).toLowerCase().trim().replace(/\s+/g, '_')
+        );
+        await CategoryModel.deleteMany({
+          userId: userPayload.userId,
+          categoryId: { $nin: sentCategoryIds }
+        });
+
         const count = await CategoryModel.countDocuments({ userId: userPayload.userId });
         return res.status(200).json({
-          message: `${list.length} categorias exportadas com sucesso para a tabela do banco!`,
+          message: `${list.length} categorias sincronizadas com sucesso para a tabela do banco!`,
           upsertedCount: result.upsertedCount,
           totalCount: count,
         });

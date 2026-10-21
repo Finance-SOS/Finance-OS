@@ -5,7 +5,8 @@ import {
   getCategoryLabel, 
   getCategoryColor, 
   resolveCategoryKey, 
-  getCategoryBudget 
+  getCategoryBudget,
+  getBudgets
 } from '../lib/settings';
 
 import { CashFlowHero } from './dashboard/CashFlowHero';
@@ -122,29 +123,19 @@ export const Dashboard = React.memo(function Dashboard({
   const dueSoonCount = useMemo(() => upcomingInvoices.filter(tx => tx.urgency === 'soon').length, [upcomingInvoices]);
 
   // Budgets monitoring
-  const [budgets, setBudgets] = useState<Record<string, number>>(() => {
-    try {
-      const saved = localStorage.getItem('user_budgets');
-      return saved ? JSON.parse(saved) : {};
-    } catch {
-      return {};
-    }
-  });
+  const [budgets, setBudgets] = useState<Record<string, number>>(() => getBudgets());
 
   useEffect(() => {
     const handleSync = () => {
-      try {
-        const saved = localStorage.getItem('user_budgets');
-        setBudgets(saved ? JSON.parse(saved) : {});
-      } catch {
-        setBudgets({});
-      }
+      setBudgets(getBudgets());
     };
     window.addEventListener('storage', handleSync);
     window.addEventListener('settings-updated', handleSync);
+    window.addEventListener('session-updated', handleSync);
     return () => {
       window.removeEventListener('storage', handleSync);
       window.removeEventListener('settings-updated', handleSync);
+      window.removeEventListener('session-updated', handleSync);
     };
   }, []);
 

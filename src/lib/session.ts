@@ -1,3 +1,5 @@
+import { invalidateSettingsCache } from './settings';
+
 // Session management utilities for active session tracking and rules
 export type SessionLogoutReason = 'inactivity' | 'max_time' | 'server' | 'manual';
 
@@ -34,6 +36,9 @@ export function initSession(token: string, user: any, rememberMe = true) {
   localStorage.setItem(SESSION_KEYS.REMEMBER_ME, rememberMe ? 'true' : 'false');
   localStorage.removeItem(SESSION_KEYS.LOGOUT_REASON);
 
+  // Invalida cache de configurações em memória para carregar as do novo usuário
+  invalidateSettingsCache();
+
   window.dispatchEvent(new CustomEvent('session-updated', { detail: { type: 'login' } }));
 }
 
@@ -67,6 +72,9 @@ export function clearSession(reason?: SessionLogoutReason): void {
   localStorage.removeItem(SESSION_KEYS.REMEMBER_ME);
   localStorage.removeItem('cached_transactions');
   localStorage.removeItem('db_online');
+
+  // Invalida cache de configurações em memória ao deslogar
+  invalidateSettingsCache();
 
   // Broadcast to other tabs & within current tab
   window.dispatchEvent(new CustomEvent('session-updated', { detail: { type: 'logout', reason } }));

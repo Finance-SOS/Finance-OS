@@ -3,6 +3,8 @@ import mongoose from 'mongoose';
 import { connectDB, parseRequestBody } from './_lib/transactions.js';
 import { authenticateToken } from './_lib/auth.js';
 
+import { seedInitialUserData } from './_lib/initialUserData.js';
+
 type VercelLikeResponse = {
   status: (code: number) => VercelLikeResponse;
   json: (data: unknown) => void;
@@ -42,7 +44,11 @@ export default async function handler(
     if (!connected) return res.status(503).json({ error: 'Database not connected' });
 
     if (method === 'GET') {
-      const budgets = await BudgetModel.find({ userId: userPayload.userId }).lean();
+      let budgets = await BudgetModel.find({ userId: userPayload.userId }).lean();
+      if (!budgets || budgets.length === 0) {
+        await seedInitialUserData(userPayload.userId);
+        budgets = await BudgetModel.find({ userId: userPayload.userId }).lean();
+      }
       const budgetMap: Record<string, number> = {};
       budgets.forEach((b: any) => {
         budgetMap[b.categoryKey] = b.limitAmount;
@@ -58,7 +64,9 @@ export default async function handler(
         ? rawBudgets.map((b: any) => [b.categoryKey || b.category, Number(b.limitAmount || b.amount) || 0])
         : Object.entries(rawBudgets);
 
-      const bulkOps = entries.map(([catKey, limitAmount]: any) => ({
+      const validEntries = entries.filter(([catKey, amount]: any) => catKey && Number(amount) > 0);
+
+      const bulkOps = validEntries.map(([catKey, limitAmount]: any) => ({
         updateOne: {
           filter: { userId: userPayload.userId, categoryKey: String(catKey).trim().toLowerCase(), period: 'monthly' },
           update: {
@@ -77,9 +85,16 @@ export default async function handler(
         await BudgetModel.bulkWrite(bulkOps);
       }
 
+      const sentBudgetKeys = validEntries.map(([catKey]: any) => String(catKey).trim().toLowerCase());
+      await BudgetModel.deleteMany({
+        userId: userPayload.userId,
+        categoryKey: { $nin: sentBudgetKeys },
+        period: 'monthly',
+      });
+
       const totalCount = await BudgetModel.countDocuments({ userId: userPayload.userId });
       return res.status(200).json({
-        message: `${bulkOps.length} tetos orçamentários sincronizados com sucesso!`,
+        message: `${validEntries.length} tetos orçamentários sincronizados com sucesso!`,
         totalCount,
       });
     }

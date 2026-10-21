@@ -295,6 +295,7 @@ interface Category {
   icon?: string;
   keywords?: string[];
   isDefault?: boolean;
+  order?: number;
 }
 
 const categorySchema = new mongoose.Schema<Category>({
@@ -305,6 +306,7 @@ const categorySchema = new mongoose.Schema<Category>({
   icon: { type: String },
   keywords: [{ type: String }],
   isDefault: { type: Boolean, default: false },
+  order: { type: Number, default: 0 },
 }, { timestamps: true });
 
 categorySchema.index({ userId: 1, categoryId: 1 }, { unique: true });
@@ -357,6 +359,7 @@ interface Account {
   color?: string;
   institution?: string;
   isDefault?: boolean;
+  order?: number;
 }
 
 const accountSchema = new mongoose.Schema<Account>({
@@ -367,6 +370,7 @@ const accountSchema = new mongoose.Schema<Account>({
   color: { type: String, default: '#3b82f6' },
   institution: { type: String },
   isDefault: { type: Boolean, default: false },
+  order: { type: Number, default: 0 },
 }, { timestamps: true });
 
 accountSchema.index({ userId: 1, accountId: 1 }, { unique: true });
@@ -418,8 +422,101 @@ preferenceSchema.set('toJSON', {
 
 const PreferenceModel = (mongoose.models.Preference as mongoose.Model<UserPreferences>) || mongoose.model<UserPreferences>('Preference', preferenceSchema);
 
+const DEFAULT_SYSTEM_CATEGORIES = [
+  { categoryId: 'alimentacao', label: 'Alimentação', color: '#f97316', icon: 'Utensils', keywords: ['mercado', 'supermercado', 'padaria', 'restaurante', 'ifood', 'lanche', 'pizza', 'hamburguer', 'comida', 'açougue', 'hortifruti', 'mcdonalds', 'burger', 'bar', 'sorvete', 'bebida', 'cafe', 'café', 'doce'], isDefault: true },
+  { categoryId: 'transporte', label: 'Transporte', color: '#3b82f6', icon: 'Car', keywords: ['uber', '99', 'taxi', 'onibus', 'ônibus', 'metrô', 'metro', 'combustivel', 'gasolina', 'posto', 'estacionamento', 'pedagio', 'carro', 'moto', 'passagem', 'voo', 'aviao', 'avião', 'trem', 'mecanico', 'oficina'], isDefault: true },
+  { categoryId: 'moradia', label: 'Moradia', color: '#8b5cf6', icon: 'Home', keywords: ['aluguel', 'condominio', 'luz', 'agua', 'internet', 'iptu', 'energia', 'celular', 'telefone', 'tv', 'vivo', 'claro', 'tim', 'gás', 'gas', 'net'], isDefault: true },
+  { categoryId: 'lazer', label: 'Lazer', color: '#ec4899', icon: 'Gamepad2', keywords: ['cinema', 'teatro', 'ingresso', 'show', 'netflix', 'spotify', 'prime video', 'jogo', 'steam', 'playstation', 'viagem', 'hotel', 'passeio', 'festa', 'clube', 'barzinho', 'pub'], isDefault: true },
+  { categoryId: 'saude', label: 'Saúde', color: '#10b981', icon: 'HeartPulse', keywords: ['farmacia', 'medico', 'consulta', 'exame', 'dentista', 'hospital', 'convenio', 'unimed', 'remedio', 'drogaria', 'terapia', 'psicologo', 'academia', 'smartfit', 'suplemento', 'whey'], isDefault: true },
+  { categoryId: 'educacao', label: 'Educação', color: '#f59e0b', icon: 'GraduationCap', keywords: ['escola', 'faculdade', 'curso', 'livro', 'material', 'mensalidade', 'ingles', 'idioma', 'udemy', 'alura', 'papelaria'], isDefault: true },
+  { categoryId: 'vestuario', label: 'Vestuário', color: '#a855f7', icon: 'Shirt', keywords: ['roupa', 'sapato', 'camisa', 'shopping', 'tenis', 'renner', 'c&a', 'zara', 'calça', 'vestido', 'loja', 'acessorio', 'bolsa'], isDefault: true },
+  { categoryId: 'pet', label: 'Pet / Animal', color: '#14b8a6', icon: 'Dog', keywords: ['petshop', 'racao', 'ração', 'veterinario', 'cachorro', 'gato', 'cobasi', 'petz', 'vacina', 'banho', 'tosa'], isDefault: true },
+  { categoryId: 'casa', label: 'Casa / Decoração', color: '#6366f1', icon: 'Armchair', keywords: ['reforma', 'moveis', 'decoracao', 'limpeza', 'eletrodomestico', 'marcenaria', 'ferragem', 'tinta', 'leroy', 'tokstok'], isDefault: true },
+  { categoryId: 'impostos', label: 'Impostos / Taxas', color: '#ef4444', icon: 'Receipt', keywords: ['irpf', 'ipva', 'darf', 'imposto', 'taxa', 'multa', 'juros', 'cartorio', 'despachante'], isDefault: true },
+  { categoryId: 'investimentos', label: 'Investimentos', color: '#22c55e', icon: 'TrendingUp', keywords: ['corretora', 'selic', 'cdi', 'acoes', 'fiis', 'poupanca', 'investimento', 'nubank', 'rico', 'xp', 'tesouro', 'cripto', 'bitcoin', 'binance'], isDefault: true },
+  { categoryId: 'tecnologia', label: 'Tecnologia', color: '#38bdf8', icon: 'Laptop', keywords: ['computador', 'celular', 'smartphone', 'software', 'app', 'aplicativo', 'fone', 'hardware', 'apple', 'samsung', 'kabum', 'pichau', 'terabyte', 'mouse', 'teclado', 'monitor'], isDefault: true },
+  { categoryId: 'beleza', label: 'Beleza / Cuidados', color: '#f43f5e', icon: 'Sparkles', keywords: ['cabelo', 'salao', 'salão', 'maquiagem', 'unha', 'manicure', 'barbearia', 'barbeiro', 'natura', 'boticario', 'perfume', 'estetica', 'skincare'], isDefault: true },
+  { categoryId: 'presentes', label: 'Presentes / Doações', color: '#fbbf24', icon: 'Gift', keywords: ['presente', 'flor', 'namorado', 'namorada', 'aniversario', 'casamento', 'doacao', 'doação', 'caridade'], isDefault: true },
+  { categoryId: 'outros', label: 'Outros', color: '#6b7280', icon: 'CircleDollarSign', keywords: [], isDefault: true },
+];
 
+const DEFAULT_SYSTEM_ACCOUNTS = [
+  { accountId: 'dinheiro', label: 'Dinheiro', type: 'cash', color: '#10b981', isDefault: true },
+  { accountId: 'pix', label: 'Pix', type: 'instant_payment', color: '#14b8a6', isDefault: true },
+  { accountId: 'cartao_credito', label: 'Cartão de Crédito', type: 'credit_card', color: '#8b5cf6', isDefault: true },
+  { accountId: 'cartao_debito', label: 'Cartão de Débito', type: 'checking', color: '#6366f1', isDefault: true },
+  { accountId: 'transferencia', label: 'Transferência', type: 'checking', color: '#3b82f6', isDefault: true },
+];
 
+const DEFAULT_SYSTEM_BUDGETS: Record<string, number> = {
+  alimentacao: 1500,
+  transporte: 600,
+  moradia: 2000,
+  lazer: 400,
+  saude: 500,
+  educacao: 400,
+  casa: 300,
+  pet: 250,
+  vestuario: 300,
+};
+
+async function seedInitialUserData(userId: string) {
+  if (!userId) return;
+  try {
+    const catCount = await CategoryModel.countDocuments({ userId });
+    if (catCount === 0) {
+      const catOps = DEFAULT_SYSTEM_CATEGORIES.map((c, index) => ({
+        updateOne: {
+          filter: { userId, categoryId: c.categoryId },
+          update: { $set: { userId, order: index, ...c } },
+          upsert: true
+        }
+      }));
+      await CategoryModel.bulkWrite(catOps);
+    }
+
+    const accCount = await AccountModel.countDocuments({ userId });
+    if (accCount === 0) {
+      const accOps = DEFAULT_SYSTEM_ACCOUNTS.map((a, index) => ({
+        updateOne: {
+          filter: { userId, accountId: a.accountId },
+          update: { $set: { userId, order: index, ...a } },
+          upsert: true
+        }
+      }));
+      await AccountModel.bulkWrite(accOps);
+    }
+
+    const budgetCount = await BudgetModel.countDocuments({ userId });
+    if (budgetCount === 0) {
+      const budgetOps = Object.entries(DEFAULT_SYSTEM_BUDGETS).map(([categoryKey, limitAmount]) => ({
+        updateOne: {
+          filter: { userId, categoryKey, period: 'monthly' },
+          update: { $set: { userId, categoryKey, limitAmount, period: 'monthly' } },
+          upsert: true
+        }
+      }));
+      await BudgetModel.bulkWrite(budgetOps);
+    }
+
+    const pref = await PreferenceModel.findOne({ userId });
+    if (!pref) {
+      await PreferenceModel.create({
+        userId,
+        currency: 'BRL',
+        privacyMode: false,
+        accentTheme: 'indigo',
+        animatedBg: true,
+        reminderDays: 3,
+        sessionTimeoutMinutes: 30,
+        sessionWarningSeconds: 60,
+        maxSessionHours: 168,
+      });
+    }
+  } catch (err) {
+    console.error(`Erro ao criar dados iniciais para o usuário ${userId}:`, err);
+  }
+}
 
 // --- Middleware ---
 const authenticateToken = (req: any, res: any, next: any) => {
@@ -461,6 +558,9 @@ app.post("/api/auth/register", async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 12);
     const newUser = new UserModel({ email, password: hashedPassword });
     await newUser.save();
+
+    // Inicializa configurações e tabelas padrão atreladas ao novo usuário
+    await seedInitialUserData(newUser._id.toString());
 
     const token = jwt.sign({ userId: newUser._id, email: newUser.email }, JWT_SECRET, { expiresIn: '7d' });
     res.status(201).json({ token, user: newUser.toJSON() });
@@ -607,7 +707,11 @@ app.get("/api/transactions", authenticateToken, async (req: any, res: any) => {
       return res.status(503).json({ error: "Database not connected" });
     }
     const transactions = await TransactionModel.find({ userId: req.user.userId }).sort({ date: -1 }).lean();
-    res.json(transactions);
+    const mapped = transactions.map((t: any) => ({
+      ...t,
+      id: t.id || t._id?.toString(),
+    }));
+    res.json(mapped);
   } catch (error) {
     res.status(500).json({ error: "Failed to fetch transactions" });
   }
@@ -621,7 +725,11 @@ app.post("/api/transactions", authenticateToken, async (req: any, res: any) => {
     }
     const newTx = new TransactionModel({ ...req.body, userId: req.user.userId });
     const savedTx = await newTx.save();
-    res.status(201).json(savedTx);
+    const mapped = {
+      ...savedTx.toObject(),
+      id: savedTx._id.toString(),
+    };
+    res.status(201).json(mapped);
   } catch (error) {
     res.status(500).json({ error: "Failed to add transaction" });
   }
@@ -646,7 +754,11 @@ app.put("/api/transactions/:id", authenticateToken, async (req: any, res: any) =
     if (!updatedTx) {
       return res.status(404).json({ error: "Transaction not found or unauthorized" });
     }
-    res.json(updatedTx);
+    const mapped = {
+      ...updatedTx.toObject(),
+      id: updatedTx._id.toString(),
+    };
+    res.json(mapped);
   } catch (error) {
     res.status(500).json({ error: "Failed to update transaction" });
   }
@@ -697,8 +809,16 @@ app.get("/api/categories", authenticateToken, async (req: any, res: any) => {
     if (!isConnected) {
       return res.status(503).json({ error: "Database not connected" });
     }
-    const categories = await CategoryModel.find({ userId: req.user.userId }).sort({ label: 1 }).lean();
-    res.json(categories);
+    let categories = await CategoryModel.find({ userId: req.user.userId }).sort({ order: 1, label: 1 }).lean();
+    if (!categories || categories.length === 0) {
+      await seedInitialUserData(req.user.userId);
+      categories = await CategoryModel.find({ userId: req.user.userId }).sort({ order: 1, label: 1 }).lean();
+    }
+    const mapped = categories.map((c: any) => ({
+      ...c,
+      id: c.categoryId || c.id || c._id?.toString(),
+    }));
+    res.json(mapped);
   } catch (error) {
     res.status(500).json({ error: "Failed to fetch categories" });
   }
@@ -718,7 +838,7 @@ app.post("/api/categories/sync", authenticateToken, async (req: any, res: any) =
     }
 
     const userId = req.user.userId;
-    const bulkOps = rawList.map((cat: any) => {
+    const bulkOps = rawList.map((cat: any, index: number) => {
       const categoryId = String(cat.id || cat.categoryId || cat.label).toLowerCase().trim().replace(/\s+/g, '_');
       return {
         updateOne: {
@@ -732,6 +852,7 @@ app.post("/api/categories/sync", authenticateToken, async (req: any, res: any) =
               icon: cat.icon || undefined,
               keywords: Array.isArray(cat.keywords) ? cat.keywords : undefined,
               isDefault: Boolean(cat.isDefault),
+              order: index,
             }
           },
           upsert: true
@@ -740,10 +861,20 @@ app.post("/api/categories/sync", authenticateToken, async (req: any, res: any) =
     });
 
     const result = await CategoryModel.bulkWrite(bulkOps);
+
+    // Delete categories belonging to this user that are not in the submitted list
+    const sentCategoryIds = rawList.map((cat: any) =>
+      String(cat.id || cat.categoryId || cat.label).toLowerCase().trim().replace(/\s+/g, '_')
+    );
+    await CategoryModel.deleteMany({
+      userId,
+      categoryId: { $nin: sentCategoryIds }
+    });
+
     const totalCount = await CategoryModel.countDocuments({ userId });
 
     res.json({
-      message: `${rawList.length} categorias exportadas com sucesso para a tabela no banco de dados!`,
+      message: `${rawList.length} categorias sincronizadas com sucesso para a tabela no banco de dados!`,
       upsertedCount: result.upsertedCount,
       modifiedCount: result.modifiedCount,
       totalCount,
@@ -803,7 +934,11 @@ app.get("/api/budgets", authenticateToken, async (req: any, res: any) => {
   try {
     await connectDB();
     if (!isConnected) return res.status(503).json({ error: "Database not connected" });
-    const budgets = await BudgetModel.find({ userId: req.user.userId }).lean();
+    let budgets = await BudgetModel.find({ userId: req.user.userId }).lean();
+    if (!budgets || budgets.length === 0) {
+      await seedInitialUserData(req.user.userId);
+      budgets = await BudgetModel.find({ userId: req.user.userId }).lean();
+    }
     const budgetMap: Record<string, number> = {};
     budgets.forEach((b: any) => {
       budgetMap[b.categoryKey] = b.limitAmount;
@@ -829,7 +964,9 @@ app.post("/api/budgets/sync", authenticateToken, async (req: any, res: any) => {
       ? rawBudgets.map((b: any) => [b.categoryKey || b.category, Number(b.limitAmount || b.amount) || 0])
       : Object.entries(rawBudgets);
 
-    const bulkOps = entries.map(([catKey, limitAmount]: any) => ({
+    const validEntries = entries.filter(([catKey, amount]: any) => catKey && Number(amount) > 0);
+
+    const bulkOps = validEntries.map(([catKey, limitAmount]: any) => ({
       updateOne: {
         filter: { userId, categoryKey: String(catKey).trim().toLowerCase(), period: 'monthly' },
         update: {
@@ -847,9 +984,18 @@ app.post("/api/budgets/sync", authenticateToken, async (req: any, res: any) => {
     if (bulkOps.length > 0) {
       await BudgetModel.bulkWrite(bulkOps);
     }
+
+    // Remove budgets deleted or set to 0
+    const sentBudgetKeys = validEntries.map(([catKey]: any) => String(catKey).trim().toLowerCase());
+    await BudgetModel.deleteMany({
+      userId,
+      categoryKey: { $nin: sentBudgetKeys },
+      period: 'monthly'
+    });
+
     const totalCount = await BudgetModel.countDocuments({ userId });
     res.json({
-      message: `${bulkOps.length} tetos orçamentários exportados com sucesso para a tabela do banco de dados!`,
+      message: `${validEntries.length} tetos orçamentários sincronizados com sucesso para a tabela do banco de dados!`,
       totalCount
     });
   } catch (error: any) {
@@ -882,8 +1028,16 @@ app.get("/api/accounts", authenticateToken, async (req: any, res: any) => {
   try {
     await connectDB();
     if (!isConnected) return res.status(503).json({ error: "Database not connected" });
-    const accounts = await AccountModel.find({ userId: req.user.userId }).sort({ label: 1 }).lean();
-    res.json(accounts);
+    let accounts = await AccountModel.find({ userId: req.user.userId }).sort({ order: 1, label: 1 }).lean();
+    if (!accounts || accounts.length === 0) {
+      await seedInitialUserData(req.user.userId);
+      accounts = await AccountModel.find({ userId: req.user.userId }).sort({ order: 1, label: 1 }).lean();
+    }
+    const mapped = accounts.map((acc: any) => ({
+      ...acc,
+      id: acc.accountId || acc.id || acc._id?.toString(),
+    }));
+    res.json(mapped);
   } catch (error) {
     res.status(500).json({ error: "Failed to fetch accounts" });
   }
@@ -900,7 +1054,7 @@ app.post("/api/accounts/sync", authenticateToken, async (req: any, res: any) => 
     }
 
     const userId = req.user.userId;
-    const bulkOps = rawAccounts.map((acc: any) => {
+    const bulkOps = rawAccounts.map((acc: any, index: number) => {
       const accountId = String(acc.id || acc.accountId || acc.label).toLowerCase().trim().replace(/\s+/g, '_');
       return {
         updateOne: {
@@ -914,6 +1068,7 @@ app.post("/api/accounts/sync", authenticateToken, async (req: any, res: any) => 
               color: acc.color || '#3b82f6',
               institution: acc.institution,
               isDefault: Boolean(acc.isDefault),
+              order: index,
             }
           },
           upsert: true
@@ -922,10 +1077,20 @@ app.post("/api/accounts/sync", authenticateToken, async (req: any, res: any) => 
     });
 
     const result = await AccountModel.bulkWrite(bulkOps);
+
+    // Delete accounts belonging to this user that are not in the submitted list
+    const sentAccountIds = rawAccounts.map((acc: any) =>
+      String(acc.id || acc.accountId || acc.label).toLowerCase().trim().replace(/\s+/g, '_')
+    );
+    await AccountModel.deleteMany({
+      userId,
+      accountId: { $nin: sentAccountIds }
+    });
+
     const totalCount = await AccountModel.countDocuments({ userId });
 
     res.json({
-      message: `${rawAccounts.length} contas bancárias exportadas com sucesso para a tabela do banco!`,
+      message: `${rawAccounts.length} contas bancárias sincronizadas com sucesso para a tabela do banco!`,
       upsertedCount: result.upsertedCount,
       totalCount,
     });
@@ -980,14 +1145,18 @@ app.get("/api/preferences", authenticateToken, async (req: any, res: any) => {
   try {
     await connectDB();
     if (!isConnected) return res.status(503).json({ error: "Database not connected" });
-    const prefs = await PreferenceModel.findOne({ userId: req.user.userId }).lean();
+    let prefs = await PreferenceModel.findOne({ userId: req.user.userId }).lean();
+    if (!prefs) {
+      await seedInitialUserData(req.user.userId);
+      prefs = await PreferenceModel.findOne({ userId: req.user.userId }).lean();
+    }
     res.json(prefs || {});
   } catch (error) {
     res.status(500).json({ error: "Failed to fetch preferences" });
   }
 });
 
-app.put("/api/preferences", authenticateToken, async (req: any, res: any) => {
+const handlePreferencesUpdate = async (req: any, res: any) => {
   try {
     await connectDB();
     if (!isConnected) return res.status(503).json({ error: "Database not connected" });
@@ -1012,7 +1181,10 @@ app.put("/api/preferences", authenticateToken, async (req: any, res: any) => {
   } catch (error) {
     res.status(500).json({ error: "Failed to update preferences" });
   }
-});
+};
+
+app.put("/api/preferences", authenticateToken, handlePreferencesUpdate);
+app.post("/api/preferences", authenticateToken, handlePreferencesUpdate);
 
 // Vite middleware for development
 async function startServer() {

@@ -4,6 +4,8 @@ import { UserModel } from '../_lib/auth.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 
+import { seedInitialUserData } from '../_lib/initialUserData.js';
+
 type VercelLikeResponse = {
   status: (code: number) => VercelLikeResponse;
   json: (data: unknown) => void;
@@ -40,6 +42,9 @@ export default async function handler(req: IncomingMessage & { method?: string; 
       const hashedPassword = await bcrypt.hash(password, 10);
       const newUser = new UserModel({ email, password: hashedPassword });
       await newUser.save();
+
+      // Inicializa dados e configurações padrão atrelados ao novo usuário
+      await seedInitialUserData(newUser._id.toString());
 
       const token = jwt.sign({ userId: newUser._id, email: newUser.email }, JWT_SECRET, { expiresIn: '7d' });
       return res.status(201).json({ token, user: newUser.toJSON() });

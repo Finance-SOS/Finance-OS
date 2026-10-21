@@ -3,6 +3,8 @@ import mongoose from 'mongoose';
 import { connectDB, parseRequestBody } from './_lib/transactions.js';
 import { authenticateToken } from './_lib/auth.js';
 
+import { seedInitialUserData } from './_lib/initialUserData.js';
+
 type VercelLikeResponse = {
   status: (code: number) => VercelLikeResponse;
   json: (data: unknown) => void;
@@ -35,7 +37,7 @@ export default async function handler(
   try {
     const method = (req.method || 'GET').toUpperCase();
     if (method === 'OPTIONS') {
-      res.setHeader('Allow', 'GET,PUT,OPTIONS');
+      res.setHeader('Allow', 'GET,PUT,POST,OPTIONS');
       return res.status(204).json(null);
     }
 
@@ -46,11 +48,15 @@ export default async function handler(
     if (!connected) return res.status(503).json({ error: 'Database not connected' });
 
     if (method === 'GET') {
-      const prefs = await PreferenceModel.findOne({ userId: userPayload.userId }).lean();
+      let prefs = await PreferenceModel.findOne({ userId: userPayload.userId }).lean();
+      if (!prefs) {
+        await seedInitialUserData(userPayload.userId);
+        prefs = await PreferenceModel.findOne({ userId: userPayload.userId }).lean();
+      }
       return res.status(200).json(prefs || {});
     }
 
-    if (method === 'PUT') {
+    if (method === 'PUT' || method === 'POST') {
       const payload: any = parseRequestBody(req.body);
       const updated = await PreferenceModel.findOneAndUpdate(
         { userId: userPayload.userId },

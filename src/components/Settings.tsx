@@ -10,7 +10,11 @@ import {
   exportBudgetsToDatabase,
   exportCategoriesToDatabase,
   exportAccountsToDatabase,
-  fetchBudgetsFromDatabase
+  exportPreferencesToDatabase,
+  fetchBudgetsFromDatabase,
+  getBudgets,
+  saveBudgets,
+  savePreferences
 } from '../lib/settings';
 import { categoryLabels, APP_INFO } from '../lib/constants';
 import { getOccurrences } from '../lib/dateUtils';
@@ -70,14 +74,7 @@ export function Settings({ transactions = [], filteredTransactions = [], onLogou
   const [colorPickerCatId, setColorPickerCatId] = useState<string | null>(null);
   
   // Budgets state
-  const [budgets, setBudgets] = useState<Record<string, number>>(() => {
-    try {
-      const saved = localStorage.getItem('user_budgets');
-      return saved ? JSON.parse(saved) : {};
-    } catch {
-      return {};
-    }
-  });
+  const [budgets, setBudgets] = useState<Record<string, number>>(() => getBudgets());
 
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -88,7 +85,7 @@ export function Settings({ transactions = [], filteredTransactions = [], onLogou
   // Auto-fetch fresh budgets from database on mount without clicking anything
   useEffect(() => {
     fetchBudgetsFromDatabase().then(dbBudgets => {
-      if (dbBudgets && Object.keys(dbBudgets).length > 0) {
+      if (dbBudgets !== null) {
         setBudgets(dbBudgets);
       }
     }).catch(() => {});
@@ -181,19 +178,20 @@ export function Settings({ transactions = [], filteredTransactions = [], onLogou
 
     setIsSaving(true);
     try {
-      // 1. Salva localmente de forma imediata
-      saveCategories(validCats);
-      saveAccounts(validAccs);
-      localStorage.setItem('user_budgets', JSON.stringify(budgets));
-      window.dispatchEvent(new Event('settings-updated'));
+      // 1. Salva localmente de forma imediata atrelado ao usuário (sem disparar sync duplicado)
+      saveCategories(validCats, false);
+      saveAccounts(validAccs, false);
+      saveBudgets(budgets, false);
+      savePreferences(preferences, false);
 
-      // 2. Envia de forma síncrona diretamente para o MongoDB Atlas sem precisar clicar em nada
+      // 2. Envia de forma síncrona diretamente para o MongoDB Atlas para persistir de vez
       const token = localStorage.getItem('token');
       if (token) {
         await Promise.all([
           exportCategoriesToDatabase(validCats, token),
           exportAccountsToDatabase(validAccs, token),
           exportBudgetsToDatabase(budgets, token),
+          exportPreferencesToDatabase(preferences, token),
         ]);
       }
 
@@ -219,7 +217,7 @@ export function Settings({ transactions = [], filteredTransactions = [], onLogou
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [editingCats, editingAccs, budgets]);
+  }, [editingCats, editingAccs, budgets, preferences]);
 
   const addCategory = () => {
     const id = `cat_${Math.random().toString(36).substring(2, 8)}`;
@@ -240,8 +238,7 @@ export function Settings({ transactions = [], filteredTransactions = [], onLogou
       if (!(id in prev)) return prev;
       const copy = { ...prev };
       delete copy[id];
-      localStorage.setItem('user_budgets', JSON.stringify(copy));
-      window.dispatchEvent(new Event('settings-updated'));
+      saveBudgets(copy);
       return copy;
     });
     setHasUnsavedChanges(true);
@@ -278,8 +275,7 @@ export function Settings({ transactions = [], filteredTransactions = [], onLogou
     }
     setBudgets(updated);
     setHasUnsavedChanges(true);
-    localStorage.setItem('user_budgets', JSON.stringify(updated));
-    window.dispatchEvent(new Event('settings-updated'));
+    saveBudgets(updated);
   };
 
   const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {

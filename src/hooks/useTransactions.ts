@@ -113,8 +113,12 @@ export function useTransactions({
           try {
             const data = JSON.parse(text);
             if (Array.isArray(data)) {
-              setTransactions(data);
-              localStorage.setItem('cached_transactions', JSON.stringify(data));
+              const mapped = data.map((d: any) => ({
+                ...d,
+                id: d.id || d._id?.toString(),
+              }));
+              setTransactions(mapped);
+              localStorage.setItem('cached_transactions', JSON.stringify(mapped));
             } else {
               setTransactions([]);
             }
@@ -145,6 +149,13 @@ export function useTransactions({
     };
   }, [token]);
 
+  // Keep local cached_transactions continuously synchronized with memory state
+  useEffect(() => {
+    try {
+      localStorage.setItem('cached_transactions', JSON.stringify(transactions));
+    } catch {}
+  }, [transactions]);
+
   const handleSaveTransaction = async (tx: Transaction) => {
     try {
       const { response, bodyText, parsedBody } = await fetchJson('/api/transactions', {
@@ -154,7 +165,10 @@ export function useTransactions({
       });
       
       if (response.ok && typeof parsedBody === 'object' && parsedBody !== null) {
-        const savedTx = parsedBody as Transaction;
+        const savedTx = {
+          ...parsedBody,
+          id: (parsedBody as any).id || (parsedBody as any)._id?.toString() || tx.id,
+        } as Transaction;
         setTransactions(prev => [savedTx, ...prev].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
         showToast('Fatura adicionada com sucesso!', 'success');
       } else {
@@ -195,7 +209,10 @@ export function useTransactions({
         });
 
         if (response.ok && typeof parsedBody === 'object' && parsedBody !== null) {
-          const savedTx = parsedBody as Transaction;
+          const savedTx = {
+            ...parsedBody,
+            id: (parsedBody as any).id || (parsedBody as any)._id?.toString() || concreteTx.id,
+          } as Transaction;
           setTransactions(prev => [savedTx, ...prev].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
           showToast('Fatura atualizada com sucesso!', 'success');
         } else {
@@ -205,14 +222,19 @@ export function useTransactions({
         return;
       }
 
-      const { response, bodyText, parsedBody } = await fetchJson(`/api/transactions/${updatedTx.id}`, {
+      const txId = updatedTx.id || (updatedTx as any)._id?.toString();
+      const { response, bodyText, parsedBody } = await fetchJson(`/api/transactions/${txId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updatedTx)
       });
 
       if (response.ok && typeof parsedBody === 'object' && parsedBody !== null) {
-        setTransactions(prev => prev.map(tx => tx.id === updatedTx.id ? updatedTx : tx));
+        const savedTx = {
+          ...parsedBody,
+          id: (parsedBody as any).id || (parsedBody as any)._id?.toString() || txId,
+        } as Transaction;
+        setTransactions(prev => prev.map(tx => (tx.id === txId || (tx as any)._id === txId) ? savedTx : tx));
         showToast('Fatura atualizada com sucesso!', 'success');
       } else {
         const serverSnippet = bodyText.slice(0, 180).replace(/\s+/g, ' ').trim();

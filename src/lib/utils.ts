@@ -1,5 +1,6 @@
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { getPreferences } from './settings';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -7,22 +8,19 @@ export function cn(...inputs: ClassValue[]) {
 
 export function formatCurrency(value: number, overrideCurrency?: string) {
   if (typeof window !== 'undefined') {
-    const savedPrefs = localStorage.getItem('appPreferences');
-    if (savedPrefs) {
-      try {
-        const parsed = JSON.parse(savedPrefs);
-        if (parsed.privacyMode) {
-          return 'R$ •••••';
-        }
-        const currency = overrideCurrency || parsed.currency || 'BRL';
-        const locale = currency === 'BRL' ? 'pt-BR' : currency === 'USD' ? 'en-US' : currency === 'EUR' ? 'de-DE' : 'en-GB';
-        return new Intl.NumberFormat(locale, {
-          style: 'currency',
-          currency,
-        }).format(value);
-      } catch (e) {
-        // Fallback below
+    try {
+      const prefs = getPreferences();
+      if (prefs.privacyMode) {
+        return 'R$ •••••';
       }
+      const currency = overrideCurrency || prefs.currency || 'BRL';
+      const locale = currency === 'BRL' ? 'pt-BR' : currency === 'USD' ? 'en-US' : currency === 'EUR' ? 'de-DE' : 'en-GB';
+      return new Intl.NumberFormat(locale, {
+        style: 'currency',
+        currency,
+      }).format(value);
+    } catch {
+      // Fallback below
     }
   }
 
