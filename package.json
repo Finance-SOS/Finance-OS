@@ -1,11 +1,13 @@
 {
   "name": "react-example",
   "private": true,
-  "version": "0.1.0",
+  "version": "2.4.0",
   "type": "module",
   "scripts": {
     "dev": "tsx watch server.ts",
     "seed:mock": "tsx scripts/seedMockData.ts",
+    "db:export-categories": "tsx scripts/exportCategoriesToDB.ts",
+    "db:export-all": "tsx scripts/exportAllToDB.ts",
     "build": "vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
     "start": "node dist/server.cjs",
     "preview": "vite preview",

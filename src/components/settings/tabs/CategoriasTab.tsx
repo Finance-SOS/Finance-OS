@@ -1,7 +1,7 @@
-import React from 'react';
-import { CustomCategory } from '../../../lib/settings';
+import React, { useState } from 'react';
+import { CustomCategory, exportCategoriesToDatabase } from '../../../lib/settings';
 import { ICON_OPTIONS } from '../settingsConstants';
-import { Layers, Search, X, PlusIcon, Palette, Trash2, CircleEllipsis } from 'lucide-react';
+import { Layers, Search, X, PlusIcon, Palette, Trash2, CircleEllipsis, Database, Check, Loader2 } from 'lucide-react';
 
 interface CategoriasTabProps {
   categories: CustomCategory[];
@@ -26,6 +26,26 @@ export const CategoriasTab: React.FC<CategoriasTabProps> = ({
   onOpenColorPicker,
   onOpenIconPicker,
 }) => {
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportFeedback, setExportFeedback] = useState<string | null>(null);
+
+  const handleExportToDB = async () => {
+    setIsExporting(true);
+    setExportFeedback(null);
+    try {
+      const res = await exportCategoriesToDatabase(categories);
+      if (res.success) {
+        setExportFeedback(`${res.count || categories.length} salvas no banco`);
+      } else {
+        setExportFeedback(res.message || 'Falha ao exportar');
+      }
+    } catch {
+      setExportFeedback('Erro na exportação');
+    } finally {
+      setIsExporting(false);
+      setTimeout(() => setExportFeedback(null), 4000);
+    }
+  };
   return (
     <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-5 animate-in fade-in">
       
@@ -65,6 +85,23 @@ export const CategoriasTab: React.FC<CategoriasTabProps> = ({
               </button>
             )}
           </div>
+
+          <button 
+            type="button"
+            onClick={handleExportToDB}
+            disabled={isExporting}
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-zinc-200 rounded-xl text-xs font-black transition-all cursor-pointer shadow-xs disabled:opacity-60"
+            title="Exportar todas as categorias para a tabela no MongoDB Atlas"
+          >
+            {isExporting ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-500" />
+            ) : exportFeedback ? (
+              <Check className="w-3.5 h-3.5 text-emerald-500" />
+            ) : (
+              <Database className="w-3.5 h-3.5 text-indigo-500" />
+            )}
+            <span>{exportFeedback ? exportFeedback : 'Exportar p/ Banco'}</span>
+          </button>
 
           <button 
             type="button"

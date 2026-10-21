@@ -5,7 +5,7 @@ import { Auth } from './components/Auth';
 import { Header, type ViewMode } from './components/Header';
 import { XIcon, CheckCircleIcon, AlertCircleIcon } from 'lucide-react';
 import { getLocalISODate } from './lib/utils';
-import { applyPreferences, usePreferences } from './lib/settings';
+import { applyPreferences, usePreferences, syncAllFromDatabase } from './lib/settings';
 import { InactivityWarningModal } from './components/InactivityWarningModal';
 import { useSessionManager } from './lib/useSessionManager';
 import { initSession, clearSession, SessionLogoutReason } from './lib/session';
@@ -23,7 +23,7 @@ const months = [
 ];
 
 export default function App() {
-  const [currentTab, setCurrentTab] = useState<'overview' | 'transactions' | 'settings'>('transactions');
+  const [currentTab, setCurrentTab] = useState<'overview' | 'transactions' | 'settings'>('overview');
   const [tableFilter, setTableFilter] = useState<{ status?: string; category?: string }>({ status: 'all', category: '' });
 
   const handleNavigateToTransactions = useCallback((filters?: { status?: string; category?: string }) => {
@@ -60,6 +60,12 @@ export default function App() {
   const handleLogout = useCallback((reason: SessionLogoutReason = 'manual') => {
     setToken(null);
     setUser(null);
+    setCurrentTab('overview');
+    setTableFilter({ status: 'all', category: '' });
+    setIsModalOpen(false);
+    setSelectedMonth(new Date().getMonth());
+    setSelectedYear(new Date().getFullYear());
+    setViewMode('month');
     clearSession(reason);
   }, []);
 
@@ -141,6 +147,8 @@ export default function App() {
           setUser(data.user);
           localStorage.setItem('user_data', JSON.stringify(data.user));
           localStorage.setItem('db_online', 'true');
+          // Sincronização automática de todas as tabelas do banco ao iniciar sessão
+          syncAllFromDatabase(token).catch(() => {});
         })
         .catch(() => handleLogout('server'));
     } else {
@@ -154,7 +162,15 @@ export default function App() {
     initSession(newToken, userData, rememberMe);
     setToken(newToken);
     setUser(userData);
+    setCurrentTab('overview');
+    setTableFilter({ status: 'all', category: '' });
+    setIsModalOpen(false);
+    setSelectedMonth(new Date().getMonth());
+    setSelectedYear(new Date().getFullYear());
+    setViewMode('month');
     localStorage.setItem('db_online', 'true');
+    // Sincronização automática de todas as tabelas do banco ao fazer login
+    syncAllFromDatabase(newToken).catch(() => {});
   };
 
   useEffect(() => {

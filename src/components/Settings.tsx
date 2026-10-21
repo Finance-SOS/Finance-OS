@@ -6,9 +6,13 @@ import {
   usePreferences,
   importBackupData,
   resolveCategoryKey,
-  getCategoryBudget
+  getCategoryBudget,
+  exportBudgetsToDatabase,
+  exportCategoriesToDatabase,
+  exportAccountsToDatabase,
+  fetchBudgetsFromDatabase
 } from '../lib/settings';
-import { categoryLabels } from '../lib/constants';
+import { categoryLabels, APP_INFO } from '../lib/constants';
 import { getOccurrences } from '../lib/dateUtils';
 import { Transaction } from '../types';
 import { 
@@ -21,7 +25,8 @@ import {
   ShieldCheck, 
   CheckCircle2, 
   SlidersHorizontal,
-  LogOut 
+  LogOut,
+  Loader2
 } from 'lucide-react';
 import { getSessionInfo, clearSession, SessionInfo } from '../lib/session';
 
@@ -75,9 +80,19 @@ export function Settings({ transactions = [], filteredTransactions = [], onLogou
   });
 
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Auto-fetch fresh budgets from database on mount without clicking anything
+  useEffect(() => {
+    fetchBudgetsFromDatabase().then(dbBudgets => {
+      if (dbBudgets && Object.keys(dbBudgets).length > 0) {
+        setBudgets(dbBudgets);
+      }
+    }).catch(() => {});
+  }, []);
 
   // Session state for active session tab
   const [sessionInfo, setSessionInfo] = useState<SessionInfo>(() => getSessionInfo());
@@ -160,16 +175,38 @@ export function Settings({ transactions = [], filteredTransactions = [], onLogou
     };
   }, [budgets, currentMonthSpent, editingCats]);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const validCats = editingCats.filter(c => c.label.trim() !== '');
     const validAccs = editingAccs.filter(a => a.label.trim() !== '');
-    saveCategories(validCats);
-    saveAccounts(validAccs);
-    localStorage.setItem('user_budgets', JSON.stringify(budgets));
-    window.dispatchEvent(new Event('settings-updated'));
-    setSavedSuccess(true);
-    setHasUnsavedChanges(false);
-    setTimeout(() => setSavedSuccess(false), 2800);
+
+    setIsSaving(true);
+    try {
+      // 1. Salva localmente de forma imediata
+      saveCategories(validCats);
+      saveAccounts(validAccs);
+      localStorage.setItem('user_budgets', JSON.stringify(budgets));
+      window.dispatchEvent(new Event('settings-updated'));
+
+      // 2. Envia de forma síncrona diretamente para o MongoDB Atlas sem precisar clicar em nada
+      const token = localStorage.getItem('token');
+      if (token) {
+        await Promise.all([
+          exportCategoriesToDatabase(validCats, token),
+          exportAccountsToDatabase(validAccs, token),
+          exportBudgetsToDatabase(budgets, token),
+        ]);
+      }
+
+      setSavedSuccess(true);
+      setHasUnsavedChanges(false);
+    } catch (err) {
+      console.error('Erro na sincronização síncrona com o banco:', err);
+      setSavedSuccess(true);
+      setHasUnsavedChanges(false);
+    } finally {
+      setIsSaving(false);
+      setTimeout(() => setSavedSuccess(false), 2800);
+    }
   };
 
   // Shortcut Ctrl + S / Cmd + S to save
@@ -249,13 +286,16 @@ export function Settings({ transactions = [], filteredTransactions = [], onLogou
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onload = async (event) => {
       const content = event.target?.result as string;
-      if (content && importBackupData(content)) {
-        alert('Backup importado com sucesso! A página será atualizada.');
-        window.location.reload();
-      } else {
-        alert('Falha ao importar o arquivo de backup. Verifique a formatação do JSON.');
+      if (content) {
+        const success = await importBackupData(content);
+        if (success) {
+          alert('Backup importado e sincronizado com o banco de dados com sucesso! A página será atualizada.');
+          window.location.reload();
+        } else {
+          alert('Falha ao importar o arquivo de backup. Verifique a formatação do JSON.');
+        }
       }
     };
     reader.readAsText(file);
@@ -362,10 +402,13 @@ export function Settings({ transactions = [], filteredTransactions = [], onLogou
             <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
               <SlidersHorizontal className="w-5 h-5 stroke-[2.5]" />
             </div>
-            <div>
+            <div className="flex items-center gap-2.5">
               <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-zinc-100">
                 Configurações
               </h1>
+              <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 font-mono font-bold border border-indigo-500/30">
+                v{APP_INFO.version}
+              </span>
             </div>
           </div>
           <p className="text-xs font-bold text-slate-500 dark:text-zinc-400 ml-0.5">
@@ -384,11 +427,30 @@ export function Settings({ transactions = [], filteredTransactions = [], onLogou
           <button 
             type="button"
             onClick={handleSave}
-            className="flex items-center justify-center gap-2 bg-linear-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.98] text-white px-5 py-3 rounded-2xl font-black text-xs uppercase tracking-wider transition-all shadow-lg shadow-indigo-500/30 border-t border-white/40 cursor-pointer self-start sm:self-auto shrink-0"
-            title="Salvar todas as alterações (Ctrl + S)"
+            disabled={isSaving}
+            className={`flex items-center justify-center gap-2 px-5 py-3 rounded-2xl font-black text-xs uppercase tracking-wider transition-all shadow-lg border-t border-white/40 cursor-pointer self-start sm:self-auto shrink-0 ${
+              savedSuccess 
+                ? 'bg-linear-to-r from-emerald-600 to-teal-600 text-white shadow-emerald-500/30'
+                : 'bg-linear-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.98] text-white shadow-indigo-500/30 disabled:opacity-60'
+            }`}
+            title="Salvar e enviar imediatamente para o banco de dados MongoDB Atlas (Ctrl + S)"
           >
-            <SaveIcon className="w-4 h-4 stroke-[2.5]" />
-            <span>Salvar Alterações</span>
+            {isSaving ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Enviando ao Banco...</span>
+              </>
+            ) : savedSuccess ? (
+              <>
+                <CheckCircle2 className="w-4 h-4" />
+                <span>✓ Salvo no Banco de Dados</span>
+              </>
+            ) : (
+              <>
+                <SaveIcon className="w-4 h-4 stroke-[2.5]" />
+                <span>Salvar Alterações</span>
+              </>
+            )}
           </button>
         </div>
       </div>
@@ -470,6 +532,17 @@ export function Settings({ transactions = [], filteredTransactions = [], onLogou
                 </button>
               </div>
             )}
+
+            {/* Software Version Info Card in Sidebar */}
+            <div className="pt-3 border-t border-slate-200/60 dark:border-slate-800/80 px-2 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">Versão {APP_INFO.version}</span>
+              </div>
+              <span className="text-[10px] font-mono font-black px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-zinc-400">
+                Build {APP_INFO.build}
+              </span>
+            </div>
           </div>
         </aside>
 

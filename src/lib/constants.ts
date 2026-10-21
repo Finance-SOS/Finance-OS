@@ -59,3 +59,11 @@ export const categoryKeywords: Record<string, string[]> = {
   presentes: ['presente', 'flor', 'namorado', 'namorada', 'aniversario', 'casamento', 'doacao', 'doação', 'caridade'],
   outros: []
 };
+
+export const APP_INFO = {
+  name: 'Finanças Pessoal',
+  version: '2.4.0',
+  build: '2026.10',
+  releaseName: 'Titanium',
+  releaseDate: 'Outubro de 2026',
+};

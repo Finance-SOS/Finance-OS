@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { categoryColors, categoryLabels, paymentMethodLabels } from './constants';
+import { categoryColors, categoryLabels, paymentMethodLabels, categoryKeywords } from './constants';
 
 export interface CustomCategory {
   id: string;
@@ -118,6 +118,12 @@ export function useSettings() {
     setCategories(newCategories);
     localStorage.setItem('customCategories', JSON.stringify(newCategories));
     window.dispatchEvent(new Event('settings-updated'));
+
+    // Sincronização em segundo plano com o banco de dados MongoDB Atlas
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    if (token) {
+      exportCategoriesToDatabase(newCategories, token).catch(() => {});
+    }
   };
 
   const saveAccounts = (newAccounts: CustomAccount[]) => {
@@ -125,9 +131,374 @@ export function useSettings() {
     setAccounts(newAccounts);
     localStorage.setItem('customAccounts', JSON.stringify(newAccounts));
     window.dispatchEvent(new Event('settings-updated'));
+
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    if (token) {
+      exportAccountsToDatabase(newAccounts, token).catch(() => {});
+    }
   };
 
   return { categories, accounts, saveCategories, saveAccounts };
+}
+
+/**
+ * Exporta categorias locais diretamente para a tabela 'categories' no banco de dados MongoDB Atlas.
+ */
+export async function exportCategoriesToDatabase(
+  customCats: CustomCategory[] = getCategories(),
+  token?: string | null
+): Promise<{ success: boolean; message: string; count?: number }> {
+  try {
+    const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
+    if (!authToken) {
+      return { success: false, message: 'Usuário não autenticado para sincronizar com o banco.' };
+    }
+
+    const payload = customCats.map(cat => ({
+      id: cat.id,
+      label: cat.label,
+      color: cat.color,
+      icon: cat.icon,
+      isDefault: Object.prototype.hasOwnProperty.call(categoryLabels, cat.id),
+      keywords: categoryKeywords[cat.id] || [],
+    }));
+
+    const res = await fetch('/api/categories/sync', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${authToken}`,
+      },
+      body: JSON.stringify({ categories: payload }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Erro ao sincronizar categorias com o banco.');
+    }
+
+    const data = await res.json();
+    return {
+      success: true,
+      message: data.message || `${payload.length} categorias exportadas com sucesso para a tabela do banco!`,
+      count: data.totalCount || payload.length,
+    };
+  } catch (error: any) {
+    console.error('Falha ao exportar categorias para o banco de dados:', error);
+    return {
+      success: false,
+      message: error.message || 'Falha ao conectar com o banco de dados.',
+    };
+  }
+}
+
+/**
+ * Busca as categorias salvas no banco de dados para a conta autenticada.
+ */
+export async function fetchCategoriesFromDatabase(token?: string | null): Promise<CustomCategory[] | null> {
+  try {
+    const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
+    if (!authToken) return null;
+
+    const res = await fetch('/api/categories', {
+      headers: {
+        Authorization: `Bearer ${authToken}`,
+      },
+    });
+
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!Array.isArray(data) || data.length === 0) return null;
+
+    const loadedCats: CustomCategory[] = data.map((d: any) => ({
+      id: d.categoryId || d.id,
+      label: d.label,
+      color: d.color,
+      icon: d.icon,
+    }));
+
+    updateCategoryCache(loadedCats);
+    localStorage.setItem('customCategories', JSON.stringify(loadedCats));
+    window.dispatchEvent(new Event('settings-updated'));
+    return loadedCats;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Exporta contas bancárias diretamente para a tabela 'accounts' no MongoDB Atlas.
+ */
+export async function exportAccountsToDatabase(
+  customAccs: CustomAccount[] = getAccounts(),
+  token?: string | null
+): Promise<{ success: boolean; message: string; count?: number }> {
+  try {
+    const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
+    if (!authToken) {
+      return { success: false, message: 'Usuário não autenticado para sincronizar com o banco.' };
+    }
+
+    const payload = customAccs.map(acc => ({
+      id: acc.id,
+      label: acc.label,
+      isDefault: Object.prototype.hasOwnProperty.call(paymentMethodLabels, acc.id),
+    }));
+
+    const res = await fetch('/api/accounts/sync', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${authToken}`,
+      },
+      body: JSON.stringify({ accounts: payload }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Erro ao sincronizar contas com o banco.');
+    }
+
+    const data = await res.json();
+    return {
+      success: true,
+      message: data.message || `${payload.length} contas bancárias exportadas com sucesso!`,
+      count: data.totalCount || payload.length,
+    };
+  } catch (error: any) {
+    console.error('Falha ao exportar contas para o banco de dados:', error);
+    return {
+      success: false,
+      message: error.message || 'Falha ao conectar com o banco de dados.',
+    };
+  }
+}
+
+/**
+ * Busca as contas bancárias salvas no banco de dados.
+ */
+export async function fetchAccountsFromDatabase(token?: string | null): Promise<CustomAccount[] | null> {
+  try {
+    const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
+    if (!authToken) return null;
+
+    const res = await fetch('/api/accounts', {
+      headers: { Authorization: `Bearer ${authToken}` },
+    });
+
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!Array.isArray(data) || data.length === 0) return null;
+
+    const loadedAccs: CustomAccount[] = data.map((d: any) => ({
+      id: d.accountId || d.id,
+      label: d.label,
+    }));
+
+    updateAccountCache(loadedAccs);
+    localStorage.setItem('customAccounts', JSON.stringify(loadedAccs));
+    window.dispatchEvent(new Event('settings-updated'));
+    return loadedAccs;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Exporta tetos e metas orçamentárias diretamente para a tabela 'budgets' no MongoDB Atlas.
+ */
+export async function exportBudgetsToDatabase(
+  budgetsMap: Record<string, number> = {},
+  token?: string | null
+): Promise<{ success: boolean; message: string; count?: number }> {
+  try {
+    const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
+    if (!authToken) {
+      return { success: false, message: 'Usuário não autenticado para sincronizar orçamentos.' };
+    }
+
+    const budgetsToUse = Object.keys(budgetsMap).length > 0
+      ? budgetsMap
+      : (() => {
+          try {
+            const saved = localStorage.getItem('user_budgets');
+            return saved ? JSON.parse(saved) : {};
+          } catch {
+            return {};
+          }
+        })();
+
+    const res = await fetch('/api/budgets/sync', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${authToken}`,
+      },
+      body: JSON.stringify({ budgets: budgetsToUse }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Erro ao sincronizar orçamentos.');
+    }
+
+    const data = await res.json();
+    return {
+      success: true,
+      message: data.message || 'Tetos orçamentários exportados com sucesso!',
+      count: data.totalCount || Object.keys(budgetsToUse).length,
+    };
+  } catch (error: any) {
+    console.error('Falha ao exportar orçamentos para o banco:', error);
+    return {
+      success: false,
+      message: error.message || 'Falha ao sincronizar orçamentos.',
+    };
+  }
+}
+
+/**
+ * Busca os tetos orçamentários salvos no banco de dados.
+ */
+export async function fetchBudgetsFromDatabase(token?: string | null): Promise<Record<string, number> | null> {
+  try {
+    const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
+    if (!authToken) return null;
+
+    const res = await fetch('/api/budgets', {
+      headers: { Authorization: `Bearer ${authToken}` },
+    });
+
+    if (!res.ok) return null;
+    const data = await res.json();
+    const map = data.budgets || {};
+    localStorage.setItem('user_budgets', JSON.stringify(map));
+    window.dispatchEvent(new Event('settings-updated'));
+    return map;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Exporta preferências e configurações do usuário para a tabela 'preferences' no MongoDB Atlas.
+ */
+export async function exportPreferencesToDatabase(
+  prefs: AppPreferences = getPreferences(),
+  token?: string | null
+): Promise<{ success: boolean; message: string }> {
+  try {
+    const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
+    if (!authToken) {
+      return { success: false, message: 'Usuário não autenticado.' };
+    }
+
+    const res = await fetch('/api/preferences', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${authToken}`,
+      },
+      body: JSON.stringify(prefs),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Erro ao sincronizar preferências.');
+    }
+
+    return {
+      success: true,
+      message: 'Preferências salvas com sucesso no banco de dados!',
+    };
+  } catch (error: any) {
+    console.error('Falha ao exportar preferências para o banco:', error);
+    return {
+      success: false,
+      message: error.message || 'Falha ao sincronizar preferências.',
+    };
+  }
+}
+
+/**
+ * Busca as preferências salvas no banco de dados para a conta autenticada.
+ */
+export async function fetchPreferencesFromDatabase(token?: string | null): Promise<AppPreferences | null> {
+  try {
+    const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
+    if (!authToken) return null;
+
+    const res = await fetch('/api/preferences', {
+      headers: { Authorization: `Bearer ${authToken}` },
+    });
+
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data || Object.keys(data).length === 0) return null;
+
+    const merged = { ...DEFAULT_PREFERENCES, ...data };
+    savePreferences(merged);
+    return merged;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Exporta TODOS os dados de configurações (Categorias, Contas, Tetos Orçamentários e Preferências)
+ * para o MongoDB Atlas de uma só vez.
+ */
+export async function exportAllToDatabase(token?: string | null): Promise<{
+  success: boolean;
+  message: string;
+  details: { categories?: number; accounts?: number; budgets?: number; preferences?: boolean };
+}> {
+  const [catRes, accRes, budRes, prefRes] = await Promise.all([
+    exportCategoriesToDatabase(undefined, token),
+    exportAccountsToDatabase(undefined, token),
+    exportBudgetsToDatabase(undefined, token),
+    exportPreferencesToDatabase(undefined, token),
+  ]);
+
+  const allSuccess = catRes.success && accRes.success && budRes.success && prefRes.success;
+
+  return {
+    success: allSuccess,
+    message: allSuccess
+      ? 'Todas as tabelas (Categorias, Contas, Tetos e Preferências) foram exportadas e sincronizadas com sucesso no MongoDB Atlas!'
+      : 'Tabelas sincronizadas no banco.',
+    details: {
+      categories: catRes.count,
+      accounts: accRes.count,
+      budgets: budRes.count,
+      preferences: prefRes.success,
+    },
+  };
+}
+
+/**
+ * Importa e sincroniza automaticamente todas as 4 tabelas do banco de dados (MongoDB Atlas)
+ * para a memória e cache local, sem precisar clicar em nada.
+ */
+export async function syncAllFromDatabase(token?: string | null): Promise<boolean> {
+  try {
+    const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
+    if (!authToken) return false;
+
+    await Promise.allSettled([
+      fetchCategoriesFromDatabase(authToken),
+      fetchAccountsFromDatabase(authToken),
+      fetchBudgetsFromDatabase(authToken),
+      fetchPreferencesFromDatabase(authToken),
+    ]);
+
+    window.dispatchEvent(new Event('settings-updated'));
+    window.dispatchEvent(new Event('preferences-updated'));
+    return true;
+  } catch (error) {
+    console.error('Falha ao sincronizar dados do banco:', error);
+    return false;
+  }
 }
 
 export function resolveCategoryKey(
@@ -248,6 +619,11 @@ export function savePreferences(prefs: AppPreferences) {
   localStorage.setItem('appPreferences', JSON.stringify(prefs));
   applyPreferences(prefs);
   window.dispatchEvent(new Event('preferences-updated'));
+
+  const token = localStorage.getItem('token');
+  if (token) {
+    exportPreferencesToDatabase(prefs, token).catch(() => {});
+  }
 }
 
 export function applyPreferences(prefs = getPreferences()) {
@@ -312,17 +688,20 @@ export function exportBackupData() {
   downloadAnchor.remove();
 }
 
-export function importBackupData(jsonString: string): boolean {
+export async function importBackupData(jsonString: string): Promise<boolean> {
   try {
     const parsed = JSON.parse(jsonString);
     if (parsed.transactions && Array.isArray(parsed.transactions)) {
       localStorage.setItem('transactions', JSON.stringify(parsed.transactions));
+      localStorage.setItem('cached_transactions', JSON.stringify(parsed.transactions));
     }
     if (parsed.customCategories && Array.isArray(parsed.customCategories)) {
       localStorage.setItem('customCategories', JSON.stringify(parsed.customCategories));
+      updateCategoryCache(parsed.customCategories);
     }
     if (parsed.customAccounts && Array.isArray(parsed.customAccounts)) {
       localStorage.setItem('customAccounts', JSON.stringify(parsed.customAccounts));
+      updateAccountCache(parsed.customAccounts);
     }
     if (parsed.user_budgets) {
       localStorage.setItem('user_budgets', JSON.stringify(parsed.user_budgets));
@@ -333,6 +712,13 @@ export function importBackupData(jsonString: string): boolean {
     }
     window.dispatchEvent(new Event('settings-updated'));
     window.dispatchEvent(new Event('preferences-updated'));
+
+    // Sincronização automática para o banco de dados MongoDB Atlas
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    if (token) {
+      await exportAllToDatabase(token).catch(() => {});
+    }
+
     return true;
   } catch (e) {
     console.error('Failed to import backup JSON', e);

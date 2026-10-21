@@ -286,6 +286,140 @@ transactionSchema.set('toJSON', {
 
 const TransactionModel = (mongoose.models.Transaction as mongoose.Model<Transaction>) || mongoose.model<Transaction>('Transaction', transactionSchema);
 
+// Category Model (Tabela de Categorias no Banco de Dados)
+interface Category {
+  userId: string;
+  categoryId: string;
+  label: string;
+  color: string;
+  icon?: string;
+  keywords?: string[];
+  isDefault?: boolean;
+}
+
+const categorySchema = new mongoose.Schema<Category>({
+  userId: { type: String, required: true, index: true },
+  categoryId: { type: String, required: true },
+  label: { type: String, required: true },
+  color: { type: String, required: true },
+  icon: { type: String },
+  keywords: [{ type: String }],
+  isDefault: { type: Boolean, default: false },
+}, { timestamps: true });
+
+categorySchema.index({ userId: 1, categoryId: 1 }, { unique: true });
+
+categorySchema.set('toJSON', {
+  virtuals: true,
+  versionKey: false,
+  transform: (_doc: unknown, ret: any) => {
+    ret.id = ret._id;
+    delete ret._id;
+  }
+});
+
+const CategoryModel = (mongoose.models.Category as mongoose.Model<Category>) || mongoose.model<Category>('Category', categorySchema);
+
+// Budget Model (Tabela de Tetos e Metas Orçamentárias)
+interface Budget {
+  userId: string;
+  categoryKey: string;
+  limitAmount: number;
+  period?: string;
+}
+
+const budgetSchema = new mongoose.Schema<Budget>({
+  userId: { type: String, required: true, index: true },
+  categoryKey: { type: String, required: true },
+  limitAmount: { type: Number, required: true },
+  period: { type: String, default: 'monthly' },
+}, { timestamps: true });
+
+budgetSchema.index({ userId: 1, categoryKey: 1, period: 1 }, { unique: true });
+
+budgetSchema.set('toJSON', {
+  virtuals: true,
+  versionKey: false,
+  transform: (_doc: unknown, ret: any) => {
+    ret.id = ret._id;
+    delete ret._id;
+  }
+});
+
+const BudgetModel = (mongoose.models.Budget as mongoose.Model<Budget>) || mongoose.model<Budget>('Budget', budgetSchema);
+
+// Account Model (Tabela de Contas Bancárias e Cartões)
+interface Account {
+  userId: string;
+  accountId: string;
+  label: string;
+  type?: string;
+  color?: string;
+  institution?: string;
+  isDefault?: boolean;
+}
+
+const accountSchema = new mongoose.Schema<Account>({
+  userId: { type: String, required: true, index: true },
+  accountId: { type: String, required: true },
+  label: { type: String, required: true },
+  type: { type: String, default: 'checking' },
+  color: { type: String, default: '#3b82f6' },
+  institution: { type: String },
+  isDefault: { type: Boolean, default: false },
+}, { timestamps: true });
+
+accountSchema.index({ userId: 1, accountId: 1 }, { unique: true });
+
+accountSchema.set('toJSON', {
+  virtuals: true,
+  versionKey: false,
+  transform: (_doc: unknown, ret: any) => {
+    ret.id = ret._id;
+    delete ret._id;
+  }
+});
+
+const AccountModel = (mongoose.models.Account as mongoose.Model<Account>) || mongoose.model<Account>('Account', accountSchema);
+
+// Preference Model (Tabela de Preferências e Configurações de Sistema)
+interface UserPreferences {
+  userId: string;
+  currency: 'BRL' | 'USD' | 'EUR' | 'GBP';
+  privacyMode: boolean;
+  accentTheme: 'indigo' | 'emerald' | 'cyan' | 'rose' | 'amber';
+  animatedBg: boolean;
+  reminderDays: number;
+  sessionTimeoutMinutes: number;
+  sessionWarningSeconds: number;
+  maxSessionHours: number;
+}
+
+const preferenceSchema = new mongoose.Schema<UserPreferences>({
+  userId: { type: String, required: true, unique: true, index: true },
+  currency: { type: String, default: 'BRL' },
+  privacyMode: { type: Boolean, default: false },
+  accentTheme: { type: String, default: 'indigo' },
+  animatedBg: { type: Boolean, default: true },
+  reminderDays: { type: Number, default: 3 },
+  sessionTimeoutMinutes: { type: Number, default: 30 },
+  sessionWarningSeconds: { type: Number, default: 60 },
+  maxSessionHours: { type: Number, default: 168 },
+}, { timestamps: true });
+
+preferenceSchema.set('toJSON', {
+  virtuals: true,
+  versionKey: false,
+  transform: (_doc: unknown, ret: any) => {
+    ret.id = ret._id;
+    delete ret._id;
+  }
+});
+
+const PreferenceModel = (mongoose.models.Preference as mongoose.Model<UserPreferences>) || mongoose.model<UserPreferences>('Preference', preferenceSchema);
+
+
+
 
 // --- Middleware ---
 const authenticateToken = (req: any, res: any, next: any) => {
@@ -553,6 +687,330 @@ app.delete("/api/transactions/:id", authenticateToken, async (req: any, res: any
   } catch (error) {
     console.error("DELETE /api/transactions/:id error:", error);
     return res.json({ message: "Transaction deleted successfully (fallback)" });
+  }
+});
+
+// Category Routes (Protected - Tabela 'categories' no Banco de Dados)
+app.get("/api/categories", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) {
+      return res.status(503).json({ error: "Database not connected" });
+    }
+    const categories = await CategoryModel.find({ userId: req.user.userId }).sort({ label: 1 }).lean();
+    res.json(categories);
+  } catch (error) {
+    res.status(500).json({ error: "Failed to fetch categories" });
+  }
+});
+
+// Bulk Export / Sincronizar Categorias para o Banco de Dados
+app.post("/api/categories/sync", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) {
+      return res.status(503).json({ error: "Database not connected" });
+    }
+
+    const rawList = Array.isArray(req.body) ? req.body : req.body.categories;
+    if (!Array.isArray(rawList) || rawList.length === 0) {
+      return res.status(400).json({ error: "Lista de categorias vazia ou formato inválido." });
+    }
+
+    const userId = req.user.userId;
+    const bulkOps = rawList.map((cat: any) => {
+      const categoryId = String(cat.id || cat.categoryId || cat.label).toLowerCase().trim().replace(/\s+/g, '_');
+      return {
+        updateOne: {
+          filter: { userId, categoryId },
+          update: {
+            $set: {
+              userId,
+              categoryId,
+              label: cat.label || cat.id || categoryId,
+              color: cat.color || '#6b7280',
+              icon: cat.icon || undefined,
+              keywords: Array.isArray(cat.keywords) ? cat.keywords : undefined,
+              isDefault: Boolean(cat.isDefault),
+            }
+          },
+          upsert: true
+        }
+      };
+    });
+
+    const result = await CategoryModel.bulkWrite(bulkOps);
+    const totalCount = await CategoryModel.countDocuments({ userId });
+
+    res.json({
+      message: `${rawList.length} categorias exportadas com sucesso para a tabela no banco de dados!`,
+      upsertedCount: result.upsertedCount,
+      modifiedCount: result.modifiedCount,
+      totalCount,
+    });
+  } catch (error: any) {
+    console.error("Error exporting categories to DB:", error);
+    res.status(500).json({ error: `Falha ao exportar categorias: ${error?.message || error}` });
+  }
+});
+
+app.post("/api/categories", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) {
+      return res.status(503).json({ error: "Database not connected" });
+    }
+    const { id, categoryId, label, color, icon, keywords, isDefault } = req.body;
+    const resolvedId = String(categoryId || id || label).toLowerCase().trim().replace(/\s+/g, '_');
+    
+    const cat = await CategoryModel.findOneAndUpdate(
+      { userId: req.user.userId, categoryId: resolvedId },
+      {
+        userId: req.user.userId,
+        categoryId: resolvedId,
+        label: label || resolvedId,
+        color: color || '#6b7280',
+        icon,
+        keywords,
+        isDefault: Boolean(isDefault),
+      },
+      { upsert: true, new: true }
+    );
+    res.status(201).json(cat);
+  } catch (error) {
+    res.status(500).json({ error: "Failed to save category" });
+  }
+});
+
+app.delete("/api/categories/:categoryId", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) {
+      return res.json({ message: "Category deleted (fallback)" });
+    }
+    await CategoryModel.findOneAndDelete({
+      userId: req.user.userId,
+      categoryId: req.params.categoryId
+    });
+    res.json({ message: "Category deleted from database successfully" });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to delete category" });
+  }
+});
+
+// --- Budget Routes (Tabela 'budgets' no Banco de Dados) ---
+app.get("/api/budgets", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.status(503).json({ error: "Database not connected" });
+    const budgets = await BudgetModel.find({ userId: req.user.userId }).lean();
+    const budgetMap: Record<string, number> = {};
+    budgets.forEach((b: any) => {
+      budgetMap[b.categoryKey] = b.limitAmount;
+    });
+    res.json({ budgets: budgetMap, items: budgets });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to fetch budgets" });
+  }
+});
+
+app.post("/api/budgets/sync", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.status(503).json({ error: "Database not connected" });
+
+    const rawBudgets = req.body.budgets || req.body;
+    if (!rawBudgets || typeof rawBudgets !== 'object') {
+      return res.status(400).json({ error: "Formato de orçamentos inválido" });
+    }
+
+    const userId = req.user.userId;
+    const entries = Array.isArray(rawBudgets)
+      ? rawBudgets.map((b: any) => [b.categoryKey || b.category, Number(b.limitAmount || b.amount) || 0])
+      : Object.entries(rawBudgets);
+
+    const bulkOps = entries.map(([catKey, limitAmount]: any) => ({
+      updateOne: {
+        filter: { userId, categoryKey: String(catKey).trim().toLowerCase(), period: 'monthly' },
+        update: {
+          $set: {
+            userId,
+            categoryKey: String(catKey).trim().toLowerCase(),
+            limitAmount: Number(limitAmount) || 0,
+            period: 'monthly',
+          }
+        },
+        upsert: true
+      }
+    }));
+
+    if (bulkOps.length > 0) {
+      await BudgetModel.bulkWrite(bulkOps);
+    }
+    const totalCount = await BudgetModel.countDocuments({ userId });
+    res.json({
+      message: `${bulkOps.length} tetos orçamentários exportados com sucesso para a tabela do banco de dados!`,
+      totalCount
+    });
+  } catch (error: any) {
+    console.error("Error syncing budgets:", error);
+    res.status(500).json({ error: "Falha ao sincronizar orçamentos" });
+  }
+});
+
+app.post("/api/budgets", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.status(503).json({ error: "Database not connected" });
+    const { categoryKey, limitAmount } = req.body;
+    if (!categoryKey) return res.status(400).json({ error: "Categoria obrigatória" });
+
+    const key = String(categoryKey).trim().toLowerCase();
+    const updated = await BudgetModel.findOneAndUpdate(
+      { userId: req.user.userId, categoryKey: key, period: 'monthly' },
+      { userId: req.user.userId, categoryKey: key, limitAmount: Number(limitAmount) || 0, period: 'monthly' },
+      { upsert: true, new: true }
+    );
+    res.json(updated);
+  } catch (error) {
+    res.status(500).json({ error: "Failed to update budget" });
+  }
+});
+
+// --- Account Routes (Tabela 'accounts' no Banco de Dados) ---
+app.get("/api/accounts", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.status(503).json({ error: "Database not connected" });
+    const accounts = await AccountModel.find({ userId: req.user.userId }).sort({ label: 1 }).lean();
+    res.json(accounts);
+  } catch (error) {
+    res.status(500).json({ error: "Failed to fetch accounts" });
+  }
+});
+
+app.post("/api/accounts/sync", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.status(503).json({ error: "Database not connected" });
+
+    const rawAccounts = Array.isArray(req.body) ? req.body : req.body.accounts;
+    if (!Array.isArray(rawAccounts) || rawAccounts.length === 0) {
+      return res.status(400).json({ error: "Lista de contas bancárias inválida ou vazia" });
+    }
+
+    const userId = req.user.userId;
+    const bulkOps = rawAccounts.map((acc: any) => {
+      const accountId = String(acc.id || acc.accountId || acc.label).toLowerCase().trim().replace(/\s+/g, '_');
+      return {
+        updateOne: {
+          filter: { userId, accountId },
+          update: {
+            $set: {
+              userId,
+              accountId,
+              label: acc.label || acc.id || accountId,
+              type: acc.type || 'checking',
+              color: acc.color || '#3b82f6',
+              institution: acc.institution,
+              isDefault: Boolean(acc.isDefault),
+            }
+          },
+          upsert: true
+        }
+      };
+    });
+
+    const result = await AccountModel.bulkWrite(bulkOps);
+    const totalCount = await AccountModel.countDocuments({ userId });
+
+    res.json({
+      message: `${rawAccounts.length} contas bancárias exportadas com sucesso para a tabela do banco!`,
+      upsertedCount: result.upsertedCount,
+      totalCount,
+    });
+  } catch (error: any) {
+    console.error("Error syncing accounts:", error);
+    res.status(500).json({ error: "Falha ao sincronizar contas bancárias" });
+  }
+});
+
+app.post("/api/accounts", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.status(503).json({ error: "Database not connected" });
+    const { id, accountId, label, type, color, institution, isDefault } = req.body;
+    const resolvedId = String(accountId || id || label).toLowerCase().trim().replace(/\s+/g, '_');
+
+    const account = await AccountModel.findOneAndUpdate(
+      { userId: req.user.userId, accountId: resolvedId },
+      {
+        userId: req.user.userId,
+        accountId: resolvedId,
+        label: label || resolvedId,
+        type: type || 'checking',
+        color: color || '#3b82f6',
+        institution,
+        isDefault: Boolean(isDefault),
+      },
+      { upsert: true, new: true }
+    );
+    res.status(201).json(account);
+  } catch (error) {
+    res.status(500).json({ error: "Failed to save account" });
+  }
+});
+
+app.delete("/api/accounts/:accountId", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.json({ message: "Account deleted (fallback)" });
+    await AccountModel.findOneAndDelete({
+      userId: req.user.userId,
+      accountId: req.params.accountId,
+    });
+    res.json({ message: "Conta bancária excluída com sucesso do banco de dados" });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to delete account" });
+  }
+});
+
+// --- Preference Routes (Tabela 'preferences' no Banco de Dados) ---
+app.get("/api/preferences", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.status(503).json({ error: "Database not connected" });
+    const prefs = await PreferenceModel.findOne({ userId: req.user.userId }).lean();
+    res.json(prefs || {});
+  } catch (error) {
+    res.status(500).json({ error: "Failed to fetch preferences" });
+  }
+});
+
+app.put("/api/preferences", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.status(503).json({ error: "Database not connected" });
+    const { currency, privacyMode, accentTheme, animatedBg, reminderDays, sessionTimeoutMinutes, sessionWarningSeconds, maxSessionHours } = req.body;
+
+    const updated = await PreferenceModel.findOneAndUpdate(
+      { userId: req.user.userId },
+      {
+        userId: req.user.userId,
+        ...(currency && { currency }),
+        ...(privacyMode !== undefined && { privacyMode }),
+        ...(accentTheme && { accentTheme }),
+        ...(animatedBg !== undefined && { animatedBg }),
+        ...(reminderDays !== undefined && { reminderDays }),
+        ...(sessionTimeoutMinutes !== undefined && { sessionTimeoutMinutes }),
+        ...(sessionWarningSeconds !== undefined && { sessionWarningSeconds }),
+        ...(maxSessionHours !== undefined && { maxSessionHours }),
+      },
+      { upsert: true, new: true }
+    );
+    res.json(updated);
+  } catch (error) {
+    res.status(500).json({ error: "Failed to update preferences" });
   }
 });
 
