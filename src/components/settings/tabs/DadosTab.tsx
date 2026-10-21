@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { exportBackupData, exportCategoriesToDatabase, exportAllToDatabase } from '../../../lib/settings';
-import { Database, Download, Upload, RotateCcw, Info, Cpu, Layers, ShieldCheck, CheckCircle2, Sparkles, Check, Loader2, Cloud, CreditCard, Target, SlidersHorizontal } from 'lucide-react';
+import React from 'react';
+import { exportBackupData } from '../../../lib/settings';
+import { Database, Download, Upload, RotateCcw, Info, Cpu, Layers, ShieldCheck, CheckCircle2, Sparkles, Cloud, CreditCard, Target, SlidersHorizontal } from 'lucide-react';
 import { APP_INFO } from '../../../lib/constants';
 
 interface DadosTabProps {
@@ -18,47 +18,6 @@ export const DadosTab: React.FC<DadosTabProps> = ({
   setShowResetConfirm,
   fileInputRef,
 }) => {
-  const [isExportingCats, setIsExportingCats] = useState(false);
-  const [exportCatsFeedback, setExportCatsFeedback] = useState<string | null>(null);
-
-  const [isSyncingAll, setIsSyncingAll] = useState(false);
-  const [syncAllFeedback, setSyncAllFeedback] = useState<string | null>(null);
-
-  const handleExportCategories = async () => {
-    setIsExportingCats(true);
-    setExportCatsFeedback(null);
-    try {
-      const res = await exportCategoriesToDatabase();
-      if (res.success) {
-        setExportCatsFeedback(`${res.count || '15'} categorias salvas`);
-      } else {
-        setExportCatsFeedback(res.message || 'Falha ao sincronizar');
-      }
-    } catch {
-      setExportCatsFeedback('Erro ao conectar');
-    } finally {
-      setIsExportingCats(false);
-      setTimeout(() => setExportCatsFeedback(null), 4000);
-    }
-  };
-
-  const handleSyncAll = async () => {
-    setIsSyncingAll(true);
-    setSyncAllFeedback(null);
-    try {
-      const res = await exportAllToDatabase();
-      if (res.success) {
-        setSyncAllFeedback('Todas as 4 tabelas sincronizadas!');
-      } else {
-        setSyncAllFeedback('Sincronização parcial');
-      }
-    } catch {
-      setSyncAllFeedback('Erro ao conectar');
-    } finally {
-      setIsSyncingAll(false);
-      setTimeout(() => setSyncAllFeedback(null), 4500);
-    }
-  };
   return (
     <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-6 animate-in fade-in">
       <div className="flex items-center gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
@@ -75,7 +34,7 @@ export const DadosTab: React.FC<DadosTabProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Export JSON Backup */}
         <div className="bg-slate-50 dark:bg-[#0d1424] border border-slate-200 dark:border-slate-800 p-5 rounded-2xl space-y-3 flex flex-col justify-between">
           <div>
@@ -118,41 +77,6 @@ export const DadosTab: React.FC<DadosTabProps> = ({
             className="w-full flex items-center justify-center gap-2 py-2.5 px-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-zinc-200 rounded-xl text-xs font-black transition-all cursor-pointer shadow-xs"
           >
             <Upload className="w-4 h-4" /> Selecionar Arquivo
-          </button>
-        </div>
-
-        {/* Export Categories to MongoDB Table */}
-        <div className="bg-slate-50 dark:bg-[#0d1424] border border-slate-200 dark:border-slate-800 p-5 rounded-2xl space-y-3 flex flex-col justify-between">
-          <div>
-            <p className="text-xs font-black text-slate-900 dark:text-zinc-100 flex items-center gap-1.5">
-              <Database className="w-4 h-4 text-indigo-500" /> Exportar Categorias p/ BD
-            </p>
-            <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 mt-1">
-              Grava e sincroniza todas as categorias de receitas e despesas na tabela <span className="font-mono text-indigo-500 font-bold">categories</span> do MongoDB Atlas.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleExportCategories}
-            disabled={isExportingCats}
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-indigo-600 dark:text-indigo-300 rounded-xl text-xs font-black transition-all cursor-pointer shadow-xs disabled:opacity-60"
-          >
-            {isExportingCats ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin text-indigo-500" />
-                <span>Exportando...</span>
-              </>
-            ) : exportCatsFeedback ? (
-              <>
-                <Check className="w-4 h-4 text-emerald-500" />
-                <span>{exportCatsFeedback}</span>
-              </>
-            ) : (
-              <>
-                <Database className="w-4 h-4" />
-                <span>Exportar p/ Tabela</span>
-              </>
-            )}
           </button>
         </div>
 
@@ -211,34 +135,15 @@ export const DadosTab: React.FC<DadosTabProps> = ({
                 </span>
               </h3>
               <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">
-                Sincronize todas as tabelas em lote (Categorias, Contas, Tetos e Preferências)
+                Sincronização em tempo real ativada (Categorias, Contas, Tetos e Preferências)
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleSyncAll}
-            disabled={isSyncingAll}
-            className="flex items-center justify-center gap-2 py-2.5 px-4 bg-linear-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-xl text-xs font-black transition-all cursor-pointer shadow-md shadow-indigo-500/20 active:scale-[0.98] disabled:opacity-60 shrink-0 self-start sm:self-auto"
-          >
-            {isSyncingAll ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Sincronizando Tabelas...</span>
-              </>
-            ) : syncAllFeedback ? (
-              <>
-                <Check className="w-4 h-4 text-emerald-300" />
-                <span>{syncAllFeedback}</span>
-              </>
-            ) : (
-              <>
-                <Cloud className="w-4 h-4" />
-                <span>Sincronizar Todas as Tabelas</span>
-              </>
-            )}
-          </button>
+          <div className="flex items-center gap-2 px-3.5 py-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 rounded-xl text-xs font-black shadow-xs shrink-0 self-start sm:self-auto">
+            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+            <span>Sincronização Automática Ativa</span>
+          </div>
         </div>
 
         {/* 4 Database Tables Status Grid */}
