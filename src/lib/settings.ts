@@ -130,14 +130,65 @@ export function useSettings() {
   return { categories, accounts, saveCategories, saveAccounts };
 }
 
+export function resolveCategoryKey(
+  rawCategory: string | undefined,
+  categories: CustomCategory[] = getCategories()
+): string {
+  if (!rawCategory) return 'outros';
+  const trimmed = String(rawCategory).trim();
+  if (!trimmed) return 'outros';
+  const lower = trimmed.toLowerCase();
+
+  // 1. Exact match with a category ID
+  const byId = categories.find(c => c.id === trimmed) || categories.find(c => c.id.toLowerCase() === lower);
+  if (byId) return byId.id;
+
+  // 2. Exact match with a category Label (case-insensitive)
+  const byLabel = categories.find(c => c.label.toLowerCase() === lower);
+  if (byLabel) return byLabel.id;
+
+  // 3. Match ignoring accents (e.g., 'alimentacao' vs 'alimentação')
+  const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const normLower = normalize(trimmed);
+  const byNorm = categories.find(c => normalize(c.label) === normLower || normalize(c.id) === normLower);
+  if (byNorm) return byNorm.id;
+
+  // 4. Fallback matching against default categoryLabels
+  for (const [key, label] of Object.entries(categoryLabels)) {
+    if (key.toLowerCase() === lower || normalize(key) === normLower || label.toLowerCase() === lower || normalize(label) === normLower) {
+      const matchInCats = categories.find(c => c.id === key);
+      return matchInCats ? matchInCats.id : key;
+    }
+  }
+
+  return trimmed;
+}
+
+export function getCategoryBudget(
+  budgets: Record<string, number>,
+  catKey: string,
+  catLabel?: string
+): number {
+  if (!budgets) return 0;
+  if (typeof budgets[catKey] === 'number') return budgets[catKey];
+  if (catLabel && typeof budgets[catLabel] === 'number') return budgets[catLabel];
+  const normalized = catKey.toLowerCase();
+  for (const [k, v] of Object.entries(budgets)) {
+    if (k.toLowerCase() === normalized && typeof v === 'number') return v;
+  }
+  return 0;
+}
+
 export function getCategoryLabel(id: string): string {
   if (!cachedCategories) getCategories();
-  return categoryLabelMap.get(id) || categoryLabels[id] || id;
+  const canonical = resolveCategoryKey(id, cachedCategories || []);
+  return categoryLabelMap.get(canonical) || categoryLabelMap.get(id) || categoryLabels[id] || id;
 }
 
 export function getCategoryColor(id: string): string {
   if (!cachedCategories) getCategories();
-  return categoryColorMap.get(id) || categoryColors[id] || '#8884d8';
+  const canonical = resolveCategoryKey(id, cachedCategories || []);
+  return categoryColorMap.get(canonical) || categoryColorMap.get(id) || categoryColors[id] || '#8884d8';
 }
 
 export function getAccountLabel(id: string): string {

@@ -1,6 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Transaction } from '../types';
-import { useSettings, getCategoryLabel, getCategoryColor } from '../lib/settings';
+import { 
+  useSettings, 
+  getCategoryLabel, 
+  getCategoryColor, 
+  resolveCategoryKey, 
+  getCategoryBudget 
+} from '../lib/settings';
 
 import { CashFlowHero } from './dashboard/CashFlowHero';
 import { UpcomingBillsAlert, UpcomingInvoiceItem } from './dashboard/UpcomingBillsAlert';
@@ -143,18 +149,37 @@ export const Dashboard = React.memo(function Dashboard({
   }, []);
 
   const budgetMetrics = useMemo(() => {
-    const activeEntries = Object.entries(budgets).filter(([, val]) => Number(val) > 0);
-    const totalBudget = activeEntries.reduce((sum, [, val]) => sum + Number(val), 0);
-
     const categorySpendMap: Record<string, number> = {};
     filteredTransactions.forEach(tx => {
       if (tx.type === 'income') return;
-      const cat = tx.category || 'outros';
+      const cat = resolveCategoryKey(tx.category, customCats);
       categorySpendMap[cat] = (categorySpendMap[cat] || 0) + (tx.amount || 0);
     });
 
+    const activeEntries: [string, number][] = [];
+    customCats.forEach(cat => {
+      const limit = getCategoryBudget(budgets, cat.id, cat.label);
+      if (limit > 0) {
+        activeEntries.push([cat.id, limit]);
+      }
+    });
+
+    // Also include any legacy budget entries not in customCats
+    Object.entries(budgets).forEach(([key, val]) => {
+      const numVal = Number(val);
+      if (numVal > 0) {
+        const canonical = resolveCategoryKey(key, customCats);
+        if (!activeEntries.some(([k]) => k === canonical || k === key)) {
+          activeEntries.push([key, numVal]);
+        }
+      }
+    });
+
+    const totalBudget = activeEntries.reduce((sum, [, val]) => sum + Number(val), 0);
+
     const totalBudgetSpent = activeEntries.reduce((sum, [catKey]) => {
-      return sum + (categorySpendMap[catKey] || 0);
+      const catObj = customCats.find(c => c.id === catKey);
+      return sum + (categorySpendMap[catKey] || (catObj?.label ? categorySpendMap[catObj.label] : 0) || 0);
     }, 0);
 
     const percentage = totalBudget > 0 ? (totalBudgetSpent / totalBudget) * 100 : 0;
@@ -162,10 +187,11 @@ export const Dashboard = React.memo(function Dashboard({
     const remaining = Math.max(0, totalBudget - totalBudgetSpent);
 
     const categoryAlerts = activeEntries.map(([catKey, limit]) => {
-      const spent = categorySpendMap[catKey] || 0;
+      const catObj = customCats.find(c => c.id === catKey);
+      const spent = categorySpendMap[catKey] || (catObj?.label ? categorySpendMap[catObj.label] : 0) || 0;
       const catPct = limit > 0 ? (spent / limit) * 100 : 0;
-      const catLabel = getCategoryLabel(catKey);
-      const catColor = getCategoryColor(catKey);
+      const catLabel = catObj?.label || getCategoryLabel(catKey);
+      const catColor = catObj?.color || getCategoryColor(catKey);
       return {
         catKey,
         catLabel,
@@ -186,7 +212,7 @@ export const Dashboard = React.memo(function Dashboard({
       remaining,
       categoryAlerts
     };
-  }, [budgets, filteredTransactions]);
+  }, [budgets, filteredTransactions, customCats]);
 
   // Top 5 largest expenses
   const topExpenses = useMemo(() => {
@@ -201,7 +227,7 @@ export const Dashboard = React.memo(function Dashboard({
     const totals: Record<string, number> = {};
     filteredTransactions.forEach(tx => {
       if (tx.type === 'income') return;
-      const cat = tx.category || 'outros';
+      const cat = resolveCategoryKey(tx.category, customCats);
       totals[cat] = (totals[cat] || 0) + (tx.amount || 0);
     });
     return Object.entries(totals)

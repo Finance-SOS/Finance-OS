@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Transaction } from '../types';
 import { getOccurrences } from '../lib/dateUtils';
 import { ViewMode } from '../components/Header';
@@ -24,6 +24,12 @@ export function useTransactions({
   customStartDate,
   customEndDate,
 }: UseTransactionsOptions) {
+  const onSessionExpiredRef = useRef(onSessionExpired);
+  onSessionExpiredRef.current = onSessionExpired;
+
+  const showToastRef = useRef(showToast);
+  showToastRef.current = showToast;
+
   const [transactions, setTransactions] = useState<Transaction[]>(() => {
     try {
       const s = localStorage.getItem('cached_transactions');
@@ -57,8 +63,8 @@ export function useTransactions({
     });
 
     if (response.status === 401 || response.status === 403) {
-      onSessionExpired();
-      showToast('Sua sessão expirou no servidor. Faça login novamente.', 'error');
+      onSessionExpiredRef.current();
+      showToastRef.current('Sua sessão expirou no servidor. Faça login novamente.', 'error');
     }
 
     const contentType = response.headers.get('content-type') || '';
@@ -68,10 +74,12 @@ export function useTransactions({
       : bodyText;
 
     return { response, bodyText, parsedBody };
-  }, [token, onSessionExpired, showToast]);
+  }, [token]);
 
   // Fetch all transactions on token change
   useEffect(() => {
+    let isCancelled = false;
+
     const fetchTransactions = async () => {
       if (!token || token === 'local-offline-mode') {
         setIsLoading(false);
@@ -83,13 +91,22 @@ export function useTransactions({
           headers: { 'Authorization': `Bearer ${token}` }
         });
 
+        if (isCancelled) return;
+
         if (res.status === 401 || res.status === 403) {
-          onSessionExpired();
-          showToast('Sua sessão expirou no servidor. Faça login novamente.', 'error');
+          onSessionExpiredRef.current();
+          showToastRef.current('Sua sessão expirou no servidor. Faça login novamente.', 'error');
+          return;
+        }
+
+        if (res.status === 429) {
+          console.warn('API rate limit hit (429). Aguarde alguns instantes.');
           return;
         }
 
         const text = await res.text();
+        if (isCancelled) return;
+
         if (res.ok) {
           setIsDatabaseConnected(true);
           localStorage.setItem('db_online', 'true');
@@ -110,15 +127,23 @@ export function useTransactions({
           localStorage.setItem('db_online', 'false');
         }
       } catch (error) {
-        setIsDatabaseConnected(false);
-        localStorage.setItem('db_online', 'false');
+        if (!isCancelled) {
+          setIsDatabaseConnected(false);
+          localStorage.setItem('db_online', 'false');
+        }
       } finally {
-        setIsLoading(false);
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
       }
     };
 
     fetchTransactions();
-  }, [token, onSessionExpired, showToast]);
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [token]);
 
   const handleSaveTransaction = async (tx: Transaction) => {
     try {

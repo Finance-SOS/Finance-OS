@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Transaction, TransactionType } from '../types';
 import { formatCurrency, formatDate } from '../lib/utils';
-import { useSettings, getCategoryLabel, getAccountLabel } from '../lib/settings';
+import { useSettings, getCategoryLabel, getAccountLabel, resolveCategoryKey } from '../lib/settings';
 import { ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, CircleEllipsis, Repeat, Check, X, Search, Filter, Download, Printer, Minus, Plus, Copy, List, AlignJustify, CheckCircle2, Receipt, Clock, Shirt, PawPrint, Sofa, Landmark, TrendingUp, Laptop, Sparkles, Gift, Briefcase, Coffee, Music, ShoppingBag, Plane, Gamepad2, Wrench, Scissors, Zap, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const ICON_MAP: Record<string, React.ElementType> = {
@@ -10,7 +10,8 @@ const ICON_MAP: Record<string, React.ElementType> = {
 };
 
 const getCategoryIcon = (category: string, customCats: any[] = []) => {
-  switch(category) {
+  const canonical = resolveCategoryKey(category, customCats);
+  switch(canonical) {
     case 'alimentacao': return <Utensils className="w-4 h-4 text-orange-500" />;
     case 'transporte': return <Car className="w-4 h-4 text-blue-500" />;
     case 'moradia': return <Home className="w-4 h-4 text-violet-500" />;
@@ -26,7 +27,7 @@ const getCategoryIcon = (category: string, customCats: any[] = []) => {
     case 'beleza': return <Sparkles className="w-4 h-4 text-rose-500" />;
     case 'presentes': return <Gift className="w-4 h-4 text-amber-400" />;
     default:
-      const customCat = customCats.find(c => c.id === category);
+      const customCat = customCats.find(c => c.id === canonical || c.id === category);
       if (customCat && (customCat as any).icon && ICON_MAP[(customCat as any).icon]) {
         const Icon = ICON_MAP[(customCat as any).icon];
         return <Icon className="w-4 h-4" style={{ color: customCat.color }} />;
@@ -94,7 +95,7 @@ export function TransactionsTable({
     setEditingId(tx.id);
     setEditDate(tx.originalDate || tx.date);
     setEditDescription(tx.description);
-    setEditCategory(tx.category);
+    setEditCategory(resolveCategoryKey(tx.category, customCats));
     setEditAmount(tx.amount.toFixed(2));
     setEditTotalAmount((tx.totalAmount || tx.amount).toFixed(2));
     setEditCurrentInst((tx.originalCurrentInstallment || tx.currentInstallment)?.toString() || '1');
@@ -176,7 +177,9 @@ export function TransactionsTable({
   const sortedTransactions = useMemo(() => {
     let filterableItems = transactions.filter(tx => {
       const matchesSearch = (tx.description || '').toLowerCase().includes((searchTerm || '').toLowerCase());
-      const matchesCategory = categoryFilter === '' || tx.category === categoryFilter;
+      const matchesCategory = categoryFilter === '' || 
+        tx.category === categoryFilter || 
+        resolveCategoryKey(tx.category, customCats) === categoryFilter;
       const matchesStatus = statusFilter === 'all' ? true : statusFilter === 'paid' ? tx.isPaid : !tx.isPaid;
       return matchesSearch && matchesCategory && matchesStatus;
     });

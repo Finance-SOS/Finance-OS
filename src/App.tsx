@@ -63,6 +63,10 @@ export default function App() {
     clearSession(reason);
   }, []);
 
+  const handleSessionExpired = useCallback(() => {
+    handleLogout('server');
+  }, [handleLogout]);
+
   const {
     showWarningModal,
     countdownSeconds,
@@ -92,7 +96,7 @@ export default function App() {
     previousMonthsAverageExpense,
   } = useTransactions({
     token,
-    onSessionExpired: () => handleLogout('server'),
+    onSessionExpired: handleSessionExpired,
     showToast,
     selectedMonth,
     selectedYear,
@@ -263,7 +267,11 @@ export default function App() {
 
             {currentTab === 'settings' && (
               <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-slate-500">Carregando configurações...</div>}>
-                <Settings transactions={transactions} onLogout={() => handleLogout('manual')} />
+                <Settings 
+                  transactions={transactions} 
+                  filteredTransactions={filteredTransactions} 
+                  onLogout={() => handleLogout('manual')} 
+                />
               </Suspense>
             )}
           </motion.div>

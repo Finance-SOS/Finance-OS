@@ -4,9 +4,12 @@ import {
   CustomCategory, 
   CustomAccount, 
   usePreferences,
-  importBackupData
+  importBackupData,
+  resolveCategoryKey,
+  getCategoryBudget
 } from '../lib/settings';
 import { categoryLabels } from '../lib/constants';
+import { getOccurrences } from '../lib/dateUtils';
 import { Transaction } from '../types';
 import { 
   SaveIcon, 
@@ -44,10 +47,11 @@ export type { SettingsTab };
 
 interface SettingsProps {
   transactions?: Transaction[];
+  filteredTransactions?: Transaction[];
   onLogout?: () => void;
 }
 
-export function Settings({ transactions = [], onLogout }: SettingsProps) {
+export function Settings({ transactions = [], filteredTransactions = [], onLogout }: SettingsProps) {
   const { categories, accounts, saveCategories, saveAccounts } = useSettings();
   const { preferences, updatePreferences } = usePreferences();
   
@@ -114,29 +118,38 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
 
   // Current month expenditure by category for budget monitoring
   const currentMonthSpent = useMemo(() => {
-    const now = new Date();
-    const currentMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     const totals: Record<string, number> = {};
 
-    transactions.forEach(tx => {
-      if (tx.date && tx.date.startsWith(currentMonthPrefix) && tx.type === 'expense') {
-        const cat = tx.category || 'outros';
-        totals[cat] = (totals[cat] || 0) + (Number(tx.amount) || 0);
-      }
+    let txsToUse = filteredTransactions;
+    if (!txsToUse || txsToUse.length === 0) {
+      const now = new Date();
+      const start = new Date(now.getFullYear(), now.getMonth(), 1);
+      const end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+      const occs: Transaction[] = [];
+      transactions.forEach(tx => {
+        occs.push(...getOccurrences(tx, start, end));
+      });
+      txsToUse = occs;
+    }
+
+    txsToUse.forEach(tx => {
+      if (tx.type === 'income') return;
+      const catKey = resolveCategoryKey(tx.category, editingCats);
+      totals[catKey] = (totals[catKey] || 0) + (Number(tx.amount) || 0);
     });
 
     return totals;
-  }, [transactions]);
+  }, [transactions, filteredTransactions, editingCats]);
 
   // Total monthly budget vs Total spent
   const budgetSummary = useMemo(() => {
     let totalCeiling = 0;
     let totalSpent = 0;
-    Object.keys(budgets).forEach(catKey => {
-      const ceiling = budgets[catKey] || 0;
+    editingCats.forEach(cat => {
+      const ceiling = getCategoryBudget(budgets, cat.id, cat.label);
       if (ceiling > 0) {
         totalCeiling += ceiling;
-        totalSpent += (currentMonthSpent[catKey] || 0);
+        totalSpent += (currentMonthSpent[cat.id] || (cat.label ? currentMonthSpent[cat.label] : 0) || 0);
       }
     });
     return {
@@ -145,7 +158,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
       remaining: Math.max(0, totalCeiling - totalSpent),
       percentage: totalCeiling > 0 ? Math.min(Math.round((totalSpent / totalCeiling) * 100), 100) : 0
     };
-  }, [budgets, currentMonthSpent]);
+  }, [budgets, currentMonthSpent, editingCats]);
 
   const handleSave = () => {
     const validCats = editingCats.filter(c => c.label.trim() !== '');
@@ -153,6 +166,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
     saveCategories(validCats);
     saveAccounts(validAccs);
     localStorage.setItem('user_budgets', JSON.stringify(budgets));
+    window.dispatchEvent(new Event('settings-updated'));
     setSavedSuccess(true);
     setHasUnsavedChanges(false);
     setTimeout(() => setSavedSuccess(false), 2800);
@@ -185,6 +199,14 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
 
   const removeCategory = (id: string) => {
     setEditingCats(editingCats.filter(c => c.id !== id));
+    setBudgets(prev => {
+      if (!(id in prev)) return prev;
+      const copy = { ...prev };
+      delete copy[id];
+      localStorage.setItem('user_budgets', JSON.stringify(copy));
+      window.dispatchEvent(new Event('settings-updated'));
+      return copy;
+    });
     setHasUnsavedChanges(true);
   };
 
@@ -220,6 +242,7 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
     setBudgets(updated);
     setHasUnsavedChanges(true);
     localStorage.setItem('user_budgets', JSON.stringify(updated));
+    window.dispatchEvent(new Event('settings-updated'));
   };
 
   const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -252,12 +275,14 @@ export function Settings({ transactions = [], onLogout }: SettingsProps) {
   }, [editingCats, categorySearch]);
 
   const allAvailableCategoryKeys = useMemo(() => {
-    const keys = Object.keys(categoryLabels);
-    editingCats.forEach(c => {
-      if (!keys.includes(c.id)) keys.push(c.id);
+    const keys = editingCats.map(c => c.id);
+    Object.keys(budgets).forEach(bKey => {
+      if (budgets[bKey] > 0 && !keys.includes(bKey)) {
+        keys.push(bKey);
+      }
     });
     return keys;
-  }, [editingCats]);
+  }, [editingCats, budgets]);
 
   // Sidebar navigation menu definition with sections
   const NAV_SECTIONS = [

@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { formatCurrency } from '../../lib/utils';
-import { Target } from 'lucide-react';
+import { Target, ChevronDown, ChevronUp } from 'lucide-react';
 
 export interface CategoryBudgetAlert {
   catKey: string;
@@ -35,6 +35,11 @@ export const BudgetMonitoringWidget: React.FC<BudgetMonitoringWidgetProps> = ({
   year,
   onNavigateToCategory,
 }) => {
+  const [showAll, setShowAll] = useState(false);
+  const displayedAlerts = showAll 
+    ? budgetMetrics.categoryAlerts 
+    : budgetMetrics.categoryAlerts.slice(0, 4);
+
   return (
     <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs p-6 transition-all">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/70 dark:border-white/10">
@@ -102,41 +107,56 @@ export const BudgetMonitoringWidget: React.FC<BudgetMonitoringWidgetProps> = ({
           </div>
 
           {/* Category Level Budget Chips */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
-            {budgetMetrics.categoryAlerts.slice(0, 4).map((cat) => (
-              <div 
-                key={cat.catKey}
-                onClick={() => onNavigateToCategory?.(cat.catKey)}
-                className="p-3 rounded-xl bg-slate-50 dark:bg-[#0d1424] border border-slate-200 dark:border-slate-800 hover:border-indigo-400/50 transition-all cursor-pointer"
-                title="Clique para filtrar transações desta categoria"
-              >
-                <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <div className="flex items-center gap-1.5 truncate">
-                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.catColor }} />
-                    <span className="text-xs font-bold text-slate-800 dark:text-zinc-200 truncate">{cat.catLabel}</span>
+          <div className="space-y-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
+              {displayedAlerts.map((cat) => (
+                <div 
+                  key={cat.catKey}
+                  onClick={() => onNavigateToCategory?.(cat.catKey)}
+                  className="p-3 rounded-xl bg-slate-50 dark:bg-[#0d1424] border border-slate-200 dark:border-slate-800 hover:border-indigo-400/50 transition-all cursor-pointer shadow-xs"
+                  title="Clique para filtrar transações desta categoria"
+                >
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <div className="flex items-center gap-1.5 truncate">
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.catColor }} />
+                      <span className="text-xs font-bold text-slate-800 dark:text-zinc-200 truncate">{cat.catLabel}</span>
+                    </div>
+                    <span className={`text-[10px] font-black px-1.5 py-0.2 rounded-md ${
+                      cat.isOver 
+                        ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 font-mono-numbers' 
+                        : 'bg-slate-200/80 dark:bg-white/10 text-slate-700 dark:text-zinc-300 font-mono-numbers'
+                    }`}>
+                      {cat.catPct.toFixed(0)}%
+                    </span>
                   </div>
-                  <span className={`text-[10px] font-black px-1.5 py-0.2 rounded-md ${
-                    cat.isOver 
-                      ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 font-mono-numbers' 
-                      : 'bg-slate-200/80 dark:bg-white/10 text-slate-700 dark:text-zinc-300 font-mono-numbers'
-                  }`}>
-                    {cat.catPct.toFixed(0)}%
-                  </span>
-                </div>
 
-                <div className="flex items-baseline justify-between text-[11px] font-semibold text-slate-500 dark:text-zinc-400">
-                  <span className="font-mono-numbers text-slate-900 dark:text-zinc-200">{formatCurrency(cat.spent)}</span>
-                  <span className="font-mono-numbers text-[10px]">teto {formatCurrency(cat.limit)}</span>
-                </div>
+                  <div className="flex items-baseline justify-between text-[11px] font-semibold text-slate-500 dark:text-zinc-400">
+                    <span className="font-mono-numbers text-slate-900 dark:text-zinc-200">{formatCurrency(cat.spent)}</span>
+                    <span className="font-mono-numbers text-[10px]">teto {formatCurrency(cat.limit)}</span>
+                  </div>
 
-                <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-white/10 mt-2 overflow-hidden">
-                  <div 
-                    className={`h-full rounded-full ${cat.isOver ? 'bg-rose-500' : 'bg-indigo-500'}`}
-                    style={{ width: `${Math.min(100, cat.catPct)}%` }}
-                  />
+                  <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-white/10 mt-2 overflow-hidden">
+                    <div 
+                      className={`h-full rounded-full ${cat.isOver ? 'bg-rose-500' : 'bg-indigo-500'}`}
+                      style={{ width: `${Math.min(100, cat.catPct)}%` }}
+                    />
+                  </div>
                 </div>
+              ))}
+            </div>
+
+            {budgetMetrics.categoryAlerts.length > 4 && (
+              <div className="flex justify-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowAll(!showAll)}
+                  className="flex items-center gap-1 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors py-1 px-3 rounded-lg hover:bg-indigo-50 dark:hover:bg-white/5 cursor-pointer"
+                >
+                  <span>{showAll ? 'Mostrar menos' : `Ver todas as ${budgetMetrics.categoryAlerts.length} categorias`}</span>
+                  {showAll ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </button>
               </div>
-            ))}
+            )}
           </div>
         </div>
       ) : (

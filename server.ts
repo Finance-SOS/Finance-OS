@@ -106,16 +106,30 @@ app.use("/api", (req, _res, next) => {
 });
 
 // Rate Limiting
+const isDev = process.env.NODE_ENV !== "production";
+
+const isLocalhost = (req: any) => {
+  const ip = req.ip || req.connection?.remoteAddress || '';
+  return isDev && (
+    ip === '127.0.0.1' || 
+    ip === '::1' || 
+    ip === '::ffff:127.0.0.1' || 
+    req.hostname === 'localhost'
+  );
+};
+
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 300, // Limit each IP to 300 requests per 15 minutes
+  max: isDev ? 10000 : 500, // Generous ceiling in dev
+  skip: isLocalhost,
   message: { error: "Muitas requisições a partir deste IP. Por favor, aguarde alguns instantes." },
 });
 app.use("/api/", apiLimiter);
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 50, // Limit each IP to 50 auth requests per 15 minutes
+  max: isDev ? 2000 : 50,
+  skip: isLocalhost,
   message: { error: "Muitas tentativas de autenticação a partir deste IP. Por favor, tente novamente em alguns minutos." },
 });
 app.use("/api/auth/", authLimiter);
