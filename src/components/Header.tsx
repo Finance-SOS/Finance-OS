@@ -1,5 +1,5 @@
-import React from 'react';
-import { motion } from 'motion/react';
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { 
   WalletIcon, 
   PlusIcon, 
@@ -16,7 +16,9 @@ import {
   Calendar,
   Sparkles,
   Database,
-  RotateCcw
+  RotateCcw,
+  User,
+  ChevronDown
 } from 'lucide-react';
 import { AppPreferences } from '../lib/settings';
 
@@ -83,6 +85,36 @@ export function Header({
   const now = new Date();
   const isCurrentMonthActive = selectedMonth === now.getMonth() && selectedYear === now.getFullYear();
 
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) {
+        setIsProfileMenuOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsProfileMenuOpen(false);
+      }
+    }
+
+    if (isProfileMenuOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleKeyDown);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isProfileMenuOpen]);
+
+  const userInitial = (user?.name?.[0] || user?.email?.[0] || 'U').toUpperCase();
+  const userDisplayName = user?.name || user?.email?.split('@')[0] || 'Usuário';
+
   const navTabs = [
     { id: 'overview' as const, label: 'Visão Geral', icon: LayoutDashboard },
     { id: 'transactions' as const, label: 'Faturas & Lançamentos', icon: ListOrdered },
@@ -126,7 +158,7 @@ export function Header({
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                 </span>
-                <span className="text-emerald-700 dark:text-emerald-400">Atlas Online</span>
+                <span className="text-emerald-700 dark:text-emerald-400">Conectado</span>
               </>
             ) : (
               <>
@@ -172,15 +204,8 @@ export function Header({
           </div>
         </div>
 
-        {/* Right Controls: User Profile, Privacy, Theme, Logout */}
+        {/* Right Controls: Privacy, Theme, Profile Dropdown with Logout */}
         <div className="flex gap-2 items-center">
-          {user && (
-            <div className="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-zinc-300 shadow-2xs">
-              <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
-              <span className="truncate max-w-40">{user.email}</span>
-            </div>
-          )}
-
           {/* Quick Privacy Mode Toggle Button */}
           <button 
             type="button"
@@ -215,15 +240,103 @@ export function Header({
             )}
           </button>
 
-          {/* Logout */}
-          <button 
-            type="button"
-            onClick={onLogout}
-            className="w-9 h-9 rounded-xl flex items-center justify-center bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-zinc-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-300 dark:hover:border-rose-800 transition-all cursor-pointer shadow-xs"
-            title="Encerrar Sessão"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
+          {/* Profile Menu Trigger & Dropdown */}
+          <div className="relative" ref={profileMenuRef}>
+            <button
+              type="button"
+              onClick={() => setIsProfileMenuOpen(prev => !prev)}
+              className={`flex items-center gap-2 p-1 sm:pl-1.5 sm:pr-2.5 sm:py-1 rounded-xl border transition-all cursor-pointer shadow-xs ${
+                isProfileMenuOpen
+                  ? 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-300 dark:border-indigo-700 text-indigo-600 dark:text-indigo-400 ring-2 ring-indigo-500/20'
+                  : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-slate-700/80'
+              }`}
+              aria-label="Menu do Perfil"
+              aria-expanded={isProfileMenuOpen}
+              title="Menu do Perfil"
+            >
+              <div className="relative w-7 h-7 rounded-lg bg-linear-to-tr from-indigo-600 via-indigo-500 to-violet-600 flex items-center justify-center text-white text-xs font-black shadow-xs">
+                {user ? (
+                  <span>{userInitial}</span>
+                ) : (
+                  <User className="w-3.5 h-3.5" />
+                )}
+                <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-800"></span>
+              </div>
+              <span className="hidden sm:inline text-xs font-bold text-slate-700 dark:text-zinc-200 truncate max-w-28">
+                {userDisplayName}
+              </span>
+              <ChevronDown className={`w-3.5 h-3.5 text-slate-400 dark:text-zinc-400 transition-transform duration-200 ${isProfileMenuOpen ? 'rotate-180 text-indigo-500' : ''}`} />
+            </button>
+
+            {/* Dropdown Menu */}
+            <AnimatePresence>
+              {isProfileMenuOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 8, scale: 0.95 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 8, scale: 0.95 }}
+                  transition={{ duration: 0.15, ease: 'easeOut' }}
+                  className="absolute right-0 top-full mt-2 w-64 rounded-2xl bg-white/95 dark:bg-[#0f172a]/95 backdrop-blur-xl border border-slate-200/90 dark:border-slate-800 shadow-xl shadow-slate-900/10 dark:shadow-black/50 z-50 p-2 overflow-hidden"
+                >
+                  {/* User Info Card */}
+                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-100 dark:border-slate-700/60 mb-1">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-9 h-9 rounded-xl bg-linear-to-tr from-indigo-600 via-indigo-500 to-violet-600 flex items-center justify-center text-white text-sm font-black shadow-xs shrink-0">
+                        {userInitial}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                          {userDisplayName}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+                          {user?.email || 'Usuário Local'}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-2 pt-2 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between text-[10px] font-semibold text-slate-500 dark:text-zinc-400">
+                      <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-bold">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        Conectado
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold uppercase tracking-wider text-[9px] border border-indigo-500/20">
+                        Pro
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Navigation Links */}
+                  <div className="py-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCurrentTab('settings');
+                        setIsProfileMenuOpen(false);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
+                    >
+                      <SettingsIcon className="w-4 h-4 text-slate-400 dark:text-zinc-400" />
+                      <span>Configurações</span>
+                    </button>
+                  </div>
+
+                  <div className="border-t border-slate-100 dark:border-slate-800 my-1"></div>
+
+                  {/* Logout Button */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsProfileMenuOpen(false);
+                      onLogout();
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-700 dark:hover:text-rose-300 transition-colors cursor-pointer group"
+                  >
+                    <LogOut className="w-4 h-4 text-rose-500 group-hover:translate-x-0.5 transition-transform" />
+                    <span>Sair</span>
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
       </nav>
 
