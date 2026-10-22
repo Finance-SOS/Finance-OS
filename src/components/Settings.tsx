@@ -14,7 +14,8 @@ import {
   fetchBudgetsFromDatabase,
   getBudgets,
   saveBudgets,
-  savePreferences
+  savePreferences,
+  updateUserProfile
 } from '../lib/settings';
 import { categoryLabels, APP_INFO } from '../lib/constants';
 import { getOccurrences } from '../lib/dateUtils';
@@ -99,6 +100,38 @@ export function Settings({
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Estado compartilhado de edição de perfil
+  const [editingProfile, setEditingProfile] = useState<{
+    name: string;
+    avatar: string;
+    phone: string;
+    bio: string;
+    occupation: string;
+  }>(() => ({
+    name: propCurrentUser?.name || '',
+    avatar: propCurrentUser?.avatar || '',
+    phone: propCurrentUser?.phone || '',
+    bio: propCurrentUser?.bio || '',
+    occupation: propCurrentUser?.occupation || '',
+  }));
+
+  useEffect(() => {
+    if (propCurrentUser) {
+      setEditingProfile({
+        name: propCurrentUser.name || '',
+        avatar: propCurrentUser.avatar || '',
+        phone: propCurrentUser.phone || '',
+        bio: propCurrentUser.bio || '',
+        occupation: propCurrentUser.occupation || '',
+      });
+    }
+  }, [propCurrentUser]);
+
+  const handleProfileChange = (updates: Partial<typeof editingProfile>) => {
+    setEditingProfile(prev => ({ ...prev, ...updates }));
+    setHasUnsavedChanges(true);
+  };
 
   // Auto-fetch fresh budgets from database on mount without clicking anything
   useEffect(() => {
@@ -205,13 +238,24 @@ export function Settings({
 
       // 2. Envia de forma síncrona diretamente para o MongoDB Atlas para persistir de vez
       const token = localStorage.getItem('token');
+      const promises: Promise<any>[] = [];
+
       if (token) {
-        await Promise.all([
+        promises.push(
           exportCategoriesToDatabase(validCats, token),
           exportAccountsToDatabase(validAccs, token),
           exportBudgetsToDatabase(budgets, token),
-          exportPreferencesToDatabase(preferences, token),
-        ]);
+          exportPreferencesToDatabase(preferences, token)
+        );
+      }
+
+      // 3. Salva e sincroniza o perfil do usuário no MongoDB Atlas
+      promises.push(updateUserProfile(editingProfile));
+
+      const results = await Promise.allSettled(promises);
+      const profileResult = results[results.length - 1];
+      if (profileResult.status === 'fulfilled' && profileResult.value?.user) {
+        if (onUpdateUser) onUpdateUser(profileResult.value.user);
       }
 
       setSavedSuccess(true);
@@ -236,7 +280,7 @@ export function Settings({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [editingCats, editingAccs, budgets, preferences]);
+  }, [editingCats, editingAccs, budgets, preferences, editingProfile]);
 
   const addCategory = () => {
     const id = `cat_${Math.random().toString(36).substring(2, 8)}`;
@@ -585,8 +629,12 @@ export function Settings({
           {activeTab === 'perfil' && (
             <PerfilTab 
               currentUser={currentUser} 
+              profileData={editingProfile}
+              onProfileChange={handleProfileChange}
               onUpdateUser={onUpdateUser} 
               setHasUnsavedChanges={setHasUnsavedChanges} 
+              onSave={handleSave}
+              isSavingGlobal={isSaving}
             />
           )}
 

@@ -616,8 +616,8 @@ app.get("/api/auth/verify", authenticateToken, async (req: any, res: any) => {
   }
 });
 
-// Update Profile endpoint
-app.put("/api/auth/profile", authenticateToken, async (req: any, res: any) => {
+// Update Profile endpoint (PUT & PATCH)
+const handleProfileUpdate = async (req: any, res: any) => {
   try {
     await connectDB();
     if (!isConnected) return res.status(503).json({ error: "Banco de dados desconectado" });
@@ -631,8 +631,11 @@ app.put("/api/auth/profile", authenticateToken, async (req: any, res: any) => {
     if (bio !== undefined) updateData.bio = typeof bio === 'string' ? bio.trim() : '';
     if (occupation !== undefined) updateData.occupation = typeof occupation === 'string' ? occupation.trim() : '';
 
+    const targetUserId = req.user?.userId || req.user?.id || req.user?._id;
+    if (!targetUserId) return res.status(401).json({ error: "Identificador de usuário ausente no token" });
+
     const user = await UserModel.findByIdAndUpdate(
-      req.user.userId,
+      targetUserId,
       { $set: updateData },
       { new: true, runValidators: true }
     );
@@ -648,7 +651,10 @@ app.put("/api/auth/profile", authenticateToken, async (req: any, res: any) => {
     console.error("Erro ao atualizar perfil:", error);
     return res.status(500).json({ error: error?.message || "Falha ao atualizar dados do perfil" });
   }
-});
+};
+
+app.put("/api/auth/profile", authenticateToken, handleProfileUpdate);
+app.patch("/api/auth/profile", authenticateToken, handleProfileUpdate);
 
 app.post("/api/auth/forgot-password", async (req, res) => {
   try {

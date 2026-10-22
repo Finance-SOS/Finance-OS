@@ -54,40 +54,65 @@ const PRESET_AVATARS = [
 
 interface PerfilTabProps {
   currentUser?: any;
+  profileData?: {
+    name: string;
+    avatar: string;
+    phone: string;
+    bio: string;
+    occupation: string;
+  };
+  onProfileChange?: (updates: Partial<{
+    name: string;
+    avatar: string;
+    phone: string;
+    bio: string;
+    occupation: string;
+  }>) => void;
   onUpdateUser?: (updatedUser: any) => void;
   setHasUnsavedChanges?: (hasChanges: boolean) => void;
+  onSave?: () => Promise<void>;
+  isSavingGlobal?: boolean;
 }
 
 export const PerfilTab: React.FC<PerfilTabProps> = ({
   currentUser,
+  profileData,
+  onProfileChange,
   onUpdateUser,
   setHasUnsavedChanges,
+  onSave,
+  isSavingGlobal = false,
 }) => {
-  const [name, setName] = useState(currentUser?.name || '');
-  const [email] = useState(currentUser?.email || '');
-  const [phone, setPhone] = useState(currentUser?.phone || '');
-  const [bio, setBio] = useState(currentUser?.bio || '');
-  const [occupation, setOccupation] = useState(currentUser?.occupation || '');
-  const [avatar, setAvatar] = useState(currentUser?.avatar || '');
+  // Estado local com fallback caso não seja controlado externamente
+  const [localName, setLocalName] = useState(currentUser?.name || '');
+  const [localPhone, setLocalPhone] = useState(currentUser?.phone || '');
+  const [localBio, setLocalBio] = useState(currentUser?.bio || '');
+  const [localOccupation, setLocalOccupation] = useState(currentUser?.occupation || '');
+  const [localAvatar, setLocalAvatar] = useState(currentUser?.avatar || '');
 
-  const [isSaving, setIsSaving] = useState(false);
+  const name = profileData ? profileData.name : localName;
+  const avatar = profileData ? profileData.avatar : localAvatar;
+  const phone = profileData ? profileData.phone : localPhone;
+  const bio = profileData ? profileData.bio : localBio;
+  const occupation = profileData ? profileData.occupation : localOccupation;
+  const email = currentUser?.email || '';
+
+  const [isSavingLocal, setIsSavingLocal] = useState(false);
+  const isSaving = isSavingLocal || isSavingGlobal;
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Sincroniza o estado interno se o currentUser mudar externamente
-  useEffect(() => {
-    if (currentUser) {
-      setName(currentUser.name || '');
-      setPhone(currentUser.phone || '');
-      setBio(currentUser.bio || '');
-      setOccupation(currentUser.occupation || '');
-      setAvatar(currentUser.avatar || '');
+  const handleFieldChange = (field: string, value: string) => {
+    if (onProfileChange) {
+      onProfileChange({ [field]: value });
+    } else {
+      if (field === 'name') setLocalName(value);
+      if (field === 'phone') setLocalPhone(value);
+      if (field === 'bio') setLocalBio(value);
+      if (field === 'occupation') setLocalOccupation(value);
+      if (field === 'avatar') setLocalAvatar(value);
     }
-  }, [currentUser]);
-
-  const handleInputChange = (setter: React.Dispatch<React.SetStateAction<string>>, val: string) => {
-    setter(val);
     setErrorMessage(null);
     if (setHasUnsavedChanges) setHasUnsavedChanges(true);
   };
@@ -103,9 +128,8 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
 
     try {
       const compressedDataUrl = await compressAvatarImage(file, 256);
-      setAvatar(compressedDataUrl);
+      handleFieldChange('avatar', compressedDataUrl);
       setErrorMessage(null);
-      if (setHasUnsavedChanges) setHasUnsavedChanges(true);
     } catch (err) {
       console.error('Falha ao processar foto de perfil:', err);
       setErrorMessage('Erro ao processar imagem. Tente uma foto diferente.');
@@ -113,23 +137,28 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
   };
 
   const handleSelectPreset = (svgData: string) => {
-    setAvatar(svgData);
+    handleFieldChange('avatar', svgData);
     setErrorMessage(null);
-    if (setHasUnsavedChanges) setHasUnsavedChanges(true);
   };
 
   const handleRemoveAvatar = () => {
-    setAvatar('');
+    handleFieldChange('avatar', '');
     setErrorMessage(null);
-    if (setHasUnsavedChanges) setHasUnsavedChanges(true);
   };
 
   const handleSaveProfile = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    setIsSaving(true);
+    if (onSave) {
+      await onSave();
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+      return;
+    }
+
+    setIsSavingLocal(true);
     setErrorMessage(null);
 
-    const profileData = {
+    const dataToSave = profileData || {
       name: name.trim(),
       avatar: avatar || '',
       phone: phone.trim(),
@@ -137,8 +166,8 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
       occupation: occupation.trim(),
     };
 
-    const res = await updateUserProfile(profileData);
-    setIsSaving(false);
+    const res = await updateUserProfile(dataToSave);
+    setIsSavingLocal(false);
 
     if (res.success && res.user) {
       setSaveSuccess(true);
@@ -345,7 +374,7 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                 <input
                   type="text"
                   value={name}
-                  onChange={(e) => handleInputChange(setName, e.target.value)}
+                  onChange={(e) => handleFieldChange('name', e.target.value)}
                   placeholder="Ex: Rafael Moura"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-slate-900 dark:text-zinc-100 text-xs font-bold focus:outline-hidden focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all placeholder:text-slate-400"
                 />
@@ -381,7 +410,7 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                 <input
                   type="text"
                   value={phone}
-                  onChange={(e) => handleInputChange(setPhone, e.target.value)}
+                  onChange={(e) => handleFieldChange('phone', e.target.value)}
                   placeholder="Ex: (11) 98765-4321"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-slate-900 dark:text-zinc-100 text-xs font-bold focus:outline-hidden focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all placeholder:text-slate-400"
                 />
@@ -396,7 +425,7 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                 <input
                   type="text"
                   value={occupation}
-                  onChange={(e) => handleInputChange(setOccupation, e.target.value)}
+                  onChange={(e) => handleFieldChange('occupation', e.target.value)}
                   placeholder="Ex: Engenheiro de Software, Consultor Financeiro, Empreendedor..."
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-slate-900 dark:text-zinc-100 text-xs font-bold focus:outline-hidden focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all placeholder:text-slate-400"
                 />
@@ -411,14 +440,14 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                 <textarea
                   rows={3}
                   value={bio}
-                  onChange={(e) => handleInputChange(setBio, e.target.value)}
+                  onChange={(e) => handleFieldChange('bio', e.target.value)}
                   placeholder="Ex: Foco no controle de gastos recorrentes, construção de reserva de emergência e investimentos de longo prazo."
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-slate-900 dark:text-zinc-100 text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all placeholder:text-slate-400 resize-none"
                 />
               </div>
             </div>
 
-            {/* Botão de Salvar Perfil */}
+            {/* Botão de Salvar Alterações */}
             <div className="pt-4 flex items-center justify-end gap-3 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="submit"
@@ -428,17 +457,17 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                 {isSaving ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Salvando no Banco...</span>
+                    <span>Salvando Alterações...</span>
                   </>
                 ) : saveSuccess ? (
                   <>
                     <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
-                    <span>Perfil Atualizado!</span>
+                    <span>Salvo com Sucesso!</span>
                   </>
                 ) : (
                   <>
                     <Save className="w-4 h-4 stroke-[2.5]" />
-                    <span>Salvar Perfil no Banco</span>
+                    <span>Salvar Alterações</span>
                   </>
                 )}
               </button>
