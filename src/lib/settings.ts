@@ -818,3 +818,51 @@ export async function importBackupData(jsonString: string): Promise<boolean> {
   }
 }
 
+/**
+ * Atualiza os dados de personalização de perfil do usuário (nome, avatar, telefone, bio, ocupação)
+ * tanto no MongoDB Atlas quanto no estado local.
+ */
+export async function updateUserProfile(profileData: {
+  name?: string;
+  avatar?: string;
+  phone?: string;
+  bio?: string;
+  occupation?: string;
+}): Promise<{ success: boolean; user?: any; error?: string }> {
+  try {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    if (!token) {
+      const local = localStorage.getItem('user_data');
+      const currentUser = local ? JSON.parse(local) : {};
+      const updated = { ...currentUser, ...profileData };
+      localStorage.setItem('user_data', JSON.stringify(updated));
+      window.dispatchEvent(new CustomEvent('user-profile-updated', { detail: updated }));
+      return { success: true, user: updated };
+    }
+
+    const res = await fetch('/api/auth/profile', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+      body: JSON.stringify(profileData),
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      return { success: false, error: data.error || 'Erro ao atualizar perfil' };
+    }
+
+    if (data.user) {
+      localStorage.setItem('user_data', JSON.stringify(data.user));
+      window.dispatchEvent(new CustomEvent('user-profile-updated', { detail: data.user }));
+    }
+
+    return { success: true, user: data.user };
+  } catch (err: any) {
+    return { success: false, error: err.message || 'Falha na conexão com o servidor' };
+  }
+}
+
+

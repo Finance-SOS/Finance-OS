@@ -5,6 +5,11 @@ import type { IncomingMessage, ServerResponse } from 'http';
 const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true },
   password: { type: String, required: true },
+  name: { type: String, trim: true },
+  avatar: { type: String },
+  phone: { type: String, trim: true },
+  bio: { type: String, trim: true },
+  occupation: { type: String, trim: true },
   resetCode: { type: String },
   resetCodeExpires: { type: Date },
 }, { timestamps: true });

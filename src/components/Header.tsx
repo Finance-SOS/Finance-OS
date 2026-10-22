@@ -32,7 +32,8 @@ export interface HeaderProps {
   // System & User Status
   isDatabaseConnected: boolean;
   isLoading?: boolean;
-  user?: { email?: string; name?: string } | null;
+  user?: { email?: string; name?: string; avatar?: string; occupation?: string; phone?: string; bio?: string } | null;
+  onNavigateToSettings?: (tab?: any) => void;
 
   // Preferences & Appearance
   preferences: AppPreferences;
@@ -64,6 +65,7 @@ export function Header({
   isDatabaseConnected,
   isLoading,
   user,
+  onNavigateToSettings,
   preferences,
   updatePreferences,
   isDark,
@@ -254,8 +256,10 @@ export function Header({
               aria-expanded={isProfileMenuOpen}
               title="Menu do Perfil"
             >
-              <div className="relative w-7 h-7 rounded-lg bg-linear-to-tr from-indigo-600 via-indigo-500 to-violet-600 flex items-center justify-center text-white text-xs font-black shadow-xs">
-                {user ? (
+              <div className="relative w-7 h-7 rounded-lg bg-linear-to-tr from-indigo-600 via-indigo-500 to-violet-600 flex items-center justify-center text-white text-xs font-black shadow-xs overflow-hidden">
+                {user?.avatar ? (
+                  <img src={user.avatar} alt={userDisplayName} className="w-full h-full object-cover" />
+                ) : user ? (
                   <span>{userInitial}</span>
                 ) : (
                   <User className="w-3.5 h-3.5" />
@@ -281,8 +285,12 @@ export function Header({
                   {/* User Info Card */}
                   <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-100 dark:border-slate-700/60 mb-1">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-xl bg-linear-to-tr from-indigo-600 via-indigo-500 to-violet-600 flex items-center justify-center text-white text-sm font-black shadow-xs shrink-0">
-                        {userInitial}
+                      <div className="w-9 h-9 rounded-xl bg-linear-to-tr from-indigo-600 via-indigo-500 to-violet-600 flex items-center justify-center text-white text-sm font-black shadow-xs shrink-0 overflow-hidden">
+                        {user?.avatar ? (
+                          <img src={user.avatar} alt={userDisplayName} className="w-full h-full object-cover" />
+                        ) : (
+                          <span>{userInitial}</span>
+                        )}
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
@@ -305,12 +313,32 @@ export function Header({
                   </div>
 
                   {/* Navigation Links */}
-                  <div className="py-1">
+                  <div className="py-1 space-y-0.5">
                     <button
                       type="button"
                       onClick={() => {
-                        setCurrentTab('settings');
                         setIsProfileMenuOpen(false);
+                        if (onNavigateToSettings) {
+                          onNavigateToSettings('perfil');
+                        } else {
+                          setCurrentTab('settings');
+                        }
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-zinc-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-600 transition-colors cursor-pointer group"
+                    >
+                      <User className="w-4 h-4 text-slate-400 dark:text-zinc-400 group-hover:text-indigo-500 transition-colors" />
+                      <span>Meu Perfil</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsProfileMenuOpen(false);
+                        if (onNavigateToSettings) {
+                          onNavigateToSettings('aparencia');
+                        } else {
+                          setCurrentTab('settings');
+                        }
                       }}
                       className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
                     >

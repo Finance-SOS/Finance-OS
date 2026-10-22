@@ -49,6 +49,8 @@ import { ContasTab } from './settings/tabs/ContasTab';
 import { OrcamentosTab } from './settings/tabs/OrcamentosTab';
 import { SegurancaTab } from './settings/tabs/SegurancaTab';
 import { DadosTab } from './settings/tabs/DadosTab';
+import { PerfilTab } from './settings/tabs/PerfilTab';
+import { User } from 'lucide-react';
 
 // Re-exports for backwards compatibility
 export { ICON_OPTIONS, COLOR_PALETTE_GROUPS, ACCOUNT_SUGGESTIONS };
@@ -58,13 +60,29 @@ interface SettingsProps {
   transactions?: Transaction[];
   filteredTransactions?: Transaction[];
   onLogout?: () => void;
+  currentUser?: any;
+  onUpdateUser?: (updatedUser: any) => void;
+  initialTab?: SettingsTab;
 }
 
-export function Settings({ transactions = [], filteredTransactions = [], onLogout }: SettingsProps) {
+export function Settings({ 
+  transactions = [], 
+  filteredTransactions = [], 
+  onLogout,
+  currentUser: propCurrentUser,
+  onUpdateUser,
+  initialTab = 'perfil'
+}: SettingsProps) {
   const { categories, accounts, saveCategories, saveAccounts } = useSettings();
   const { preferences, updatePreferences } = usePreferences();
   
-  const [activeTab, setActiveTab] = useState<SettingsTab>('aparencia');
+  const [activeTab, setActiveTab] = useState<SettingsTab>(() => initialTab || 'perfil');
+
+  useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab]);
   const [editingCats, setEditingCats] = useState<CustomCategory[]>(() => categories);
   const [editingAccs, setEditingAccs] = useState<CustomAccount[]>(() => accounts);
   const [categorySearch, setCategorySearch] = useState('');
@@ -104,13 +122,14 @@ export function Settings({ transactions = [], filteredTransactions = [], onLogou
   }, [activeTab]);
 
   const currentUser = useMemo(() => {
+    if (propCurrentUser) return propCurrentUser;
     try {
       const s = localStorage.getItem('user_data');
       return s ? JSON.parse(s) : null;
     } catch {
       return null;
     }
-  }, []);
+  }, [propCurrentUser]);
 
   const handleTerminateSession = () => {
     if (window.confirm('Deseja realmente encerrar a sua sessão ativa agora?')) {
@@ -323,6 +342,17 @@ export function Settings({ transactions = [], filteredTransactions = [], onLogou
   // Sidebar navigation menu definition with sections
   const NAV_SECTIONS = [
     {
+      groupTitle: 'Conta & Perfil',
+      items: [
+        {
+          id: 'perfil' as SettingsTab,
+          label: 'Meu Perfil',
+          desc: 'Foto, nome e dados pessoais',
+          icon: User,
+        },
+      ]
+    },
+    {
       groupTitle: 'Preferências & Sistema',
       items: [
         {
@@ -509,13 +539,21 @@ export function Settings({ transactions = [], filteredTransactions = [], onLogou
             {/* Quick Session Info Card in Sidebar */}
             {currentUser && (
               <div className="pt-3 border-t border-slate-200/60 dark:border-slate-800/80 px-2 flex items-center justify-between">
-                <div className="min-w-0 pr-2">
-                  <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    Conta Ativa
+                <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                  <div className="w-8 h-8 rounded-xl bg-linear-to-tr from-indigo-600 via-indigo-500 to-violet-600 flex items-center justify-center text-white text-xs font-black shadow-xs shrink-0 overflow-hidden">
+                    {currentUser.avatar ? (
+                      <img src={currentUser.avatar} alt="Avatar" className="w-full h-full object-cover" />
+                    ) : (
+                      <span>{(currentUser.name?.[0] || currentUser.email?.[0] || 'U').toUpperCase()}</span>
+                    )}
                   </div>
-                  <div className="text-xs font-black text-slate-800 dark:text-zinc-200 truncate mt-0.5">
-                    {currentUser.email || currentUser.name || 'Usuário'}
+                  <div className="min-w-0">
+                    <div className="text-xs font-black text-slate-800 dark:text-zinc-200 truncate">
+                      {currentUser.name || currentUser.email?.split('@')[0] || 'Usuário'}
+                    </div>
+                    <div className="text-[10px] text-slate-400 dark:text-zinc-500 truncate">
+                      {currentUser.email}
+                    </div>
                   </div>
                 </div>
                 <button
@@ -544,6 +582,14 @@ export function Settings({ transactions = [], filteredTransactions = [], onLogou
 
         {/* RIGHT MAIN CONTENT AREA */}
         <main className="space-y-6 min-w-0">
+          {activeTab === 'perfil' && (
+            <PerfilTab 
+              currentUser={currentUser} 
+              onUpdateUser={onUpdateUser} 
+              setHasUnsavedChanges={setHasUnsavedChanges} 
+            />
+          )}
+
           {activeTab === 'aparencia' && (
             <AparenciaTab 
               preferences={preferences} 

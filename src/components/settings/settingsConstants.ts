@@ -136,4 +136,4 @@ export const ACCOUNT_SUGGESTIONS: string[] = [
   'Banco do Brasil'
 ];
 
-export type SettingsTab = 'aparencia' | 'categorias' | 'contas' | 'orcamentos' | 'seguranca' | 'dados';
+export type SettingsTab = 'perfil' | 'aparencia' | 'categorias' | 'contas' | 'orcamentos' | 'seguranca' | 'dados';

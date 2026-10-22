@@ -95,8 +95,8 @@ app.get("/registerSW.js", (_req, res) => {
   `);
 });
 
-// Body parser with payload limit
-app.use(express.json({ limit: "10kb" }));
+// Body parser with payload limit (10mb para fotos de perfil e importações de backup)
+app.use(express.json({ limit: "10mb" }));
 
 // Prevent NoSQL Injection (compatible with Express 5)
 app.use("/api", (req, _res, next) => {
@@ -212,6 +212,11 @@ connectDB().catch(() => {});
 const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true },
   password: { type: String, required: true },
+  name: { type: String, trim: true },
+  avatar: { type: String },
+  phone: { type: String, trim: true },
+  bio: { type: String, trim: true },
+  occupation: { type: String, trim: true },
   resetCode: { type: String },
   resetCodeExpires: { type: Date },
 }, { timestamps: true });
@@ -231,6 +236,11 @@ userSchema.set('toJSON', {
 interface UserDoc extends mongoose.Document {
   email: string;
   password: string;
+  name?: string;
+  avatar?: string;
+  phone?: string;
+  bio?: string;
+  occupation?: string;
   resetCode?: string;
   resetCodeExpires?: Date;
 }
@@ -603,6 +613,40 @@ app.get("/api/auth/verify", authenticateToken, async (req: any, res: any) => {
     res.json({ user: user.toJSON() });
   } catch (error) {
     res.status(500).json({ error: "Verification failed" });
+  }
+});
+
+// Update Profile endpoint
+app.put("/api/auth/profile", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.status(503).json({ error: "Banco de dados desconectado" });
+
+    const { name, avatar, phone, bio, occupation } = req.body;
+    const updateData: any = {};
+
+    if (name !== undefined) updateData.name = typeof name === 'string' ? name.trim() : '';
+    if (avatar !== undefined) updateData.avatar = typeof avatar === 'string' ? avatar : '';
+    if (phone !== undefined) updateData.phone = typeof phone === 'string' ? phone.trim() : '';
+    if (bio !== undefined) updateData.bio = typeof bio === 'string' ? bio.trim() : '';
+    if (occupation !== undefined) updateData.occupation = typeof occupation === 'string' ? occupation.trim() : '';
+
+    const user = await UserModel.findByIdAndUpdate(
+      req.user.userId,
+      { $set: updateData },
+      { new: true, runValidators: true }
+    );
+
+    if (!user) return res.status(404).json({ error: "Usuário não encontrado" });
+
+    return res.json({
+      success: true,
+      message: "Perfil atualizado com sucesso!",
+      user: user.toJSON(),
+    });
+  } catch (error: any) {
+    console.error("Erro ao atualizar perfil:", error);
+    return res.status(500).json({ error: error?.message || "Falha ao atualizar dados do perfil" });
   }
 });
 

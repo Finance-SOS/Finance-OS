@@ -24,6 +24,7 @@ const months = [
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<'overview' | 'transactions' | 'settings'>('overview');
+  const [settingsTab, setSettingsTab] = useState<any>('perfil');
   const [tableFilter, setTableFilter] = useState<{ status?: string; category?: string }>({ status: 'all', category: '' });
 
   const handleNavigateToTransactions = useCallback((filters?: { status?: string; category?: string }) => {
@@ -31,6 +32,11 @@ export default function App() {
       setTableFilter(filters);
     }
     setCurrentTab('transactions');
+  }, []);
+
+  const handleNavigateToSettings = useCallback((tab: any = 'perfil') => {
+    setSettingsTab(tab);
+    setCurrentTab('settings');
   }, []);
 
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
@@ -158,6 +164,25 @@ export default function App() {
     }
   }, [token, handleLogout]);
 
+  // Listener para sincronização instantânea de atualização de perfil em tempo real
+  useEffect(() => {
+    const handleProfileUpdate = (e: any) => {
+      const updated = e.detail || (() => {
+        try {
+          const raw = localStorage.getItem('user_data');
+          return raw ? JSON.parse(raw) : null;
+        } catch {
+          return null;
+        }
+      })();
+      if (updated) {
+        setUser(updated);
+      }
+    };
+    window.addEventListener('user-profile-updated', handleProfileUpdate);
+    return () => window.removeEventListener('user-profile-updated', handleProfileUpdate);
+  }, []);
+
   const handleLogin = (newToken: string, userData: any, rememberMe = true) => {
     initSession(newToken, userData, rememberMe);
     setToken(newToken);
@@ -221,6 +246,7 @@ export default function App() {
         isDatabaseConnected={isDatabaseConnected}
         isLoading={isLoading}
         user={user}
+        onNavigateToSettings={handleNavigateToSettings}
         preferences={preferences}
         updatePreferences={updatePreferences}
         isDark={isDark}
@@ -287,6 +313,9 @@ export default function App() {
                   transactions={transactions} 
                   filteredTransactions={filteredTransactions} 
                   onLogout={() => handleLogout('manual')} 
+                  currentUser={user}
+                  onUpdateUser={setUser}
+                  initialTab={settingsTab}
                 />
               </Suspense>
             )}

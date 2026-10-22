@@ -45,3 +45,16 @@ export interface Budget {
   category: TransactionCategory;
   limit: number;
 }
+
+export interface UserProfile {
+  id?: string;
+  email: string;
+  name?: string;
+  avatar?: string;
+  phone?: string;
+  bio?: string;
+  occupation?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+

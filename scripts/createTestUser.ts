@@ -20,6 +20,11 @@ if (!uri) {
 const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true },
   password: { type: String, required: true },
+  name: { type: String, trim: true },
+  avatar: { type: String },
+  phone: { type: String, trim: true },
+  bio: { type: String, trim: true },
+  occupation: { type: String, trim: true },
   resetCode: { type: String },
   resetCodeExpires: { type: Date },
 }, { timestamps: true });
@@ -88,6 +93,11 @@ const transactionSchema = new mongoose.Schema({
 interface UserDoc extends mongoose.Document {
   email: string;
   password: string;
+  name?: string;
+  avatar?: string;
+  phone?: string;
+  bio?: string;
+  occupation?: string;
   resetCode?: string;
   resetCodeExpires?: Date;
 }
