@@ -347,6 +347,7 @@ export const Dashboard = React.memo(function Dashboard({
         topExpenses={topExpenses}
         onNavigateToCategory={(catKey) => onNavigateToTransactions?.({ category: catKey })}
         onNavigateToAll={() => onNavigateToTransactions?.({ status: 'all' })}
+        onUpdateTransaction={onUpdateTransaction}
       />
 
     </div>

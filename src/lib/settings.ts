@@ -720,14 +720,35 @@ export function applyPreferences(prefs = getPreferences()) {
   if (typeof window === 'undefined') return;
   
   // Set accent theme attribute
-  document.documentElement.setAttribute('data-accent-theme', prefs.accentTheme);
+  const accent = prefs.accentTheme || 'indigo';
+  document.documentElement.setAttribute('data-accent-theme', accent);
   
+  // Update meta theme-color for mobile header / PWA
+  const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+  if (metaThemeColor) {
+    const themeColors: Record<string, string> = {
+      indigo: '#4f46e5',
+      emerald: '#059669',
+      cyan: '#0891b2',
+      rose: '#e11d48',
+      amber: '#d97706',
+    };
+    metaThemeColor.setAttribute('content', themeColors[accent] || '#4f46e5');
+  }
+
   // Set animated bg toggle
   if (prefs.animatedBg) {
     document.documentElement.classList.remove('disable-liquid-bg');
   } else {
     document.documentElement.classList.add('disable-liquid-bg');
   }
+}
+
+// Apply preferences immediately on module load in the browser
+if (typeof window !== 'undefined') {
+  try {
+    applyPreferences();
+  } catch {}
 }
 
 export function usePreferences() {

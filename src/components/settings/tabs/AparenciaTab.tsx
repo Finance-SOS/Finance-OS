@@ -47,11 +47,11 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
 
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
           {[
-            { id: 'indigo', label: 'Índigo Real', desc: 'Moderno & Fintech', bg: 'bg-indigo-600' },
-            { id: 'emerald', label: 'Esmeralda', desc: 'Orgânico & Finanças', bg: 'bg-emerald-500' },
-            { id: 'cyan', label: 'Ciano Neón', desc: 'Vibrante & Tech', bg: 'bg-cyan-500' },
-            { id: 'rose', label: 'Rosa Elétrico', desc: 'Elegante & Quente', bg: 'bg-rose-500' },
-            { id: 'amber', label: 'Âmbar Dourado', desc: 'Premium & Gold', bg: 'bg-amber-500' },
+            { id: 'indigo', label: 'Índigo Real', desc: 'Moderno & Fintech', color: '#4f46e5' },
+            { id: 'emerald', label: 'Esmeralda', desc: 'Orgânico & Finanças', color: '#059669' },
+            { id: 'cyan', label: 'Ciano Neón', desc: 'Vibrante & Tech', color: '#0891b2' },
+            { id: 'rose', label: 'Rosa Elétrico', desc: 'Elegante & Quente', color: '#e11d48' },
+            { id: 'amber', label: 'Âmbar Dourado', desc: 'Premium & Gold', color: '#d97706' },
           ].map(t => {
             const isSelected = preferences.accentTheme === t.id;
             return (
@@ -64,11 +64,15 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
                 }}
                 className={`p-3.5 rounded-2xl text-center flex flex-col items-center gap-2 transition-all cursor-pointer border ${
                   isSelected
-                    ? 'bg-indigo-50 dark:bg-indigo-950/30 border-2 border-indigo-600 shadow-sm scale-102 ring-2 ring-indigo-500/20'
+                    ? 'bg-slate-50 dark:bg-slate-800/80 border-2 shadow-sm scale-102'
                     : 'bg-slate-50 dark:bg-[#0d1424] border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                 }`}
+                style={isSelected ? { borderColor: t.color } : {}}
               >
-                <div className={`w-8 h-8 rounded-full ${t.bg} border-2 border-white/80 shadow-md flex items-center justify-center`}>
+                <div 
+                  className="w-8 h-8 rounded-full border-2 border-white/80 shadow-md flex items-center justify-center transition-transform hover:scale-110"
+                  style={{ backgroundColor: t.color }}
+                >
                   {isSelected && <Check className="w-4 h-4 text-white stroke-3" />}
                 </div>
                 <div>

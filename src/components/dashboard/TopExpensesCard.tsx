@@ -8,12 +8,14 @@ interface TopExpensesCardProps {
   topExpenses: Transaction[];
   onNavigateToCategory?: (category?: string) => void;
   onNavigateToAll?: () => void;
+  onUpdateTransaction?: (tx: Transaction) => void;
 }
 
 export const TopExpensesCard: React.FC<TopExpensesCardProps> = ({
   topExpenses,
   onNavigateToCategory,
   onNavigateToAll,
+  onUpdateTransaction,
 }) => {
   if (topExpenses.length === 0) return null;
 
@@ -63,7 +65,31 @@ export const TopExpensesCard: React.FC<TopExpensesCardProps> = ({
                   >
                     {catLabel}
                   </span>
-                  {tx.isPaid ? (
+                  {onUpdateTransaction ? (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onUpdateTransaction({ ...tx, isPaid: !tx.isPaid });
+                      }}
+                      title={tx.isPaid ? "Clique para desmarcar como paga (tornar pendente)" : "Clique para marcar como paga"}
+                      className={`text-[10px] font-black px-2 py-0.5 rounded-md border transition-all flex items-center gap-1 cursor-pointer select-none shadow-xs ${
+                        tx.isPaid 
+                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-amber-500/20 hover:text-amber-800 dark:hover:text-amber-200 hover:border-amber-500/40' 
+                          : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30 hover:bg-emerald-500/20 hover:text-emerald-800 dark:hover:text-emerald-200 hover:border-emerald-500/40'
+                      }`}
+                    >
+                      {tx.isPaid ? (
+                        <>
+                          <CheckCircle2 className="w-3 h-3" /> Paga
+                        </>
+                      ) : (
+                        <>
+                          <Clock className="w-3 h-3" /> Aberta
+                        </>
+                      )}
+                    </button>
+                  ) : tx.isPaid ? (
                     <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5">
                       <CheckCircle2 className="w-3 h-3" /> Paga
                     </span>
