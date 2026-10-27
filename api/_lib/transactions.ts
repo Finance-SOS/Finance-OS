@@ -15,6 +15,7 @@ export interface Transaction {
   attachment?: string;
   account?: string;
   recurrence?: string;
+  group?: string;
 }
 
 const transactionSchema = new mongoose.Schema<Transaction>(
@@ -33,6 +34,7 @@ const transactionSchema = new mongoose.Schema<Transaction>(
     attachment: { type: String },
     account: { type: String, default: 'Principal' },
     recurrence: { type: String },
+    group: { type: String, trim: true },
   },
   { timestamps: true }
 );

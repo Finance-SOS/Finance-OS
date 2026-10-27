@@ -5,6 +5,7 @@ interface KeyboardShortcutsOptions {
   onToggleDarkMode?: () => void;
   onTogglePrivacy?: () => void;
   onSelectTab?: (tab: 'overview' | 'transactions' | 'settings') => void;
+  onToggleNotes?: () => void;
 }
 
 export function useKeyboardShortcuts({
@@ -12,6 +13,7 @@ export function useKeyboardShortcuts({
   onToggleDarkMode,
   onTogglePrivacy,
   onSelectTab,
+  onToggleNotes,
 }: KeyboardShortcutsOptions) {
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
@@ -30,6 +32,9 @@ export function useKeyboardShortcuts({
       if (key === 'n' && onNewTransaction) {
         e.preventDefault();
         onNewTransaction();
+      } else if (key === 'o' && onToggleNotes) {
+        e.preventDefault();
+        onToggleNotes();
       } else if (key === 'd' && onToggleDarkMode) {
         e.preventDefault();
         onToggleDarkMode();
@@ -50,5 +55,5 @@ export function useKeyboardShortcuts({
 
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [onNewTransaction, onToggleDarkMode, onTogglePrivacy, onSelectTab]);
+  }, [onNewTransaction, onToggleDarkMode, onTogglePrivacy, onSelectTab, onToggleNotes]);
 }

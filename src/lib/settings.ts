@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { categoryColors, categoryLabels, paymentMethodLabels, categoryKeywords } from './constants';
+import { getStoredNotes, saveStoredNotes } from './notes';
 
 export interface CustomCategory {
   id: string;
@@ -785,7 +786,7 @@ export function usePreferences() {
 /* Backup & Data Management Utilities */
 export function exportBackupData() {
   const backup = {
-    version: '2.0',
+    version: '2.5',
     exportDate: new Date().toISOString(),
     userId: getCurrentUserId(),
     transactions: JSON.parse(localStorage.getItem('transactions') || '[]'),
@@ -793,6 +794,7 @@ export function exportBackupData() {
     customAccounts: getAccounts(),
     user_budgets: getBudgets(),
     appPreferences: getPreferences(),
+    notes: getStoredNotes(),
   };
 
   const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backup, null, 2));
@@ -822,6 +824,9 @@ export async function importBackupData(jsonString: string): Promise<boolean> {
     }
     if (parsed.appPreferences) {
       savePreferences(parsed.appPreferences);
+    }
+    if (parsed.notes && Array.isArray(parsed.notes)) {
+      saveStoredNotes(parsed.notes);
     }
     window.dispatchEvent(new Event('settings-updated'));
     window.dispatchEvent(new Event('preferences-updated'));

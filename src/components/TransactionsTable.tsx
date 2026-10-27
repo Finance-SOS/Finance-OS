@@ -8,7 +8,8 @@ import {
   CircleEllipsis, Repeat, Check, X, Search, Filter, Download, Printer, Minus, Plus, Copy, CheckCircle2, 
   Receipt, Clock, Shirt, PawPrint, Sofa, Landmark, TrendingUp, Laptop, Sparkles, Gift, Briefcase, Coffee, 
   Music, ShoppingBag, Plane, Gamepad2, Wrench, Scissors, Zap, ChevronLeft, ChevronRight, ChevronsLeft, 
-  ChevronsRight, CreditCard, RotateCcw, Paperclip, ExternalLink
+  ChevronsRight, CreditCard, RotateCcw, Paperclip, ExternalLink,
+  Folder, FolderPlus
 } from 'lucide-react';
 
 const ICON_MAP: Record<string, React.ElementType> = {
@@ -82,6 +83,22 @@ export function TransactionsTable({
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState(initialFilter?.category || '');
   const [statusFilter, setStatusFilter] = useState(initialFilter?.status || 'all');
+  const [folderFilter, setFolderFilter] = useState('');
+
+  // Group / Folder Modal State
+  const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
+  const [groupInput, setGroupInput] = useState('');
+
+  // Extract all distinct existing group/folder names from transactions
+  const existingGroups = useMemo(() => {
+    const set = new Set<string>();
+    transactions.forEach(t => {
+      if (t.group && t.group.trim()) {
+        set.add(t.group.trim());
+      }
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [transactions]);
 
   useEffect(() => {
     if (initialFilter) {
@@ -104,6 +121,7 @@ export function TransactionsTable({
   const [editIsFixed, setEditIsFixed] = useState(false);
   const [editAccount, setEditAccount] = useState('');
   const [editAttachment, setEditAttachment] = useState('');
+  const [editGroup, setEditGroup] = useState('');
   const [editType, setEditType] = useState<TransactionType>('expense');
   const [editIsPaid, setEditIsPaid] = useState(true);
 
@@ -119,6 +137,7 @@ export function TransactionsTable({
     setEditIsFixed(tx.isFixed || false);
     setEditAccount(tx.account || '');
     setEditAttachment(tx.attachment || '');
+    setEditGroup(tx.group || '');
     setEditType(tx.type || 'expense');
     setEditIsPaid(tx.isPaid !== false);
   };
@@ -144,6 +163,7 @@ export function TransactionsTable({
       isFixed: editIsFixed,
       account: editAccount || undefined,
       attachment: editAttachment.trim() || undefined,
+      group: editGroup.trim() || undefined,
       isPaid: editIsPaid,
     };
 
@@ -196,12 +216,18 @@ export function TransactionsTable({
   const sortedTransactions = useMemo(() => {
     let filterableItems = transactions.filter(tx => {
       const matchesSearch = (tx.description || '').toLowerCase().includes((searchTerm || '').toLowerCase()) ||
-        (tx.attachment || '').toLowerCase().includes((searchTerm || '').toLowerCase());
+        (tx.attachment || '').toLowerCase().includes((searchTerm || '').toLowerCase()) ||
+        (tx.group || '').toLowerCase().includes((searchTerm || '').toLowerCase());
       const matchesCategory = categoryFilter === '' || 
         tx.category === categoryFilter || 
         resolveCategoryKey(tx.category, customCats) === categoryFilter;
       const matchesStatus = statusFilter === 'all' ? true : statusFilter === 'paid' ? tx.isPaid : !tx.isPaid;
-      return matchesSearch && matchesCategory && matchesStatus;
+      const matchesFolder = folderFilter === '' 
+        ? true 
+        : folderFilter === '__none__' 
+          ? !tx.group 
+          : tx.group === folderFilter;
+      return matchesSearch && matchesCategory && matchesStatus && matchesFolder;
     });
 
     let sortableItems = [...filterableItems];
@@ -249,7 +275,7 @@ export function TransactionsTable({
     });
     
     return sortableItems;
-  }, [transactions, sortConfig, searchTerm, categoryFilter, statusFilter, customCats]);
+  }, [transactions, sortConfig, searchTerm, categoryFilter, statusFilter, folderFilter, customCats]);
 
   const requestSort = (key: keyof Transaction) => {
     let direction: 'asc' | 'desc' = 'asc';
@@ -268,7 +294,7 @@ export function TransactionsTable({
       : <ArrowDown className="w-3.5 h-3.5 ml-1.5 inline-block text-indigo-600 dark:text-indigo-400" />;
   };
 
-  // Base metrics calculated across matching search/category filters
+  // Base metrics calculated across matching search/category/folder filters
   const summaryMetrics = useMemo(() => {
     let total = 0;
     let paid = 0;
@@ -278,11 +304,17 @@ export function TransactionsTable({
 
     const baseItems = transactions.filter(tx => {
       const matchesSearch = (tx.description || '').toLowerCase().includes((searchTerm || '').toLowerCase()) ||
-        (tx.attachment || '').toLowerCase().includes((searchTerm || '').toLowerCase());
+        (tx.attachment || '').toLowerCase().includes((searchTerm || '').toLowerCase()) ||
+        (tx.group || '').toLowerCase().includes((searchTerm || '').toLowerCase());
       const matchesCategory = categoryFilter === '' || 
         tx.category === categoryFilter || 
         resolveCategoryKey(tx.category, customCats) === categoryFilter;
-      return matchesSearch && matchesCategory;
+      const matchesFolder = folderFilter === '' 
+        ? true 
+        : folderFilter === '__none__' 
+          ? !tx.group 
+          : tx.group === folderFilter;
+      return matchesSearch && matchesCategory && matchesFolder;
     });
 
     for (let i = 0; i < baseItems.length; i++) {
@@ -303,14 +335,14 @@ export function TransactionsTable({
     const pendingPercentage = total > 0 ? (pending / total) * 100 : 0;
 
     return { total, paid, pending, totalCount, paidCount, pendingCount, paidPercentage, pendingPercentage };
-  }, [transactions, searchTerm, categoryFilter, customCats]);
+  }, [transactions, searchTerm, categoryFilter, folderFilter, customCats]);
 
   const [pageSize, setPageSize] = useState<number>(25);
   const [currentPage, setCurrentPage] = useState<number>(1);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, categoryFilter, statusFilter, sortConfig]);
+  }, [searchTerm, categoryFilter, statusFilter, folderFilter, sortConfig]);
 
   const totalPages = Math.max(1, Math.ceil(sortedTransactions.length / (pageSize > 0 ? pageSize : 1)));
   const paginatedTransactions = useMemo(() => {
@@ -333,12 +365,13 @@ export function TransactionsTable({
     ? selectedTransactions.reduce((acc, tx) => acc + (tx.totalAmount || tx.amount), 0)
     : sortedTransactions.reduce((acc, tx) => acc + (tx.totalAmount || tx.amount), 0);
 
-  const hasActiveFilters = Boolean(searchTerm.trim() || categoryFilter || statusFilter !== 'all');
+  const hasActiveFilters = Boolean(searchTerm.trim() || categoryFilter || statusFilter !== 'all' || folderFilter);
 
   const clearAllFilters = () => {
     setSearchTerm('');
     setCategoryFilter('');
     setStatusFilter('all');
+    setFolderFilter('');
   };
 
   if (transactions.length === 0) {
@@ -536,6 +569,23 @@ export function TransactionsTable({
                 <option value="pending" className="bg-slate-100 dark:bg-zinc-900">Status: Pendentes</option>
               </select>
             </div>
+
+            {existingGroups.length > 0 && (
+              <div className="relative sm:w-44">
+                <Folder className="absolute left-3.5 top-3 w-4 h-4 text-violet-400 pointer-events-none" />
+                <select 
+                  className="w-full bg-slate-50 dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700/80 rounded-xl pl-9.5 pr-8 py-2 text-xs font-bold text-slate-800 dark:text-zinc-100 focus:ring-2 focus:ring-violet-500/20 focus:border-violet-600 dark:focus:border-violet-500 outline-none cursor-pointer transition-all shadow-xs appearance-none"
+                  value={folderFilter}
+                  onChange={e => setFolderFilter(e.target.value)}
+                >
+                  <option value="" className="bg-slate-100 dark:bg-zinc-900">Todas as pastas</option>
+                  <option value="__none__" className="bg-slate-100 dark:bg-zinc-900">Sem pasta (avulsas)</option>
+                  {existingGroups.map(grp => (
+                    <option key={grp} value={grp} className="bg-slate-100 dark:bg-zinc-900">📁 {grp}</option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
 
           {/* Action Tools & Export */}
@@ -579,6 +629,12 @@ export function TransactionsTable({
                 <button onClick={() => setStatusFilter('all')} className="hover:text-rose-500 cursor-pointer p-0.5"><X className="w-3 h-3" /></button>
               </span>
             )}
+            {folderFilter && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-violet-500/10 text-violet-700 dark:text-violet-300 font-bold border border-violet-500/20 text-xs">
+                Pasta: {folderFilter === '__none__' ? 'Sem pasta' : folderFilter}
+                <button onClick={() => setFolderFilter('')} className="hover:text-rose-500 cursor-pointer p-0.5"><X className="w-3 h-3" /></button>
+              </span>
+            )}
             <button 
               onClick={clearAllFilters}
               className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 font-bold cursor-pointer ml-auto transition-colors"
@@ -601,6 +657,19 @@ export function TransactionsTable({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {/* Agrupar em Pasta Button */}
+              <button 
+                type="button"
+                onClick={() => {
+                  setGroupInput('');
+                  setIsGroupModalOpen(true);
+                }} 
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-500 text-white rounded-lg text-xs font-black shadow-xs transition-all cursor-pointer" 
+                title="Agrupar faturas selecionadas em uma pasta ou grupo"
+              >
+                <FolderPlus className="w-3.5 h-3.5" /> Agrupar em Pasta
+              </button>
+
               <button 
                 onClick={() => {
                   onBulkUpdate?.(Array.from(selectedIds), { isPaid: true });
@@ -819,6 +888,21 @@ export function TransactionsTable({
                               />
                             </div>
                             <div className="flex flex-col gap-1.5 w-full">
+                              <span className="font-extrabold text-[10px] uppercase tracking-widest text-slate-500 dark:text-zinc-400">Pasta / Grupo</span>
+                              <input 
+                                type="text" 
+                                className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
+                                value={editGroup} onChange={e => setEditGroup(e.target.value)}
+                                placeholder="Ex: Viagem, Reforma (Opcional)"
+                                list="existing-groups-datalist"
+                              />
+                              <datalist id="existing-groups-datalist">
+                                {existingGroups.map(g => (
+                                  <option key={g} value={g} />
+                                ))}
+                              </datalist>
+                            </div>
+                            <div className="flex flex-col gap-1.5 w-full">
                               <span className="font-extrabold text-[10px] uppercase tracking-widest text-slate-500 dark:text-zinc-400">Parcelas</span>
                               <div className="flex items-center justify-between gap-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2 py-1 shadow-xs w-full h-10.5">
                                 <div className="flex items-center gap-1">
@@ -993,6 +1077,24 @@ export function TransactionsTable({
                                   <span className="flex items-center justify-center text-purple-700 bg-purple-500/15 dark:text-purple-300 dark:bg-purple-500/20 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border border-purple-500/30 backdrop-blur-md" title="Despesa Fixa Recorrente">
                                     Fixo
                                   </span>
+                                )}
+                                {tx.group && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setFolderFilter(tx.group === folderFilter ? 'ALL' : tx.group || 'ALL');
+                                    }}
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border transition-all cursor-pointer backdrop-blur-md ${
+                                      folderFilter === tx.group 
+                                        ? 'bg-amber-500 text-white border-amber-600 shadow-xs' 
+                                        : 'text-amber-700 bg-amber-500/15 dark:text-amber-300 dark:bg-amber-500/20 border-amber-500/30 hover:bg-amber-500/25'
+                                    }`}
+                                    title={`Filtrar pela pasta: ${tx.group}`}
+                                  >
+                                    <Folder className="w-2.5 h-2.5" />
+                                    <span>{tx.group}</span>
+                                  </button>
                                 )}
                               </div>
                               {(tx.account || tx.attachment) && (
@@ -1287,6 +1389,124 @@ export function TransactionsTable({
                 Excluir Fatura
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Group / Folder Modal */}
+      {isGroupModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs transition-colors">
+          <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 max-w-md w-full relative animate-in fade-in zoom-in-95 duration-200 shadow-2xl">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center border border-violet-500/20">
+                  <Folder className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-slate-900 dark:text-white">
+                    Agrupar em Pasta
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-zinc-400">
+                    {selectedIds.size} fatura{selectedIds.size !== 1 ? 's' : ''} selecionada{selectedIds.size !== 1 ? 's' : ''}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsGroupModalOpen(false)}
+                className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const cleanGroup = groupInput.trim();
+                onBulkUpdate?.(Array.from(selectedIds), { group: cleanGroup || undefined });
+                setIsGroupModalOpen(false);
+                setSelectedIds(new Set());
+                setGroupInput('');
+              }}
+              className="space-y-4"
+            >
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
+                  Nome da Pasta ou Grupo
+                </label>
+                <div className="relative">
+                  <Folder className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    autoFocus
+                    placeholder="Ex: Viagem Salvador, Reforma, IPVA 2026..."
+                    value={groupInput}
+                    onChange={(e) => setGroupInput(e.target.value)}
+                    className="w-full bg-slate-50 dark:bg-[#0a0f1d] border border-slate-200 dark:border-slate-800 rounded-xl pl-10 pr-3 py-2.5 text-sm font-semibold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-500 transition-all"
+                  />
+                </div>
+              </div>
+
+              {existingGroups.length > 0 && (
+                <div>
+                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-2">
+                    Pastas Existentes
+                  </span>
+                  <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto pr-1">
+                    {existingGroups.map((grp) => (
+                      <button
+                        key={grp}
+                        type="button"
+                        onClick={() => setGroupInput(grp)}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                          groupInput.trim().toLowerCase() === grp.toLowerCase()
+                            ? 'bg-violet-600 text-white shadow-xs'
+                            : 'bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
+                        }`}
+                      >
+                        <Folder className="w-3 h-3" />
+                        <span>{grp}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="pt-2 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onBulkUpdate?.(Array.from(selectedIds), { group: '' });
+                    setIsGroupModalOpen(false);
+                    setSelectedIds(new Set());
+                    setGroupInput('');
+                  }}
+                  className="px-3 py-2 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl transition-colors cursor-pointer"
+                  title="Remover grupo de todas as faturas selecionadas"
+                >
+                  Remover de Pastas
+                </button>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsGroupModalOpen(false)}
+                    className="px-4 py-2 text-xs font-bold text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={!groupInput.trim()}
+                    className="flex items-center gap-1.5 px-4 py-2 text-xs font-black text-white bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed rounded-xl transition-all shadow-md cursor-pointer"
+                  >
+                    <FolderPlus className="w-3.5 h-3.5" />
+                    Salvar na Pasta
+                  </button>
+                </div>
+              </div>
+            </form>
           </div>
         </div>
       )}

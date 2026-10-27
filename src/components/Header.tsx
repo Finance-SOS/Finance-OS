@@ -18,7 +18,8 @@ import {
   Database,
   RotateCcw,
   User,
-  ChevronDown
+  ChevronDown,
+  StickyNote
 } from 'lucide-react';
 import { AppPreferences } from '../lib/settings';
 
@@ -57,6 +58,8 @@ export interface HeaderProps {
   // Main Actions
   onOpenNewTransaction: () => void;
   onLogout: () => void;
+  onToggleNotes?: () => void;
+  notesCount?: number;
 }
 
 export function Header({
@@ -83,6 +86,8 @@ export function Header({
   setCustomEndDate,
   onOpenNewTransaction,
   onLogout,
+  onToggleNotes,
+  notesCount,
 }: HeaderProps) {
   const now = new Date();
   const isCurrentMonthActive = selectedMonth === now.getMonth() && selectedYear === now.getFullYear();
@@ -206,8 +211,30 @@ export function Header({
           </div>
         </div>
 
-        {/* Right Controls: Privacy, Theme, Profile Dropdown with Logout */}
+        {/* Right Controls: Notes, Privacy, Theme, Profile Dropdown with Logout */}
         <div className="flex gap-2 items-center">
+          {/* Quick Notes Toggle Button */}
+          <button 
+            type="button"
+            onClick={() => {
+              if (onToggleNotes) {
+                onToggleNotes();
+              } else {
+                window.dispatchEvent(new CustomEvent('toggle-notes'));
+              }
+            }}
+            className="w-9 h-9 rounded-xl flex items-center justify-center bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-slate-700/80 transition-all cursor-pointer shadow-xs relative group"
+            aria-label="Abrir Bloco de Notas"
+            title="Bloco de Notas & Lembretes (Atalho: O)"
+          >
+            <StickyNote className="w-4 h-4 text-amber-500 group-hover:scale-110 transition-transform" />
+            {notesCount !== undefined && notesCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-amber-500 text-white text-[9px] font-black flex items-center justify-center shadow-xs border border-white dark:border-slate-800">
+                {notesCount > 9 ? '9+' : notesCount}
+              </span>
+            )}
+          </button>
+
           {/* Quick Privacy Mode Toggle Button */}
           <button 
             type="button"

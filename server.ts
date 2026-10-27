@@ -263,6 +263,7 @@ interface Transaction {
   attachment?: string;
   account?: string;
   recurrence?: string;
+  group?: string;
 }
 
 const transactionSchema = new mongoose.Schema<Transaction>({
@@ -280,9 +281,11 @@ const transactionSchema = new mongoose.Schema<Transaction>({
   attachment: { type: String },
   account: { type: String },
   recurrence: { type: String },
+  group: { type: String, trim: true },
 }, { timestamps: true });
 
 transactionSchema.index({ userId: 1, date: -1 });
+transactionSchema.index({ userId: 1, group: 1 });
 transactionSchema.index({ recurrence: 1 });
 
 transactionSchema.set('toJSON', {
@@ -431,6 +434,38 @@ preferenceSchema.set('toJSON', {
 });
 
 const PreferenceModel = (mongoose.models.Preference as mongoose.Model<UserPreferences>) || mongoose.model<UserPreferences>('Preference', preferenceSchema);
+
+// Note Model (Tabela de Notas e Lembretes Financeiros)
+interface NoteDoc {
+  userId: string;
+  title: string;
+  content: string;
+  color?: string;
+  pinned?: boolean;
+  category?: string;
+}
+
+const noteSchema = new mongoose.Schema<NoteDoc>({
+  userId: { type: String, required: true, index: true },
+  title: { type: String, default: '' },
+  content: { type: String, default: '' },
+  color: { type: String, default: 'amber' },
+  pinned: { type: Boolean, default: false },
+  category: { type: String, default: 'Geral' },
+}, { timestamps: true });
+
+noteSchema.index({ userId: 1, pinned: -1, updatedAt: -1 });
+
+noteSchema.set('toJSON', {
+  virtuals: true,
+  versionKey: false,
+  transform: (_doc: unknown, ret: any) => {
+    ret.id = ret._id;
+    delete ret._id;
+  }
+});
+
+const NoteModel = (mongoose.models.Note as mongoose.Model<NoteDoc>) || mongoose.model<NoteDoc>('Note', noteSchema);
 
 const DEFAULT_SYSTEM_CATEGORIES = [
   { categoryId: 'alimentacao', label: 'Alimentação', color: '#f97316', icon: 'Utensils', keywords: ['mercado', 'supermercado', 'padaria', 'restaurante', 'ifood', 'lanche', 'pizza', 'hamburguer', 'comida', 'açougue', 'hortifruti', 'mcdonalds', 'burger', 'bar', 'sorvete', 'bebida', 'cafe', 'café', 'doce'], isDefault: true },
@@ -1235,6 +1270,84 @@ const handlePreferencesUpdate = async (req: any, res: any) => {
 
 app.put("/api/preferences", authenticateToken, handlePreferencesUpdate);
 app.post("/api/preferences", authenticateToken, handlePreferencesUpdate);
+
+// --- Note Routes (Tabela 'notes' no Banco de Dados) ---
+app.get("/api/notes", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.status(503).json({ error: "Database not connected" });
+    const notes = await NoteModel.find({ userId: req.user.userId }).sort({ pinned: -1, updatedAt: -1 }).lean();
+    const mapped = notes.map((n: any) => ({
+      ...n,
+      id: n.id || n._id?.toString(),
+    }));
+    res.json(mapped);
+  } catch (error) {
+    res.status(500).json({ error: "Failed to fetch notes" });
+  }
+});
+
+app.post("/api/notes", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.status(503).json({ error: "Database not connected" });
+    const { title, content, color, pinned, category } = req.body;
+    const newNote = new NoteModel({
+      userId: req.user.userId,
+      title: title || '',
+      content: content || '',
+      color: color || 'amber',
+      pinned: Boolean(pinned),
+      category: category || 'Geral',
+    });
+    const savedNote = await newNote.save();
+    res.status(201).json({
+      ...savedNote.toObject(),
+      id: savedNote._id.toString(),
+    });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to create note" });
+  }
+});
+
+app.put("/api/notes/:id", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.status(503).json({ error: "Database not connected" });
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: "ID de nota inválido" });
+    }
+    const { _id, userId, ...updateData } = req.body;
+    const updatedNote = await NoteModel.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user.userId },
+      updateData,
+      { new: true }
+    );
+    if (!updatedNote) {
+      return res.status(404).json({ error: "Nota não encontrada" });
+    }
+    res.json({
+      ...updatedNote.toObject(),
+      id: updatedNote._id.toString(),
+    });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to update note" });
+  }
+});
+
+app.delete("/api/notes/:id", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.json({ message: "Nota deletada (local)" });
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: "ID de nota inválido" });
+    }
+    await NoteModel.findOneAndDelete({ _id: req.params.id, userId: req.user.userId });
+    res.json({ message: "Nota excluída com sucesso" });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to delete note" });
+  }
+});
 
 // Vite middleware for development
 async function startServer() {

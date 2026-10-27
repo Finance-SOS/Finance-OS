@@ -28,6 +28,7 @@ export interface Transaction {
   attachment?: string; // Link for receipt or extra notes
   account?: PaymentMethod | string; // Payment method or account used
   recurrence?: string;
+  group?: string; // Pasta ou grupo para agrupar faturas (ex: "Viagem", "Reforma")
 }
 
 export interface MonthlyChartData {
@@ -54,6 +55,19 @@ export interface UserProfile {
   phone?: string;
   bio?: string;
   occupation?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type NoteColor = 'amber' | 'emerald' | 'indigo' | 'rose' | 'purple' | 'slate';
+
+export interface FinancialNote {
+  id: string;
+  title: string;
+  content: string;
+  color?: NoteColor;
+  pinned?: boolean;
+  category?: string;
   createdAt?: string;
   updatedAt?: string;
 }

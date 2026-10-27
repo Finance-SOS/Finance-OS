@@ -16,6 +16,7 @@ const Dashboard = lazy(() => import('./components/Dashboard').then(m => ({ defau
 const Settings = lazy(() => import('./components/Settings').then(m => ({ default: m.Settings })));
 const NewTransactionModal = lazy(() => import('./components/NewTransactionModal').then(m => ({ default: m.NewTransactionModal })));
 const CalculatorWidget = lazy(() => import('./components/Calculator').then(m => ({ default: m.CalculatorWidget })));
+const NotesWidget = lazy(() => import('./components/NotesWidget').then(m => ({ default: m.NotesWidget })));
 
 const months = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -128,12 +129,13 @@ export default function App() {
     return false;
   });
 
-  // Global Keyboard Shortcuts (N = New Fatura, P = Privacy, D = Dark Mode, 1/2/3 = Tabs)
+  // Global Keyboard Shortcuts (N = New Fatura, P = Privacy, D = Dark Mode, 1/2/3 = Tabs, O = Notes)
   useKeyboardShortcuts({
     onNewTransaction: () => setIsModalOpen(true),
     onToggleDarkMode: () => setIsDark(prev => !prev),
     onTogglePrivacy: () => updatePreferences({ privacyMode: !preferences.privacyMode }),
     onSelectTab: (tab) => setCurrentTab(tab),
+    onToggleNotes: () => window.dispatchEvent(new CustomEvent('toggle-notes')),
   });
 
   useEffect(() => {
@@ -264,6 +266,7 @@ export default function App() {
         setCustomEndDate={setCustomEndDate}
         onOpenNewTransaction={() => setIsModalOpen(true)}
         onLogout={() => handleLogout('manual')}
+        onToggleNotes={() => window.dispatchEvent(new CustomEvent('toggle-notes'))}
       />
 
       {/* Main Content Area */}
@@ -363,6 +366,7 @@ export default function App() {
       )}
 
       <Suspense fallback={null}>
+        <NotesWidget />
         <CalculatorWidget />
       </Suspense>
     </div>

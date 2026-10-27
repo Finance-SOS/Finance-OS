@@ -20,7 +20,8 @@ import {
   Repeat, 
   Layers, 
   Paperclip,
-  Check
+  Check,
+  Folder
 } from 'lucide-react';
 
 interface NewTransactionModalProps {
@@ -44,6 +45,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
   const [autoDetected, setAutoDetected] = useState(false);
   const [account, setAccount] = useState<PaymentMethod | ''>('');
   const [attachment, setAttachment] = useState('');
+  const [group, setGroup] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -160,6 +162,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
       recurrence: isFixed ? recurrence : undefined,
       account: account || undefined,
       attachment: attachment.trim() || undefined,
+      group: group.trim() || undefined,
     };
 
     onSave(tx);
@@ -182,6 +185,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
     setAutoDetected(false);
     setAccount('');
     setAttachment('');
+    setGroup('');
   };
 
   const amountNum = parseFloat(totalAmount.replace(',', '.')) || 0;
@@ -600,6 +604,22 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
               </motion.div>
             )}
 
+          </div>
+
+          {/* Pasta / Grupo (Opcional) */}
+          <div>
+            <label className="block text-xs font-extrabold text-slate-500 dark:text-zinc-400 uppercase tracking-widest mb-1.5">
+              Pasta / Grupo (Opcional)
+            </label>
+            <div className="relative">
+              <Folder className="absolute left-3.5 top-3 w-4 h-4 text-slate-400 pointer-events-none" />
+              <input
+                value={group}
+                onChange={e => setGroup(e.target.value)}
+                className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl pl-9 pr-3 py-2.5 text-xs text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 shadow-xs"
+                placeholder="Ex: Viagem Salvador, Reforma, IPVA 2026..."
+              />
+            </div>
           </div>
 
           {/* Attachment / Receipt Upload Section */}

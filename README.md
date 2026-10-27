@@ -65,11 +65,17 @@ Projetada com rigor estético, alta fidelidade visual e tecnologias de ponta (**
 - **Controle Flexível de Transações:** Cadastro de despesas e receitas à vista, fixas mensais ou parceladas (ex: `1/12`).
 - **Projeções Virtuais Automáticas:** Lançamentos fixos e parcelas futuras são projetados automaticamente nos meses seguintes sem duplicar registros no banco até que sejam editados ou quitados.
 - **Anexo de Comprovantes com Compressão:** Upload de recibos e notas fiscais com compressão client-side inteligente em WebP/JPEG e suporte à captura direta por câmera.
-- **Ações em Massa (Bulk Actions):** Seleção múltipla para exclusão em lote ou alteração simultânea de status (Marcar como Paga/Pendente).
+- **Organização em Pastas & Grupos (Folders):**
+  - **Agrupamento em Massa:** Selecione 2 ou mais faturas e junte-as em uma pasta personalizada (ex: *Viagem Salvador*, *Reforma Escritório*, *IPVA 2026*, *Casamento*).
+  - **Modal Inteligente de Pastas:** Crie novas pastas na hora ou selecione pastas já existentes através de chips interativos.
+  - **Badges Interativos:** Faturas agrupadas exibem uma etiqueta de pasta na tabela com filtro instantâneo por clique.
+  - **Filtro Rápido por Pasta:** Dropdown exclusivo na barra de busca para isolar e analisar os gastos de uma pasta específica.
+  - **Desvinculação em Lote:** Opção de remover as faturas de suas pastas em massa com um único clique.
+- **Ações em Massa (Bulk Actions):** Seleção múltipla para agrupamento em pastas, exclusão em lote ou alteração simultânea de status (Marcar como Paga/Pendente).
 - **Filtros e Pesquisas Avançadas:**
-  - Busca textual em tempo real por descrição.
+  - Busca textual em tempo real por descrição ou nome da pasta.
   - Filtro por período predefinido (Mês/Ano) ou intervalo de datas customizado.
-  - Filtro por status (Todas, Pagas, Pendentes) e por categoria.
+  - Filtro por status (Todas, Pagas, Pendentes), por categoria e por pasta/grupo.
 - **Duplicação Ágil:** Clone qualquer transação existente com um único clique para acelerar cadastros repetitivos.
 - **Exportação & Relatórios:** Exporte seus lançamentos para **CSV**, **JSON** estruturado ou gere uma visualização otimizada para **impressão/PDF**.
 
@@ -95,6 +101,7 @@ Projetada com rigor estético, alta fidelidade visual e tecnologias de ponta (**
 - **24 Ícones Temáticos:** Ícones do Lucide para categorização (Alimentação, Moradia, Transporte, Pets, Saúde, etc.).
 - **Multimoeda:** Formatação em **Real (`BRL - R$`)**, **Dólar (`USD - $`)**, **Euro (`EUR - €`)** e **Libra (`GBP - £`)**.
 - **Calculadora Integrada:** Widget flutuante com histórico de cálculos disponível em qualquer tela.
+- **Bloco de Notas & Lembretes Financeiros (<kbd>O</kbd>):** Widget e painel flutuante com notas no estilo post-it, 6 esquemas de cores, fixação no topo, busca em tempo real, cópia rápida e sincronização automática com o banco de dados.
 
 ---
 
@@ -312,6 +319,7 @@ Acelere sua navegação pelo sistema com atalhos inteligentes:
 | Tecla | Ação |
 | :---: | :--- |
 | <kbd>N</kbd> | Abrir modal para cadastrar **Nova Fatura / Receita** |
+| <kbd>O</kbd> | Abrir / Fechar **Bloco de Notas & Lembretes Financeiros** |
 | <kbd>D</kbd> | Alternar entre **Modo Claro** e **Modo Escuro** |
 | <kbd>P</kbd> | Ativar / Desativar **Modo Privacidade** (ocultar valores em tela) |
 | <kbd>1</kbd> | Ir para a aba **Visão Geral (Dashboard)** |
@@ -348,6 +356,14 @@ A API do servidor Express expõe rotas seguras e padronizadas:
 | `PUT` | `/api/transactions/:id` | ✅ | Atualiza dados de uma transação específica |
 | `DELETE` | `/api/transactions/:id` | ✅ | Remove uma transação |
 | `POST` | `/api/transactions/bulk` | ✅ | Executa exclusão ou atualização em lote |
+
+### Bloco de Notas & Lembretes (`/api/notes`)
+| Método | Endpoint | Protegido | Descrição |
+| :--- | :--- | :---: | :--- |
+| `GET` | `/api/notes` | ✅ | Lista todas as anotações do usuário (ordenadas por fixadas e recentes) |
+| `POST` | `/api/notes` | ✅ | Cria uma nova anotação financeira |
+| `PUT` | `/api/notes/:id` | ✅ | Atualiza título, conteúdo, cor ou status de fixada |
+| `DELETE` | `/api/notes/:id` | ✅ | Remove uma anotação |
 
 ### Configurações & Parâmetros (`/api/*`)
 | Método | Endpoint | Protegido | Descrição |
