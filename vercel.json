@@ -4,6 +4,10 @@
     {
       "source": "/api/transactions/:id",
       "destination": "/api/transactions?id=:id"
+    },
+    {
+      "source": "/api/notes/:id",
+      "destination": "/api/notes?id=:id"
     }
   ]
 }

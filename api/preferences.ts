@@ -10,7 +10,19 @@ type VercelLikeResponse = {
   json: (data: unknown) => void;
 };
 
-const preferenceSchema = new mongoose.Schema(
+export interface UserPreferencesDoc {
+  userId: string;
+  currency?: string;
+  privacyMode?: boolean;
+  accentTheme?: string;
+  animatedBg?: boolean;
+  reminderDays?: number;
+  sessionTimeoutMinutes?: number;
+  sessionWarningSeconds?: number;
+  maxSessionHours?: number;
+}
+
+const preferenceSchema = new mongoose.Schema<UserPreferencesDoc>(
   {
     userId: { type: String, required: true, unique: true, index: true },
     currency: { type: String, default: 'BRL' },
@@ -25,7 +37,9 @@ const preferenceSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-const PreferenceModel = mongoose.models.Preference || mongoose.model('Preference', preferenceSchema);
+const PreferenceModel =
+  (mongoose.models.Preference as mongoose.Model<UserPreferencesDoc>) ||
+  mongoose.model<UserPreferencesDoc>('Preference', preferenceSchema);
 
 export default async function handler(
   req: IncomingMessage & { method?: string; body?: unknown },

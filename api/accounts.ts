@@ -10,7 +10,17 @@ type VercelLikeResponse = {
   json: (data: unknown) => void;
 };
 
-const accountSchema = new mongoose.Schema(
+export interface AccountDoc {
+  userId: string;
+  accountId: string;
+  label: string;
+  type?: string;
+  color?: string;
+  institution?: string;
+  isDefault?: boolean;
+}
+
+const accountSchema = new mongoose.Schema<AccountDoc>(
   {
     userId: { type: String, required: true, index: true },
     accountId: { type: String, required: true },
@@ -24,7 +34,9 @@ const accountSchema = new mongoose.Schema(
 );
 accountSchema.index({ userId: 1, accountId: 1 }, { unique: true });
 
-const AccountModel = mongoose.models.Account || mongoose.model('Account', accountSchema);
+const AccountModel =
+  (mongoose.models.Account as mongoose.Model<AccountDoc>) ||
+  mongoose.model<AccountDoc>('Account', accountSchema);
 
 export default async function handler(
   req: IncomingMessage & { method?: string; body?: unknown },

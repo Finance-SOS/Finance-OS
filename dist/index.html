@@ -36,14 +36,45 @@
           }
         });
       }
+
+      // Aplica a cor de acento salva antes da renderização do React para evitar oscilação de cor (FOUC)
+      (function() {
+        try {
+          var userRaw = localStorage.getItem('user_data');
+          var userId = null;
+          if (userRaw) {
+            var u = JSON.parse(userRaw);
+            userId = u && (u.id || u._id || u.userId || null);
+          }
+          var key = userId ? 'appPreferences_' + userId : 'appPreferences';
+          var raw = localStorage.getItem(key) || localStorage.getItem('appPreferences');
+          if (raw) {
+            var prefs = JSON.parse(raw);
+            if (prefs && prefs.accentTheme) {
+              document.documentElement.setAttribute('data-accent-theme', prefs.accentTheme);
+              var meta = document.querySelector('meta[name="theme-color"]');
+              var colors = {
+                indigo: '#4f46e5',
+                emerald: '#059669',
+                cyan: '#0891b2',
+                rose: '#e11d48',
+                amber: '#d97706'
+              };
+              if (meta && colors[prefs.accentTheme]) {
+                meta.setAttribute('content', colors[prefs.accentTheme]);
+              }
+            }
+          }
+        } catch (e) {}
+      })();
     </script>
-    <script type="module" crossorigin src="/assets/index-D6C-D-HD.js"></script>
+    <script type="module" crossorigin src="/assets/index-DfcZMAyU.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-XKyaHtl9.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-charts-HBYI8jyv.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-C4IEul-F.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-CWtyqIy4.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-icons-BSVbRgxH.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-zMmHm5u1.css">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-icons-DprDgRw3.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-DJBkQImf.css">
   <link rel="manifest" href="/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script></head>
   <body>
     <div id="root"></div>

@@ -10,7 +10,14 @@ type VercelLikeResponse = {
   json: (data: unknown) => void;
 };
 
-const budgetSchema = new mongoose.Schema(
+export interface BudgetDoc {
+  userId: string;
+  categoryKey: string;
+  limitAmount: number;
+  period?: string;
+}
+
+const budgetSchema = new mongoose.Schema<BudgetDoc>(
   {
     userId: { type: String, required: true, index: true },
     categoryKey: { type: String, required: true },
@@ -21,7 +28,9 @@ const budgetSchema = new mongoose.Schema(
 );
 budgetSchema.index({ userId: 1, categoryKey: 1, period: 1 }, { unique: true });
 
-const BudgetModel = mongoose.models.Budget || mongoose.model('Budget', budgetSchema);
+const BudgetModel =
+  (mongoose.models.Budget as mongoose.Model<BudgetDoc>) ||
+  mongoose.model<BudgetDoc>('Budget', budgetSchema);
 
 export default async function handler(
   req: IncomingMessage & { method?: string; body?: unknown },

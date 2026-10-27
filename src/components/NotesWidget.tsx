@@ -228,7 +228,7 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 30, scale: 0.96 }}
               transition={{ type: 'spring', damping: 28, stiffness: 350 }}
-              className="pointer-events-auto w-full sm:w-[460px] md:w-[520px] max-h-[88vh] bg-white dark:bg-[#111728] border border-slate-200/90 dark:border-slate-800 shadow-2xl rounded-3xl overflow-hidden flex flex-col z-50 backdrop-blur-xl"
+              className="pointer-events-auto w-full sm:w-115 md:w-130 max-h-[88vh] bg-white dark:bg-[#111728] border border-slate-200/90 dark:border-slate-800 shadow-2xl rounded-3xl overflow-hidden flex flex-col z-50 backdrop-blur-xl"
             >
               {/* Header */}
               <div className="p-4 sm:p-5 pb-3.5 bg-slate-50/90 dark:bg-[#0b101d]/90 border-b border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between shrink-0">

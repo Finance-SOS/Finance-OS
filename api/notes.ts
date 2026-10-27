@@ -8,7 +8,16 @@ type VercelLikeResponse = {
   json: (data: unknown) => void;
 };
 
-const noteSchema = new mongoose.Schema(
+export interface NoteDoc {
+  userId: string;
+  title?: string;
+  content?: string;
+  color?: string;
+  pinned?: boolean;
+  category?: string;
+}
+
+const noteSchema = new mongoose.Schema<NoteDoc>(
   {
     userId: { type: String, required: true, index: true },
     title: { type: String, default: '' },
@@ -22,7 +31,9 @@ const noteSchema = new mongoose.Schema(
 
 noteSchema.index({ userId: 1, pinned: -1, updatedAt: -1 });
 
-const NoteModel = mongoose.models.Note || mongoose.model('Note', noteSchema);
+const NoteModel =
+  (mongoose.models.Note as mongoose.Model<NoteDoc>) ||
+  mongoose.model<NoteDoc>('Note', noteSchema);
 
 export default async function handler(
   req: IncomingMessage & { method?: string; body?: unknown },
@@ -70,7 +81,45 @@ export default async function handler(
       });
     }
 
-    res.setHeader('Allow', 'GET,POST,OPTIONS');
+    if (method === 'PUT') {
+      const urlParts = (req.url || '').split('?')[0].split('/');
+      const lastPart = urlParts[urlParts.length - 1];
+      const id = (req as any).query?.id || (lastPart && lastPart !== 'notes' ? lastPart : null);
+
+      if (!id) {
+        return res.status(400).json({ error: 'Note id is required' });
+      }
+
+      const payload: any = parseRequestBody(req.body);
+      const { _id, userId, ...updateData } = payload;
+      const updated = await NoteModel.findOneAndUpdate(
+        { _id: id, userId: userPayload.userId },
+        updateData,
+        { new: true }
+      );
+      if (!updated) {
+        return res.status(404).json({ error: 'Note not found' });
+      }
+      return res.status(200).json({
+        ...updated.toObject(),
+        id: updated._id.toString(),
+      });
+    }
+
+    if (method === 'DELETE') {
+      const urlParts = (req.url || '').split('?')[0].split('/');
+      const lastPart = urlParts[urlParts.length - 1];
+      const id = (req as any).query?.id || (lastPart && lastPart !== 'notes' ? lastPart : null);
+
+      if (!id) {
+        return res.status(400).json({ error: 'Note id is required' });
+      }
+
+      await NoteModel.findOneAndDelete({ _id: id, userId: userPayload.userId });
+      return res.status(200).json({ message: 'Note deleted successfully' });
+    }
+
+    res.setHeader('Allow', 'GET,POST,PUT,DELETE,OPTIONS');
     return res.status(405).json({ error: 'Method not allowed' });
   } catch (error: any) {
     console.error('API /api/notes error:', error);
