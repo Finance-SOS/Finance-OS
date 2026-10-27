@@ -274,29 +274,31 @@ export function Header({
             <button
               type="button"
               onClick={() => setIsProfileMenuOpen(prev => !prev)}
-              className={`flex items-center gap-2 p-1 sm:pl-1.5 sm:pr-2.5 sm:py-1 rounded-xl border transition-all cursor-pointer shadow-xs ${
+              className={`flex items-center gap-2 h-9 p-1 sm:pl-1.5 sm:pr-2.5 rounded-xl border transition-all cursor-pointer shadow-xs ${
                 isProfileMenuOpen
                   ? 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-300 dark:border-indigo-700 text-indigo-600 dark:text-indigo-400 ring-2 ring-indigo-500/20'
                   : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-slate-700/80'
               }`}
               aria-label="Menu do Perfil"
               aria-expanded={isProfileMenuOpen}
-              title="Menu do Perfil"
+              title={userDisplayName}
             >
-              <div className="relative w-7 h-7 rounded-lg bg-linear-to-tr from-indigo-600 via-indigo-500 to-violet-600 flex items-center justify-center text-white text-xs font-black shadow-xs overflow-hidden">
-                {user?.avatar ? (
-                  <img src={user.avatar} alt={userDisplayName} className="w-full h-full object-cover" />
-                ) : user ? (
-                  <span>{userInitial}</span>
-                ) : (
-                  <User className="w-3.5 h-3.5" />
-                )}
-                <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-800"></span>
+              <div className="relative shrink-0">
+                <div className="w-7 h-7 rounded-lg bg-linear-to-tr from-indigo-600 via-indigo-500 to-violet-600 flex items-center justify-center text-white text-xs font-black shadow-xs overflow-hidden">
+                  {user?.avatar ? (
+                    <img src={user.avatar} alt={userDisplayName} className="w-full h-full object-cover" />
+                  ) : user ? (
+                    <span>{userInitial}</span>
+                  ) : (
+                    <User className="w-3.5 h-3.5" />
+                  )}
+                </div>
+                <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-800 pointer-events-none"></span>
               </div>
-              <span className="hidden sm:inline text-xs font-bold text-slate-700 dark:text-zinc-200 truncate max-w-28">
+              <span className="hidden sm:inline text-xs font-bold text-slate-700 dark:text-zinc-200 truncate max-w-48 md:max-w-64" title={userDisplayName}>
                 {userDisplayName}
               </span>
-              <ChevronDown className={`w-3.5 h-3.5 text-slate-400 dark:text-zinc-400 transition-transform duration-200 ${isProfileMenuOpen ? 'rotate-180 text-indigo-500' : ''}`} />
+              <ChevronDown className={`w-3.5 h-3.5 shrink-0 text-slate-400 dark:text-zinc-400 transition-transform duration-200 ${isProfileMenuOpen ? 'rotate-180 text-indigo-500' : ''}`} />
             </button>
 
             {/* Dropdown Menu */}
