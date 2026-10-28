@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { Transaction, TransactionCategory, PaymentMethod } from '../types';
+import { motion } from 'motion/react';
+import { Transaction, TransactionCategory, PaymentMethod, TransactionType } from '../types';
 import { categoryKeywords } from '../lib/constants';
 import { useSettings } from '../lib/settings';
 import { getLocalISODate, formatCurrency } from '../lib/utils';
@@ -11,6 +11,7 @@ import {
   Minus, 
   Plus, 
   TrendingDown, 
+  TrendingUp,
   Calendar, 
   CreditCard, 
   Sparkles, 
@@ -28,9 +29,11 @@ interface NewTransactionModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (tx: Transaction) => void;
+  initialType?: TransactionType;
 }
 
-export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionModalProps) {
+export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'expense' }: NewTransactionModalProps) {
+  const [txType, setTxType] = useState<TransactionType>(initialType);
   const [description, setDescription] = useState('');
   const [totalAmount, setTotalAmount] = useState('');
   const [category, setCategory] = useState<TransactionCategory>('outros');
@@ -51,6 +54,12 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
 
   const { categories: customCats, accounts: customAccs } = useSettings();
 
+  useEffect(() => {
+    if (isOpen) {
+      setTxType(initialType || 'expense');
+    }
+  }, [isOpen, initialType]);
+
   // Keyboard shortcut: ESC to close, Ctrl/Cmd + Enter to submit
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -69,6 +78,8 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
+
+  const isIncome = txType === 'income';
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -139,7 +150,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
     let finalCurrent = 1;
     let finalTotalInst = 1;
 
-    if (isInstallment) {
+    if (isInstallment && !isIncome) {
       const instCount = Math.max(1, parseInt(totalInstallments) || 1);
       const currInst = Math.max(1, parseInt(currentInstallment) || 1);
       finalAmount = amountNum / instCount;
@@ -149,12 +160,12 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
 
     const tx: Transaction = {
       id: Math.random().toString(36).substring(2, 9),
-      description: description.trim() || 'Fatura sem título',
+      description: description.trim() || (isIncome ? 'Receita sem título' : 'Fatura sem título'),
       amount: finalAmount,
       totalAmount: finalTotalAmount,
       currentInstallment: finalCurrent,
       totalInstallments: finalTotalInst,
-      type: 'expense',
+      type: txType,
       category,
       date,
       isFixed,
@@ -191,7 +202,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
   const amountNum = parseFloat(totalAmount.replace(',', '.')) || 0;
   const instCountNum = parseInt(totalInstallments) || 1;
   const currentInstNum = parseInt(currentInstallment) || 1;
-  const installmentValue = isInstallment && instCountNum > 0 ? amountNum / instCountNum : amountNum;
+  const installmentValue = isInstallment && !isIncome && instCountNum > 0 ? amountNum / instCountNum : amountNum;
   
   const selectedCatObj = customCats.find(c => c.id === category) || { label: category, color: '#6b7280' };
   const selectedAccObj = customAccs.find(a => a.id === account);
@@ -215,19 +226,27 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
         className="relative modal-content bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-3xl max-w-xl w-full shadow-2xl overflow-hidden my-auto flex flex-col max-h-[90vh]"
       >
         
-        {/* Fatura Header */}
-        <div className="relative px-6 py-5 border-b border-rose-500/20 bg-linear-to-r from-rose-500/15 via-pink-500/10 to-transparent">
+        {/* Dynamic Header */}
+        <div className={`relative px-6 py-5 border-b transition-colors ${
+          isIncome 
+            ? 'border-emerald-500/20 bg-linear-to-r from-emerald-500/15 via-teal-500/10 to-transparent' 
+            : 'border-rose-500/20 bg-linear-to-r from-rose-500/15 via-pink-500/10 to-transparent'
+        }`}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl flex items-center justify-center shadow-md bg-linear-to-br from-rose-500 to-pink-600 text-white border-t border-white/40 ring-1 ring-white/20">
-                <TrendingDown className="w-5 h-5" />
+              <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shadow-md text-white border-t border-white/40 ring-1 ring-white/20 ${
+                isIncome 
+                  ? 'bg-linear-to-br from-emerald-500 to-teal-600' 
+                  : 'bg-linear-to-br from-rose-500 to-pink-600'
+              }`}>
+                {isIncome ? <TrendingUp className="w-5 h-5" /> : <TrendingDown className="w-5 h-5" />}
               </div>
               <div>
                 <h2 className="text-lg sm:text-xl font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-2 drop-shadow-xs">
-                  Nova Fatura
+                  {isIncome ? 'Nova Receita / Entrada' : 'Nova Fatura / Despesa'}
                 </h2>
                 <p className="text-xs font-bold text-slate-500 dark:text-zinc-400">
-                  Cadastre os detalhes da sua fatura ou despesa
+                  {isIncome ? 'Registre salários, rendimentos ou entradas no caixa' : 'Cadastre os detalhes da sua fatura ou despesa'}
                 </p>
               </div>
             </div>
@@ -241,6 +260,37 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
               <X className="w-5 h-5" />
             </button>
           </div>
+
+          {/* Type Switcher (Despesa vs Receita) */}
+          <div className="mt-4 grid grid-cols-2 gap-1.5 bg-white/80 dark:bg-slate-900/80 p-1 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={() => setTxType('expense')}
+              className={`flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                !isIncome
+                  ? 'bg-rose-500 text-white shadow-sm'
+                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <TrendingDown className="w-3.5 h-3.5" />
+              <span>Despesa / Fatura</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTxType('income');
+                setIsInstallment(false);
+              }}
+              className={`flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                isIncome
+                  ? 'bg-emerald-500 text-white shadow-sm'
+                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <TrendingUp className="w-3.5 h-3.5" />
+              <span>Receita / Entrada</span>
+            </button>
+          </div>
         </div>
 
         {/* Scrollable Form Body */}
@@ -248,14 +298,14 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
           
           {/* Amount Section */}
           <div className="bg-slate-50 dark:bg-[#0d1424] border border-slate-200 dark:border-slate-800 p-4 rounded-2xl space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between flex-wrap gap-2">
               <label className="text-xs font-black text-slate-500 dark:text-zinc-400 uppercase tracking-widest flex items-center gap-1.5">
-                Valor Total {isInstallment && '(Compra Completa)'}
+                {isIncome ? 'Valor da Entrada' : `Valor Total ${isInstallment ? '(Compra Completa)' : ''}`}
               </label>
               
               {/* Quick Add Presets */}
               <div className="flex items-center gap-1">
-                {[10, 50, 100, 500].map((preset) => (
+                {(isIncome ? [100, 500, 1000, 2500] : [10, 50, 100, 500]).map((preset) => (
                   <button
                     key={preset}
                     type="button"
@@ -279,7 +329,9 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
             </div>
 
             <div className="relative flex items-center">
-              <span className="absolute left-4 font-black text-xl sm:text-2xl text-rose-600 dark:text-rose-400 pointer-events-none">
+              <span className={`absolute left-4 font-black text-xl sm:text-2xl pointer-events-none ${
+                isIncome ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+              }`}>
                 R$
               </span>
               <input 
@@ -289,7 +341,11 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                 min="0.01"
                 value={totalAmount}
                 onChange={e => setTotalAmount(e.target.value)}
-                className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-2xl sm:text-3xl font-black font-mono-numbers transition-all outline-none text-rose-600 dark:text-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 shadow-xs" 
+                className={`w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-2xl sm:text-3xl font-black font-mono-numbers transition-all outline-none shadow-xs ${
+                  isIncome
+                    ? 'text-emerald-600 dark:text-emerald-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20'
+                    : 'text-rose-600 dark:text-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20'
+                }`} 
                 placeholder="0,00" 
               />
             </div>
@@ -300,7 +356,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-xs font-extrabold text-slate-500 dark:text-zinc-400 uppercase tracking-widest">
-                  Descrição da Fatura
+                  {isIncome ? 'Descrição da Receita' : 'Descrição da Fatura'}
                 </label>
                 {autoDetected && !userSelectedCategory && (
                   <span className="text-[10px] font-black text-indigo-600 dark:text-indigo-300 bg-indigo-500/20 border border-indigo-500/30 px-2.5 py-0.5 rounded-full flex items-center gap-1 animate-pulse backdrop-blur-md">
@@ -313,7 +369,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                 value={description}
                 onChange={handleDescriptionChange}
                 className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl px-4 py-3 text-xs sm:text-sm font-bold text-slate-900 dark:text-white transition-all outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 shadow-xs" 
-                placeholder="Ex: Supermercado, Aluguel, Uber..." 
+                placeholder={isIncome ? 'Ex: Salário Mensal, Freelance, Dividendos...' : 'Ex: Supermercado, Aluguel, Uber...'} 
               />
             </div>
 
@@ -371,7 +427,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-xs font-extrabold text-slate-500 dark:text-zinc-400 uppercase tracking-widest flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5" /> Data da Fatura
+                  <Calendar className="w-3.5 h-3.5" /> {isIncome ? 'Data do Recebimento' : 'Data da Fatura'}
                 </label>
                 <div className="flex gap-1">
                   <button 
@@ -403,7 +459,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
             {/* Status Toggle (Pago vs Pendente) */}
             <div>
               <label className="block text-xs font-extrabold text-slate-500 dark:text-zinc-400 uppercase tracking-widest mb-1.5">
-                Status de Pagamento
+                {isIncome ? 'Status da Entrada' : 'Status de Pagamento'}
               </label>
               <div className="flex bg-slate-100 dark:bg-[#0a0f1d] border border-slate-200 dark:border-slate-800 p-1 rounded-2xl shadow-xs">
                 <button
@@ -416,7 +472,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                   }`}
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  Pago
+                  {isIncome ? 'Recebido' : 'Pago'}
                 </button>
                 <button
                   type="button"
@@ -428,7 +484,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                   }`}
                 >
                   <Clock className="w-3.5 h-3.5" />
-                  Pendente
+                  {isIncome ? 'A Receber' : 'Pendente'}
                 </button>
               </div>
             </div>
@@ -437,24 +493,26 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
           {/* Advanced Switches: Installments & Recurring */}
           <div className="bg-slate-50 dark:bg-[#0d1424] border border-slate-200 dark:border-slate-800 p-4 rounded-2xl space-y-4 transition-all">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              {/* Installment Checkbox */}
-              <label className="flex items-center gap-2.5 cursor-pointer group">
-                <input 
-                  type="checkbox" 
-                  checked={isInstallment}
-                  onChange={e => { 
-                    setIsInstallment(e.target.checked); 
-                    if (e.target.checked) setIsFixed(false); 
-                  }}
-                  className="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500" 
-                />
-                <div className="flex items-center gap-1.5">
-                  <Layers className="w-4 h-4 text-indigo-500" />
-                  <span className="text-xs font-bold text-slate-700 dark:text-zinc-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                    Compra Parcelada
-                  </span>
-                </div>
-              </label>
+              {/* Installment Checkbox (Only for expenses) */}
+              {!isIncome && (
+                <label className="flex items-center gap-2.5 cursor-pointer group">
+                  <input 
+                    type="checkbox" 
+                    checked={isInstallment}
+                    onChange={e => { 
+                      setIsInstallment(e.target.checked); 
+                      if (e.target.checked) setIsFixed(false); 
+                    }}
+                    className="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500" 
+                  />
+                  <div className="flex items-center gap-1.5">
+                    <Layers className="w-4 h-4 text-indigo-500" />
+                    <span className="text-xs font-bold text-slate-700 dark:text-zinc-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                      Compra Parcelada
+                    </span>
+                  </div>
+                </label>
+              )}
 
               {/* Recurring Checkbox */}
               <label className="flex items-center gap-2.5 cursor-pointer group">
@@ -470,14 +528,14 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
                 <div className="flex items-center gap-1.5">
                   <Repeat className="w-4 h-4 text-purple-500" />
                   <span className="text-xs font-bold text-slate-700 dark:text-zinc-200 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
-                    Fatura Recorrente / Fixa
+                    {isIncome ? 'Receita Recorrente / Salário Fixo' : 'Fatura Recorrente / Fixa'}
                   </span>
                 </div>
               </label>
             </div>
 
             {/* Installment Detailed Controls */}
-            {isInstallment && (
+            {isInstallment && !isIncome && (
               <motion.div 
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
@@ -684,19 +742,19 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
             )}
           </div>
 
-          {/* Real-time Fatura Live Summary Card */}
+          {/* Real-time Live Summary Card */}
           <div className="bg-slate-900 dark:bg-[#0b101c] border border-slate-800 text-white p-4.5 rounded-2xl shadow-xl space-y-2">
             <div className="flex items-center justify-between text-[11px] text-slate-400 uppercase tracking-widest font-extrabold border-b border-white/10 pb-2">
               <span className="flex items-center gap-1.5 text-indigo-400">
                 <Receipt className="w-3.5 h-3.5" /> Prévia do Lançamento
               </span>
-              <span>{isPaid ? '✓ Pago' : '⏳ Pendente'}</span>
+              <span>{isPaid ? (isIncome ? '✓ Recebido' : '✓ Pago') : (isIncome ? '⏳ A Receber' : '⏳ Pendente')}</span>
             </div>
 
             <div className="flex items-center justify-between pt-1">
               <div>
                 <p className="font-black text-sm text-white truncate max-w-60">
-                  {description.trim() || 'Descrição da fatura'}
+                  {description.trim() || (isIncome ? 'Descrição da receita' : 'Descrição da fatura')}
                 </p>
                 <div className="flex items-center gap-2 mt-1">
                   <span 
@@ -714,10 +772,10 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
               </div>
 
               <div className="text-right">
-                <p className="text-lg font-black font-mono-numbers text-rose-400">
-                  -{formatCurrency(installmentValue)}
+                <p className={`text-lg font-black font-mono-numbers ${isIncome ? 'text-emerald-400' : 'text-rose-400'}`}>
+                  {isIncome ? '+' : '-'}{formatCurrency(installmentValue)}
                 </p>
-                {isInstallment && instCountNum > 1 && (
+                {isInstallment && !isIncome && instCountNum > 1 && (
                   <p className="text-[10px] text-slate-400 font-bold">
                     Parcela {currentInstNum} de {instCountNum} (Total {formatCurrency(amountNum)})
                   </p>
@@ -742,10 +800,14 @@ export function NewTransactionModal({ isOpen, onClose, onSave }: NewTransactionM
             id="new-fatura-submit-btn"
             type="submit"
             form="new-fatura-form"
-            className="flex items-center justify-center gap-2 px-6 py-3 bg-linear-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.98] text-white rounded-2xl text-xs font-black uppercase tracking-wider transition-all shadow-lg shadow-indigo-500/30 border-t border-white/40 cursor-pointer"
+            className={`flex items-center justify-center gap-2 px-6 py-3 active:scale-[0.98] text-white rounded-2xl text-xs font-black uppercase tracking-wider transition-all shadow-lg border-t border-white/40 cursor-pointer ${
+              isIncome
+                ? 'bg-linear-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-emerald-500/30'
+                : 'bg-linear-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 shadow-indigo-500/30'
+            }`}
           >
             <Check className="w-4 h-4 stroke-3" />
-            Salvar Fatura
+            {isIncome ? 'Salvar Receita' : 'Salvar Fatura'}
             <kbd className="hidden sm:inline-block ml-1 px-1.5 py-0.5 text-[10px] bg-white/20 text-white rounded-md font-mono font-normal">
               Ctrl + ↵
             </kbd>

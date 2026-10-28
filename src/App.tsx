@@ -57,7 +57,19 @@ export default function App() {
   const [selectedMonth, setSelectedMonth] = useState(() => new Date().getMonth());
   const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear());
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalInitialType, setModalInitialType] = useState<'expense' | 'income'>('expense');
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+  const handleOpenNewTransaction = useCallback((type: 'expense' | 'income' = 'expense') => {
+    setModalInitialType(type);
+    setIsModalOpen(true);
+  }, []);
+
+  const handleResetToCurrentMonth = useCallback(() => {
+    const now = new Date();
+    setSelectedMonth(now.getMonth());
+    setSelectedYear(now.getFullYear());
+  }, []);
 
   const showToast = useCallback((message: string, type: 'success' | 'error') => {
     setToast({ message, type });
@@ -261,17 +273,18 @@ export default function App() {
         months={months}
         onPrevMonth={handlePrevMonth}
         onNextMonth={handleNextMonth}
+        onResetToCurrentMonth={handleResetToCurrentMonth}
         customStartDate={customStartDate}
         setCustomStartDate={setCustomStartDate}
         customEndDate={customEndDate}
         setCustomEndDate={setCustomEndDate}
-        onOpenNewTransaction={() => setIsModalOpen(true)}
+        onOpenNewTransaction={handleOpenNewTransaction}
         onLogout={() => handleLogout('manual')}
         onToggleNotes={() => window.dispatchEvent(new CustomEvent('toggle-notes'))}
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 w-full max-w-350 mx-auto px-4 sm:px-6 lg:px-8 pb-8 flex flex-col gap-6 relative z-10">
+      <main className="flex-1 w-full max-w-350 mx-auto px-4 sm:px-6 lg:px-8 pb-24 lg:pb-8 flex flex-col gap-6 relative z-10">
         <AnimatePresence mode="wait">
           <motion.div 
             key={currentTab}
@@ -294,7 +307,8 @@ export default function App() {
                   selectedYear={selectedYear}
                   onNavigateToTransactions={handleNavigateToTransactions}
                   onUpdateTransaction={handleUpdateTransaction}
-                  onOpenNewTransaction={() => setIsModalOpen(true)}
+                  onOpenNewTransaction={handleOpenNewTransaction}
+                  onNavigateToPlanning={() => setCurrentTab('planning')}
                 />
               </Suspense>
             )}
@@ -340,6 +354,35 @@ export default function App() {
           </motion.div>
         </AnimatePresence>
       </main>
+
+      {/* Desktop Productivity & Shortcuts Footer */}
+      <footer className="hidden lg:flex w-full max-w-350 mx-auto px-8 py-4 border-t border-slate-200/60 dark:border-slate-800/60 items-center justify-between text-[11px] font-bold text-slate-400 dark:text-zinc-500 print:hidden">
+        <div className="flex items-center gap-4">
+          <span>Finanças Pro • Gestão Pessoal Inteligente</span>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="flex items-center gap-1">
+            <kbd className="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-zinc-300 font-mono text-[10px]">N</kbd>
+            Nova Fatura
+          </span>
+          <span className="flex items-center gap-1">
+            <kbd className="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-zinc-300 font-mono text-[10px]">1-4</kbd>
+            Navegar Abas
+          </span>
+          <span className="flex items-center gap-1">
+            <kbd className="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-zinc-300 font-mono text-[10px]">O</kbd>
+            Notas
+          </span>
+          <span className="flex items-center gap-1">
+            <kbd className="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-zinc-300 font-mono text-[10px]">P</kbd>
+            Privacidade
+          </span>
+          <span className="flex items-center gap-1">
+            <kbd className="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-zinc-300 font-mono text-[10px]">D</kbd>
+            Tema
+          </span>
+        </div>
+      </footer>
       
       {isModalOpen && (
         <Suspense fallback={null}>
@@ -347,6 +390,7 @@ export default function App() {
             isOpen={isModalOpen} 
             onClose={() => setIsModalOpen(false)} 
             onSave={handleSaveTransaction} 
+            initialType={modalInitialType}
           />
         </Suspense>
       )}
@@ -362,7 +406,7 @@ export default function App() {
 
       {/* Toast Notification */}
       {toast && (
-        <div className={`fixed bottom-6 right-6 z-50 flex flex-col overflow-hidden rounded-2xl shadow-xl border bg-white dark:bg-[#111726] animate-in slide-in-from-bottom-5 fade-in transition-all ${
+        <div className={`fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-50 flex flex-col overflow-hidden rounded-2xl shadow-xl border bg-white dark:bg-[#111726] animate-in slide-in-from-bottom-5 fade-in transition-all ${
           toast.type === 'success' 
             ? 'border-emerald-500/40 text-emerald-950 dark:text-emerald-200' 
             : 'border-rose-500/40 text-rose-950 dark:text-rose-200'

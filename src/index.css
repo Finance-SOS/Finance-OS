@@ -131,12 +131,26 @@ body {
   font-family: var(--font-app-sans);
   background-color: #f8fafc;
   color: #0f172a;
-  @apply transition-colors duration-150 antialiased min-h-screen selection:bg-indigo-500/20 selection:text-indigo-600 dark:selection:text-indigo-300 relative overflow-x-hidden;
+  background-image: 
+    radial-gradient(at 0% 0%, color-mix(in srgb, var(--accent-500) 7%, transparent) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.05) 0px, transparent 45%);
+  background-attachment: fixed;
+  @apply transition-colors duration-200 antialiased min-h-screen selection:bg-indigo-500/20 selection:text-indigo-600 dark:selection:text-indigo-300 relative overflow-x-hidden;
 }
 
 .dark body {
-  background-color: #090d16;
+  background-color: #070b14;
   color: #f8fafc;
+  background-image: 
+    radial-gradient(at 0% 0%, color-mix(in srgb, var(--accent-500) 12%, transparent) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(139, 92, 246, 0.08) 0px, transparent 45%),
+    radial-gradient(at 50% 100%, rgba(16, 185, 129, 0.05) 0px, transparent 50%);
+  background-attachment: fixed;
+}
+
+html.disable-liquid-bg body,
+html.disable-liquid-bg.dark body {
+  background-image: none !important;
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -148,6 +162,20 @@ h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-app-mono);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
+}
+
+/* Subtle Glass Surface Utility */
+@utility surface-card {
+  background-color: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(226, 232, 240, 0.85);
+  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.03), 0 1px 2px -1px rgba(15, 23, 42, 0.03);
+}
+
+.dark .surface-card {
+  background-color: rgba(17, 23, 38, 0.88);
+  border-color: rgba(30, 41, 59, 0.85);
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.35);
 }
 
 input[type="number"]::-webkit-outer-spin-button,

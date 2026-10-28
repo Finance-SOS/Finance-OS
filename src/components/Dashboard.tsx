@@ -28,6 +28,7 @@ interface DashboardProps {
   onNavigateToTransactions?: (filters?: { status?: string; category?: string }) => void;
   onUpdateTransaction?: (tx: Transaction) => void;
   onOpenNewTransaction?: (type?: 'expense' | 'income') => void;
+  onNavigateToPlanning?: () => void;
 }
 
 const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
@@ -47,7 +48,8 @@ export const Dashboard = React.memo(function Dashboard({
   selectedYear,
   onNavigateToTransactions,
   onUpdateTransaction,
-  onOpenNewTransaction
+  onOpenNewTransaction,
+  onNavigateToPlanning
 }: DashboardProps) {
 
   const { categories: customCats } = useSettings();
@@ -295,6 +297,7 @@ export const Dashboard = React.memo(function Dashboard({
         monthName={fullMonths[selectedMonth] || months[selectedMonth]}
         year={selectedYear}
         onOpenNewIncome={() => onOpenNewTransaction?.('income')}
+        onNavigateToPlanning={onNavigateToPlanning}
       />
 
       {/* Upcoming & Overdue Invoices Alert Banner */}
