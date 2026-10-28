@@ -115,7 +115,7 @@ export default async function handler(
       const updated = await FuturePurchaseModel.findOneAndUpdate(
         { _id: id, userId: userPayload.userId },
         updateData,
-        { new: true }
+        { returnDocument: 'after' }
       );
       if (!updated) {
         return res.status(404).json({ error: 'Item not found' });

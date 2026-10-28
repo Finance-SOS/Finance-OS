@@ -83,6 +83,7 @@ export function TransactionsTable({
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState(initialFilter?.category || '');
   const [statusFilter, setStatusFilter] = useState(initialFilter?.status || 'all');
+  const [typeFilter, setTypeFilter] = useState<'all' | 'expense' | 'income'>('all');
   const [folderFilter, setFolderFilter] = useState('');
 
   // Group / Folder Modal State
@@ -222,12 +223,17 @@ export function TransactionsTable({
         tx.category === categoryFilter || 
         resolveCategoryKey(tx.category, customCats) === categoryFilter;
       const matchesStatus = statusFilter === 'all' ? true : statusFilter === 'paid' ? tx.isPaid : !tx.isPaid;
+      const matchesType = typeFilter === 'all'
+        ? true
+        : typeFilter === 'income'
+          ? tx.type === 'income'
+          : tx.type !== 'income';
       const matchesFolder = folderFilter === '' 
         ? true 
         : folderFilter === '__none__' 
           ? !tx.group 
           : tx.group === folderFilter;
-      return matchesSearch && matchesCategory && matchesStatus && matchesFolder;
+      return matchesSearch && matchesCategory && matchesStatus && matchesType && matchesFolder;
     });
 
     let sortableItems = [...filterableItems];
@@ -275,7 +281,7 @@ export function TransactionsTable({
     });
     
     return sortableItems;
-  }, [transactions, sortConfig, searchTerm, categoryFilter, statusFilter, folderFilter, customCats]);
+  }, [transactions, sortConfig, searchTerm, categoryFilter, statusFilter, typeFilter, folderFilter, customCats]);
 
   const requestSort = (key: keyof Transaction) => {
     let direction: 'asc' | 'desc' = 'asc';
@@ -320,6 +326,7 @@ export function TransactionsTable({
     for (let i = 0; i < baseItems.length; i++) {
       const tx = baseItems[i];
       const amt = tx.amount || 0;
+      if (tx.type === 'income') continue;
       total += amt;
       if (tx.isPaid) {
         paid += amt;
@@ -330,11 +337,15 @@ export function TransactionsTable({
       }
     }
 
-    const totalCount = baseItems.length;
+    const incomeItems = baseItems.filter(tx => tx.type === 'income');
+    const incomeTotal = incomeItems.reduce((sum, tx) => sum + (tx.amount || 0), 0);
+    const incomeCount = incomeItems.length;
+
+    const totalCount = paidCount + pendingCount;
     const paidPercentage = total > 0 ? (paid / total) * 100 : 0;
     const pendingPercentage = total > 0 ? (pending / total) * 100 : 0;
 
-    return { total, paid, pending, totalCount, paidCount, pendingCount, paidPercentage, pendingPercentage };
+    return { total, paid, pending, totalCount, paidCount, pendingCount, paidPercentage, pendingPercentage, incomeTotal, incomeCount };
   }, [transactions, searchTerm, categoryFilter, folderFilter, customCats]);
 
   const [pageSize, setPageSize] = useState<number>(25);
@@ -356,21 +367,27 @@ export function TransactionsTable({
   }, [sortedTransactions, selectedIds]);
 
   const hasSelection = selectedTransactions.length > 0;
+  const targetRows = hasSelection ? selectedTransactions : sortedTransactions;
   
-  const displayTotalInstallment = hasSelection 
-    ? selectedTransactions.reduce((acc, tx) => acc + tx.amount, 0)
-    : sortedTransactions.reduce((acc, tx) => acc + tx.amount, 0);
+  const displayTotalInstallment = targetRows
+    .filter(tx => tx.type !== 'income')
+    .reduce((acc, tx) => acc + tx.amount, 0);
 
-  const displayTotalFull = hasSelection
-    ? selectedTransactions.reduce((acc, tx) => acc + (tx.totalAmount || tx.amount), 0)
-    : sortedTransactions.reduce((acc, tx) => acc + (tx.totalAmount || tx.amount), 0);
+  const displayTotalFull = targetRows
+    .filter(tx => tx.type !== 'income')
+    .reduce((acc, tx) => acc + (tx.totalAmount || tx.amount), 0);
 
-  const hasActiveFilters = Boolean(searchTerm.trim() || categoryFilter || statusFilter !== 'all' || folderFilter);
+  const displayIncomeTotal = targetRows
+    .filter(tx => tx.type === 'income')
+    .reduce((acc, tx) => acc + tx.amount, 0);
+
+  const hasActiveFilters = Boolean(searchTerm.trim() || categoryFilter || statusFilter !== 'all' || typeFilter !== 'all' || folderFilter);
 
   const clearAllFilters = () => {
     setSearchTerm('');
     setCategoryFilter('');
     setStatusFilter('all');
+    setTypeFilter('all');
     setFolderFilter('');
   };
 
@@ -397,16 +414,19 @@ export function TransactionsTable({
       </div>
 
       {/* Quick Summary Cards (Interactive Filters) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 print:hidden">
-        {/* Card 1: Total */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 print:hidden">
+        {/* Card 1: Total Faturas (Apenas Despesas) */}
         <div 
-          onClick={() => setStatusFilter('all')}
+          onClick={() => {
+            setStatusFilter('all');
+            setTypeFilter(typeFilter === 'expense' ? 'all' : 'expense');
+          }}
           className={`bg-white dark:bg-[#111726] border rounded-2xl p-4.5 px-5 flex flex-col justify-between group transition-all cursor-pointer relative overflow-hidden ${
-            statusFilter === 'all'
+            statusFilter === 'all' && typeFilter === 'expense'
               ? 'border-indigo-500 shadow-md ring-2 ring-indigo-500/20 dark:ring-indigo-500/30 -translate-y-0.5'
               : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-xs hover:-translate-y-0.5'
           } border-t-[3px] border-t-indigo-500`}
-          title="Clique para listar todas as faturas"
+          title="Clique para filtrar apenas as faturas (despesas)"
         >
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -425,18 +445,21 @@ export function TransactionsTable({
             </div>
           </div>
           <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-white/5 flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-zinc-400">
-            <span>Visão geral do período</span>
-            <span className={`text-[11px] font-black transition-colors ${statusFilter === 'all' ? 'text-indigo-600 dark:text-indigo-400' : 'group-hover:text-slate-800 dark:group-hover:text-zinc-200'}`}>
-              {statusFilter === 'all' ? '● Exibindo todas' : 'Ver todas →'}
+            <span>Soma exclusiva de despesas</span>
+            <span className={`text-[11px] font-black transition-colors ${typeFilter === 'expense' && statusFilter === 'all' ? 'text-indigo-600 dark:text-indigo-400' : 'group-hover:text-slate-800 dark:group-hover:text-zinc-200'}`}>
+              {typeFilter === 'expense' && statusFilter === 'all' ? '● Só faturas' : 'Filtrar faturas →'}
             </span>
           </div>
         </div>
 
         {/* Card 2: Liquidadas */}
         <div 
-          onClick={() => setStatusFilter(statusFilter === 'paid' ? 'all' : 'paid')}
+          onClick={() => {
+            setTypeFilter('expense');
+            setStatusFilter(statusFilter === 'paid' ? 'all' : 'paid');
+          }}
           className={`bg-white dark:bg-[#111726] border rounded-2xl p-4.5 px-5 flex flex-col justify-between group transition-all cursor-pointer relative overflow-hidden ${
-            statusFilter === 'paid'
+            statusFilter === 'paid' && typeFilter !== 'income'
               ? 'border-emerald-500 shadow-md ring-2 ring-emerald-500/20 dark:ring-emerald-500/30 -translate-y-0.5'
               : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-xs hover:-translate-y-0.5'
           } border-t-[3px] border-t-emerald-500`}
@@ -445,7 +468,7 @@ export function TransactionsTable({
           <div className="flex items-start justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
-                <p className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400">Liquidadas</p>
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400">Faturas Pagas</p>
                 <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 font-mono-numbers">
                   {summaryMetrics.paidCount} pagas ({summaryMetrics.paidPercentage.toFixed(0)}%)
                 </span>
@@ -468,8 +491,8 @@ export function TransactionsTable({
             </div>
             <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-zinc-400">
               <span>{summaryMetrics.paidPercentage.toFixed(0)}% quitado</span>
-              <span className={`text-[11px] font-black transition-colors ${statusFilter === 'paid' ? 'text-emerald-600 dark:text-emerald-400' : 'group-hover:text-emerald-500'}`}>
-                {statusFilter === 'paid' ? '● Filtro ativo' : 'Filtrar pagas →'}
+              <span className={`text-[11px] font-black transition-colors ${statusFilter === 'paid' && typeFilter !== 'income' ? 'text-emerald-600 dark:text-emerald-400' : 'group-hover:text-emerald-500'}`}>
+                {statusFilter === 'paid' && typeFilter !== 'income' ? '● Filtro ativo' : 'Filtrar pagas →'}
               </span>
             </div>
           </div>
@@ -477,9 +500,12 @@ export function TransactionsTable({
 
         {/* Card 3: Pendentes */}
         <div 
-          onClick={() => setStatusFilter(statusFilter === 'pending' ? 'all' : 'pending')}
+          onClick={() => {
+            setTypeFilter('expense');
+            setStatusFilter(statusFilter === 'pending' ? 'all' : 'pending');
+          }}
           className={`bg-white dark:bg-[#111726] border rounded-2xl p-4.5 px-5 flex flex-col justify-between group transition-all cursor-pointer relative overflow-hidden ${
-            statusFilter === 'pending'
+            statusFilter === 'pending' && typeFilter !== 'income'
               ? 'border-amber-500 shadow-md ring-2 ring-amber-500/20 dark:ring-amber-500/30 -translate-y-0.5'
               : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-xs hover:-translate-y-0.5'
           } border-t-[3px] border-t-amber-500`}
@@ -511,10 +537,47 @@ export function TransactionsTable({
             </div>
             <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-zinc-400">
               <span>{summaryMetrics.pendingPercentage.toFixed(0)}% a vencer</span>
-              <span className={`text-[11px] font-black transition-colors ${statusFilter === 'pending' ? 'text-amber-600 dark:text-amber-400' : 'group-hover:text-amber-500'}`}>
-                {statusFilter === 'pending' ? '● Filtro ativo' : 'Filtrar pendentes →'}
+              <span className={`text-[11px] font-black transition-colors ${statusFilter === 'pending' && typeFilter !== 'income' ? 'text-amber-600 dark:text-amber-400' : 'group-hover:text-amber-500'}`}>
+                {statusFilter === 'pending' && typeFilter !== 'income' ? '● Filtro ativo' : 'Filtrar pendentes →'}
               </span>
             </div>
+          </div>
+        </div>
+
+        {/* Card 4: Receitas / Entradas (Separado do Total de Faturas) */}
+        <div 
+          onClick={() => {
+            setStatusFilter('all');
+            setTypeFilter(typeFilter === 'income' ? 'all' : 'income');
+          }}
+          className={`bg-white dark:bg-[#111726] border rounded-2xl p-4.5 px-5 flex flex-col justify-between group transition-all cursor-pointer relative overflow-hidden ${
+            typeFilter === 'income'
+              ? 'border-teal-500 shadow-md ring-2 ring-teal-500/20 dark:ring-teal-500/30 -translate-y-0.5'
+              : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-xs hover:-translate-y-0.5'
+          } border-t-[3px] border-t-teal-500`}
+          title="Clique para listar apenas as receitas e entradas"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2">
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400">Total Receitas</p>
+                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-700 dark:text-teal-300 border border-teal-500/20 font-mono-numbers">
+                  {summaryMetrics.incomeCount} {summaryMetrics.incomeCount === 1 ? 'entrada' : 'entradas'}
+                </span>
+              </div>
+              <p className="text-2xl sm:text-3xl font-black text-teal-600 dark:text-teal-400 font-mono-numbers mt-1.5 drop-shadow-xs">
+                +{formatCurrency(summaryMetrics.incomeTotal)}
+              </p>
+            </div>
+            <div className="w-11 h-11 rounded-2xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center border border-teal-500/20 group-hover:scale-110 transition-transform shrink-0">
+              <TrendingUp className="w-5 h-5 stroke-[2.2]" />
+            </div>
+          </div>
+          <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-white/5 flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-zinc-400">
+            <span>Entradas separadas das faturas</span>
+            <span className={`text-[11px] font-black transition-colors ${typeFilter === 'income' ? 'text-teal-600 dark:text-teal-400' : 'group-hover:text-teal-500'}`}>
+              {typeFilter === 'income' ? '● Só receitas' : 'Filtrar receitas →'}
+            </span>
           </div>
         </div>
       </div>
@@ -555,6 +618,18 @@ export function TransactionsTable({
                 {customCats.map(cat => (
                   <option key={cat.id} value={cat.id} className="bg-slate-100 dark:bg-zinc-900">{cat.label}</option>
                 ))}
+              </select>
+            </div>
+
+            <div className="relative sm:w-40">
+              <select 
+                className="w-full bg-slate-50 dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700/80 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 dark:text-zinc-100 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 outline-none cursor-pointer transition-all shadow-xs"
+                value={typeFilter}
+                onChange={e => setTypeFilter(e.target.value as 'all' | 'expense' | 'income')}
+              >
+                <option value="all" className="bg-slate-100 dark:bg-zinc-900">Tipo: Todos</option>
+                <option value="expense" className="bg-slate-100 dark:bg-zinc-900">Tipo: Faturas / Despesas</option>
+                <option value="income" className="bg-slate-100 dark:bg-zinc-900">Tipo: Receitas</option>
               </select>
             </div>
 
@@ -627,6 +702,12 @@ export function TransactionsTable({
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-500/20 text-xs">
                 Status: {statusFilter === 'paid' ? 'Pagos' : 'Pendentes'}
                 <button onClick={() => setStatusFilter('all')} className="hover:text-rose-500 cursor-pointer p-0.5"><X className="w-3 h-3" /></button>
+              </span>
+            )}
+            {typeFilter !== 'all' && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold border border-emerald-500/20 text-xs">
+                Tipo: {typeFilter === 'expense' ? 'Apenas Faturas' : 'Apenas Receitas'}
+                <button onClick={() => setTypeFilter('all')} className="hover:text-rose-500 cursor-pointer p-0.5"><X className="w-3 h-3" /></button>
               </span>
             )}
             {folderFilter && (
@@ -1263,18 +1344,34 @@ export function TransactionsTable({
             
             {/* Table Footer */}
             <tfoot className="hidden md:table-footer-group bg-slate-100/90 dark:bg-[#0c1222]/90 border-t border-slate-200/80 dark:border-white/10 print:bg-transparent print:border-t-2 print:border-zinc-900">
-              <tr className="print:text-zinc-900">
-                <td colSpan={5} className="px-6 py-4 font-black text-slate-600 dark:text-zinc-300 text-right uppercase tracking-wider text-xs">
-                  {hasSelection ? `${selectedIds.size} Selecionada(s):` : 'Total da Página:'}
-                </td>
-                <td className="px-4 py-4 font-black text-indigo-600 dark:text-indigo-400 text-sm font-mono-numbers">
-                  {formatCurrency(displayTotalInstallment)}
-                </td>
-                <td className="px-4 py-4 font-black text-slate-900 dark:text-white text-sm font-mono-numbers">
-                  {formatCurrency(displayTotalFull)}
-                </td>
-                <td colSpan={2}></td>
-              </tr>
+              {typeFilter !== 'income' && (
+                <tr className="print:text-zinc-900">
+                  <td colSpan={5} className="px-6 py-3.5 font-black text-slate-600 dark:text-zinc-300 text-right uppercase tracking-wider text-xs">
+                    {hasSelection ? `Faturas (${selectedIds.size} selecionadas):` : 'Total Faturas (Despesas):'}
+                  </td>
+                  <td className="px-4 py-3.5 font-black text-indigo-600 dark:text-indigo-400 text-sm font-mono-numbers">
+                    {formatCurrency(displayTotalInstallment)}
+                  </td>
+                  <td className="px-4 py-3.5 font-black text-slate-900 dark:text-white text-sm font-mono-numbers">
+                    {formatCurrency(displayTotalFull)}
+                  </td>
+                  <td colSpan={2}></td>
+                </tr>
+              )}
+              {(displayIncomeTotal > 0 || typeFilter === 'income') && (
+                <tr className="print:text-zinc-900 border-t border-slate-200/60 dark:border-white/5 bg-emerald-500/5">
+                  <td colSpan={5} className="px-6 py-3 font-black text-emerald-700 dark:text-emerald-400 text-right uppercase tracking-wider text-xs">
+                    {hasSelection ? `Receitas (${selectedIds.size} selecionadas):` : 'Total Receitas (Entradas):'}
+                  </td>
+                  <td className="px-4 py-3 font-black text-emerald-600 dark:text-emerald-400 text-sm font-mono-numbers">
+                    +{formatCurrency(displayIncomeTotal)}
+                  </td>
+                  <td className="px-4 py-3 font-black text-emerald-600 dark:text-emerald-400 text-sm font-mono-numbers">
+                    +{formatCurrency(displayIncomeTotal)}
+                  </td>
+                  <td colSpan={2}></td>
+                </tr>
+              )}
             </tfoot>
           </table>
         </div>
@@ -1349,16 +1446,26 @@ export function TransactionsTable({
       {/* Mobile Footer Card */}
       <div className="md:hidden bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 mt-2 flex flex-col gap-3 shadow-xs">
         <h4 className="font-extrabold text-xs uppercase tracking-widest text-slate-400 dark:text-zinc-400 mb-1">
-          {hasSelection ? `${selectedIds.size} SELECIONADA(S)` : 'RESUMO DA SELEÇÃO'}
+          {hasSelection ? `${selectedIds.size} SELECIONADA(S)` : 'RESUMO SEPARADO'}
         </h4>
-        <div className="flex justify-between items-center">
-          <span className="font-bold text-slate-700 dark:text-zinc-300 text-sm">Total Mês (Parcela):</span>
-          <span className="font-black text-indigo-600 dark:text-indigo-400 text-lg font-mono-numbers">{formatCurrency(displayTotalInstallment)}</span>
-        </div>
-        <div className="flex justify-between items-center">
-          <span className="font-semibold text-slate-500 dark:text-zinc-400 text-sm">Total Mês (Integral):</span>
-          <span className="font-extrabold text-slate-900 dark:text-zinc-200 font-mono-numbers">{formatCurrency(displayTotalFull)}</span>
-        </div>
+        {typeFilter !== 'income' && (
+          <>
+            <div className="flex justify-between items-center">
+              <span className="font-bold text-slate-700 dark:text-zinc-300 text-sm">Total Faturas (Parcela):</span>
+              <span className="font-black text-indigo-600 dark:text-indigo-400 text-lg font-mono-numbers">{formatCurrency(displayTotalInstallment)}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="font-semibold text-slate-500 dark:text-zinc-400 text-sm">Total Faturas (Integral):</span>
+              <span className="font-extrabold text-slate-900 dark:text-zinc-200 font-mono-numbers">{formatCurrency(displayTotalFull)}</span>
+            </div>
+          </>
+        )}
+        {(displayIncomeTotal > 0 || typeFilter === 'income') && (
+          <div className="flex justify-between items-center pt-2 border-t border-slate-100 dark:border-white/5">
+            <span className="font-bold text-emerald-700 dark:text-emerald-400 text-sm">Total Receitas:</span>
+            <span className="font-black text-emerald-600 dark:text-emerald-400 text-lg font-mono-numbers">+{formatCurrency(displayIncomeTotal)}</span>
+          </div>
+        )}
       </div>
       
       {/* Delete Confirmation Modal */}

@@ -672,7 +672,7 @@ const handleProfileUpdate = async (req: any, res: any) => {
     const user = await UserModel.findByIdAndUpdate(
       targetUserId,
       { $set: updateData },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
 
     if (!user) return res.status(404).json({ error: "Usuário não encontrado" });
@@ -834,7 +834,7 @@ app.put("/api/transactions/:id", authenticateToken, async (req: any, res: any) =
     const updatedTx = await TransactionModel.findOneAndUpdate(
       { _id: req.params.id, userId: req.user.userId },
       updateData,
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!updatedTx) {
       return res.status(404).json({ error: "Transaction not found or unauthorized" });
@@ -990,7 +990,7 @@ app.post("/api/categories", authenticateToken, async (req: any, res: any) => {
         keywords,
         isDefault: Boolean(isDefault),
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
     res.status(201).json(cat);
   } catch (error) {
@@ -1100,7 +1100,7 @@ app.post("/api/budgets", authenticateToken, async (req: any, res: any) => {
     const updated = await BudgetModel.findOneAndUpdate(
       { userId: req.user.userId, categoryKey: key, period: 'monthly' },
       { userId: req.user.userId, categoryKey: key, limitAmount: Number(limitAmount) || 0, period: 'monthly' },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
     res.json(updated);
   } catch (error) {
@@ -1203,7 +1203,7 @@ app.post("/api/accounts", authenticateToken, async (req: any, res: any) => {
         institution,
         isDefault: Boolean(isDefault),
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
     res.status(201).json(account);
   } catch (error) {
@@ -1260,7 +1260,7 @@ const handlePreferencesUpdate = async (req: any, res: any) => {
         ...(sessionWarningSeconds !== undefined && { sessionWarningSeconds }),
         ...(maxSessionHours !== undefined && { maxSessionHours }),
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
     res.json(updated);
   } catch (error) {
@@ -1321,7 +1321,7 @@ app.put("/api/notes/:id", authenticateToken, async (req: any, res: any) => {
     const updatedNote = await NoteModel.findOneAndUpdate(
       { _id: req.params.id, userId: req.user.userId },
       updateData,
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!updatedNote) {
       return res.status(404).json({ error: "Nota não encontrada" });
@@ -1439,7 +1439,7 @@ app.put("/api/future-purchases/:id", authenticateToken, async (req: any, res: an
     const updated = await FuturePurchaseModel.findOneAndUpdate(
       { _id: req.params.id, userId: req.user.userId },
       updateData,
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!updated) {
       return res.status(404).json({ error: "Item não encontrado" });

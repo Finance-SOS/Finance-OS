@@ -96,7 +96,7 @@ export default async function handler(req: IncomingMessage & { method?: string; 
       const updatedTransaction = await TransactionModel.findOneAndUpdate(
         { _id: id, userId: userPayload.userId },
         payload,
-        { new: true }
+        { returnDocument: 'after' }
       );
 
       if (!updatedTransaction) {

@@ -109,7 +109,7 @@ export default async function handler(
           keywords: payload.keywords,
           isDefault: Boolean(payload.isDefault),
         },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       );
       return res.status(201).json(saved);
     }

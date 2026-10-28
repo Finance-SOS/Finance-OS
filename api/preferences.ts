@@ -75,7 +75,7 @@ export default async function handler(
       const updated = await PreferenceModel.findOneAndUpdate(
         { userId: userPayload.userId },
         { userId: userPayload.userId, ...payload },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       );
       return res.status(200).json(updated);
     }
