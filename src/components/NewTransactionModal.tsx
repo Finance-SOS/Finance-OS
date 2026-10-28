@@ -6,6 +6,7 @@ import { useSettings } from '../lib/settings';
 import { getLocalISODate, formatCurrency } from '../lib/utils';
 import { setDayInDateString, getDayFromDateString } from '../lib/dateUtils';
 import { compressImage } from '../lib/imageUtils';
+import { CustomSelect } from './ui/CustomSelect';
 import { 
   Camera, 
   X, 
@@ -380,25 +381,22 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
                 <label className="block text-xs font-extrabold text-slate-500 dark:text-zinc-400 uppercase tracking-widest mb-1.5">
                   Categoria
                 </label>
-                <div className="relative flex items-center">
-                  <span 
-                    className="absolute left-3.5 w-3 h-3 rounded-full shrink-0 shadow-xs pointer-events-none" 
-                    style={{ backgroundColor: selectedCatObj.color }}
-                  />
-                  <select 
-                    value={category}
-                    onChange={e => {
-                      setCategory(e.target.value as TransactionCategory);
-                      setUserSelectedCategory(true);
-                      setAutoDetected(false);
-                    }}
-                    className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl pl-9 pr-3 py-2.5 text-xs font-bold text-slate-800 dark:text-zinc-100 transition-all outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 cursor-pointer shadow-xs"
-                  >
-                    {customCats.map(cat => (
-                      <option key={cat.id} value={cat.id} className="bg-slate-100 dark:bg-zinc-900">{cat.label}</option>
-                    ))}
-                  </select>
-                </div>
+                <CustomSelect
+                  value={category}
+                  onChange={val => {
+                    setCategory(val as TransactionCategory);
+                    setUserSelectedCategory(true);
+                    setAutoDetected(false);
+                  }}
+                  dotColor={selectedCatObj.color}
+                  size="lg"
+                  className="w-full"
+                  options={customCats.map(cat => ({
+                    value: cat.id,
+                    label: cat.label,
+                    dotColor: cat.color,
+                  }))}
+                />
               </div>
 
               {/* Payment Account/Method */}
@@ -406,19 +404,21 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
                 <label className="block text-xs font-extrabold text-slate-500 dark:text-zinc-400 uppercase tracking-widest mb-1.5">
                   Método / Conta
                 </label>
-                <div className="relative flex items-center">
-                  <CreditCard className="absolute left-3.5 w-4 h-4 text-slate-400 pointer-events-none" />
-                  <select 
-                    value={account}
-                    onChange={e => setAccount(e.target.value as PaymentMethod)}
-                    className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl pl-9 pr-3 py-2.5 text-xs font-bold text-slate-800 dark:text-zinc-100 transition-all outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 cursor-pointer shadow-xs"
-                  >
-                    <option value="" className="bg-slate-100 dark:bg-zinc-900">Não informado</option>
-                    {customAccs.map(acc => (
-                      <option key={acc.id} value={acc.id} className="bg-slate-100 dark:bg-zinc-900">{acc.label}</option>
-                    ))}
-                  </select>
-                </div>
+                <CustomSelect
+                  value={account}
+                  onChange={val => setAccount(val as PaymentMethod)}
+                  icon={<CreditCard className="w-4 h-4 text-indigo-500" />}
+                  size="lg"
+                  className="w-full"
+                  options={[
+                    { value: '', label: 'Não informado', dotColor: '#94a3b8' },
+                    ...customAccs.map(acc => ({
+                      value: acc.id,
+                      label: acc.label,
+                      dotColor: acc.color,
+                    })),
+                  ]}
+                />
               </div>
             </div>
           </div>
@@ -457,18 +457,19 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <select
+                <CustomSelect
                   value={getDayFromDateString(date)}
-                  onChange={e => setDate(prev => setDayInDateString(prev || getLocalISODate(), Number(e.target.value)))}
-                  className="bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl px-2.5 py-2.5 text-xs font-black text-indigo-600 dark:text-indigo-400 transition-all outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 cursor-pointer shadow-xs shrink-0"
+                  onChange={val => setDate(prev => setDayInDateString(prev || getLocalISODate(), Number(val)))}
+                  variant="indigo"
+                  size="lg"
+                  className="shrink-0 w-26"
+                  menuMinWidth={140}
                   title="Escolher o dia de vencimento (1 a 31)"
-                >
-                  {Array.from({ length: 31 }, (_, i) => i + 1).map(d => (
-                    <option key={d} value={d} className="bg-slate-100 dark:bg-zinc-900">
-                      Dia {String(d).padStart(2, '0')}
-                    </option>
-                  ))}
-                </select>
+                  options={Array.from({ length: 31 }, (_, i) => i + 1).map(d => ({
+                    value: d,
+                    label: `Dia ${String(d).padStart(2, '0')}`,
+                  }))}
+                />
                 <input 
                   required
                   type="date"

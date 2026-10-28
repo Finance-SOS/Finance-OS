@@ -33,6 +33,7 @@ import {
   ReferenceLine,
 } from 'recharts';
 import { FuturePurchase, PurchasePriority, PurchaseStatus, Transaction } from '../types';
+import { CustomSelect } from './ui/CustomSelect';
 import {
   PRIORITY_CONFIG,
   STATUS_CONFIG,
@@ -821,28 +822,32 @@ export function FuturePurchases({
             </div>
 
             {/* Status Filter */}
-            <select
+            <CustomSelect
               value={statusFilter}
-              onChange={e => setStatusFilter(e.target.value as any)}
-              className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-3 py-2 text-xs font-bold text-slate-700 dark:text-zinc-200 outline-none cursor-pointer"
-            >
-              <option value="planned">Planejadas</option>
-              <option value="postponed">Adiadas</option>
-              <option value="purchased">Já Compradas</option>
-              <option value="all">Todos os Status</option>
-            </select>
+              onChange={val => setStatusFilter(val as any)}
+              size="md"
+              menuMinWidth={185}
+              options={[
+                { value: 'planned', label: 'Planejadas', dotColor: '#6366f1' },
+                { value: 'postponed', label: 'Adiadas', dotColor: '#f59e0b' },
+                { value: 'purchased', label: 'Já Compradas', dotColor: '#10b981' },
+                { value: 'all', label: 'Todos os Status', dotColor: '#94a3b8' },
+              ]}
+            />
 
             {/* Priority Filter */}
-            <select
+            <CustomSelect
               value={priorityFilter}
-              onChange={e => setPriorityFilter(e.target.value as any)}
-              className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-3 py-2 text-xs font-bold text-slate-700 dark:text-zinc-200 outline-none cursor-pointer"
-            >
-              <option value="all">Todas Prioridades</option>
-              <option value="high">Alta Prioridade</option>
-              <option value="medium">Média / Importante</option>
-              <option value="low">Desejo / Opcional</option>
-            </select>
+              onChange={val => setPriorityFilter(val as any)}
+              size="md"
+              menuMinWidth={195}
+              options={[
+                { value: 'all', label: 'Todas Prioridades', dotColor: '#94a3b8' },
+                { value: 'high', label: 'Alta Prioridade', dotColor: '#f43f5e' },
+                { value: 'medium', label: 'Média / Importante', dotColor: '#f59e0b' },
+                { value: 'low', label: 'Desejo / Opcional', dotColor: '#10b981' },
+              ]}
+            />
           </div>
         </div>
 
@@ -1109,18 +1114,21 @@ export function FuturePurchases({
                   <label className="block text-xs font-black uppercase tracking-wider text-slate-600 dark:text-zinc-300 mb-1.5">
                     Parcelamento Simulado
                   </label>
-                  <select
+                  <CustomSelect
                     value={installments}
-                    onChange={e => setInstallments(e.target.value)}
-                    className="w-full rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-indigo-500 cursor-pointer"
-                  >
-                    <option value="1">À vista (1x)</option>
-                    {[2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 18, 24].map(n => (
-                      <option key={n} value={String(n)}>
-                        {n}x sem juros
-                      </option>
-                    ))}
-                  </select>
+                    onChange={val => setInstallments(val)}
+                    icon={<Layers className="w-4 h-4 text-indigo-500" />}
+                    size="lg"
+                    className="w-full"
+                    options={[
+                      { value: '1', label: 'À vista (1x)', badge: '1x' },
+                      ...[2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 18, 24].map(n => ({
+                        value: String(n),
+                        label: `${n}x sem juros`,
+                        badge: `${n}x`,
+                      })),
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -1142,15 +1150,17 @@ export function FuturePurchases({
                   <label className="block text-xs font-black uppercase tracking-wider text-slate-600 dark:text-zinc-300 mb-1.5">
                     Prioridade
                   </label>
-                  <select
+                  <CustomSelect
                     value={priority}
-                    onChange={e => setPriority(e.target.value as PurchasePriority)}
-                    className="w-full rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-indigo-500 cursor-pointer"
-                  >
-                    <option value="high">Alta Prioridade / Essencial</option>
-                    <option value="medium">Média / Importante</option>
-                    <option value="low">Baixa / Desejo</option>
-                  </select>
+                    onChange={val => setPriority(val as PurchasePriority)}
+                    size="lg"
+                    className="w-full"
+                    options={[
+                      { value: 'high', label: 'Alta Prioridade / Essencial', dotColor: '#f43f5e' },
+                      { value: 'medium', label: 'Média / Importante', dotColor: '#f59e0b' },
+                      { value: 'low', label: 'Baixa / Desejo', dotColor: '#10b981' },
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -1159,34 +1169,35 @@ export function FuturePurchases({
                   <label className="block text-xs font-black uppercase tracking-wider text-slate-600 dark:text-zinc-300 mb-1.5">
                     Categoria
                   </label>
-                  <select
+                  <CustomSelect
                     value={category}
-                    onChange={e => setCategory(e.target.value)}
-                    className="w-full rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-indigo-500 cursor-pointer"
-                  >
-                    {categories.map(c => (
-                      <option key={c.id} value={c.id}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={val => setCategory(val)}
+                    size="lg"
+                    className="w-full"
+                    options={categories.map(c => ({
+                      value: c.id,
+                      label: c.label,
+                      dotColor: c.color,
+                    }))}
+                  />
                 </div>
 
                 <div>
                   <label className="block text-xs font-black uppercase tracking-wider text-slate-600 dark:text-zinc-300 mb-1.5">
                     Meio de Pagamento / Conta
                   </label>
-                  <select
+                  <CustomSelect
                     value={account}
-                    onChange={e => setAccount(e.target.value)}
-                    className="w-full rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-indigo-500 cursor-pointer"
-                  >
-                    {accounts.map(a => (
-                      <option key={a.id} value={a.id}>
-                        {a.label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={val => setAccount(val)}
+                    icon={<CreditCard className="w-4 h-4 text-indigo-500" />}
+                    size="lg"
+                    className="w-full"
+                    options={accounts.map(a => ({
+                      value: a.id,
+                      label: a.label,
+                      dotColor: a.color,
+                    }))}
+                  />
                 </div>
               </div>
 

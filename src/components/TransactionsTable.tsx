@@ -4,6 +4,7 @@ import { Transaction, TransactionType } from '../types';
 import { formatCurrency, formatDate } from '../lib/utils';
 import { setDayInDateString, getDayFromDateString } from '../lib/dateUtils';
 import { useSettings, getCategoryLabel, getAccountLabel, resolveCategoryKey, getCategoryColor } from '../lib/settings';
+import { CustomSelect } from './ui/CustomSelect';
 import { 
   ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, 
   CircleEllipsis, Repeat, Check, X, Search, Filter, Download, Printer, Minus, Plus, Copy, CheckCircle2, 
@@ -609,58 +610,74 @@ export function TransactionsTable({
               )}
             </div>
 
-            <div className="relative sm:w-48">
-              <Filter className="absolute left-3.5 top-3 w-4 h-4 text-slate-400 dark:text-zinc-500 pointer-events-none" />
-              <select 
-                className="w-full bg-slate-50 dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700/80 rounded-xl pl-9.5 pr-8 py-2 text-xs font-bold text-slate-800 dark:text-zinc-100 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 outline-none cursor-pointer transition-all shadow-xs appearance-none"
+            <div className="sm:w-52">
+              <CustomSelect
                 value={categoryFilter}
-                onChange={e => setCategoryFilter(e.target.value)}
-              >
-                <option value="" className="bg-slate-100 dark:bg-zinc-900">Todas as categorias</option>
-                {customCats.map(cat => (
-                  <option key={cat.id} value={cat.id} className="bg-slate-100 dark:bg-zinc-900">{cat.label}</option>
-                ))}
-              </select>
+                onChange={val => setCategoryFilter(val)}
+                icon={<Filter className="w-3.5 h-3.5 text-indigo-500" />}
+                size="sm"
+                className="w-full"
+                menuMinWidth={210}
+                options={[
+                  { value: '', label: 'Todas as categorias', dotColor: '#94a3b8' },
+                  ...customCats.map(cat => ({
+                    value: cat.id,
+                    label: cat.label,
+                    dotColor: cat.color,
+                  })),
+                ]}
+              />
             </div>
 
-            <div className="relative sm:w-40">
-              <select 
-                className="w-full bg-slate-50 dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700/80 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 dark:text-zinc-100 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 outline-none cursor-pointer transition-all shadow-xs"
+            <div className="sm:w-46">
+              <CustomSelect
                 value={typeFilter}
-                onChange={e => setTypeFilter(e.target.value as 'all' | 'expense' | 'income')}
-              >
-                <option value="all" className="bg-slate-100 dark:bg-zinc-900">Tipo: Todos</option>
-                <option value="expense" className="bg-slate-100 dark:bg-zinc-900">Tipo: Faturas / Despesas</option>
-                <option value="income" className="bg-slate-100 dark:bg-zinc-900">Tipo: Receitas</option>
-              </select>
+                onChange={val => setTypeFilter(val as 'all' | 'expense' | 'income')}
+                size="sm"
+                className="w-full"
+                menuMinWidth={195}
+                options={[
+                  { value: 'all', label: 'Tipo: Todos', dotColor: '#6366f1' },
+                  { value: 'expense', label: 'Tipo: Faturas / Despesas', dotColor: '#f43f5e' },
+                  { value: 'income', label: 'Tipo: Receitas', dotColor: '#10b981' },
+                ]}
+              />
             </div>
 
-            <div className="relative sm:w-40">
-              <select 
-                className="w-full bg-slate-50 dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700/80 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 dark:text-zinc-100 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 outline-none cursor-pointer transition-all shadow-xs"
+            <div className="sm:w-42">
+              <CustomSelect
                 value={statusFilter}
-                onChange={e => setStatusFilter(e.target.value)}
-              >
-                <option value="all" className="bg-slate-100 dark:bg-zinc-900">Status: Todos</option>
-                <option value="paid" className="bg-slate-100 dark:bg-zinc-900">Status: Pagos</option>
-                <option value="pending" className="bg-slate-100 dark:bg-zinc-900">Status: Pendentes</option>
-              </select>
+                onChange={val => setStatusFilter(val)}
+                size="sm"
+                className="w-full"
+                menuMinWidth={175}
+                options={[
+                  { value: 'all', label: 'Status: Todos', dotColor: '#94a3b8' },
+                  { value: 'paid', label: 'Status: Pagos', dotColor: '#10b981' },
+                  { value: 'pending', label: 'Status: Pendentes', dotColor: '#f59e0b' },
+                ]}
+              />
             </div>
 
             {existingGroups.length > 0 && (
-              <div className="relative sm:w-44">
-                <Folder className="absolute left-3.5 top-3 w-4 h-4 text-violet-400 pointer-events-none" />
-                <select 
-                  className="w-full bg-slate-50 dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700/80 rounded-xl pl-9.5 pr-8 py-2 text-xs font-bold text-slate-800 dark:text-zinc-100 focus:ring-2 focus:ring-violet-500/20 focus:border-violet-600 dark:focus:border-violet-500 outline-none cursor-pointer transition-all shadow-xs appearance-none"
+              <div className="sm:w-46">
+                <CustomSelect
                   value={folderFilter}
-                  onChange={e => setFolderFilter(e.target.value)}
-                >
-                  <option value="" className="bg-slate-100 dark:bg-zinc-900">Todas as pastas</option>
-                  <option value="__none__" className="bg-slate-100 dark:bg-zinc-900">Sem pasta (avulsas)</option>
-                  {existingGroups.map(grp => (
-                    <option key={grp} value={grp} className="bg-slate-100 dark:bg-zinc-900">📁 {grp}</option>
-                  ))}
-                </select>
+                  onChange={val => setFolderFilter(val)}
+                  icon={<Folder className="w-3.5 h-3.5 text-violet-500" />}
+                  size="sm"
+                  className="w-full"
+                  menuMinWidth={200}
+                  options={[
+                    { value: '', label: 'Todas as pastas', dotColor: '#8b5cf6' },
+                    { value: '__none__', label: 'Sem pasta (avulsas)', dotColor: '#94a3b8' },
+                    ...existingGroups.map(grp => ({
+                      value: grp,
+                      label: `📁 ${grp}`,
+                      dotColor: '#a855f7',
+                    })),
+                  ]}
+                />
               </div>
             )}
           </div>
@@ -741,34 +758,31 @@ export function TransactionsTable({
 
             <div className="flex flex-wrap items-center gap-2">
               {/* Ajustar Dia de Vencimento em Massa */}
-              <div className="relative flex items-center">
-                <Calendar className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 absolute left-2.5 pointer-events-none" />
-                <select
-                  defaultValue=""
-                  onChange={(e) => {
-                    const chosenDay = Number(e.target.value);
-                    if (!chosenDay) return;
-                    const txsToChange = sortedTransactions.filter(t => selectedIds.has(t.id));
-                    txsToChange.forEach(t => {
-                      onUpdate({
-                        ...t,
-                        date: setDayInDateString(t.date, chosenDay),
-                      });
+              <CustomSelect
+                value=""
+                placeholder="Vencimento (Dia)..."
+                icon={<Calendar className="w-3.5 h-3.5 text-indigo-500" />}
+                variant="indigo"
+                size="sm"
+                menuMinWidth={160}
+                title="Escolher um dia de vencimento para todas as faturas selecionadas"
+                onChange={(val) => {
+                  const chosenDay = Number(val);
+                  if (!chosenDay) return;
+                  const txsToChange = sortedTransactions.filter(t => selectedIds.has(t.id));
+                  txsToChange.forEach(t => {
+                    onUpdate({
+                      ...t,
+                      date: setDayInDateString(t.date, chosenDay),
                     });
-                    setSelectedIds(new Set());
-                    e.target.value = '';
-                  }}
-                  className="pl-7 pr-3 py-1.5 bg-white dark:bg-slate-800 border border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 rounded-lg text-xs font-black shadow-xs cursor-pointer outline-none"
-                  title="Escolher um dia de vencimento para todas as faturas selecionadas"
-                >
-                  <option value="" disabled>Vencimento (Dia)...</option>
-                  {Array.from({ length: 31 }, (_, i) => i + 1).map(d => (
-                    <option key={d} value={d} className="bg-slate-100 dark:bg-zinc-900 text-slate-900 dark:text-zinc-100">
-                      Dia {String(d).padStart(2, '0')}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                  });
+                  setSelectedIds(new Set());
+                }}
+                options={Array.from({ length: 31 }, (_, i) => i + 1).map(d => ({
+                  value: d,
+                  label: `Dia ${String(d).padStart(2, '0')}`,
+                }))}
+              />
 
               {/* Agrupar em Pasta Button */}
               <button 
@@ -926,18 +940,19 @@ export function TransactionsTable({
                             <div className="flex flex-col gap-1.5 w-full">
                               <span className="font-extrabold text-[10px] uppercase tracking-widest text-slate-500 dark:text-zinc-400">Vencimento (Dia / Data)</span>
                               <div className="flex items-center gap-1.5">
-                                <select
+                                <CustomSelect
                                   value={getDayFromDateString(editDate)}
-                                  onChange={e => setEditDate(prev => setDayInDateString(prev, Number(e.target.value)))}
-                                  className="bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs font-black text-indigo-600 dark:text-indigo-400 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 cursor-pointer shadow-xs shrink-0"
+                                  onChange={val => setEditDate(prev => setDayInDateString(prev, Number(val)))}
+                                  variant="indigo"
+                                  size="sm"
+                                  className="shrink-0 w-24"
+                                  menuMinWidth={135}
                                   title="Escolher o dia de vencimento (1 a 31)"
-                                >
-                                  {Array.from({ length: 31 }, (_, i) => i + 1).map(d => (
-                                    <option key={d} value={d} className="bg-slate-100 dark:bg-zinc-900">
-                                      Dia {String(d).padStart(2, '0')}
-                                    </option>
-                                  ))}
-                                </select>
+                                  options={Array.from({ length: 31 }, (_, i) => i + 1).map(d => ({
+                                    value: d,
+                                    label: `Dia ${String(d).padStart(2, '0')}`,
+                                  }))}
+                                />
                                 <input 
                                   type="date"
                                   className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
@@ -955,14 +970,17 @@ export function TransactionsTable({
                             </div>
                             <div className="flex flex-col gap-1.5 w-full">
                               <span className="font-extrabold text-[10px] uppercase tracking-widest text-slate-500 dark:text-zinc-400">Categoria</span>
-                              <select 
-                                className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold outline-none cursor-pointer focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
-                                value={editCategory} onChange={e => setEditCategory(e.target.value)}
-                              >
-                                {customCats.map(cat => (
-                                  <option key={cat.id} value={cat.id} className="bg-slate-100 dark:bg-zinc-900">{cat.label}</option>
-                                ))}
-                              </select>
+                              <CustomSelect
+                                value={editCategory}
+                                onChange={val => setEditCategory(val)}
+                                size="sm"
+                                className="w-full"
+                                options={customCats.map(cat => ({
+                                  value: cat.id,
+                                  label: cat.label,
+                                  dotColor: cat.color,
+                                }))}
+                              />
                             </div>
                             <div className="flex flex-col gap-1.5 w-full">
                               <span className="font-extrabold text-[10px] uppercase tracking-widest text-slate-500 dark:text-zinc-400">Status</span>
@@ -995,15 +1013,21 @@ export function TransactionsTable({
                             </div>
                             <div className="flex flex-col gap-1.5 w-full">
                               <span className="font-extrabold text-[10px] uppercase tracking-widest text-slate-500 dark:text-zinc-400">Método de Pgto</span>
-                              <select 
-                                className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold outline-none cursor-pointer focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
-                                value={editAccount} onChange={e => setEditAccount(e.target.value)}
-                              >
-                                <option value="" className="bg-slate-100 dark:bg-zinc-900">Não informado</option>
-                                {customAccs.map(acc => (
-                                  <option key={acc.id} value={acc.id} className="bg-slate-100 dark:bg-zinc-900">{acc.label}</option>
-                                ))}
-                              </select>
+                              <CustomSelect
+                                value={editAccount}
+                                onChange={val => setEditAccount(val)}
+                                icon={<CreditCard className="w-3.5 h-3.5 text-indigo-500" />}
+                                size="sm"
+                                className="w-full"
+                                options={[
+                                  { value: '', label: 'Não informado', dotColor: '#94a3b8' },
+                                  ...customAccs.map(acc => ({
+                                    value: acc.id,
+                                    label: acc.label,
+                                    dotColor: acc.color,
+                                  })),
+                                ]}
+                              />
                             </div>
                             <div className="flex flex-col gap-1.5 w-full">
                               <span className="font-extrabold text-[10px] uppercase tracking-widest text-slate-500 dark:text-zinc-400">Anotação / Link</span>
@@ -1188,35 +1212,28 @@ export function TransactionsTable({
                           <td className="px-4 py-3.5 md:px-5 md:py-4 flex justify-between items-center md:table-cell text-slate-600 dark:text-zinc-400 border-b md:border-none border-slate-100 dark:border-zinc-800/50 whitespace-nowrap relative">
                             <span className="md:hidden font-bold uppercase text-[10px] text-slate-400">Vencimento</span>
                             {quickDueDayTxId === tx.id ? (
-                              <div className="flex items-center gap-1 bg-white dark:bg-slate-900 border border-indigo-400 dark:border-indigo-500 rounded-xl p-1 shadow-md z-10">
-                                <select
-                                  autoFocus
+                              <div className="inline-flex items-center gap-1">
+                                <CustomSelect
+                                  autoOpen
                                   value={getDayFromDateString(tx.date)}
-                                  onChange={e => {
-                                    const chosenDay = Number(e.target.value);
+                                  onChange={val => {
+                                    const chosenDay = Number(val);
                                     onUpdate({
                                       ...tx,
                                       date: setDayInDateString(tx.date, chosenDay),
                                     });
                                     setQuickDueDayTxId(null);
                                   }}
-                                  className="bg-transparent text-xs font-black text-indigo-600 dark:text-indigo-400 px-1.5 py-0.5 outline-none cursor-pointer"
+                                  onClose={() => setQuickDueDayTxId(null)}
+                                  variant="indigo"
+                                  size="xs"
+                                  menuMinWidth={135}
                                   title="Escolher dia do vencimento"
-                                >
-                                  {Array.from({ length: 31 }, (_, i) => i + 1).map(d => (
-                                    <option key={d} value={d} className="bg-slate-100 dark:bg-zinc-900 text-slate-900 dark:text-zinc-100">
-                                      Dia {String(d).padStart(2, '0')}
-                                    </option>
-                                  ))}
-                                </select>
-                                <button
-                                  type="button"
-                                  onClick={() => setQuickDueDayTxId(null)}
-                                  className="p-0.5 text-slate-400 hover:text-rose-500 cursor-pointer"
-                                  title="Fechar"
-                                >
-                                  <X className="w-3.5 h-3.5" />
-                                </button>
+                                  options={Array.from({ length: 31 }, (_, i) => i + 1).map(d => ({
+                                    value: d,
+                                    label: `Dia ${String(d).padStart(2, '0')}`,
+                                  }))}
+                                />
                               </div>
                             ) : (
                               <button
@@ -1467,20 +1484,22 @@ export function TransactionsTable({
         <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-bold text-slate-600 dark:text-zinc-400 print:hidden shadow-xs">
           <div className="flex items-center gap-2 flex-wrap">
             <span>Mostrar:</span>
-            <select
+            <CustomSelect
               value={pageSize}
-              onChange={(e) => {
-                setPageSize(Number(e.target.value));
+              onChange={(val) => {
+                setPageSize(Number(val));
                 setCurrentPage(1);
               }}
-              className="bg-slate-50 dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-800 dark:text-zinc-100 outline-none cursor-pointer"
-            >
-              <option value="15" className="bg-slate-100 dark:bg-zinc-900">15 por página</option>
-              <option value="25" className="bg-slate-100 dark:bg-zinc-900">25 por página</option>
-              <option value="50" className="bg-slate-100 dark:bg-zinc-900">50 por página</option>
-              <option value="100" className="bg-slate-100 dark:bg-zinc-900">100 por página</option>
-              <option value="-1" className="bg-slate-100 dark:bg-zinc-900">Todas ({sortedTransactions.length})</option>
-            </select>
+              size="xs"
+              menuMinWidth={165}
+              options={[
+                { value: 15, label: '15 por página' },
+                { value: 25, label: '25 por página' },
+                { value: 50, label: '50 por página' },
+                { value: 100, label: '100 por página' },
+                { value: -1, label: `Todas (${sortedTransactions.length})` },
+              ]}
+            />
             <span className="hidden sm:inline text-slate-400 dark:text-zinc-500 font-medium">
               | Exibindo {pageSize <= 0 ? sortedTransactions.length : Math.min((currentPage - 1) * pageSize + 1, sortedTransactions.length)} - {pageSize <= 0 ? sortedTransactions.length : Math.min(currentPage * pageSize, sortedTransactions.length)} de {sortedTransactions.length}
             </span>

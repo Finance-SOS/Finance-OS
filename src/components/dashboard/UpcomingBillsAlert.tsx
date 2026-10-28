@@ -4,6 +4,7 @@ import { formatCurrency, formatDate } from '../../lib/utils';
 import { setDayInDateString, getDayFromDateString } from '../../lib/dateUtils';
 import { getCategoryLabel, getCategoryColor } from '../../lib/settings';
 import { AlertTriangle, ChevronRight, Check, Calendar } from 'lucide-react';
+import { CustomSelect } from '../ui/CustomSelect';
 
 export interface UpcomingInvoiceItem extends Transaction {
   diffDays: number;
@@ -104,27 +105,25 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
                     Vencimento: {formatDate(tx.date)}
                   </p>
                   {onUpdateTransaction && (
-                    <div className="inline-flex items-center gap-1 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg px-1.5 py-0.5">
-                      <Calendar className="w-3 h-3 text-indigo-500 shrink-0" />
-                      <select
-                        value={getDayFromDateString(tx.date)}
-                        onChange={(e) => {
-                          const chosenDay = Number(e.target.value);
-                          onUpdateTransaction({
-                            ...tx,
-                            date: setDayInDateString(tx.date, chosenDay),
-                          });
-                        }}
-                        className="bg-transparent text-[10px] font-black text-indigo-600 dark:text-indigo-400 outline-none cursor-pointer"
-                        title="Alterar o dia de vencimento desta fatura"
-                      >
-                        {Array.from({ length: 31 }, (_, i) => i + 1).map(d => (
-                          <option key={d} value={d} className="bg-slate-100 dark:bg-zinc-900 text-slate-900 dark:text-zinc-100">
-                            Dia {String(d).padStart(2, '0')}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                    <CustomSelect
+                      value={getDayFromDateString(tx.date)}
+                      onChange={(val) => {
+                        const chosenDay = Number(val);
+                        onUpdateTransaction({
+                          ...tx,
+                          date: setDayInDateString(tx.date, chosenDay),
+                        });
+                      }}
+                      icon={<Calendar className="w-3 h-3 text-indigo-500" />}
+                      size="xs"
+                      variant="indigo"
+                      menuMinWidth={130}
+                      title="Alterar o dia de vencimento desta fatura"
+                      options={Array.from({ length: 31 }, (_, i) => i + 1).map(d => ({
+                        value: d,
+                        label: `Dia ${String(d).padStart(2, '0')}`,
+                      }))}
+                    />
                   )}
                 </div>
               </div>
