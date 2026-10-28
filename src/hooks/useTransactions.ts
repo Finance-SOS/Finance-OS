@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Transaction } from '../types';
-import { getOccurrences } from '../lib/dateUtils';
+import { getOccurrences, setDayInDateString, getDayFromDateString } from '../lib/dateUtils';
 import { ViewMode } from '../components/Header';
 
 interface UseTransactionsOptions {
@@ -192,34 +192,49 @@ export function useTransactions({
 
   const handleUpdateTransaction = async (updatedTx: Transaction) => {
     try {
-      // Se for uma projeção virtual (ex: mês futuro de despesa fixa ou parcela), salva como nova instância concreta no banco
+      // Se for uma projeção virtual e o dia de vencimento foi alterado, atualiza o dia na fatura base para refletir em toda a série
       if (updatedTx.originalDate && updatedTx.originalDate !== updatedTx.date) {
-        const concreteTx: Transaction = {
-          ...updatedTx,
-          id: Math.random().toString(36).substring(2, 9),
-          recurrence: updatedTx.recurrence || updatedTx.id,
-        };
-        delete (concreteTx as any).originalDate;
-        delete (concreteTx as any).originalCurrentInstallment;
+        const origDay = getDayFromDateString(updatedTx.originalDate);
+        const newDay = getDayFromDateString(updatedTx.date);
+        const dayChanged = origDay !== newDay;
 
-        const { response, bodyText, parsedBody } = await fetchJson('/api/transactions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(concreteTx)
-        });
+        if (!dayChanged) {
+          const concreteTx: Transaction = {
+            ...updatedTx,
+            id: Math.random().toString(36).substring(2, 9),
+            recurrence: updatedTx.recurrence || updatedTx.id,
+          };
+          delete (concreteTx as any).originalDate;
+          delete (concreteTx as any).originalCurrentInstallment;
 
-        if (response.ok && typeof parsedBody === 'object' && parsedBody !== null) {
-          const savedTx = {
-            ...parsedBody,
-            id: (parsedBody as any).id || (parsedBody as any)._id?.toString() || concreteTx.id,
-          } as Transaction;
-          setTransactions(prev => [savedTx, ...prev].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
-          showToast('Fatura atualizada com sucesso!', 'success');
-        } else {
-          const serverSnippet = bodyText.slice(0, 180).replace(/\s+/g, ' ').trim();
-          showToast(`Falha ao salvar: ${serverSnippet}`, 'error');
+          const { response, bodyText, parsedBody } = await fetchJson('/api/transactions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(concreteTx)
+          });
+
+          if (response.ok && typeof parsedBody === 'object' && parsedBody !== null) {
+            const savedTx = {
+              ...parsedBody,
+              id: (parsedBody as any).id || (parsedBody as any)._id?.toString() || concreteTx.id,
+            } as Transaction;
+            setTransactions(prev => [savedTx, ...prev].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+            showToast('Fatura atualizada com sucesso!', 'success');
+          } else {
+            const serverSnippet = bodyText.slice(0, 180).replace(/\s+/g, ' ').trim();
+            showToast(`Falha ao salvar: ${serverSnippet}`, 'error');
+          }
+          return;
         }
-        return;
+
+        // Quando o dia de vencimento mudou na projeção virtual, propaga o novo dia na data base original
+        updatedTx = {
+          ...updatedTx,
+          date: setDayInDateString(updatedTx.originalDate, newDay),
+          currentInstallment: updatedTx.originalCurrentInstallment || updatedTx.currentInstallment,
+        };
+        delete (updatedTx as any).originalDate;
+        delete (updatedTx as any).originalCurrentInstallment;
       }
 
       const txId = updatedTx.id || (updatedTx as any)._id?.toString();

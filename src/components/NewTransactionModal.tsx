@@ -4,6 +4,7 @@ import { Transaction, TransactionCategory, PaymentMethod, TransactionType } from
 import { categoryKeywords } from '../lib/constants';
 import { useSettings } from '../lib/settings';
 import { getLocalISODate, formatCurrency } from '../lib/utils';
+import { setDayInDateString, getDayFromDateString } from '../lib/dateUtils';
 import { compressImage } from '../lib/imageUtils';
 import { 
   Camera, 
@@ -427,9 +428,25 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-xs font-extrabold text-slate-500 dark:text-zinc-400 uppercase tracking-widest flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5" /> {isIncome ? 'Data do Recebimento' : 'Data da Fatura'}
+                  <Calendar className="w-3.5 h-3.5" /> {isIncome ? 'Data do Recebimento' : 'Vencimento da Fatura'}
                 </label>
-                <div className="flex gap-1">
+                <div className="flex items-center gap-1">
+                  {[5, 10, 15, 20, 25].map(d => (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => setDate(prev => setDayInDateString(prev || getLocalISODate(), d))}
+                      className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-md transition-all cursor-pointer ${
+                        getDayFromDateString(date) === d
+                          ? 'bg-indigo-600 text-white'
+                          : 'text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10'
+                      }`}
+                      title={`Definir vencimento para o dia ${d}`}
+                    >
+                      Dia {d}
+                    </button>
+                  ))}
+                  <span className="text-[10px] text-slate-300 dark:text-zinc-700">•</span>
                   <button 
                     type="button" 
                     onClick={() => handleSetQuickDate('today')}
@@ -437,23 +454,29 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
                   >
                     Hoje
                   </button>
-                  <span className="text-[10px] text-slate-300 dark:text-zinc-700">•</span>
-                  <button 
-                    type="button" 
-                    onClick={() => handleSetQuickDate('yesterday')}
-                    className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-                  >
-                    Ontem
-                  </button>
                 </div>
               </div>
-              <input 
-                required
-                type="date"
-                value={date}
-                onChange={e => setDate(e.target.value)}
-                className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs font-bold text-slate-800 dark:text-zinc-100 transition-all outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 cursor-pointer shadow-xs" 
-              />
+              <div className="flex items-center gap-2">
+                <select
+                  value={getDayFromDateString(date)}
+                  onChange={e => setDate(prev => setDayInDateString(prev || getLocalISODate(), Number(e.target.value)))}
+                  className="bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl px-2.5 py-2.5 text-xs font-black text-indigo-600 dark:text-indigo-400 transition-all outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 cursor-pointer shadow-xs shrink-0"
+                  title="Escolher o dia de vencimento (1 a 31)"
+                >
+                  {Array.from({ length: 31 }, (_, i) => i + 1).map(d => (
+                    <option key={d} value={d} className="bg-slate-100 dark:bg-zinc-900">
+                      Dia {String(d).padStart(2, '0')}
+                    </option>
+                  ))}
+                </select>
+                <input 
+                  required
+                  type="date"
+                  value={date}
+                  onChange={e => setDate(e.target.value)}
+                  className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl px-3 py-2.5 text-xs font-bold text-slate-800 dark:text-zinc-100 transition-all outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 cursor-pointer shadow-xs" 
+                />
+              </div>
             </div>
 
             {/* Status Toggle (Pago vs Pendente) */}

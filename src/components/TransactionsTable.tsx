@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Transaction, TransactionType } from '../types';
 import { formatCurrency, formatDate } from '../lib/utils';
+import { setDayInDateString, getDayFromDateString } from '../lib/dateUtils';
 import { useSettings, getCategoryLabel, getAccountLabel, resolveCategoryKey, getCategoryColor } from '../lib/settings';
 import { 
   ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, 
@@ -9,7 +10,7 @@ import {
   Receipt, Clock, Shirt, PawPrint, Sofa, Landmark, TrendingUp, Laptop, Sparkles, Gift, Briefcase, Coffee, 
   Music, ShoppingBag, Plane, Gamepad2, Wrench, Scissors, Zap, ChevronLeft, ChevronRight, ChevronsLeft, 
   ChevronsRight, CreditCard, RotateCcw, Paperclip, ExternalLink,
-  Folder, FolderPlus
+  Folder, FolderPlus, Calendar
 } from 'lucide-react';
 
 const ICON_MAP: Record<string, React.ElementType> = {
@@ -73,6 +74,7 @@ export function TransactionsTable({
   initialFilter 
 }: TransactionsTableProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [quickDueDayTxId, setQuickDueDayTxId] = useState<string | null>(null);
   const [sortConfig, setSortConfig] = useState<{ key: keyof Transaction, direction: 'asc' | 'desc' } | null>(null);
   const [deleteTx, setDeleteTx] = useState<Transaction | null>(null);
   
@@ -128,7 +130,7 @@ export function TransactionsTable({
 
   const handleEditClick = (tx: Transaction) => {
     setEditingId(tx.id);
-    setEditDate(tx.originalDate || tx.date);
+    setEditDate(tx.date);
     setEditDescription(tx.description);
     setEditCategory(resolveCategoryKey(tx.category, customCats));
     setEditAmount(tx.amount.toFixed(2));
@@ -738,6 +740,36 @@ export function TransactionsTable({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {/* Ajustar Dia de Vencimento em Massa */}
+              <div className="relative flex items-center">
+                <Calendar className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 absolute left-2.5 pointer-events-none" />
+                <select
+                  defaultValue=""
+                  onChange={(e) => {
+                    const chosenDay = Number(e.target.value);
+                    if (!chosenDay) return;
+                    const txsToChange = sortedTransactions.filter(t => selectedIds.has(t.id));
+                    txsToChange.forEach(t => {
+                      onUpdate({
+                        ...t,
+                        date: setDayInDateString(t.date, chosenDay),
+                      });
+                    });
+                    setSelectedIds(new Set());
+                    e.target.value = '';
+                  }}
+                  className="pl-7 pr-3 py-1.5 bg-white dark:bg-slate-800 border border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 rounded-lg text-xs font-black shadow-xs cursor-pointer outline-none"
+                  title="Escolher um dia de vencimento para todas as faturas selecionadas"
+                >
+                  <option value="" disabled>Vencimento (Dia)...</option>
+                  {Array.from({ length: 31 }, (_, i) => i + 1).map(d => (
+                    <option key={d} value={d} className="bg-slate-100 dark:bg-zinc-900 text-slate-900 dark:text-zinc-100">
+                      Dia {String(d).padStart(2, '0')}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               {/* Agrupar em Pasta Button */}
               <button 
                 type="button"
@@ -892,12 +924,26 @@ export function TransactionsTable({
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 w-full">
                             <div className="flex flex-col gap-1.5 w-full">
-                              <span className="font-extrabold text-[10px] uppercase tracking-widest text-slate-500 dark:text-zinc-400">Data</span>
-                              <input 
-                                type="date"
-                                className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
-                                value={editDate} onChange={e => setEditDate(e.target.value)}
-                              />
+                              <span className="font-extrabold text-[10px] uppercase tracking-widest text-slate-500 dark:text-zinc-400">Vencimento (Dia / Data)</span>
+                              <div className="flex items-center gap-1.5">
+                                <select
+                                  value={getDayFromDateString(editDate)}
+                                  onChange={e => setEditDate(prev => setDayInDateString(prev, Number(e.target.value)))}
+                                  className="bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs font-black text-indigo-600 dark:text-indigo-400 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 cursor-pointer shadow-xs shrink-0"
+                                  title="Escolher o dia de vencimento (1 a 31)"
+                                >
+                                  {Array.from({ length: 31 }, (_, i) => i + 1).map(d => (
+                                    <option key={d} value={d} className="bg-slate-100 dark:bg-zinc-900">
+                                      Dia {String(d).padStart(2, '0')}
+                                    </option>
+                                  ))}
+                                </select>
+                                <input 
+                                  type="date"
+                                  className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
+                                  value={editDate} onChange={e => setEditDate(e.target.value)}
+                                />
+                              </div>
                             </div>
                             <div className="flex flex-col gap-1.5 w-full">
                               <span className="font-extrabold text-[10px] uppercase tracking-widest text-slate-500 dark:text-zinc-400">Descrição</span>
@@ -1138,12 +1184,51 @@ export function TransactionsTable({
                             </div>
                           </td>
 
-                          {/* Data Column */}
-                          <td className="px-4 py-3.5 md:px-5 md:py-4 flex justify-between items-center md:table-cell text-slate-600 dark:text-zinc-400 border-b md:border-none border-slate-100 dark:border-zinc-800/50 whitespace-nowrap">
-                            <span className="md:hidden font-bold uppercase text-[10px] text-slate-400">Data</span>
-                            <span className="text-right md:text-left font-black font-mono-numbers text-xs text-slate-800 dark:text-zinc-200">
-                              {formatFullDate(tx.date)}
-                            </span>
+                          {/* Data / Vencimento Column */}
+                          <td className="px-4 py-3.5 md:px-5 md:py-4 flex justify-between items-center md:table-cell text-slate-600 dark:text-zinc-400 border-b md:border-none border-slate-100 dark:border-zinc-800/50 whitespace-nowrap relative">
+                            <span className="md:hidden font-bold uppercase text-[10px] text-slate-400">Vencimento</span>
+                            {quickDueDayTxId === tx.id ? (
+                              <div className="flex items-center gap-1 bg-white dark:bg-slate-900 border border-indigo-400 dark:border-indigo-500 rounded-xl p-1 shadow-md z-10">
+                                <select
+                                  autoFocus
+                                  value={getDayFromDateString(tx.date)}
+                                  onChange={e => {
+                                    const chosenDay = Number(e.target.value);
+                                    onUpdate({
+                                      ...tx,
+                                      date: setDayInDateString(tx.date, chosenDay),
+                                    });
+                                    setQuickDueDayTxId(null);
+                                  }}
+                                  className="bg-transparent text-xs font-black text-indigo-600 dark:text-indigo-400 px-1.5 py-0.5 outline-none cursor-pointer"
+                                  title="Escolher dia do vencimento"
+                                >
+                                  {Array.from({ length: 31 }, (_, i) => i + 1).map(d => (
+                                    <option key={d} value={d} className="bg-slate-100 dark:bg-zinc-900 text-slate-900 dark:text-zinc-100">
+                                      Dia {String(d).padStart(2, '0')}
+                                    </option>
+                                  ))}
+                                </select>
+                                <button
+                                  type="button"
+                                  onClick={() => setQuickDueDayTxId(null)}
+                                  className="p-0.5 text-slate-400 hover:text-rose-500 cursor-pointer"
+                                  title="Fechar"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setQuickDueDayTxId(tx.id)}
+                                className="group/date inline-flex items-center gap-1.5 px-2 py-1 -mx-2 rounded-lg hover:bg-indigo-500/10 text-right md:text-left font-black font-mono-numbers text-xs text-slate-800 dark:text-zinc-200 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all cursor-pointer"
+                                title="Clique para escolher o dia de vencimento (1 a 31)"
+                              >
+                                <Calendar className="w-3.5 h-3.5 text-slate-400 group-hover/date:text-indigo-500 transition-colors shrink-0" />
+                                <span>{formatFullDate(tx.date)}</span>
+                              </button>
+                            )}
                           </td>
 
                           {/* Descrição Column */}

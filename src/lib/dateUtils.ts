@@ -1,5 +1,26 @@
 import { Transaction } from '../types';
 
+export function setDayInDateString(dateStr: string, targetDay: number): string {
+  if (!dateStr || typeof dateStr !== 'string') return dateStr;
+  const parts = dateStr.split('-');
+  if (parts.length < 3) return dateStr;
+  const y = parseInt(parts[0], 10);
+  const m = parseInt(parts[1], 10);
+  if (isNaN(y) || isNaN(m)) return dateStr;
+  const clampedTarget = Math.max(1, Math.min(31, Math.round(targetDay)));
+  const maxDays = new Date(y, m, 0).getDate();
+  const safeDay = Math.min(clampedTarget, maxDays);
+  return `${y}-${String(m).padStart(2, '0')}-${String(safeDay).padStart(2, '0')}`;
+}
+
+export function getDayFromDateString(dateStr: string): number {
+  if (!dateStr || typeof dateStr !== 'string') return 1;
+  const parts = dateStr.split('-');
+  if (parts.length < 3) return 1;
+  const d = parseInt(parts[2], 10);
+  return isNaN(d) ? 1 : d;
+}
+
 export function getOccurrences(tx: Transaction, start: Date, end: Date): Transaction[] {
   if (!tx || !tx.date || typeof tx.date !== 'string') return [];
   const parts = tx.date.split('-');

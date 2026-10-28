@@ -1,8 +1,9 @@
 import React from 'react';
 import { Transaction } from '../../types';
 import { formatCurrency, formatDate } from '../../lib/utils';
+import { setDayInDateString, getDayFromDateString } from '../../lib/dateUtils';
 import { getCategoryLabel, getCategoryColor } from '../../lib/settings';
-import { AlertTriangle, ChevronRight, Check } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Check, Calendar } from 'lucide-react';
 
 export interface UpcomingInvoiceItem extends Transaction {
   diffDays: number;
@@ -98,9 +99,34 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
                 <h4 className="text-xs font-black text-slate-900 dark:text-zinc-100 truncate mb-1" title={tx.description}>
                   {tx.description}
                 </h4>
-                <p className="text-[11px] font-bold text-slate-400 dark:text-zinc-500">
-                  Vencimento: {formatDate(tx.date)}
-                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-bold text-slate-400 dark:text-zinc-500">
+                    Vencimento: {formatDate(tx.date)}
+                  </p>
+                  {onUpdateTransaction && (
+                    <div className="inline-flex items-center gap-1 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg px-1.5 py-0.5">
+                      <Calendar className="w-3 h-3 text-indigo-500 shrink-0" />
+                      <select
+                        value={getDayFromDateString(tx.date)}
+                        onChange={(e) => {
+                          const chosenDay = Number(e.target.value);
+                          onUpdateTransaction({
+                            ...tx,
+                            date: setDayInDateString(tx.date, chosenDay),
+                          });
+                        }}
+                        className="bg-transparent text-[10px] font-black text-indigo-600 dark:text-indigo-400 outline-none cursor-pointer"
+                        title="Alterar o dia de vencimento desta fatura"
+                      >
+                        {Array.from({ length: 31 }, (_, i) => i + 1).map(d => (
+                          <option key={d} value={d} className="bg-slate-100 dark:bg-zinc-900 text-slate-900 dark:text-zinc-100">
+                            Dia {String(d).padStart(2, '0')}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="pt-2 border-t border-slate-100 dark:border-white/5 flex items-center justify-between">
