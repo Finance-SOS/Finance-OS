@@ -72,3 +72,22 @@ export interface FinancialNote {
   updatedAt?: string;
 }
 
+export type PurchasePriority = 'high' | 'medium' | 'low';
+export type PurchaseStatus = 'planned' | 'postponed' | 'purchased';
+
+export interface FuturePurchase {
+  id: string;
+  title: string;
+  amount: number;
+  installments: number;
+  targetDate: string;
+  category: string;
+  account?: PaymentMethod | string;
+  priority: PurchasePriority;
+  status: PurchaseStatus;
+  includeInSimulation: boolean;
+  notes?: string;
+  link?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}

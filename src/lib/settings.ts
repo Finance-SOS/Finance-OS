@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { categoryColors, categoryLabels, paymentMethodLabels, categoryKeywords } from './constants';
 import { getStoredNotes, saveStoredNotes } from './notes';
+import { getStoredFuturePurchases, saveStoredFuturePurchases, fetchFuturePurchasesFromDatabase } from './futurePurchases';
 
 export interface CustomCategory {
   id: string;
@@ -574,6 +575,7 @@ export async function syncAllFromDatabase(token?: string | null): Promise<boolea
       fetchAccountsFromDatabase(authToken),
       fetchBudgetsFromDatabase(authToken),
       fetchPreferencesFromDatabase(authToken),
+      fetchFuturePurchasesFromDatabase(),
     ]);
 
     window.dispatchEvent(new Event('settings-updated'));
@@ -795,6 +797,7 @@ export function exportBackupData() {
     user_budgets: getBudgets(),
     appPreferences: getPreferences(),
     notes: getStoredNotes(),
+    futurePurchases: getStoredFuturePurchases(),
   };
 
   const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backup, null, 2));
@@ -827,6 +830,9 @@ export async function importBackupData(jsonString: string): Promise<boolean> {
     }
     if (parsed.notes && Array.isArray(parsed.notes)) {
       saveStoredNotes(parsed.notes);
+    }
+    if (parsed.futurePurchases && Array.isArray(parsed.futurePurchases)) {
+      saveStoredFuturePurchases(parsed.futurePurchases);
     }
     window.dispatchEvent(new Event('settings-updated'));
     window.dispatchEvent(new Event('preferences-updated'));

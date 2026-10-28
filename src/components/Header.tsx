@@ -19,7 +19,8 @@ import {
   RotateCcw,
   User,
   ChevronDown,
-  StickyNote
+  StickyNote,
+  ShoppingBag
 } from 'lucide-react';
 import { AppPreferences } from '../lib/settings';
 
@@ -27,8 +28,8 @@ export type ViewMode = 'month' | '7days' | '30days' | 'custom';
 
 export interface HeaderProps {
   // Navigation Tabs
-  currentTab: 'overview' | 'transactions' | 'settings';
-  setCurrentTab: (tab: 'overview' | 'transactions' | 'settings') => void;
+  currentTab: 'overview' | 'transactions' | 'planning' | 'settings';
+  setCurrentTab: (tab: 'overview' | 'transactions' | 'planning' | 'settings') => void;
 
   // System & User Status
   isDatabaseConnected: boolean;
@@ -125,6 +126,7 @@ export function Header({
   const navTabs = [
     { id: 'overview' as const, label: 'Visão Geral', icon: LayoutDashboard },
     { id: 'transactions' as const, label: 'Faturas & Lançamentos', icon: ListOrdered },
+    { id: 'planning' as const, label: 'Compras Futuras', icon: ShoppingBag },
     { id: 'settings' as const, label: 'Configurações', icon: SettingsIcon },
   ];
 
@@ -433,12 +435,14 @@ export function Header({
               <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white drop-shadow-xs">
                 {currentTab === 'overview' && 'Painel Geral'}
                 {currentTab === 'transactions' && 'Faturas & Lançamentos'}
+                {currentTab === 'planning' && 'Previsão de Compras Futuras'}
                 {currentTab === 'settings' && 'Preferências & Sistema'}
               </h2>
             </div>
             <p className="text-xs font-bold text-slate-500 dark:text-zinc-400 mt-0.5">
               {currentTab === 'overview' && 'Resumo executivo consolidado, projeções e indicadores financeiros'}
               {currentTab === 'transactions' && 'Gerencie despesas, receitas, parcelamentos e status de pagamento'}
+              {currentTab === 'planning' && 'Planeje aquisições, simule parcelamentos nos próximos meses e converta em fatura'}
               {currentTab === 'settings' && 'Personalize aparência, categorias, bancos, tetos e políticas de sessão'}
             </p>
           </div>

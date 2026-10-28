@@ -4,7 +4,7 @@ interface KeyboardShortcutsOptions {
   onNewTransaction?: () => void;
   onToggleDarkMode?: () => void;
   onTogglePrivacy?: () => void;
-  onSelectTab?: (tab: 'overview' | 'transactions' | 'settings') => void;
+  onSelectTab?: (tab: 'overview' | 'transactions' | 'planning' | 'settings') => void;
   onToggleNotes?: () => void;
 }
 
@@ -48,6 +48,9 @@ export function useKeyboardShortcuts({
         e.preventDefault();
         onSelectTab('transactions');
       } else if (key === '3' && onSelectTab) {
+        e.preventDefault();
+        onSelectTab('planning');
+      } else if (key === '4' && onSelectTab) {
         e.preventDefault();
         onSelectTab('settings');
       }

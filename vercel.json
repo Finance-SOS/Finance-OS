@@ -8,6 +8,10 @@
     {
       "source": "/api/notes/:id",
       "destination": "/api/notes?id=:id"
+    },
+    {
+      "source": "/api/future-purchases/:id",
+      "destination": "/api/future-purchases?id=:id"
     }
   ]
 }

@@ -13,6 +13,7 @@ import { useTransactions } from './hooks/useTransactions';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 
 const Dashboard = lazy(() => import('./components/Dashboard').then(m => ({ default: m.Dashboard })));
+const FuturePurchases = lazy(() => import('./components/FuturePurchases').then(m => ({ default: m.FuturePurchases })));
 const Settings = lazy(() => import('./components/Settings').then(m => ({ default: m.Settings })));
 const NewTransactionModal = lazy(() => import('./components/NewTransactionModal').then(m => ({ default: m.NewTransactionModal })));
 const CalculatorWidget = lazy(() => import('./components/Calculator').then(m => ({ default: m.CalculatorWidget })));
@@ -24,7 +25,7 @@ const months = [
 ];
 
 export default function App() {
-  const [currentTab, setCurrentTab] = useState<'overview' | 'transactions' | 'settings'>('overview');
+  const [currentTab, setCurrentTab] = useState<'overview' | 'transactions' | 'planning' | 'settings'>('overview');
   const [settingsTab, setSettingsTab] = useState<any>('perfil');
   const [tableFilter, setTableFilter] = useState<{ status?: string; category?: string }>({ status: 'all', category: '' });
 
@@ -308,6 +309,20 @@ export default function App() {
                 onBulkUpdate={handleBulkUpdate}
                 initialFilter={tableFilter}
               />
+            )}
+
+            {currentTab === 'planning' && (
+              <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-slate-500">Carregando planejador de compras...</div>}>
+                <FuturePurchases
+                  transactions={transactions}
+                  currentMonthIncome={currentMonthIncome}
+                  currentMonthExpense={currentMonthExpense}
+                  selectedMonth={selectedMonth}
+                  selectedYear={selectedYear}
+                  onConvertToTransaction={handleSaveTransaction}
+                  showToast={showToast}
+                />
+              </Suspense>
             )}
 
             {currentTab === 'settings' && (

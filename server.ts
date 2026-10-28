@@ -1349,6 +1349,124 @@ app.delete("/api/notes/:id", authenticateToken, async (req: any, res: any) => {
   }
 });
 
+// --- Future Purchase Routes (Tabela 'futurepurchases' no Banco de Dados) ---
+interface FuturePurchaseDoc {
+  userId: string;
+  title: string;
+  amount: number;
+  installments: number;
+  targetDate: string;
+  category: string;
+  account?: string;
+  priority: 'high' | 'medium' | 'low';
+  status: 'planned' | 'postponed' | 'purchased';
+  includeInSimulation: boolean;
+  notes?: string;
+  link?: string;
+}
+
+const futurePurchaseSchema = new mongoose.Schema<FuturePurchaseDoc>({
+  userId: { type: String, required: true, index: true },
+  title: { type: String, required: true, trim: true },
+  amount: { type: Number, required: true, default: 0 },
+  installments: { type: Number, default: 1 },
+  targetDate: { type: String, required: true },
+  category: { type: String, default: 'outros' },
+  account: { type: String, default: 'cartao_credito' },
+  priority: { type: String, enum: ['high', 'medium', 'low'], default: 'medium' },
+  status: { type: String, enum: ['planned', 'postponed', 'purchased'], default: 'planned' },
+  includeInSimulation: { type: Boolean, default: true },
+  notes: { type: String, default: '' },
+  link: { type: String, default: '' },
+}, { timestamps: true });
+
+futurePurchaseSchema.index({ userId: 1, targetDate: 1, priority: 1 });
+
+const FuturePurchaseModel = (mongoose.models.FuturePurchase as mongoose.Model<FuturePurchaseDoc>) || mongoose.model<FuturePurchaseDoc>('FuturePurchase', futurePurchaseSchema);
+
+app.get("/api/future-purchases", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.status(503).json({ error: "Database not connected" });
+    const items = await FuturePurchaseModel.find({ userId: req.user.userId }).sort({ targetDate: 1, createdAt: -1 }).lean();
+    const mapped = items.map((item: any) => ({
+      ...item,
+      id: item.id || item._id?.toString(),
+    }));
+    res.json(mapped);
+  } catch (error) {
+    res.status(500).json({ error: "Failed to fetch future purchases" });
+  }
+});
+
+app.post("/api/future-purchases", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.status(503).json({ error: "Database not connected" });
+    const { title, amount, installments, targetDate, category, account, priority, status, includeInSimulation, notes, link } = req.body;
+    const newItem = new FuturePurchaseModel({
+      userId: req.user.userId,
+      title: String(title || 'Compra Planejada').trim(),
+      amount: Number(amount) || 0,
+      installments: Math.max(1, Number(installments) || 1),
+      targetDate: targetDate || new Date().toISOString().split('T')[0],
+      category: category || 'outros',
+      account: account || 'cartao_credito',
+      priority: priority || 'medium',
+      status: status || 'planned',
+      includeInSimulation: includeInSimulation !== undefined ? Boolean(includeInSimulation) : true,
+      notes: notes || '',
+      link: link || '',
+    });
+    const saved = await newItem.save();
+    res.status(201).json({
+      ...saved.toObject(),
+      id: saved._id.toString(),
+    });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to create future purchase" });
+  }
+});
+
+app.put("/api/future-purchases/:id", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.status(503).json({ error: "Database not connected" });
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: "ID inválido" });
+    }
+    const { _id, userId, ...updateData } = req.body;
+    const updated = await FuturePurchaseModel.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user.userId },
+      updateData,
+      { new: true }
+    );
+    if (!updated) {
+      return res.status(404).json({ error: "Item não encontrado" });
+    }
+    res.json({
+      ...updated.toObject(),
+      id: updated._id.toString(),
+    });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to update future purchase" });
+  }
+});
+
+app.delete("/api/future-purchases/:id", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.json({ message: "Item deletado (local)" });
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: "ID inválido" });
+    }
+    await FuturePurchaseModel.findOneAndDelete({ _id: req.params.id, userId: req.user.userId });
+    res.json({ message: "Compra planejada excluída com sucesso" });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to delete future purchase" });
+  }
+});
+
 // Vite middleware for development
 async function startServer() {
   if (!process.env.VERCEL && process.env.NODE_ENV !== "production") {
