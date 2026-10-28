@@ -101,13 +101,13 @@ export function getStoredNotes(): FinancialNote[] {
     const key = getStorageKey();
     const raw = localStorage.getItem(key);
     if (!raw) {
-      return DEFAULT_STARTER_NOTES;
+      return [];
     }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_STARTER_NOTES;
+    return Array.isArray(parsed) ? parsed : [];
   } catch (error) {
     console.error('Failed to parse notes from storage', error);
-    return DEFAULT_STARTER_NOTES;
+    return [];
   }
 }
 
@@ -138,14 +138,6 @@ export async function fetchNotesFromDatabase(): Promise<FinancialNote[]> {
 
     const data = await response.json();
     if (Array.isArray(data)) {
-      if (data.length === 0) {
-        // If DB is completely empty for this user, seed starter notes
-        const starter = getStoredNotes();
-        for (const note of starter) {
-          await createNoteInDatabase(note);
-        }
-        return starter;
-      }
       saveStoredNotes(data);
       return data;
     }

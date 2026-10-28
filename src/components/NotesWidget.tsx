@@ -55,7 +55,7 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
   // Sync with storage and server on mount
   useEffect(() => {
     fetchNotesFromDatabase().then((fetched) => {
-      if (fetched && fetched.length > 0) {
+      if (Array.isArray(fetched)) {
         setNotes(fetched);
       }
     });
@@ -121,8 +121,11 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
     // Sync to DB in background
     createNoteInDatabase(newNote).then(saved => {
       if (saved && saved.id) {
-        const withRealId = nextList.map(n => n.id === newNote.id ? { ...n, id: saved.id } : n);
-        saveAndSyncNotes(withRealId);
+        setNotes(prev => {
+          const withRealId = prev.map(n => n.id === newNote.id ? { ...n, id: saved.id } : n);
+          saveStoredNotes(withRealId);
+          return withRealId;
+        });
       }
     });
   };
