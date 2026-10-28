@@ -49,7 +49,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
       {/* Card 1: Total em Faturas */}
       <div 
         onClick={onNavigateToAll}
-        className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 border-t-[3px] border-t-rose-500 rounded-2xl shadow-xs hover:border-rose-400 dark:hover:border-rose-500 hover:-translate-y-0.5 p-5 sm:p-6 flex flex-col justify-between group transition-all cursor-pointer"
+        className="card-hover-fx bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 border-t-[3px] border-t-rose-500 rounded-2xl shadow-xs hover:border-rose-400 dark:hover:border-rose-500 p-5 sm:p-6 flex flex-col justify-between group transition-all cursor-pointer"
         title="Clique para ver todos os lançamentos"
       >
         <div>
@@ -93,7 +93,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
       {/* Card 2: Faturas Pendentes */}
       <div 
         onClick={onNavigateToPending}
-        className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 border-t-[3px] border-t-amber-500 rounded-2xl shadow-xs hover:border-amber-400 dark:hover:border-amber-500 hover:-translate-y-0.5 p-5 sm:p-6 flex flex-col justify-between group transition-all cursor-pointer"
+        className="card-hover-fx bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 border-t-[3px] border-t-amber-500 rounded-2xl shadow-xs hover:border-amber-400 dark:hover:border-amber-500 p-5 sm:p-6 flex flex-col justify-between group transition-all cursor-pointer"
         title="Clique para filtrar apenas faturas pendentes"
       >
         <div>
@@ -137,7 +137,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
       {/* Card 3: Faturas Liquidadas */}
       <div 
         onClick={onNavigateToPaid}
-        className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 border-t-[3px] border-t-emerald-500 rounded-2xl shadow-xs hover:border-emerald-400 dark:hover:border-emerald-500 hover:-translate-y-0.5 p-5 sm:p-6 flex flex-col justify-between group transition-all cursor-pointer"
+        className="card-hover-fx bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 border-t-[3px] border-t-emerald-500 rounded-2xl shadow-xs hover:border-emerald-400 dark:hover:border-emerald-500 p-5 sm:p-6 flex flex-col justify-between group transition-all cursor-pointer"
         title="Clique para filtrar apenas faturas pagas"
       >
         <div>
@@ -178,7 +178,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
       </div>
 
       {/* Card 4: Média Histórica (3 Meses) */}
-      <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 border-t-[3px] border-t-indigo-500 rounded-2xl shadow-xs hover:border-slate-300 dark:hover:border-slate-700 p-5 sm:p-6 flex flex-col justify-between group transition-all">
+      <div className="card-hover-fx bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 border-t-[3px] border-t-indigo-500 rounded-2xl shadow-xs hover:border-slate-300 dark:hover:border-slate-700 p-5 sm:p-6 flex flex-col justify-between group transition-all">
         <div>
           <div className="flex items-center justify-between gap-2 mb-3">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400">

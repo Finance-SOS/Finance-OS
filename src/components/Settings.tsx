@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { 
   useSettings, 
   CustomCategory, 
@@ -498,7 +499,7 @@ export function Settings({
             type="button"
             onClick={handleSave}
             disabled={isSaving}
-            className={`flex items-center justify-center gap-2 px-5 py-3 rounded-2xl font-black text-xs uppercase tracking-wider transition-all shadow-lg border-t border-white/40 cursor-pointer self-start sm:self-auto shrink-0 ${
+            className={`btn-shimmer flex items-center justify-center gap-2 px-5 py-3 rounded-2xl font-black text-xs uppercase tracking-wider transition-all shadow-lg border-t border-white/40 cursor-pointer self-start sm:self-auto shrink-0 ${
               savedSuccess 
                 ? 'bg-linear-to-r from-emerald-600 to-teal-600 text-white shadow-emerald-500/30'
                 : 'bg-linear-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.98] text-white shadow-indigo-500/30 disabled:opacity-60'
@@ -626,80 +627,91 @@ export function Settings({
 
         {/* RIGHT MAIN CONTENT AREA */}
         <main className="space-y-6 min-w-0">
-          {activeTab === 'perfil' && (
-            <PerfilTab 
-              currentUser={currentUser} 
-              profileData={editingProfile}
-              onProfileChange={handleProfileChange}
-              onUpdateUser={onUpdateUser} 
-              setHasUnsavedChanges={setHasUnsavedChanges} 
-              onSave={handleSave}
-              isSavingGlobal={isSaving}
-            />
-          )}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 12, scale: 0.99 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8, scale: 0.99 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+              className="space-y-6"
+            >
+              {activeTab === 'perfil' && (
+                <PerfilTab 
+                  currentUser={currentUser} 
+                  profileData={editingProfile}
+                  onProfileChange={handleProfileChange}
+                  onUpdateUser={onUpdateUser} 
+                  setHasUnsavedChanges={setHasUnsavedChanges} 
+                  onSave={handleSave}
+                  isSavingGlobal={isSaving}
+                />
+              )}
 
-          {activeTab === 'aparencia' && (
-            <AparenciaTab 
-              preferences={preferences} 
-              updatePreferences={updatePreferences} 
-              setHasUnsavedChanges={setHasUnsavedChanges} 
-            />
-          )}
+              {activeTab === 'aparencia' && (
+                <AparenciaTab 
+                  preferences={preferences} 
+                  updatePreferences={updatePreferences} 
+                  setHasUnsavedChanges={setHasUnsavedChanges} 
+                />
+              )}
 
-          {activeTab === 'categorias' && (
-            <CategoriasTab
-              categories={editingCats}
-              filteredCategories={filteredCats}
-              search={categorySearch}
-              onSearchChange={setCategorySearch}
-              onAddCategory={addCategory}
-              onRemoveCategory={removeCategory}
-              onUpdateCategory={updateCategory}
-              onOpenColorPicker={setColorPickerCatId}
-              onOpenIconPicker={setIconPickerCatId}
-            />
-          )}
+              {activeTab === 'categorias' && (
+                <CategoriasTab
+                  categories={editingCats}
+                  filteredCategories={filteredCats}
+                  search={categorySearch}
+                  onSearchChange={setCategorySearch}
+                  onAddCategory={addCategory}
+                  onRemoveCategory={removeCategory}
+                  onUpdateCategory={updateCategory}
+                  onOpenColorPicker={setColorPickerCatId}
+                  onOpenIconPicker={setIconPickerCatId}
+                />
+              )}
 
-          {activeTab === 'contas' && (
-            <ContasTab
-              accounts={editingAccs}
-              onAddAccount={addAccount}
-              onRemoveAccount={removeAccount}
-              onUpdateAccount={updateAccount}
-            />
-          )}
+              {activeTab === 'contas' && (
+                <ContasTab
+                  accounts={editingAccs}
+                  onAddAccount={addAccount}
+                  onRemoveAccount={removeAccount}
+                  onUpdateAccount={updateAccount}
+                />
+              )}
 
-          {activeTab === 'orcamentos' && (
-            <OrcamentosTab
-              budgets={budgets}
-              onUpdateBudget={updateBudget}
-              currentMonthSpent={currentMonthSpent}
-              budgetSummary={budgetSummary}
-              allCategoryKeys={allAvailableCategoryKeys}
-              categories={editingCats}
-            />
-          )}
+              {activeTab === 'orcamentos' && (
+                <OrcamentosTab
+                  budgets={budgets}
+                  onUpdateBudget={updateBudget}
+                  currentMonthSpent={currentMonthSpent}
+                  budgetSummary={budgetSummary}
+                  allCategoryKeys={allAvailableCategoryKeys}
+                  categories={editingCats}
+                />
+              )}
 
-          {activeTab === 'seguranca' && (
-            <SegurancaTab
-              sessionInfo={sessionInfo}
-              currentUser={currentUser}
-              preferences={preferences}
-              updatePreferences={updatePreferences}
-              setHasUnsavedChanges={setHasUnsavedChanges}
-              onTerminateSession={handleTerminateSession}
-            />
-          )}
+              {activeTab === 'seguranca' && (
+                <SegurancaTab
+                  sessionInfo={sessionInfo}
+                  currentUser={currentUser}
+                  preferences={preferences}
+                  updatePreferences={updatePreferences}
+                  setHasUnsavedChanges={setHasUnsavedChanges}
+                  onTerminateSession={handleTerminateSession}
+                />
+              )}
 
-          {activeTab === 'dados' && (
-            <DadosTab
-              onImportFile={handleImportFile}
-              onResetWorkspace={handleResetWorkspace}
-              showResetConfirm={showResetConfirm}
-              setShowResetConfirm={setShowResetConfirm}
-              fileInputRef={fileInputRef}
-            />
-          )}
+              {activeTab === 'dados' && (
+                <DadosTab
+                  onImportFile={handleImportFile}
+                  onResetWorkspace={handleResetWorkspace}
+                  showResetConfirm={showResetConfirm}
+                  setShowResetConfirm={setShowResetConfirm}
+                  fileInputRef={fileInputRef}
+                />
+              )}
+            </motion.div>
+          </AnimatePresence>
         </main>
       </div>
 

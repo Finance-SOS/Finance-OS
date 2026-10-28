@@ -254,6 +254,15 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-[#090d16] text-slate-900 dark:text-zinc-100 transition-colors duration-200 relative overflow-x-hidden antialiased flex flex-col">
+      {/* Ambient Animated Background Orbs */}
+      {preferences.animatedBg !== false && (
+        <div className="fixed inset-0 pointer-events-none overflow-hidden z-0 print:hidden">
+          <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-indigo-500/8 dark:bg-indigo-500/12 blur-3xl animate-float-slow" />
+          <div className="absolute top-1/3 -right-32 w-96 h-96 rounded-full bg-emerald-500/6 dark:bg-emerald-500/10 blur-3xl animate-float-reverse" />
+          <div className="absolute -bottom-32 left-1/3 w-96 h-96 rounded-full bg-violet-500/6 dark:bg-violet-500/10 blur-3xl animate-float-slow" />
+        </div>
+      )}
+
       {/* Top Header Component */}
       <Header
         currentTab={currentTab}
@@ -288,10 +297,10 @@ export default function App() {
         <AnimatePresence mode="wait">
           <motion.div 
             key={currentTab}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.18 }}
+            initial={{ opacity: 0, y: 14, scale: 0.992 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.995 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
             className="dashboard-element flex-1 flex flex-col pb-6"
           >
             {currentTab === 'overview' && (
@@ -405,24 +414,32 @@ export default function App() {
       />
 
       {/* Toast Notification */}
-      {toast && (
-        <div className={`fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-50 flex flex-col overflow-hidden rounded-2xl shadow-xl border bg-white dark:bg-[#111726] animate-in slide-in-from-bottom-5 fade-in transition-all ${
-          toast.type === 'success' 
-            ? 'border-emerald-500/40 text-emerald-950 dark:text-emerald-200' 
-            : 'border-rose-500/40 text-rose-950 dark:text-rose-200'
-        }`}>
-          <div className="flex items-center gap-3 px-5 py-4">
-            {toast.type === 'success' ? <CheckCircleIcon className="w-5 h-5 text-emerald-500 shrink-0" /> : <AlertCircleIcon className="w-5 h-5 text-rose-500 shrink-0" />}
-            <p className="text-xs font-bold truncate pr-2 tracking-wide">{toast.message}</p>
-            <button onClick={() => setToast(null)} className="ml-2 opacity-70 hover:opacity-100 transition-opacity bg-slate-100 dark:bg-slate-800 rounded-full p-1 cursor-pointer">
-              <XIcon className="w-4 h-4 text-slate-500" />
-            </button>
-          </div>
-          <div className="h-1 w-full bg-slate-100 dark:bg-slate-800">
-            <div className={`h-full ${toast.type === 'success' ? 'bg-emerald-500' : 'bg-rose-500'}`} style={{ animation: 'progress 3s linear forwards' }} />
-          </div>
-        </div>
-      )}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: 24, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.94 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 28 }}
+            className={`fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-50 flex flex-col overflow-hidden rounded-2xl shadow-2xl border bg-white/95 dark:bg-[#111726]/95 backdrop-blur-xl ${
+              toast.type === 'success' 
+                ? 'border-emerald-500/40 text-emerald-950 dark:text-emerald-200' 
+                : 'border-rose-500/40 text-rose-950 dark:text-rose-200'
+            }`}
+          >
+            <div className="flex items-center gap-3 px-5 py-4">
+              {toast.type === 'success' ? <CheckCircleIcon className="w-5 h-5 text-emerald-500 shrink-0" /> : <AlertCircleIcon className="w-5 h-5 text-rose-500 shrink-0" />}
+              <p className="text-xs font-bold truncate pr-2 tracking-wide">{toast.message}</p>
+              <button onClick={() => setToast(null)} className="ml-2 opacity-70 hover:opacity-100 transition-opacity bg-slate-100 dark:bg-slate-800 rounded-full p-1 cursor-pointer">
+                <XIcon className="w-4 h-4 text-slate-500" />
+              </button>
+            </div>
+            <div className="h-1 w-full bg-slate-100 dark:bg-slate-800">
+              <div className={`h-full ${toast.type === 'success' ? 'bg-emerald-500' : 'bg-rose-500'}`} style={{ animation: 'progress 3s linear forwards' }} />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <Suspense fallback={null}>
         <NotesWidget />

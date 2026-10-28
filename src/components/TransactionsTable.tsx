@@ -423,7 +423,7 @@ export function TransactionsTable({
             setStatusFilter('all');
             setTypeFilter(typeFilter === 'expense' ? 'all' : 'expense');
           }}
-          className={`bg-white dark:bg-[#111726] border rounded-2xl p-4.5 px-5 flex flex-col justify-between group transition-all cursor-pointer relative overflow-hidden ${
+          className={`card-hover-fx bg-white dark:bg-[#111726] border rounded-2xl p-4.5 px-5 flex flex-col justify-between group transition-all cursor-pointer relative overflow-hidden ${
             statusFilter === 'all' && typeFilter === 'expense'
               ? 'border-indigo-500 shadow-md ring-2 ring-indigo-500/20 dark:ring-indigo-500/30 -translate-y-0.5'
               : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-xs hover:-translate-y-0.5'
@@ -460,7 +460,7 @@ export function TransactionsTable({
             setTypeFilter('expense');
             setStatusFilter(statusFilter === 'paid' ? 'all' : 'paid');
           }}
-          className={`bg-white dark:bg-[#111726] border rounded-2xl p-4.5 px-5 flex flex-col justify-between group transition-all cursor-pointer relative overflow-hidden ${
+          className={`card-hover-fx bg-white dark:bg-[#111726] border rounded-2xl p-4.5 px-5 flex flex-col justify-between group transition-all cursor-pointer relative overflow-hidden ${
             statusFilter === 'paid' && typeFilter !== 'income'
               ? 'border-emerald-500 shadow-md ring-2 ring-emerald-500/20 dark:ring-emerald-500/30 -translate-y-0.5'
               : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-xs hover:-translate-y-0.5'
@@ -506,7 +506,7 @@ export function TransactionsTable({
             setTypeFilter('expense');
             setStatusFilter(statusFilter === 'pending' ? 'all' : 'pending');
           }}
-          className={`bg-white dark:bg-[#111726] border rounded-2xl p-4.5 px-5 flex flex-col justify-between group transition-all cursor-pointer relative overflow-hidden ${
+          className={`card-hover-fx bg-white dark:bg-[#111726] border rounded-2xl p-4.5 px-5 flex flex-col justify-between group transition-all cursor-pointer relative overflow-hidden ${
             statusFilter === 'pending' && typeFilter !== 'income'
               ? 'border-amber-500 shadow-md ring-2 ring-amber-500/20 dark:ring-amber-500/30 -translate-y-0.5'
               : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-xs hover:-translate-y-0.5'
@@ -552,7 +552,7 @@ export function TransactionsTable({
             setStatusFilter('all');
             setTypeFilter(typeFilter === 'income' ? 'all' : 'income');
           }}
-          className={`bg-white dark:bg-[#111726] border rounded-2xl p-4.5 px-5 flex flex-col justify-between group transition-all cursor-pointer relative overflow-hidden ${
+          className={`card-hover-fx bg-white dark:bg-[#111726] border rounded-2xl p-4.5 px-5 flex flex-col justify-between group transition-all cursor-pointer relative overflow-hidden ${
             typeFilter === 'income'
               ? 'border-teal-500 shadow-md ring-2 ring-teal-500/20 dark:ring-teal-500/30 -translate-y-0.5'
               : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-xs hover:-translate-y-0.5'

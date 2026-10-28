@@ -54,7 +54,7 @@ export const TopExpensesCard: React.FC<TopExpensesCardProps> = ({
             <div 
               key={tx.id || idx}
               onClick={() => onNavigateToCategory?.(tx.category)}
-              className="bg-slate-50 dark:bg-[#0d1424] p-4 rounded-2xl flex flex-col justify-between border border-slate-200 dark:border-slate-800 hover:border-indigo-400/50 transition-all hover:-translate-y-0.5 cursor-pointer"
+              className="card-hover-fx bg-slate-50 dark:bg-[#0d1424] p-4 rounded-2xl flex flex-col justify-between border border-slate-200 dark:border-slate-800 hover:border-indigo-400/50 transition-all cursor-pointer"
               title="Clique para filtrar esta categoria"
             >
               <div>

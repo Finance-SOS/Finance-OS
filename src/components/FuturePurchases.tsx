@@ -439,7 +439,7 @@ export function FuturePurchases({
       {/* 1. TOP KPIs & VIABILITY BANNER */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Card 1: Total Planejado */}
-        <div className="bg-white dark:bg-[#111726] border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 shadow-xs flex flex-col justify-between">
+        <div className="card-hover-fx bg-white dark:bg-[#111726] border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-400">
               Compras Simuladas
@@ -459,7 +459,7 @@ export function FuturePurchases({
         </div>
 
         {/* Card 2: Impacto Mensal Máximo */}
-        <div className="bg-white dark:bg-[#111726] border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 shadow-xs flex flex-col justify-between">
+        <div className="card-hover-fx bg-white dark:bg-[#111726] border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-400">
               Pico Mensal Simulado
@@ -480,7 +480,7 @@ export function FuturePurchases({
         </div>
 
         {/* Card 3: Folga Orçamentária Média */}
-        <div className="bg-white dark:bg-[#111726] border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 shadow-xs flex flex-col justify-between">
+        <div className="card-hover-fx bg-white dark:bg-[#111726] border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-400">
               Saldo Livre Médio ({horizonMonths}m)
@@ -513,7 +513,7 @@ export function FuturePurchases({
 
         {/* Card 4: Diagnóstico "Cabe no Bolso?" */}
         <div
-          className={`rounded-3xl p-5 border shadow-xs flex flex-col justify-between ${
+          className={`card-hover-fx rounded-3xl p-5 border shadow-xs flex flex-col justify-between ${
             kpis.viability === 'comfortable'
               ? 'bg-emerald-500/5 dark:bg-emerald-950/20 border-emerald-500/30'
               : kpis.viability === 'tight'

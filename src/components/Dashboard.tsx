@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { motion } from 'motion/react';
 import { Transaction } from '../types';
 import { 
   useSettings, 
@@ -284,75 +285,100 @@ export const Dashboard = React.memo(function Dashboard({
     return data;
   }, [transactions, selectedMonth, selectedYear]);
 
+  const sectionVariants = {
+    hidden: { opacity: 0, y: 16 },
+    visible: { opacity: 1, y: 0, transition: { type: 'spring' as const, stiffness: 320, damping: 28 } },
+  };
+
   return (
-    <div className="flex flex-col gap-6 w-full pb-8">
+    <motion.div
+      initial="hidden"
+      animate="visible"
+      variants={{
+        hidden: { opacity: 0 },
+        visible: { opacity: 1, transition: { staggerChildren: 0.06 } },
+      }}
+      className="flex flex-col gap-6 w-full pb-8"
+    >
 
       {/* Cash Flow Hero Banner */}
-      <CashFlowHero
-        hasIncome={hasIncome}
-        income={income}
-        expense={expense}
-        netBalance={netBalance}
-        savingsRate={savingsRate}
-        monthName={fullMonths[selectedMonth] || months[selectedMonth]}
-        year={selectedYear}
-        onOpenNewIncome={() => onOpenNewTransaction?.('income')}
-        onNavigateToPlanning={onNavigateToPlanning}
-      />
+      <motion.div variants={sectionVariants}>
+        <CashFlowHero
+          hasIncome={hasIncome}
+          income={income}
+          expense={expense}
+          netBalance={netBalance}
+          savingsRate={savingsRate}
+          monthName={fullMonths[selectedMonth] || months[selectedMonth]}
+          year={selectedYear}
+          onOpenNewIncome={() => onOpenNewTransaction?.('income')}
+          onNavigateToPlanning={onNavigateToPlanning}
+        />
+      </motion.div>
 
       {/* Upcoming & Overdue Invoices Alert Banner */}
-      <UpcomingBillsAlert
-        upcomingInvoices={upcomingInvoices}
-        overdueCount={overdueCount}
-        dueTodayCount={dueTodayCount}
-        dueSoonCount={dueSoonCount}
-        onNavigateToPending={() => onNavigateToTransactions?.({ status: 'pending' })}
-        onUpdateTransaction={onUpdateTransaction}
-      />
+      <motion.div variants={sectionVariants}>
+        <UpcomingBillsAlert
+          upcomingInvoices={upcomingInvoices}
+          overdueCount={overdueCount}
+          dueTodayCount={dueTodayCount}
+          dueSoonCount={dueSoonCount}
+          onNavigateToPending={() => onNavigateToTransactions?.({ status: 'pending' })}
+          onUpdateTransaction={onUpdateTransaction}
+        />
+      </motion.div>
       
       {/* Executive KPI Stats (4 Cards) */}
-      <DashboardKPIs
-        currentMonthExpense={currentMonthExpense}
-        previousMonthsAverageExpense={previousMonthsAverageExpense}
-        diffPercentage={diffPercentage}
-        isHigherThanAverage={isHigherThanAverage}
-        diffAbsolute={diffAbsolute}
-        filteredTransactionsCount={filteredTransactions.length}
-        pendingInvoicesCount={pendingInvoices.length}
-        pendingTotal={pendingTotal}
-        paidInvoicesCount={paidInvoices.length}
-        paidTotal={paidTotal}
-        paidPercentage={paidPercentage}
-        onNavigateToAll={() => onNavigateToTransactions?.({ status: 'all' })}
-        onNavigateToPending={() => onNavigateToTransactions?.({ status: 'pending' })}
-        onNavigateToPaid={() => onNavigateToTransactions?.({ status: 'paid' })}
-      />
+      <motion.div variants={sectionVariants}>
+        <DashboardKPIs
+          currentMonthExpense={currentMonthExpense}
+          previousMonthsAverageExpense={previousMonthsAverageExpense}
+          diffPercentage={diffPercentage}
+          isHigherThanAverage={isHigherThanAverage}
+          diffAbsolute={diffAbsolute}
+          filteredTransactionsCount={filteredTransactions.length}
+          pendingInvoicesCount={pendingInvoices.length}
+          pendingTotal={pendingTotal}
+          paidInvoicesCount={paidInvoices.length}
+          paidTotal={paidTotal}
+          paidPercentage={paidPercentage}
+          onNavigateToAll={() => onNavigateToTransactions?.({ status: 'all' })}
+          onNavigateToPending={() => onNavigateToTransactions?.({ status: 'pending' })}
+          onNavigateToPaid={() => onNavigateToTransactions?.({ status: 'paid' })}
+        />
+      </motion.div>
 
       {/* Monthly Budget Monitoring Widget */}
-      <BudgetMonitoringWidget
-        budgetMetrics={budgetMetrics}
-        monthName={months[selectedMonth]}
-        year={selectedYear}
-        onNavigateToCategory={(catKey) => onNavigateToTransactions?.({ category: catKey })}
-      />
+      <motion.div variants={sectionVariants}>
+        <BudgetMonitoringWidget
+          budgetMetrics={budgetMetrics}
+          monthName={months[selectedMonth]}
+          year={selectedYear}
+          onNavigateToCategory={(catKey) => onNavigateToTransactions?.({ category: catKey })}
+        />
+      </motion.div>
 
       {/* Charts Section (Donut & Dual Bar Chart) */}
-      <DashboardCharts
-        pieData={pieData}
-        barData={barData}
-        currentMonthExpense={currentMonthExpense}
-        previousMonthsAverageExpense={previousMonthsAverageExpense}
-        onNavigateToCategory={(catKey) => onNavigateToTransactions?.({ category: catKey })}
-      />
+      <motion.div variants={sectionVariants}>
+        <DashboardCharts
+          pieData={pieData}
+          barData={barData}
+          currentMonthExpense={currentMonthExpense}
+          previousMonthsAverageExpense={previousMonthsAverageExpense}
+          onNavigateToCategory={(catKey) => onNavigateToTransactions?.({ category: catKey })}
+        />
+      </motion.div>
 
       {/* Top Expenses Highlight Panel */}
-      <TopExpensesCard
-        topExpenses={topExpenses}
-        onNavigateToCategory={(catKey) => onNavigateToTransactions?.({ category: catKey })}
-        onNavigateToAll={() => onNavigateToTransactions?.({ status: 'all' })}
-        onUpdateTransaction={onUpdateTransaction}
-      />
+      <motion.div variants={sectionVariants}>
+        <TopExpensesCard
+          topExpenses={topExpenses}
+          onNavigateToCategory={(catKey) => onNavigateToTransactions?.({ category: catKey })}
+          onNavigateToAll={() => onNavigateToTransactions?.({ status: 'all' })}
+          onUpdateTransaction={onUpdateTransaction}
+        />
+      </motion.div>
 
-    </div>
+    </motion.div>
   );
 });

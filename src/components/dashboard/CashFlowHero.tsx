@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import { formatCurrency } from '../../lib/utils';
 import { Wallet, ArrowUpRight, ArrowDownRight, PiggyBank, Sparkles, Plus, ShoppingBag } from 'lucide-react';
 
@@ -116,7 +117,11 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 relative z-10">
         {/* Receitas */}
-        <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#0d1424] border border-slate-200/80 dark:border-slate-800/80 hover:border-emerald-500/40 transition-colors">
+        <motion.div
+          whileHover={{ y: -3, scale: 1.01 }}
+          transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+          className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#0d1424] border border-slate-200/80 dark:border-slate-800/80 hover:border-emerald-500/40 hover:shadow-md transition-colors"
+        >
           <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-zinc-400 mb-1.5">
             <span>Receitas Totais</span>
             <div className="w-6 h-6 rounded-lg bg-emerald-500/15 flex items-center justify-center">
@@ -126,10 +131,14 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
           <p className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono-numbers">
             +{formatCurrency(income)}
           </p>
-        </div>
+        </motion.div>
 
         {/* Faturas / Despesas */}
-        <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#0d1424] border border-slate-200/80 dark:border-slate-800/80 hover:border-rose-500/40 transition-colors">
+        <motion.div
+          whileHover={{ y: -3, scale: 1.01 }}
+          transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+          className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#0d1424] border border-slate-200/80 dark:border-slate-800/80 hover:border-rose-500/40 hover:shadow-md transition-colors"
+        >
           <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-zinc-400 mb-1.5">
             <span>Faturas do Mês</span>
             <div className="w-6 h-6 rounded-lg bg-rose-500/15 flex items-center justify-center">
@@ -139,10 +148,14 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
           <p className="text-xl sm:text-2xl font-black text-rose-600 dark:text-rose-400 font-mono-numbers">
             -{formatCurrency(expense)}
           </p>
-        </div>
+        </motion.div>
 
         {/* Saldo Líquido */}
-        <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#0d1424] border border-slate-200/80 dark:border-slate-800/80 hover:border-indigo-500/40 transition-colors">
+        <motion.div
+          whileHover={{ y: -3, scale: 1.01 }}
+          transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+          className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#0d1424] border border-slate-200/80 dark:border-slate-800/80 hover:border-indigo-500/40 hover:shadow-md transition-colors"
+        >
           <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-zinc-400 mb-1.5">
             <span>Saldo Líquido</span>
             <span className={`text-[10px] font-black px-2 py-0.5 rounded-md ${
@@ -156,10 +169,14 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
           }`}>
             {formatCurrency(netBalance)}
           </p>
-        </div>
+        </motion.div>
 
         {/* Taxa de Poupança */}
-        <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#0d1424] border border-slate-200/80 dark:border-slate-800/80 flex flex-col justify-between">
+        <motion.div
+          whileHover={{ y: -3, scale: 1.01 }}
+          transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+          className="p-4 rounded-2xl bg-slate-50/80 dark:bg-[#0d1424] border border-slate-200/80 dark:border-slate-800/80 hover:border-indigo-500/40 hover:shadow-md transition-colors flex flex-col justify-between"
+        >
           <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-zinc-400 mb-1">
             <span>Taxa de Poupança</span>
             <PiggyBank className="w-4 h-4 text-indigo-500 stroke-[2.5]" />
@@ -174,13 +191,15 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
               </span>
             </div>
             <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-white/10 mt-1.5 overflow-hidden">
-              <div 
-                className="h-full bg-linear-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-700 ease-out"
-                style={{ width: `${Math.min(100, Math.max(0, savingsRate))}%` }}
+              <motion.div 
+                initial={{ width: 0 }}
+                animate={{ width: `${Math.min(100, Math.max(0, savingsRate))}%` }}
+                transition={{ duration: 0.8, ease: 'easeOut' }}
+                className="h-full bg-linear-to-r from-indigo-500 to-emerald-500 rounded-full"
               />
             </div>
           </div>
-        </div>
+        </motion.div>
       </div>
     </div>
   );
