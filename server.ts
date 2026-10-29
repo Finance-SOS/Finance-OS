@@ -723,9 +723,10 @@ app.post("/api/auth/forgot-password", async (req, res) => {
 
     return res.json({
       message: emailResult.isTestAccount
-        ? "Ambiente de teste: código gerado via Ethereal (SMTP não configurado no .env)."
-        : "Código de verificação enviado para o seu e-mail! Verifique sua caixa de entrada e spam.",
+        ? "Código de verificação gerado! Confira o link de visualização abaixo."
+        : "Código de verificação enviado para o seu e-mail via Resend! Verifique sua caixa de entrada e spam.",
       emailSent: true,
+      provider: emailResult.provider,
       isTestAccount: emailResult.isTestAccount,
       previewUrl: emailResult.previewUrl || undefined,
     });

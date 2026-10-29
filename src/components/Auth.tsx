@@ -261,9 +261,9 @@ export function Auth({ onLogin }: AuthProps) {
                 {previewUrl || isTestMode ? (
                   <div className="space-y-2">
                     <p className="text-[11.5px] text-amber-800 dark:text-amber-300 font-medium">
-                      Para que o e-mail chegue diretamente à sua caixa do <strong>Gmail</strong>, configure as variáveis de SMTP no arquivo <code className="px-1.5 py-0.5 bg-black/10 dark:bg-white/10 rounded font-mono font-bold">.env</code>.
+                      No modo gratuito do <strong>Resend</strong> (<code className="px-1 py-0.5 bg-black/10 dark:bg-white/10 rounded font-mono font-bold">onboarding@resend.dev</code>), envios diretos só são entregues para o e-mail proprietário da conta Resend até que um domínio próprio seja verificado.
                       <br />
-                      No momento, o código foi gerado na simulação (Ethereal) e no terminal do servidor.
+                      Para este destinatário, geramos uma prévia instantânea com o seu código abaixo:
                     </p>
                     {previewUrl && (
                       <div className="pt-1">
