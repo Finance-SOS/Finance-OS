@@ -105,13 +105,13 @@ export function CalculatorWidget() {
   }, [isOpen, display, previous, operation, waitingForNewValue]);
 
   return (
-    <div className="fixed bottom-6 right-6 z-40">
+    <div className="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-40">
       <button 
         onClick={() => setIsOpen(!isOpen)}
-        className="w-14 h-14 bg-linear-to-br from-indigo-500 via-indigo-600 to-violet-600 rounded-2xl flex items-center justify-center text-white hover:scale-110 active:scale-95 transition-all shadow-xl shadow-indigo-500/35 border-t border-white/40 ring-1 ring-white/20 cursor-pointer"
+        className="w-12 h-12 sm:w-14 sm:h-14 bg-linear-to-br from-indigo-500 via-indigo-600 to-violet-600 rounded-2xl flex items-center justify-center text-white hover:scale-110 active:scale-95 transition-all shadow-xl shadow-indigo-500/35 border-t border-white/40 ring-1 ring-white/20 cursor-pointer"
         title="Calculadora Financeira"
       >
-        <CalcIcon className="w-6 h-6 stroke-[2.2]" />
+        <CalcIcon className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2]" />
       </button>
 
       <AnimatePresence>
@@ -122,7 +122,7 @@ export function CalculatorWidget() {
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            className="absolute bottom-16 right-0 mb-2 z-50 w-72 bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 shadow-2xl rounded-2xl overflow-hidden flex flex-col"
+            className="absolute bottom-14 sm:bottom-16 right-0 mb-2 z-50 w-72 max-w-[calc(100vw-2rem)] bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 shadow-2xl rounded-2xl overflow-hidden flex flex-col"
           >
             {/* Drag Handle & Header */}
             <div className="flex justify-between items-center p-4 pb-2.5 cursor-move bg-slate-50 dark:bg-[#0b101c] border-b border-slate-200 dark:border-slate-800">

@@ -189,12 +189,12 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
 
   return (
     <>
-      {/* Floating Action Button (Stacked above the calculator at bottom-24 right-6) */}
-      <div className="fixed bottom-24 right-6 z-40">
+      {/* Floating Action Button (Stacked above the calculator) */}
+      <div className="fixed bottom-35 lg:bottom-24 right-4 sm:right-6 z-40">
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className={`w-14 h-14 rounded-2xl flex items-center justify-center text-white hover:scale-110 active:scale-95 transition-all shadow-xl border-t border-white/40 ring-1 ring-white/20 cursor-pointer relative ${
+          className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center text-white hover:scale-110 active:scale-95 transition-all shadow-xl border-t border-white/40 ring-1 ring-white/20 cursor-pointer relative ${
             isOpen 
               ? 'bg-linear-to-br from-amber-600 to-orange-700 shadow-orange-500/40 ring-2 ring-amber-400' 
               : 'bg-linear-to-br from-amber-500 via-amber-600 to-orange-600 shadow-amber-500/35 hover:shadow-amber-500/50'
@@ -202,7 +202,7 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
           title="Bloco de Notas Financeiras (Atalho: O)"
           aria-label="Abrir Bloco de Notas"
         >
-          <StickyNote className="w-6 h-6 stroke-[2.2]" />
+          <StickyNote className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2]" />
           
           {/* Badge count */}
           {notes.length > 0 && (
@@ -216,7 +216,7 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
       {/* Slide-over / Floating Window Modal */}
       <AnimatePresence>
         {isOpen && (
-          <div className="fixed inset-0 z-50 pointer-events-none flex items-end sm:items-center justify-end sm:p-6 p-3">
+          <div className="fixed inset-0 z-50 pointer-events-none flex items-end sm:items-center justify-end sm:p-6 p-3 pb-20 lg:pb-6">
             {/* Backdrop on mobile for focus */}
             <motion.div
               initial={{ opacity: 0 }}
