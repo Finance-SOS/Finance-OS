@@ -71,10 +71,31 @@ export default async function handler(
     }
 
     if (method === 'PUT' || method === 'POST') {
-      const payload: any = parseRequestBody(req.body);
+      const payload: any = parseRequestBody(req.body) || {};
+      const {
+        currency,
+        privacyMode,
+        accentTheme,
+        animatedBg,
+        reminderDays,
+        sessionTimeoutMinutes,
+        sessionWarningSeconds,
+        maxSessionHours,
+      } = payload;
+
+      const updateFields: Record<string, any> = { userId: userPayload.userId };
+      if (currency !== undefined) updateFields.currency = currency;
+      if (privacyMode !== undefined) updateFields.privacyMode = Boolean(privacyMode);
+      if (accentTheme !== undefined) updateFields.accentTheme = accentTheme;
+      if (animatedBg !== undefined) updateFields.animatedBg = Boolean(animatedBg);
+      if (reminderDays !== undefined) updateFields.reminderDays = Number(reminderDays);
+      if (sessionTimeoutMinutes !== undefined) updateFields.sessionTimeoutMinutes = Number(sessionTimeoutMinutes);
+      if (sessionWarningSeconds !== undefined) updateFields.sessionWarningSeconds = Number(sessionWarningSeconds);
+      if (maxSessionHours !== undefined) updateFields.maxSessionHours = Number(maxSessionHours);
+
       const updated = await PreferenceModel.findOneAndUpdate(
         { userId: userPayload.userId },
-        { userId: userPayload.userId, ...payload },
+        { $set: updateFields },
         { upsert: true, returnDocument: 'after' }
       );
       return res.status(200).json(updated);

@@ -8,6 +8,7 @@ export interface Category {
   icon?: string;
   keywords?: string[];
   isDefault?: boolean;
+  order?: number;
 }
 
 const categorySchema = new mongoose.Schema<Category>(
@@ -19,6 +20,7 @@ const categorySchema = new mongoose.Schema<Category>(
     icon: { type: String },
     keywords: [{ type: String }],
     isDefault: { type: Boolean, default: false },
+    order: { type: Number, default: 0 },
   },
   { timestamps: true }
 );

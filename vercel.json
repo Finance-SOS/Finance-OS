@@ -12,6 +12,18 @@
     {
       "source": "/api/future-purchases/:id",
       "destination": "/api/future-purchases?id=:id"
+    },
+    {
+      "source": "/api/categories/sync",
+      "destination": "/api/categories"
+    },
+    {
+      "source": "/api/accounts/sync",
+      "destination": "/api/accounts"
+    },
+    {
+      "source": "/api/budgets/sync",
+      "destination": "/api/budgets"
     }
   ]
 }

@@ -16,7 +16,8 @@ import {
   getBudgets,
   saveBudgets,
   savePreferences,
-  updateUserProfile
+  updateUserProfile,
+  markSettingDirty
 } from '../lib/settings';
 import { categoryLabels, APP_INFO } from '../lib/constants';
 import { getOccurrences } from '../lib/dateUtils';
@@ -129,8 +130,32 @@ export function Settings({
     }
   }, [propCurrentUser]);
 
+  const profileSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const handleProfileChange = (updates: Partial<typeof editingProfile>) => {
-    setEditingProfile(prev => ({ ...prev, ...updates }));
+    setEditingProfile(prev => {
+      const next = { ...prev, ...updates };
+      try {
+        const stored = localStorage.getItem('user_data');
+        const parsed = stored ? JSON.parse(stored) : (propCurrentUser || {});
+        const mergedUser = { ...parsed, ...next };
+        localStorage.setItem('user_data', JSON.stringify(mergedUser));
+        markSettingDirty('profile');
+      } catch {
+        // ignore storage errors
+      }
+      if (profileSaveTimerRef.current) {
+        clearTimeout(profileSaveTimerRef.current);
+      }
+      profileSaveTimerRef.current = setTimeout(() => {
+        updateUserProfile(next)
+          .then(res => {
+            if (res?.user && onUpdateUser) onUpdateUser(res.user);
+          })
+          .catch(() => {});
+      }, 400);
+      return next;
+    });
     setHasUnsavedChanges(true);
   };
 
@@ -292,12 +317,16 @@ export function Settings({
       color: randomColor, 
       icon: 'CircleEllipsis' 
     };
-    setEditingCats([newCat, ...editingCats]);
+    const nextCats = [newCat, ...editingCats];
+    setEditingCats(nextCats);
+    saveCategories(nextCats.filter(c => c.label.trim() !== ''));
     setHasUnsavedChanges(true);
   };
 
   const removeCategory = (id: string) => {
-    setEditingCats(editingCats.filter(c => c.id !== id));
+    const nextCats = editingCats.filter(c => c.id !== id);
+    setEditingCats(nextCats);
+    saveCategories(nextCats.filter(c => c.label.trim() !== ''));
     setBudgets(prev => {
       if (!(id in prev)) return prev;
       const copy = { ...prev };
@@ -309,23 +338,37 @@ export function Settings({
   };
 
   const updateCategory = (id: string, field: keyof CustomCategory, value: string) => {
-    setEditingCats(editingCats.map(c => c.id === id ? { ...c, [field]: value } : c));
+    const nextCats = editingCats.map(c => c.id === id ? { ...c, [field]: value } : c);
+    setEditingCats(nextCats);
+    const validCats = nextCats.filter(c => c.label.trim() !== '');
+    if (validCats.length > 0) {
+      saveCategories(validCats);
+    }
     setHasUnsavedChanges(true);
   };
 
   const addAccount = (label: string = '') => {
     const id = `acc_${Math.random().toString(36).substring(2, 8)}`;
-    setEditingAccs([...editingAccs, { id, label: label || 'Nova Conta' }]);
+    const nextAccs = [...editingAccs, { id, label: label || 'Nova Conta' }];
+    setEditingAccs(nextAccs);
+    saveAccounts(nextAccs.filter(a => a.label.trim() !== ''));
     setHasUnsavedChanges(true);
   };
 
   const removeAccount = (id: string) => {
-    setEditingAccs(editingAccs.filter(a => a.id !== id));
+    const nextAccs = editingAccs.filter(a => a.id !== id);
+    setEditingAccs(nextAccs);
+    saveAccounts(nextAccs.filter(a => a.label.trim() !== ''));
     setHasUnsavedChanges(true);
   };
 
   const updateAccount = (id: string, label: string) => {
-    setEditingAccs(editingAccs.map(a => a.id === id ? { ...a, label } : a));
+    const nextAccs = editingAccs.map(a => a.id === id ? { ...a, label } : a);
+    setEditingAccs(nextAccs);
+    const validAccs = nextAccs.filter(a => a.label.trim() !== '');
+    if (validAccs.length > 0) {
+      saveAccounts(validAccs);
+    }
     setHasUnsavedChanges(true);
   };
 

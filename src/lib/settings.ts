@@ -18,6 +18,7 @@ export interface CustomAccount {
 // In-memory cache to prevent blocking synchronous localStorage reads and JSON.parse in render loops
 let cachedCategories: CustomCategory[] | null = null;
 let cachedAccounts: CustomAccount[] | null = null;
+let cachedPreferences: AppPreferences | null = null;
 let categoryLabelMap = new Map<string, string>();
 let categoryColorMap = new Map<string, string>();
 let accountLabelMap = new Map<string, string>();
@@ -46,6 +47,23 @@ export function getUserStorageKey(baseKey: string): string {
   return userId ? `${baseKey}_${userId}` : baseKey;
 }
 
+type DirtyTable = 'categories' | 'accounts' | 'budgets' | 'preferences' | 'profile';
+
+export function markSettingDirty(table: DirtyTable): void {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(getUserStorageKey(`dirty_${table}`), String(Date.now()));
+}
+
+export function clearSettingDirty(table: DirtyTable): void {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem(getUserStorageKey(`dirty_${table}`));
+}
+
+export function isSettingDirty(table: DirtyTable): boolean {
+  if (typeof window === 'undefined') return false;
+  return Boolean(localStorage.getItem(getUserStorageKey(`dirty_${table}`)));
+}
+
 /**
  * Invalida todos os caches em memória de configurações para que a troca de usuário
  * ou desautenticação carregue de imediato as configurações exclusivas do novo usuário.
@@ -53,6 +71,7 @@ export function getUserStorageKey(baseKey: string): string {
 export function invalidateSettingsCache(): void {
   cachedCategories = null;
   cachedAccounts = null;
+  cachedPreferences = null;
   categoryLabelMap.clear();
   categoryColorMap.clear();
   accountLabelMap.clear();
@@ -121,6 +140,8 @@ export function saveCategories(newCategories: CustomCategory[], syncToDatabase =
   updateCategoryCache(newCategories);
   const scopedKey = getUserStorageKey('customCategories');
   localStorage.setItem(scopedKey, JSON.stringify(newCategories));
+  localStorage.setItem('customCategories', JSON.stringify(newCategories));
+  markSettingDirty('categories');
   window.dispatchEvent(new Event('settings-updated'));
 
   // Sincronização em segundo plano com o banco de dados MongoDB Atlas
@@ -169,6 +190,8 @@ export function saveAccounts(newAccounts: CustomAccount[], syncToDatabase = true
   updateAccountCache(newAccounts);
   const scopedKey = getUserStorageKey('customAccounts');
   localStorage.setItem(scopedKey, JSON.stringify(newAccounts));
+  localStorage.setItem('customAccounts', JSON.stringify(newAccounts));
+  markSettingDirty('accounts');
   window.dispatchEvent(new Event('settings-updated'));
 
   if (syncToDatabase) {
@@ -200,6 +223,8 @@ export function saveBudgets(budgets: Record<string, number>, syncToDatabase = tr
   if (typeof window === 'undefined') return;
   const scopedKey = getUserStorageKey('user_budgets');
   localStorage.setItem(scopedKey, JSON.stringify(budgets));
+  localStorage.setItem('user_budgets', JSON.stringify(budgets));
+  markSettingDirty('budgets');
   window.dispatchEvent(new Event('settings-updated'));
 
   if (syncToDatabase) {
@@ -269,6 +294,7 @@ export async function exportCategoriesToDatabase(
       throw new Error(err.error || 'Erro ao sincronizar categorias com o banco.');
     }
 
+    clearSettingDirty('categories');
     const data = await res.json();
     return {
       success: true,
@@ -292,6 +318,14 @@ export async function fetchCategoriesFromDatabase(token?: string | null): Promis
     const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
     if (!authToken) return null;
 
+    // Se houver alterações locais pendentes (usuário recarregou a página imediatamente após editar),
+    // envia primeiro as alterações locais para o banco para não perdê-las.
+    if (isSettingDirty('categories')) {
+      const localCats = getCategories();
+      await exportCategoriesToDatabase(localCats, authToken);
+      return localCats;
+    }
+
     const res = await fetch('/api/categories', {
       headers: {
         Authorization: `Bearer ${authToken}`,
@@ -311,6 +345,8 @@ export async function fetchCategoriesFromDatabase(token?: string | null): Promis
 
     updateCategoryCache(loadedCats);
     localStorage.setItem(getUserStorageKey('customCategories'), JSON.stringify(loadedCats));
+    localStorage.setItem('customCategories', JSON.stringify(loadedCats));
+    clearSettingDirty('categories');
     window.dispatchEvent(new Event('settings-updated'));
     return loadedCats;
   } catch {
@@ -351,6 +387,7 @@ export async function exportAccountsToDatabase(
       throw new Error(err.error || 'Erro ao sincronizar contas com o banco.');
     }
 
+    clearSettingDirty('accounts');
     const data = await res.json();
     return {
       success: true,
@@ -374,6 +411,12 @@ export async function fetchAccountsFromDatabase(token?: string | null): Promise<
     const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
     if (!authToken) return null;
 
+    if (isSettingDirty('accounts')) {
+      const localAccs = getAccounts();
+      await exportAccountsToDatabase(localAccs, authToken);
+      return localAccs;
+    }
+
     const res = await fetch('/api/accounts', {
       headers: { Authorization: `Bearer ${authToken}` },
     });
@@ -389,6 +432,8 @@ export async function fetchAccountsFromDatabase(token?: string | null): Promise<
 
     updateAccountCache(loadedAccs);
     localStorage.setItem(getUserStorageKey('customAccounts'), JSON.stringify(loadedAccs));
+    localStorage.setItem('customAccounts', JSON.stringify(loadedAccs));
+    clearSettingDirty('accounts');
     window.dispatchEvent(new Event('settings-updated'));
     return loadedAccs;
   } catch {
@@ -400,7 +445,7 @@ export async function fetchAccountsFromDatabase(token?: string | null): Promise<
  * Exporta tetos e metas orçamentárias diretamente para a tabela 'budgets' no MongoDB Atlas.
  */
 export async function exportBudgetsToDatabase(
-  budgetsMap: Record<string, number> = {},
+  budgetsMap?: Record<string, number>,
   token?: string | null
 ): Promise<{ success: boolean; message: string; count?: number }> {
   try {
@@ -409,9 +454,7 @@ export async function exportBudgetsToDatabase(
       return { success: false, message: 'Usuário não autenticado para sincronizar orçamentos.' };
     }
 
-    const budgetsToUse = Object.keys(budgetsMap).length > 0
-      ? budgetsMap
-      : getBudgets();
+    const budgetsToUse = budgetsMap !== undefined ? budgetsMap : getBudgets();
 
     const res = await fetch('/api/budgets/sync', {
       method: 'POST',
@@ -427,11 +470,12 @@ export async function exportBudgetsToDatabase(
       throw new Error(err.error || 'Erro ao sincronizar orçamentos.');
     }
 
+    clearSettingDirty('budgets');
     const data = await res.json();
     return {
       success: true,
       message: data.message || 'Tetos orçamentários exportados com sucesso!',
-      count: data.totalCount || Object.keys(budgetsToUse).length,
+      count: data.totalCount ?? Object.keys(budgetsToUse).length,
     };
   } catch (error: any) {
     console.error('Falha ao exportar orçamentos para o banco:', error);
@@ -450,6 +494,12 @@ export async function fetchBudgetsFromDatabase(token?: string | null): Promise<R
     const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
     if (!authToken) return null;
 
+    if (isSettingDirty('budgets')) {
+      const localBudgets = getBudgets();
+      await exportBudgetsToDatabase(localBudgets, authToken);
+      return localBudgets;
+    }
+
     const res = await fetch('/api/budgets', {
       headers: { Authorization: `Bearer ${authToken}` },
     });
@@ -458,6 +508,8 @@ export async function fetchBudgetsFromDatabase(token?: string | null): Promise<R
     const data = await res.json();
     const map = data.budgets || {};
     localStorage.setItem(getUserStorageKey('user_budgets'), JSON.stringify(map));
+    localStorage.setItem('user_budgets', JSON.stringify(map));
+    clearSettingDirty('budgets');
     window.dispatchEvent(new Event('settings-updated'));
     return map;
   } catch {
@@ -478,13 +530,15 @@ export async function exportPreferencesToDatabase(
       return { success: false, message: 'Usuário não autenticado.' };
     }
 
+    const cleanPrefs = sanitizePreferences(prefs);
+
     const res = await fetch('/api/preferences', {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${authToken}`,
       },
-      body: JSON.stringify(prefs),
+      body: JSON.stringify(cleanPrefs),
     });
 
     if (!res.ok) {
@@ -492,6 +546,7 @@ export async function exportPreferencesToDatabase(
       throw new Error(err.error || 'Erro ao sincronizar preferências.');
     }
 
+    clearSettingDirty('preferences');
     return {
       success: true,
       message: 'Preferências salvas com sucesso no banco de dados!',
@@ -513,6 +568,12 @@ export async function fetchPreferencesFromDatabase(token?: string | null): Promi
     const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
     if (!authToken) return null;
 
+    if (isSettingDirty('preferences')) {
+      const localPrefs = getPreferences();
+      await exportPreferencesToDatabase(localPrefs, authToken);
+      return localPrefs;
+    }
+
     const res = await fetch('/api/preferences', {
       headers: { Authorization: `Bearer ${authToken}` },
     });
@@ -521,8 +582,14 @@ export async function fetchPreferencesFromDatabase(token?: string | null): Promi
     const data = await res.json();
     if (!data || Object.keys(data).length === 0) return null;
 
-    const merged = { ...DEFAULT_PREFERENCES, ...data };
-    savePreferences(merged);
+    const merged = sanitizePreferences({ ...DEFAULT_PREFERENCES, ...data });
+    cachedPreferences = merged;
+    const scopedKey = getUserStorageKey('appPreferences');
+    localStorage.setItem(scopedKey, JSON.stringify(merged));
+    localStorage.setItem('appPreferences', JSON.stringify(merged));
+    clearSettingDirty('preferences');
+    applyPreferences(merged);
+    window.dispatchEvent(new Event('preferences-updated'));
     return merged;
   } catch {
     return null;
@@ -680,7 +747,33 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
   maxSessionHours: 168,
 };
 
-let cachedPreferences: AppPreferences | null = null;
+export function sanitizePreferences(raw: any): AppPreferences {
+  const validCurrencies = ['BRL', 'USD', 'EUR', 'GBP'] as const;
+  const validThemes = ['indigo', 'emerald', 'cyan', 'rose', 'amber'] as const;
+
+  return {
+    currency: validCurrencies.includes(raw?.currency) ? raw.currency : DEFAULT_PREFERENCES.currency,
+    privacyMode: typeof raw?.privacyMode === 'boolean' ? raw.privacyMode : DEFAULT_PREFERENCES.privacyMode,
+    accentTheme: validThemes.includes(raw?.accentTheme) ? raw.accentTheme : DEFAULT_PREFERENCES.accentTheme,
+    animatedBg: typeof raw?.animatedBg === 'boolean' ? raw.animatedBg : DEFAULT_PREFERENCES.animatedBg,
+    reminderDays:
+      typeof raw?.reminderDays === 'number' && !Number.isNaN(raw.reminderDays)
+        ? raw.reminderDays
+        : DEFAULT_PREFERENCES.reminderDays,
+    sessionTimeoutMinutes:
+      typeof raw?.sessionTimeoutMinutes === 'number' && !Number.isNaN(raw.sessionTimeoutMinutes)
+        ? raw.sessionTimeoutMinutes
+        : DEFAULT_PREFERENCES.sessionTimeoutMinutes,
+    sessionWarningSeconds:
+      typeof raw?.sessionWarningSeconds === 'number' && !Number.isNaN(raw.sessionWarningSeconds)
+        ? raw.sessionWarningSeconds
+        : DEFAULT_PREFERENCES.sessionWarningSeconds,
+    maxSessionHours:
+      typeof raw?.maxSessionHours === 'number' && !Number.isNaN(raw.maxSessionHours)
+        ? raw.maxSessionHours
+        : DEFAULT_PREFERENCES.maxSessionHours,
+  };
+}
 
 export function getPreferences(): AppPreferences {
   if (cachedPreferences) return cachedPreferences;
@@ -692,7 +785,7 @@ export function getPreferences(): AppPreferences {
   }
   if (saved) {
     try {
-      const parsedPrefs = { ...DEFAULT_PREFERENCES, ...JSON.parse(saved) };
+      const parsedPrefs = sanitizePreferences(JSON.parse(saved));
       cachedPreferences = parsedPrefs;
       return parsedPrefs;
     } catch (e) {
@@ -705,16 +798,19 @@ export function getPreferences(): AppPreferences {
 
 export function savePreferences(prefs: AppPreferences, syncToDatabase = true) {
   if (typeof window === 'undefined') return;
-  cachedPreferences = prefs;
+  const cleanPrefs = sanitizePreferences(prefs);
+  cachedPreferences = cleanPrefs;
   const scopedKey = getUserStorageKey('appPreferences');
-  localStorage.setItem(scopedKey, JSON.stringify(prefs));
-  applyPreferences(prefs);
+  localStorage.setItem(scopedKey, JSON.stringify(cleanPrefs));
+  localStorage.setItem('appPreferences', JSON.stringify(cleanPrefs));
+  markSettingDirty('preferences');
+  applyPreferences(cleanPrefs);
   window.dispatchEvent(new Event('preferences-updated'));
 
   if (syncToDatabase) {
     const token = localStorage.getItem('token');
     if (token) {
-      exportPreferencesToDatabase(prefs, token).catch(() => {});
+      exportPreferencesToDatabase(cleanPrefs, token).catch(() => {});
     }
   }
 }
@@ -761,7 +857,7 @@ export function usePreferences() {
     applyPreferences(preferences);
 
     const handleSync = () => {
-      invalidateSettingsCache();
+      cachedPreferences = null;
       const fresh = getPreferences();
       setPrefs(fresh);
       applyPreferences(fresh);
@@ -777,7 +873,8 @@ export function usePreferences() {
   }, []);
 
   const updatePreferences = (newPrefs: Partial<AppPreferences>) => {
-    const updated = { ...preferences, ...newPrefs };
+    const current = getPreferences();
+    const updated = sanitizePreferences({ ...current, ...preferences, ...newPrefs });
     setPrefs(updated);
     savePreferences(updated);
   };
@@ -800,7 +897,7 @@ export function exportBackupData() {
     futurePurchases: getStoredFuturePurchases(),
   };
 
-  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backup, null, 2));
+  const dataStr = "data:text/json;charset-utf-8," + encodeURIComponent(JSON.stringify(backup, null, 2));
   const downloadAnchor = document.createElement('a');
   downloadAnchor.setAttribute("href", dataStr);
   downloadAnchor.setAttribute("download", `planilha-financas-backup-${new Date().toISOString().split('T')[0]}.json`);
@@ -862,14 +959,20 @@ export async function updateUserProfile(profileData: {
   occupation?: string;
 }): Promise<{ success: boolean; user?: any; error?: string }> {
   try {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    if (!token) {
+    if (typeof window !== 'undefined') {
       const local = localStorage.getItem('user_data');
       const currentUser = local ? JSON.parse(local) : {};
-      const updated = { ...currentUser, ...profileData };
-      localStorage.setItem('user_data', JSON.stringify(updated));
-      window.dispatchEvent(new CustomEvent('user-profile-updated', { detail: updated }));
-      return { success: true, user: updated };
+      const optimisticUser = { ...currentUser, ...profileData };
+      localStorage.setItem('user_data', JSON.stringify(optimisticUser));
+      markSettingDirty('profile');
+      window.dispatchEvent(new CustomEvent('user-profile-updated', { detail: optimisticUser }));
+    }
+
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    if (!token) {
+      clearSettingDirty('profile');
+      const local = localStorage.getItem('user_data');
+      return { success: true, user: local ? JSON.parse(local) : profileData };
     }
 
     const res = await fetch('/api/auth/profile', {
@@ -886,6 +989,7 @@ export async function updateUserProfile(profileData: {
       return { success: false, error: data.error || 'Erro ao atualizar perfil' };
     }
 
+    clearSettingDirty('profile');
     if (data.user) {
       localStorage.setItem('user_data', JSON.stringify(data.user));
       window.dispatchEvent(new CustomEvent('user-profile-updated', { detail: data.user }));
@@ -896,5 +1000,3 @@ export async function updateUserProfile(profileData: {
     return { success: false, error: err.message || 'Falha na conexão com o servidor' };
   }
 }
-
-

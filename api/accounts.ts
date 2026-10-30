@@ -18,6 +18,7 @@ export interface AccountDoc {
   color?: string;
   institution?: string;
   isDefault?: boolean;
+  order?: number;
 }
 
 const accountSchema = new mongoose.Schema<AccountDoc>(
@@ -29,6 +30,7 @@ const accountSchema = new mongoose.Schema<AccountDoc>(
     color: { type: String, default: '#3b82f6' },
     institution: { type: String },
     isDefault: { type: Boolean, default: false },
+    order: { type: Number, default: 0 },
   },
   { timestamps: true }
 );

@@ -5,7 +5,7 @@ import { Auth } from './components/Auth';
 import { Header, type ViewMode } from './components/Header';
 import { XIcon, CheckCircleIcon, AlertCircleIcon } from 'lucide-react';
 import { getLocalISODate } from './lib/utils';
-import { applyPreferences, usePreferences, syncAllFromDatabase } from './lib/settings';
+import { applyPreferences, usePreferences, syncAllFromDatabase, isSettingDirty, updateUserProfile } from './lib/settings';
 import { InactivityWarningModal } from './components/InactivityWarningModal';
 import { useSessionManager } from './lib/useSessionManager';
 import { initSession, clearSession, SessionLogoutReason } from './lib/session';
@@ -165,8 +165,33 @@ export default function App() {
       fetch('/api/auth/verify', { headers: { 'Authorization': `Bearer ${token}` } })
         .then(res => { if (!res.ok) throw new Error('Invalid token'); return res.json(); })
         .then(data => {
-          setUser(data.user);
-          localStorage.setItem('user_data', JSON.stringify(data.user));
+          if (isSettingDirty('profile')) {
+            try {
+              const localRaw = localStorage.getItem('user_data');
+              const localUser = localRaw ? JSON.parse(localRaw) : null;
+              if (localUser) {
+                const mergedUser = { ...data.user, ...localUser };
+                setUser(mergedUser);
+                localStorage.setItem('user_data', JSON.stringify(mergedUser));
+                updateUserProfile({
+                  name: mergedUser.name,
+                  avatar: mergedUser.avatar,
+                  phone: mergedUser.phone,
+                  bio: mergedUser.bio,
+                  occupation: mergedUser.occupation,
+                }).catch(() => {});
+              } else {
+                setUser(data.user);
+                localStorage.setItem('user_data', JSON.stringify(data.user));
+              }
+            } catch {
+              setUser(data.user);
+              localStorage.setItem('user_data', JSON.stringify(data.user));
+            }
+          } else {
+            setUser(data.user);
+            localStorage.setItem('user_data', JSON.stringify(data.user));
+          }
           localStorage.setItem('db_online', 'true');
           // Sincronização automática de todas as tabelas do banco ao iniciar sessão
           syncAllFromDatabase(token).catch(() => {});
