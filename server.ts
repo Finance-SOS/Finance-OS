@@ -508,7 +508,13 @@ const DEFAULT_SYSTEM_BUDGETS: Record<string, number> = {
 async function seedInitialUserData(userId: string) {
   if (!userId) return;
   try {
-    const catCount = await CategoryModel.countDocuments({ userId });
+    const [catCount, accCount, pref] = await Promise.all([
+      CategoryModel.countDocuments({ userId }),
+      AccountModel.countDocuments({ userId }),
+      PreferenceModel.findOne({ userId }),
+    ]);
+    const isFirstTimeSetup = catCount === 0 && accCount === 0 && !pref;
+
     if (catCount === 0) {
       const catOps = DEFAULT_SYSTEM_CATEGORIES.map((c, index) => ({
         updateOne: {
@@ -520,7 +526,6 @@ async function seedInitialUserData(userId: string) {
       await CategoryModel.bulkWrite(catOps);
     }
 
-    const accCount = await AccountModel.countDocuments({ userId });
     if (accCount === 0) {
       const accOps = DEFAULT_SYSTEM_ACCOUNTS.map((a, index) => ({
         updateOne: {
@@ -532,19 +537,20 @@ async function seedInitialUserData(userId: string) {
       await AccountModel.bulkWrite(accOps);
     }
 
-    const budgetCount = await BudgetModel.countDocuments({ userId });
-    if (budgetCount === 0) {
-      const budgetOps = Object.entries(DEFAULT_SYSTEM_BUDGETS).map(([categoryKey, limitAmount]) => ({
-        updateOne: {
-          filter: { userId, categoryKey, period: 'monthly' },
-          update: { $set: { userId, categoryKey, limitAmount, period: 'monthly' } },
-          upsert: true
-        }
-      }));
-      await BudgetModel.bulkWrite(budgetOps);
+    if (isFirstTimeSetup) {
+      const budgetCount = await BudgetModel.countDocuments({ userId });
+      if (budgetCount === 0) {
+        const budgetOps = Object.entries(DEFAULT_SYSTEM_BUDGETS).map(([categoryKey, limitAmount]) => ({
+          updateOne: {
+            filter: { userId, categoryKey, period: 'monthly' },
+            update: { $set: { userId, categoryKey, limitAmount, period: 'monthly' } },
+            upsert: true
+          }
+        }));
+        await BudgetModel.bulkWrite(budgetOps);
+      }
     }
 
-    const pref = await PreferenceModel.findOne({ userId });
     if (!pref) {
       await PreferenceModel.create({
         userId,
@@ -1020,14 +1026,12 @@ app.get("/api/budgets", authenticateToken, async (req: any, res: any) => {
   try {
     await connectDB();
     if (!isConnected) return res.status(503).json({ error: "Database not connected" });
-    let budgets = await BudgetModel.find({ userId: req.user.userId }).lean();
-    if (!budgets || budgets.length === 0) {
-      await seedInitialUserData(req.user.userId);
-      budgets = await BudgetModel.find({ userId: req.user.userId }).lean();
-    }
+    const budgets = await BudgetModel.find({ userId: req.user.userId }).lean();
     const budgetMap: Record<string, number> = {};
     budgets.forEach((b: any) => {
-      budgetMap[b.categoryKey] = b.limitAmount;
+      if (b.categoryKey && Number(b.limitAmount) > 0) {
+        budgetMap[b.categoryKey] = Number(b.limitAmount);
+      }
     });
     res.json({ budgets: budgetMap, items: budgets });
   } catch (error) {
@@ -1040,7 +1044,7 @@ app.post("/api/budgets/sync", authenticateToken, async (req: any, res: any) => {
     await connectDB();
     if (!isConnected) return res.status(503).json({ error: "Database not connected" });
 
-    const rawBudgets = req.body.budgets || req.body;
+    const rawBudgets = req.body.budgets !== undefined ? req.body.budgets : req.body;
     if (!rawBudgets || typeof rawBudgets !== 'object') {
       return res.status(400).json({ error: "Formato de orçamentos inválido" });
     }
@@ -1075,8 +1079,7 @@ app.post("/api/budgets/sync", authenticateToken, async (req: any, res: any) => {
     const sentBudgetKeys = validEntries.map(([catKey]: any) => String(catKey).trim().toLowerCase());
     await BudgetModel.deleteMany({
       userId,
-      categoryKey: { $nin: sentBudgetKeys },
-      period: 'monthly'
+      categoryKey: { $nin: sentBudgetKeys }
     });
 
     const totalCount = await BudgetModel.countDocuments({ userId });
@@ -1251,15 +1254,17 @@ const handlePreferencesUpdate = async (req: any, res: any) => {
     const updated = await PreferenceModel.findOneAndUpdate(
       { userId: req.user.userId },
       {
-        userId: req.user.userId,
-        ...(currency && { currency }),
-        ...(privacyMode !== undefined && { privacyMode }),
-        ...(accentTheme && { accentTheme }),
-        ...(animatedBg !== undefined && { animatedBg }),
-        ...(reminderDays !== undefined && { reminderDays }),
-        ...(sessionTimeoutMinutes !== undefined && { sessionTimeoutMinutes }),
-        ...(sessionWarningSeconds !== undefined && { sessionWarningSeconds }),
-        ...(maxSessionHours !== undefined && { maxSessionHours }),
+        $set: {
+          userId: req.user.userId,
+          ...(currency !== undefined && { currency }),
+          ...(privacyMode !== undefined && { privacyMode: Boolean(privacyMode) }),
+          ...(accentTheme !== undefined && { accentTheme }),
+          ...(animatedBg !== undefined && { animatedBg: Boolean(animatedBg) }),
+          ...(reminderDays !== undefined && { reminderDays: Number(reminderDays) }),
+          ...(sessionTimeoutMinutes !== undefined && { sessionTimeoutMinutes: Number(sessionTimeoutMinutes) }),
+          ...(sessionWarningSeconds !== undefined && { sessionWarningSeconds: Number(sessionWarningSeconds) }),
+          ...(maxSessionHours !== undefined && { maxSessionHours: Number(maxSessionHours) }),
+        }
       },
       { upsert: true, returnDocument: 'after' }
     );

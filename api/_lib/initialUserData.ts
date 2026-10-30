@@ -102,10 +102,17 @@ const preferenceSchema = new mongoose.Schema(
 );
 export const PreferenceModel = mongoose.models.Preference || mongoose.model('Preference', preferenceSchema);
 
-export async function seedInitialUserData(userId: string) {
+export async function seedInitialUserData(userId: string, isNewUser = false) {
   if (!userId) return;
   try {
-    const catCount = await CategoryModel.countDocuments({ userId });
+    const [catCount, accCount, pref] = await Promise.all([
+      CategoryModel.countDocuments({ userId }),
+      AccountModel.countDocuments({ userId }),
+      PreferenceModel.findOne({ userId }),
+    ]);
+
+    const isFirstTimeSetup = isNewUser || (catCount === 0 && accCount === 0 && !pref);
+
     if (catCount === 0) {
       const catOps = DEFAULT_SYSTEM_CATEGORIES.map((c, index) => ({
         updateOne: {
@@ -117,7 +124,6 @@ export async function seedInitialUserData(userId: string) {
       await CategoryModel.bulkWrite(catOps);
     }
 
-    const accCount = await AccountModel.countDocuments({ userId });
     if (accCount === 0) {
       const accOps = DEFAULT_SYSTEM_ACCOUNTS.map((a, index) => ({
         updateOne: {
@@ -129,19 +135,20 @@ export async function seedInitialUserData(userId: string) {
       await AccountModel.bulkWrite(accOps);
     }
 
-    const budgetCount = await BudgetModel.countDocuments({ userId });
-    if (budgetCount === 0) {
-      const budgetOps = Object.entries(DEFAULT_SYSTEM_BUDGETS).map(([categoryKey, limitAmount]) => ({
-        updateOne: {
-          filter: { userId, categoryKey, period: 'monthly' },
-          update: { $set: { userId, categoryKey, limitAmount, period: 'monthly' } },
-          upsert: true,
-        },
-      }));
-      await BudgetModel.bulkWrite(budgetOps);
+    if (isFirstTimeSetup) {
+      const budgetCount = await BudgetModel.countDocuments({ userId });
+      if (budgetCount === 0) {
+        const budgetOps = Object.entries(DEFAULT_SYSTEM_BUDGETS).map(([categoryKey, limitAmount]) => ({
+          updateOne: {
+            filter: { userId, categoryKey, period: 'monthly' },
+            update: { $set: { userId, categoryKey, limitAmount, period: 'monthly' } },
+            upsert: true,
+          },
+        }));
+        await BudgetModel.bulkWrite(budgetOps);
+      }
     }
 
-    const pref = await PreferenceModel.findOne({ userId });
     if (!pref) {
       await PreferenceModel.create({
         userId,

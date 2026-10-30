@@ -53,25 +53,23 @@ export default async function handler(
     if (!connected) return res.status(503).json({ error: 'Database not connected' });
 
     if (method === 'GET') {
-      let budgets = await BudgetModel.find({ userId: userPayload.userId }).lean();
-      if (!budgets || budgets.length === 0) {
-        await seedInitialUserData(userPayload.userId);
-        budgets = await BudgetModel.find({ userId: userPayload.userId }).lean();
-      }
+      const budgets = await BudgetModel.find({ userId: userPayload.userId }).lean();
       const budgetMap: Record<string, number> = {};
       budgets.forEach((b: any) => {
-        budgetMap[b.categoryKey] = b.limitAmount;
+        if (b.categoryKey && Number(b.limitAmount) > 0) {
+          budgetMap[b.categoryKey] = Number(b.limitAmount);
+        }
       });
       return res.status(200).json({ budgets: budgetMap, items: budgets });
     }
 
     if (method === 'POST') {
-      const payload: any = parseRequestBody(req.body);
-      const rawBudgets = payload.budgets || payload;
+      const payload: any = parseRequestBody(req.body) || {};
+      const rawBudgets = payload.budgets !== undefined ? payload.budgets : payload;
 
       const entries = Array.isArray(rawBudgets)
         ? rawBudgets.map((b: any) => [b.categoryKey || b.category, Number(b.limitAmount || b.amount) || 0])
-        : Object.entries(rawBudgets);
+        : Object.entries(rawBudgets || {});
 
       const validEntries = entries.filter(([catKey, amount]: any) => catKey && Number(amount) > 0);
 
@@ -98,7 +96,6 @@ export default async function handler(
       await BudgetModel.deleteMany({
         userId: userPayload.userId,
         categoryKey: { $nin: sentBudgetKeys },
-        period: 'monthly',
       });
 
       const totalCount = await BudgetModel.countDocuments({ userId: userPayload.userId });

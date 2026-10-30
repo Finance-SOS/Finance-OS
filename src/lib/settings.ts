@@ -18,10 +18,16 @@ export interface CustomAccount {
 // In-memory cache to prevent blocking synchronous localStorage reads and JSON.parse in render loops
 let cachedCategories: CustomCategory[] | null = null;
 let cachedAccounts: CustomAccount[] | null = null;
+let cachedBudgets: Record<string, number> | null = null;
 let cachedPreferences: AppPreferences | null = null;
 let categoryLabelMap = new Map<string, string>();
 let categoryColorMap = new Map<string, string>();
 let accountLabelMap = new Map<string, string>();
+
+let categoriesSyncTimer: ReturnType<typeof setTimeout> | null = null;
+let accountsSyncTimer: ReturnType<typeof setTimeout> | null = null;
+let budgetsSyncTimer: ReturnType<typeof setTimeout> | null = null;
+let preferencesSyncTimer: ReturnType<typeof setTimeout> | null = null;
 
 /**
  * Obtém o ID do usuário atualmente autenticado para isolar as configurações e dados por conta.
@@ -49,14 +55,24 @@ export function getUserStorageKey(baseKey: string): string {
 
 type DirtyTable = 'categories' | 'accounts' | 'budgets' | 'preferences' | 'profile';
 
-export function markSettingDirty(table: DirtyTable): void {
-  if (typeof window === 'undefined') return;
-  localStorage.setItem(getUserStorageKey(`dirty_${table}`), String(Date.now()));
+export function markSettingDirty(table: DirtyTable): number {
+  const ts = Date.now();
+  if (typeof window === 'undefined') return ts;
+  localStorage.setItem(getUserStorageKey(`dirty_${table}`), String(ts));
+  return ts;
 }
 
-export function clearSettingDirty(table: DirtyTable): void {
+export function clearSettingDirty(table: DirtyTable, maxTimestamp?: number): void {
   if (typeof window === 'undefined') return;
-  localStorage.removeItem(getUserStorageKey(`dirty_${table}`));
+  const key = getUserStorageKey(`dirty_${table}`);
+  if (maxTimestamp !== undefined) {
+    const current = Number(localStorage.getItem(key) || 0);
+    if (current > maxTimestamp) {
+      // A newer local edit occurred while this request was in flight; keep dirty flag!
+      return;
+    }
+  }
+  localStorage.removeItem(key);
 }
 
 export function isSettingDirty(table: DirtyTable): boolean {
@@ -71,6 +87,7 @@ export function isSettingDirty(table: DirtyTable): boolean {
 export function invalidateSettingsCache(): void {
   cachedCategories = null;
   cachedAccounts = null;
+  cachedBudgets = null;
   cachedPreferences = null;
   categoryLabelMap.clear();
   categoryColorMap.clear();
@@ -144,12 +161,15 @@ export function saveCategories(newCategories: CustomCategory[], syncToDatabase =
   markSettingDirty('categories');
   window.dispatchEvent(new Event('settings-updated'));
 
-  // Sincronização em segundo plano com o banco de dados MongoDB Atlas
+  // Sincronização em segundo plano com debounce para evitar condições de corrida ao digitar
   if (syncToDatabase) {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    if (token) {
-      exportCategoriesToDatabase(newCategories, token).catch(() => {});
-    }
+    if (categoriesSyncTimer) clearTimeout(categoriesSyncTimer);
+    categoriesSyncTimer = setTimeout(() => {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      if (token) {
+        exportCategoriesToDatabase(getCategories(), token).catch(() => {});
+      }
+    }, 300);
   }
 }
 
@@ -195,14 +215,18 @@ export function saveAccounts(newAccounts: CustomAccount[], syncToDatabase = true
   window.dispatchEvent(new Event('settings-updated'));
 
   if (syncToDatabase) {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    if (token) {
-      exportAccountsToDatabase(newAccounts, token).catch(() => {});
-    }
+    if (accountsSyncTimer) clearTimeout(accountsSyncTimer);
+    accountsSyncTimer = setTimeout(() => {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      if (token) {
+        exportAccountsToDatabase(getAccounts(), token).catch(() => {});
+      }
+    }, 300);
   }
 }
 
 export function getBudgets(): Record<string, number> {
+  if (cachedBudgets) return cachedBudgets;
   if (typeof window === 'undefined') return {};
   const scopedKey = getUserStorageKey('user_budgets');
   let saved = localStorage.getItem(scopedKey);
@@ -211,16 +235,22 @@ export function getBudgets(): Record<string, number> {
   }
   if (saved) {
     try {
-      return JSON.parse(saved);
+      const parsed = JSON.parse(saved);
+      if (parsed && typeof parsed === 'object') {
+        cachedBudgets = parsed;
+        return parsed;
+      }
     } catch {
       return {};
     }
   }
+  cachedBudgets = {};
   return {};
 }
 
 export function saveBudgets(budgets: Record<string, number>, syncToDatabase = true): void {
   if (typeof window === 'undefined') return;
+  cachedBudgets = { ...budgets };
   const scopedKey = getUserStorageKey('user_budgets');
   localStorage.setItem(scopedKey, JSON.stringify(budgets));
   localStorage.setItem('user_budgets', JSON.stringify(budgets));
@@ -228,10 +258,13 @@ export function saveBudgets(budgets: Record<string, number>, syncToDatabase = tr
   window.dispatchEvent(new Event('settings-updated'));
 
   if (syncToDatabase) {
-    const token = localStorage.getItem('token');
-    if (token) {
-      exportBudgetsToDatabase(budgets, token).catch(() => {});
-    }
+    if (budgetsSyncTimer) clearTimeout(budgetsSyncTimer);
+    budgetsSyncTimer = setTimeout(() => {
+      const token = localStorage.getItem('token');
+      if (token) {
+        exportBudgetsToDatabase(getBudgets(), token).catch(() => {});
+      }
+    }, 300);
   }
 }
 
@@ -271,6 +304,7 @@ export async function exportCategoriesToDatabase(
       return { success: false, message: 'Usuário não autenticado para sincronizar com o banco.' };
     }
 
+    const requestStartTs = Date.now();
     const payload = customCats.map(cat => ({
       id: cat.id,
       label: cat.label,
@@ -294,7 +328,7 @@ export async function exportCategoriesToDatabase(
       throw new Error(err.error || 'Erro ao sincronizar categorias com o banco.');
     }
 
-    clearSettingDirty('categories');
+    clearSettingDirty('categories', requestStartTs);
     const data = await res.json();
     return {
       success: true,
@@ -318,8 +352,6 @@ export async function fetchCategoriesFromDatabase(token?: string | null): Promis
     const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
     if (!authToken) return null;
 
-    // Se houver alterações locais pendentes (usuário recarregou a página imediatamente após editar),
-    // envia primeiro as alterações locais para o banco para não perdê-las.
     if (isSettingDirty('categories')) {
       const localCats = getCategories();
       await exportCategoriesToDatabase(localCats, authToken);
@@ -335,6 +367,12 @@ export async function fetchCategoriesFromDatabase(token?: string | null): Promis
     if (!res.ok) return null;
     const data = await res.json();
     if (!Array.isArray(data) || data.length === 0) return null;
+
+    if (isSettingDirty('categories')) {
+      const localCats = getCategories();
+      await exportCategoriesToDatabase(localCats, authToken);
+      return localCats;
+    }
 
     const loadedCats: CustomCategory[] = data.map((d: any) => ({
       id: d.categoryId || d.id || d._id?.toString(),
@@ -367,6 +405,7 @@ export async function exportAccountsToDatabase(
       return { success: false, message: 'Usuário não autenticado para sincronizar com o banco.' };
     }
 
+    const requestStartTs = Date.now();
     const payload = customAccs.map(acc => ({
       id: acc.id,
       label: acc.label,
@@ -387,7 +426,7 @@ export async function exportAccountsToDatabase(
       throw new Error(err.error || 'Erro ao sincronizar contas com o banco.');
     }
 
-    clearSettingDirty('accounts');
+    clearSettingDirty('accounts', requestStartTs);
     const data = await res.json();
     return {
       success: true,
@@ -425,6 +464,12 @@ export async function fetchAccountsFromDatabase(token?: string | null): Promise<
     const data = await res.json();
     if (!Array.isArray(data) || data.length === 0) return null;
 
+    if (isSettingDirty('accounts')) {
+      const localAccs = getAccounts();
+      await exportAccountsToDatabase(localAccs, authToken);
+      return localAccs;
+    }
+
     const loadedAccs: CustomAccount[] = data.map((d: any) => ({
       id: d.accountId || d.id || d._id?.toString(),
       label: d.label,
@@ -454,6 +499,7 @@ export async function exportBudgetsToDatabase(
       return { success: false, message: 'Usuário não autenticado para sincronizar orçamentos.' };
     }
 
+    const requestStartTs = Date.now();
     const budgetsToUse = budgetsMap !== undefined ? budgetsMap : getBudgets();
 
     const res = await fetch('/api/budgets/sync', {
@@ -470,7 +516,7 @@ export async function exportBudgetsToDatabase(
       throw new Error(err.error || 'Erro ao sincronizar orçamentos.');
     }
 
-    clearSettingDirty('budgets');
+    clearSettingDirty('budgets', requestStartTs);
     const data = await res.json();
     return {
       success: true,
@@ -506,7 +552,15 @@ export async function fetchBudgetsFromDatabase(token?: string | null): Promise<R
 
     if (!res.ok) return null;
     const data = await res.json();
+
+    if (isSettingDirty('budgets')) {
+      const localBudgets = getBudgets();
+      await exportBudgetsToDatabase(localBudgets, authToken);
+      return localBudgets;
+    }
+
     const map = data.budgets || {};
+    cachedBudgets = { ...map };
     localStorage.setItem(getUserStorageKey('user_budgets'), JSON.stringify(map));
     localStorage.setItem('user_budgets', JSON.stringify(map));
     clearSettingDirty('budgets');
@@ -530,6 +584,7 @@ export async function exportPreferencesToDatabase(
       return { success: false, message: 'Usuário não autenticado.' };
     }
 
+    const requestStartTs = Date.now();
     const cleanPrefs = sanitizePreferences(prefs);
 
     const res = await fetch('/api/preferences', {
@@ -546,7 +601,7 @@ export async function exportPreferencesToDatabase(
       throw new Error(err.error || 'Erro ao sincronizar preferências.');
     }
 
-    clearSettingDirty('preferences');
+    clearSettingDirty('preferences', requestStartTs);
     return {
       success: true,
       message: 'Preferências salvas com sucesso no banco de dados!',
@@ -581,6 +636,12 @@ export async function fetchPreferencesFromDatabase(token?: string | null): Promi
     if (!res.ok) return null;
     const data = await res.json();
     if (!data || Object.keys(data).length === 0) return null;
+
+    if (isSettingDirty('preferences')) {
+      const localPrefs = getPreferences();
+      await exportPreferencesToDatabase(localPrefs, authToken);
+      return localPrefs;
+    }
 
     const merged = sanitizePreferences({ ...DEFAULT_PREFERENCES, ...data });
     cachedPreferences = merged;
@@ -808,10 +869,13 @@ export function savePreferences(prefs: AppPreferences, syncToDatabase = true) {
   window.dispatchEvent(new Event('preferences-updated'));
 
   if (syncToDatabase) {
-    const token = localStorage.getItem('token');
-    if (token) {
-      exportPreferencesToDatabase(cleanPrefs, token).catch(() => {});
-    }
+    if (preferencesSyncTimer) clearTimeout(preferencesSyncTimer);
+    preferencesSyncTimer = setTimeout(() => {
+      const token = localStorage.getItem('token');
+      if (token) {
+        exportPreferencesToDatabase(getPreferences(), token).catch(() => {});
+      }
+    }, 300);
   }
 }
 

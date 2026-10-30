@@ -106,7 +106,7 @@ export const OrcamentosTab: React.FC<OrcamentosTabProps> = ({
                   type="number"
                   step="any"
                   placeholder="Sem limite (R$ 0,00)"
-                  value={budgets[catKey] ?? (catObj?.label && budgets[catObj.label] ? budgets[catObj.label] : '')}
+                  value={budgetVal > 0 ? budgetVal : ''}
                   onChange={e => onUpdateBudget(catKey, e.target.value)}
                   className="flex-1 bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs font-black text-slate-800 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
                 />

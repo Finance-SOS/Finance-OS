@@ -159,13 +159,25 @@ export function Settings({
     setHasUnsavedChanges(true);
   };
 
-  // Auto-fetch fresh budgets from database on mount without clicking anything
+  // Auto-fetch fresh budgets from database on mount and keep in sync with background updates
   useEffect(() => {
     fetchBudgetsFromDatabase().then(dbBudgets => {
       if (dbBudgets !== null) {
         setBudgets(dbBudgets);
       }
     }).catch(() => {});
+
+    const syncBudgets = () => {
+      setBudgets(getBudgets());
+    };
+    window.addEventListener('settings-updated', syncBudgets);
+    window.addEventListener('session-updated', syncBudgets);
+    window.addEventListener('storage', syncBudgets);
+    return () => {
+      window.removeEventListener('settings-updated', syncBudgets);
+      window.removeEventListener('session-updated', syncBudgets);
+      window.removeEventListener('storage', syncBudgets);
+    };
   }, []);
 
   // Session state for active session tab
@@ -374,11 +386,24 @@ export function Settings({
 
   const updateBudget = (catKey: string, value: string) => {
     const num = parseFloat(value);
+    const normalizedKey = catKey.trim().toLowerCase();
+    const catObj = editingCats.find(c => c.id === catKey || c.id.toLowerCase() === normalizedKey);
     const updated = { ...budgets };
+
+    delete updated[catKey];
+    delete updated[normalizedKey];
+    if (catObj?.label) {
+      delete updated[catObj.label];
+      delete updated[catObj.label.toLowerCase()];
+    }
+    Object.keys(updated).forEach(k => {
+      if (k.toLowerCase() === normalizedKey) {
+        delete updated[k];
+      }
+    });
+
     if (!isNaN(num) && num > 0) {
-      updated[catKey] = num;
-    } else {
-      delete updated[catKey];
+      updated[normalizedKey] = num;
     }
     setBudgets(updated);
     setHasUnsavedChanges(true);
