@@ -38,6 +38,8 @@ export const ThemeSwitch: React.FC<ThemeSwitchProps> = ({ isDark, onToggle }) =>
             <svg id="light-ray-3" className="light-ray" viewBox="0 0 100 100">
               <circle cx={50} cy={50} r={50} />
             </svg>
+          </div>
+          <div className="clouds">
             <svg id="cloud-1" className="cloud-dark" viewBox="0 0 100 100">
               <circle cx={50} cy={50} r={50} />
             </svg>

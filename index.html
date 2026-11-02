@@ -37,9 +37,20 @@
         });
       }
 
-      // Aplica a cor de acento salva antes da renderização do React para evitar oscilação de cor (FOUC)
+      // Aplica o tema claro/escuro e a cor de acento salvos antes da renderização do React para evitar FOUC
       (function() {
         try {
+          var storedTheme = localStorage.getItem('theme');
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var isDark = storedTheme === 'dark' || (!storedTheme && prefersDark);
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+            document.documentElement.style.colorScheme = 'dark';
+          } else {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.style.colorScheme = 'light';
+          }
+
           var userRaw = localStorage.getItem('user_data');
           var userId = null;
           if (userRaw) {

@@ -92,7 +92,7 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
                   >
                     {catLabel}
                   </span>
-                  <span className={`text-[10px] font-black px-2 py-0.5 rounded-md border ${badgeClass}`}>
+                  <span className={`text-[10px] font-black px-2 py-0.5 rounded-md border whitespace-nowrap shrink-0 ${badgeClass}`}>
                     {badgeText}
                   </span>
                 </div>
@@ -100,11 +100,18 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
                 <h4 className="text-xs font-black text-slate-900 dark:text-zinc-100 truncate mb-1" title={tx.description}>
                   {tx.description}
                 </h4>
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-bold text-slate-400 dark:text-zinc-500">
-                    Vencimento: {formatDate(tx.date)}
-                  </p>
-                  {onUpdateTransaction && (
+                <p className="text-[11px] font-bold text-slate-400 dark:text-zinc-500 flex items-center gap-1">
+                  <Calendar className="w-3 h-3 text-slate-400 dark:text-zinc-500 shrink-0" />
+                  <span>Vencimento: {formatDate(tx.date)}</span>
+                </p>
+              </div>
+
+              <div className="pt-2.5 border-t border-slate-100 dark:border-white/5 flex items-center justify-between gap-2">
+                <span className="text-sm font-black font-mono-numbers text-slate-900 dark:text-white truncate">
+                  {formatCurrency(tx.amount)}
+                </span>
+                {onUpdateTransaction && (
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <CustomSelect
                       value={getDayFromDateString(tx.date)}
                       onChange={(val) => {
@@ -117,6 +124,7 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
                       icon={<Calendar className="w-3 h-3 text-indigo-500" />}
                       size="xs"
                       variant="indigo"
+                      className="shrink-0"
                       menuMinWidth={130}
                       title="Alterar o dia de vencimento desta fatura"
                       options={Array.from({ length: 31 }, (_, i) => i + 1).map(d => ({
@@ -124,24 +132,16 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
                         label: `Dia ${String(d).padStart(2, '0')}`,
                       }))}
                     />
-                  )}
-                </div>
-              </div>
-
-              <div className="pt-2 border-t border-slate-100 dark:border-white/5 flex items-center justify-between">
-                <span className="text-sm font-black font-mono-numbers text-slate-900 dark:text-white">
-                  {formatCurrency(tx.amount)}
-                </span>
-                {onUpdateTransaction && (
-                  <button
-                    type="button"
-                    onClick={() => onUpdateTransaction({ ...tx, isPaid: true })}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500 text-emerald-700 dark:text-emerald-300 hover:text-white text-[11px] font-black border border-emerald-500/30 transition-all cursor-pointer"
-                    title="Marcar como liquidada"
-                  >
-                    <Check className="w-3 h-3 stroke-3" />
-                    Quitar
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => onUpdateTransaction({ ...tx, isPaid: true })}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 min-h-7 rounded-lg bg-emerald-500/15 hover:bg-emerald-500 text-emerald-700 dark:text-emerald-300 hover:text-white text-[11px] font-black border border-emerald-500/30 transition-all cursor-pointer whitespace-nowrap"
+                      title="Marcar como liquidada"
+                    >
+                      <Check className="w-3 h-3 stroke-3 shrink-0" />
+                      <span>Quitar</span>
+                    </button>
+                  </div>
                 )}
               </div>
             </div>

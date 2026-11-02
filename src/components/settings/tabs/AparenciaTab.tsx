@@ -1,5 +1,6 @@
 import React from 'react';
-import { AppPreferences } from '../../../lib/settings';
+import { motion } from 'motion/react';
+import { AppPreferences, triggerThemeTransition } from '../../../lib/settings';
 import { Palette, Sparkles, Globe, Eye, EyeOff, Bell, Check } from 'lucide-react';
 
 interface AparenciaTabProps {
@@ -59,23 +60,32 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
                 key={t.id}
                 type="button"
                 onClick={() => {
+                  triggerThemeTransition();
                   updatePreferences({ accentTheme: t.id as any });
                   setHasUnsavedChanges(true);
                 }}
-                className={`p-3.5 rounded-2xl text-center flex flex-col items-center gap-2 transition-all cursor-pointer border ${
+                className={`relative p-3.5 rounded-2xl text-center flex flex-col items-center gap-2 transition-all duration-300 cursor-pointer border overflow-hidden group ${
                   isSelected
-                    ? 'bg-slate-50 dark:bg-slate-800/80 border-2 shadow-sm scale-102'
-                    : 'bg-slate-50 dark:bg-[#0d1424] border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                    ? 'bg-slate-50 dark:bg-slate-800/90 border-2 shadow-md -translate-y-0.5'
+                    : 'bg-slate-50/80 dark:bg-[#0d1424] border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:-translate-y-0.5'
                 }`}
-                style={isSelected ? { borderColor: t.color } : {}}
+                style={isSelected ? { borderColor: t.color, boxShadow: `0 8px 20px -6px ${t.color}40` } : {}}
               >
+                {isSelected && (
+                  <motion.div
+                    layoutId="accentThemeGlow"
+                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                    className="absolute inset-0 opacity-10 pointer-events-none"
+                    style={{ background: `radial-gradient(circle at 50% 0%, ${t.color}, transparent 75%)` }}
+                  />
+                )}
                 <div 
-                  className="w-8 h-8 rounded-full border-2 border-white/80 shadow-md flex items-center justify-center transition-transform hover:scale-110"
+                  className="relative z-10 w-8 h-8 rounded-full border-2 border-white/80 shadow-md flex items-center justify-center transition-transform duration-300 group-hover:scale-110"
                   style={{ backgroundColor: t.color }}
                 >
-                  {isSelected && <Check className="w-4 h-4 text-white stroke-3" />}
+                  {isSelected && <Check className="w-4 h-4 text-white stroke-3 animate-in zoom-in-50 duration-200" />}
                 </div>
-                <div>
+                <div className="relative z-10">
                   <span className="text-xs font-black block text-slate-900 dark:text-zinc-100">{t.label}</span>
                   <span className="text-[10px] font-bold text-slate-500 dark:text-zinc-400 block mt-0.5">{t.desc}</span>
                 </div>
@@ -200,7 +210,7 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-2 bg-slate-100 dark:bg-[#0a0f1d] p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800">
+          <div className="grid grid-cols-4 gap-1.5 bg-slate-100 dark:bg-[#0a0f1d] p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800">
             {[3, 5, 7, 10].map(days => (
               <button
                 key={days}
@@ -209,7 +219,7 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
                   updatePreferences({ reminderDays: days });
                   setHasUnsavedChanges(true);
                 }}
-                className={`flex-1 py-2 text-xs font-black rounded-xl transition-all cursor-pointer ${
+                className={`py-2 px-2 text-xs font-black rounded-xl transition-all cursor-pointer whitespace-nowrap text-center ${
                   preferences.reminderDays === days
                     ? 'bg-indigo-600 text-white shadow-xs border-t border-white/40'
                     : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'

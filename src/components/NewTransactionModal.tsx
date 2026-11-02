@@ -426,43 +426,17 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
           {/* Date & Payment Status */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-extrabold text-slate-500 dark:text-zinc-400 uppercase tracking-widest flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5" /> {isIncome ? 'Data do Recebimento' : 'Vencimento da Fatura'}
-                </label>
-                <div className="flex items-center gap-1">
-                  {[5, 10, 15, 20, 25].map(d => (
-                    <button
-                      key={d}
-                      type="button"
-                      onClick={() => setDate(prev => setDayInDateString(prev || getLocalISODate(), d))}
-                      className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-md transition-all cursor-pointer ${
-                        getDayFromDateString(date) === d
-                          ? 'bg-indigo-600 text-white'
-                          : 'text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10'
-                      }`}
-                      title={`Definir vencimento para o dia ${d}`}
-                    >
-                      Dia {d}
-                    </button>
-                  ))}
-                  <span className="text-[10px] text-slate-300 dark:text-zinc-700">•</span>
-                  <button 
-                    type="button" 
-                    onClick={() => handleSetQuickDate('today')}
-                    className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-                  >
-                    Hoje
-                  </button>
-                </div>
-              </div>
+              <label className="text-xs font-extrabold text-slate-500 dark:text-zinc-400 uppercase tracking-widest flex items-center gap-1.5 mb-1.5">
+                <Calendar className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                <span>{isIncome ? 'Data do Recebimento' : 'Vencimento da Fatura'}</span>
+              </label>
               <div className="flex items-center gap-2">
                 <CustomSelect
                   value={getDayFromDateString(date)}
                   onChange={val => setDate(prev => setDayInDateString(prev || getLocalISODate(), Number(val)))}
                   variant="indigo"
                   size="lg"
-                  className="shrink-0 w-26"
+                  className="shrink-0 w-25"
                   menuMinWidth={140}
                   title="Escolher o dia de vencimento (1 a 31)"
                   options={Array.from({ length: 31 }, (_, i) => i + 1).map(d => ({
@@ -475,7 +449,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
                   type="date"
                   value={date}
                   onChange={e => setDate(e.target.value)}
-                  className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl px-3 py-2.5 text-xs font-bold text-slate-800 dark:text-zinc-100 transition-all outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 cursor-pointer shadow-xs" 
+                  className="flex-1 min-w-0 h-10.5 bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl px-3 py-2 text-xs font-bold text-slate-800 dark:text-zinc-100 transition-all outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 cursor-pointer shadow-xs" 
                 />
               </div>
             </div>
@@ -485,30 +459,70 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
               <label className="block text-xs font-extrabold text-slate-500 dark:text-zinc-400 uppercase tracking-widest mb-1.5">
                 {isIncome ? 'Status da Entrada' : 'Status de Pagamento'}
               </label>
-              <div className="flex bg-slate-100 dark:bg-[#0a0f1d] border border-slate-200 dark:border-slate-800 p-1 rounded-2xl shadow-xs">
+              <div className="flex bg-slate-100 dark:bg-[#0a0f1d] border border-slate-200 dark:border-slate-800 p-1 rounded-2xl shadow-xs h-10.5">
                 <button
                   type="button"
                   onClick={() => setIsPaid(true)}
-                  className={`flex-1 py-2 px-2 text-xs font-extrabold rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                  className={`flex-1 h-full px-2 text-xs font-extrabold rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                     isPaid 
                       ? 'bg-emerald-500 text-white shadow-md border-t border-white/40' 
                       : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200'
                   }`}
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  {isIncome ? 'Recebido' : 'Pago'}
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>{isIncome ? 'Recebido' : 'Pago'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsPaid(false)}
-                  className={`flex-1 py-2 px-2 text-xs font-extrabold rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                  className={`flex-1 h-full px-2 text-xs font-extrabold rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                     !isPaid 
                       ? 'bg-amber-500 text-white shadow-md border-t border-white/40' 
                       : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200'
                   }`}
                 >
-                  <Clock className="w-3.5 h-3.5" />
-                  {isIncome ? 'A Receber' : 'Pendente'}
+                  <Clock className="w-3.5 h-3.5 shrink-0" />
+                  <span>{isIncome ? 'A Receber' : 'Pendente'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Quick Due Date Buttons Bar */}
+            <div className="sm:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/90 dark:bg-[#0d1424]/90 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl px-3.5 py-2.5">
+              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500 flex items-center gap-1.5 shrink-0">
+                <Calendar className="w-3 h-3 text-indigo-500 shrink-0" />
+                <span>{isIncome ? 'Dia Rápido:' : 'Dia de Vencimento:'}</span>
+              </span>
+              <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 w-full sm:w-auto">
+                {[5, 10, 15, 20, 25].map(d => {
+                  const isSelectedDay = getDayFromDateString(date) === d;
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => setDate(prev => setDayInDateString(prev || getLocalISODate(), d))}
+                      className={`text-[11px] font-extrabold px-2.5 py-1 rounded-xl border transition-all cursor-pointer whitespace-nowrap text-center ${
+                        isSelectedDay
+                          ? 'bg-indigo-600 text-white border-indigo-500 shadow-xs shadow-indigo-500/25'
+                          : 'bg-white dark:bg-slate-800/90 border-slate-200/90 dark:border-slate-700/80 text-slate-600 dark:text-zinc-300 hover:border-indigo-400 dark:hover:border-indigo-500/50 hover:text-indigo-600 dark:hover:text-indigo-400'
+                      }`}
+                      title={`Definir vencimento para o dia ${d}`}
+                    >
+                      Dia {String(d).padStart(2, '0')}
+                    </button>
+                  );
+                })}
+                <button 
+                  type="button" 
+                  onClick={() => handleSetQuickDate('today')}
+                  className={`text-[11px] font-extrabold px-2.5 py-1 rounded-xl border transition-all cursor-pointer whitespace-nowrap text-center ${
+                    date === getLocalISODate()
+                      ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border-indigo-500/40'
+                      : 'bg-indigo-50/70 dark:bg-indigo-950/30 border-indigo-200/80 dark:border-indigo-800/50 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100/80 dark:hover:bg-indigo-900/40'
+                  }`}
+                  title="Definir para a data de hoje"
+                >
+                  Hoje
                 </button>
               </div>
             </div>

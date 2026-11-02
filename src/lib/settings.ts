@@ -879,11 +879,30 @@ export function savePreferences(prefs: AppPreferences, syncToDatabase = true) {
   }
 }
 
+let themeTransitionTimer: ReturnType<typeof setTimeout> | null = null;
+
+export function triggerThemeTransition() {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  root.classList.add('theme-transitioning');
+  if (themeTransitionTimer) {
+    clearTimeout(themeTransitionTimer);
+  }
+  themeTransitionTimer = setTimeout(() => {
+    root.classList.remove('theme-transitioning');
+    themeTransitionTimer = null;
+  }, 460);
+}
+
 export function applyPreferences(prefs = getPreferences()) {
   if (typeof window === 'undefined') return;
   
-  // Set accent theme attribute
+  // Set accent theme attribute with smooth transition if changed
   const accent = prefs.accentTheme || 'indigo';
+  const currentAccent = document.documentElement.getAttribute('data-accent-theme');
+  if (currentAccent && currentAccent !== accent) {
+    triggerThemeTransition();
+  }
   document.documentElement.setAttribute('data-accent-theme', accent);
   
   // Update meta theme-color for mobile header / PWA

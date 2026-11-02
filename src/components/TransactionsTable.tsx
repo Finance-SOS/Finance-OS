@@ -764,6 +764,7 @@ export function TransactionsTable({
                 icon={<Calendar className="w-3.5 h-3.5 text-indigo-500" />}
                 variant="indigo"
                 size="sm"
+                className="shrink-0 w-44"
                 menuMinWidth={160}
                 title="Escolher um dia de vencimento para todas as faturas selecionadas"
                 onChange={(val) => {
@@ -791,10 +792,10 @@ export function TransactionsTable({
                   setGroupInput('');
                   setIsGroupModalOpen(true);
                 }} 
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-500 text-white rounded-lg text-xs font-black shadow-xs transition-all cursor-pointer" 
+                className="flex items-center gap-1.5 px-3 py-1.5 min-h-8.5 bg-violet-600 hover:bg-violet-500 text-white rounded-xl text-xs font-black shadow-xs transition-all cursor-pointer whitespace-nowrap" 
                 title="Agrupar faturas selecionadas em uma pasta ou grupo"
               >
-                <FolderPlus className="w-3.5 h-3.5" /> Agrupar em Pasta
+                <FolderPlus className="w-3.5 h-3.5 shrink-0" /> Agrupar em Pasta
               </button>
 
               <button 
@@ -802,20 +803,20 @@ export function TransactionsTable({
                   onBulkUpdate?.(Array.from(selectedIds), { isPaid: true });
                   setSelectedIds(new Set());
                 }} 
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-black shadow-xs transition-all cursor-pointer" 
+                className="flex items-center gap-1.5 px-3 py-1.5 min-h-8.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black shadow-xs transition-all cursor-pointer whitespace-nowrap" 
                 title="Marcar todas as faturas selecionadas como pagas"
               >
-                <CheckCircle2 className="w-3.5 h-3.5" /> Pagar Selecionados
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> Pagar Selecionados
               </button>
               <button 
                 onClick={() => {
                   onBulkUpdate?.(Array.from(selectedIds), { isPaid: false });
                   setSelectedIds(new Set());
                 }} 
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-white rounded-lg text-xs font-black shadow-xs transition-all cursor-pointer" 
+                className="flex items-center gap-1.5 px-3 py-1.5 min-h-8.5 bg-amber-500 hover:bg-amber-400 text-white rounded-xl text-xs font-black shadow-xs transition-all cursor-pointer whitespace-nowrap" 
                 title="Desmarcar pagamento e tornar faturas pendentes"
               >
-                <Clock className="w-3.5 h-3.5" /> Marcar como Pendente
+                <Clock className="w-3.5 h-3.5 shrink-0" /> Marcar como Pendente
               </button>
               <button 
                 onClick={() => {
@@ -824,13 +825,13 @@ export function TransactionsTable({
                     setSelectedIds(new Set());
                   }
                 }} 
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-black shadow-xs transition-all cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 min-h-8.5 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-black shadow-xs transition-all cursor-pointer whitespace-nowrap"
               >
-                <Trash2 className="w-3.5 h-3.5" /> Excluir
+                <Trash2 className="w-3.5 h-3.5 shrink-0" /> Excluir
               </button>
               <button 
                 onClick={() => setSelectedIds(new Set())}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+                className="p-1.5 min-h-8.5 rounded-xl text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer"
                 title="Cancelar seleção"
               >
                 <X className="w-4 h-4" />
@@ -946,6 +947,7 @@ export function TransactionsTable({
                                   variant="indigo"
                                   size="sm"
                                   className="shrink-0 w-24"
+                                  triggerClassName="h-10 rounded-xl"
                                   menuMinWidth={135}
                                   title="Escolher o dia de vencimento (1 a 31)"
                                   options={Array.from({ length: 31 }, (_, i) => i + 1).map(d => ({
@@ -955,7 +957,7 @@ export function TransactionsTable({
                                 />
                                 <input 
                                   type="date"
-                                  className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
+                                  className="flex-1 min-w-0 h-10 bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
                                   value={editDate} onChange={e => setEditDate(e.target.value)}
                                 />
                               </div>
@@ -964,7 +966,7 @@ export function TransactionsTable({
                               <span className="font-extrabold text-[10px] uppercase tracking-widest text-slate-500 dark:text-zinc-400">Descrição</span>
                               <input 
                                 type="text" 
-                                className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
+                                className="w-full h-10 bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
                                 value={editDescription} onChange={e => setEditDescription(e.target.value)}
                               />
                             </div>
@@ -975,6 +977,7 @@ export function TransactionsTable({
                                 onChange={val => setEditCategory(val)}
                                 size="sm"
                                 className="w-full"
+                                triggerClassName="h-10 rounded-xl"
                                 options={customCats.map(cat => ({
                                   value: cat.id,
                                   label: cat.label,

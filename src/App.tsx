@@ -5,7 +5,7 @@ import { Auth } from './components/Auth';
 import { Header, type ViewMode } from './components/Header';
 import { XIcon, CheckCircleIcon, AlertCircleIcon } from 'lucide-react';
 import { getLocalISODate } from './lib/utils';
-import { applyPreferences, usePreferences, syncAllFromDatabase, isSettingDirty, updateUserProfile } from './lib/settings';
+import { applyPreferences, usePreferences, syncAllFromDatabase, isSettingDirty, updateUserProfile, triggerThemeTransition } from './lib/settings';
 import { InactivityWarningModal } from './components/InactivityWarningModal';
 import { useSessionManager } from './lib/useSessionManager';
 import { initSession, clearSession, SessionLogoutReason } from './lib/session';
@@ -246,11 +246,18 @@ export default function App() {
   }, [toast]);
 
   useEffect(() => {
+    const root = document.documentElement;
+    const wasDark = root.classList.contains('dark');
+    if (wasDark !== isDark) {
+      triggerThemeTransition();
+    }
     if (isDark) {
-      document.documentElement.classList.add('dark');
+      root.classList.add('dark');
+      root.style.colorScheme = 'dark';
       localStorage.setItem('theme', 'dark');
     } else {
-      document.documentElement.classList.remove('dark');
+      root.classList.remove('dark');
+      root.style.colorScheme = 'light';
       localStorage.setItem('theme', 'light');
     }
   }, [isDark]);
