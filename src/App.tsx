@@ -432,6 +432,7 @@ export default function App() {
             onClose={() => setIsModalOpen(false)} 
             onSave={handleSaveTransaction} 
             initialType={modalInitialType}
+            transactions={transactions}
           />
         </Suspense>
       )}

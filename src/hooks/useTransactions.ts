@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Transaction } from '../types';
-import { getOccurrences, setDayInDateString, getDayFromDateString } from '../lib/dateUtils';
+import { getOccurrences, setDayInDateString, getDayFromDateString, isIncomeDue } from '../lib/dateUtils';
 import { ViewMode } from '../components/Header';
 
 interface UseTransactionsOptions {
@@ -382,8 +382,18 @@ export function useTransactions({
     }
   };
 
+  // Só soma uma receita quando ela "vencer" na data de vencimento (ou se já foi marcada como recebida)
   const currentMonthIncome = useMemo(() => {
-    return filteredTransactions.filter(tx => tx.type === 'income').reduce((acc, tx) => acc + (tx.amount || 0), 0);
+    return filteredTransactions
+      .filter(tx => tx.type === 'income' && isIncomeDue(tx))
+      .reduce((acc, tx) => acc + (tx.amount || 0), 0);
+  }, [filteredTransactions]);
+
+  // Receitas agendadas para o mês que ainda não venceram
+  const currentMonthPendingIncome = useMemo(() => {
+    return filteredTransactions
+      .filter(tx => tx.type === 'income' && !isIncomeDue(tx))
+      .reduce((acc, tx) => acc + (tx.amount || 0), 0);
   }, [filteredTransactions]);
 
   const currentMonthExpense = useMemo(() => {
@@ -465,6 +475,7 @@ export function useTransactions({
     handleBulkUpdate,
     filteredTransactions,
     currentMonthIncome,
+    currentMonthPendingIncome,
     currentMonthExpense,
     currentMonthBalance,
     previousMonthsAverageExpense,

@@ -1,4 +1,18 @@
 import { Transaction } from '../types';
+import { getLocalISODate } from './utils';
+
+/**
+ * Retorna true se a receita já venceu (sua data de vencimento/recebimento é hoje ou anterior),
+ * ou se foi marcada explicitamente como paga/recebida (isPaid).
+ * Transações que não são receitas retornam false.
+ */
+export function isIncomeDue(tx: Transaction, referenceDateStr?: string): boolean {
+  if (!tx || tx.type !== 'income') return false;
+  if (tx.isPaid) return true;
+  const today = referenceDateStr || getLocalISODate();
+  if (!tx.date) return false;
+  return tx.date <= today;
+}
 
 export function setDayInDateString(dateStr: string, targetDay: number): string {
   if (!dateStr || typeof dateStr !== 'string') return dateStr;

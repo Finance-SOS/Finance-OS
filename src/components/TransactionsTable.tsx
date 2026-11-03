@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Transaction, TransactionType } from '../types';
 import { formatCurrency, formatDate } from '../lib/utils';
-import { setDayInDateString, getDayFromDateString } from '../lib/dateUtils';
+import { setDayInDateString, getDayFromDateString, isIncomeDue } from '../lib/dateUtils';
 import { useSettings, getCategoryLabel, getAccountLabel, resolveCategoryKey, getCategoryColor } from '../lib/settings';
 import { CustomSelect } from './ui/CustomSelect';
 import { 
@@ -341,14 +341,33 @@ export function TransactionsTable({
     }
 
     const incomeItems = baseItems.filter(tx => tx.type === 'income');
-    const incomeTotal = incomeItems.reduce((sum, tx) => sum + (tx.amount || 0), 0);
-    const incomeCount = incomeItems.length;
+    // Só soma receitas que já venceram (ou que foram marcadas como recebidas)
+    const dueIncomeItems = incomeItems.filter(tx => isIncomeDue(tx));
+    const pendingIncomeItems = incomeItems.filter(tx => !isIncomeDue(tx));
+    const incomeTotal = dueIncomeItems.reduce((sum, tx) => sum + (tx.amount || 0), 0);
+    const pendingIncomeTotal = pendingIncomeItems.reduce((sum, tx) => sum + (tx.amount || 0), 0);
+    const incomeCount = dueIncomeItems.length;
+    const pendingIncomeCount = pendingIncomeItems.length;
 
     const totalCount = paidCount + pendingCount;
     const paidPercentage = total > 0 ? (paid / total) * 100 : 0;
     const pendingPercentage = total > 0 ? (pending / total) * 100 : 0;
 
-    return { total, paid, pending, totalCount, paidCount, pendingCount, paidPercentage, pendingPercentage, incomeTotal, incomeCount };
+    return { 
+      total, 
+      paid, 
+      pending, 
+      totalCount, 
+      paidCount, 
+      pendingCount, 
+      paidPercentage, 
+      pendingPercentage, 
+      incomeTotal, 
+      pendingIncomeTotal,
+      incomeCount, 
+      pendingIncomeCount,
+      allIncomeCount: incomeItems.length 
+    };
   }, [transactions, searchTerm, categoryFilter, folderFilter, customCats]);
 
   const [pageSize, setPageSize] = useState<number>(25);
@@ -381,7 +400,11 @@ export function TransactionsTable({
     .reduce((acc, tx) => acc + (tx.totalAmount || tx.amount), 0);
 
   const displayIncomeTotal = targetRows
-    .filter(tx => tx.type === 'income')
+    .filter(tx => tx.type === 'income' && isIncomeDue(tx))
+    .reduce((acc, tx) => acc + tx.amount, 0);
+
+  const displayPendingIncomeTotal = targetRows
+    .filter(tx => tx.type === 'income' && !isIncomeDue(tx))
     .reduce((acc, tx) => acc + tx.amount, 0);
 
   const hasActiveFilters = Boolean(searchTerm.trim() || categoryFilter || statusFilter !== 'all' || typeFilter !== 'all' || folderFilter);
@@ -565,19 +588,24 @@ export function TransactionsTable({
               <div className="flex items-center gap-2">
                 <p className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400">Total Receitas</p>
                 <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-700 dark:text-teal-300 border border-teal-500/20 font-mono-numbers">
-                  {summaryMetrics.incomeCount} {summaryMetrics.incomeCount === 1 ? 'entrada' : 'entradas'}
+                  {summaryMetrics.incomeCount} {summaryMetrics.incomeCount === 1 ? 'vencida/recebida' : 'vencidas/recebidas'}
                 </span>
               </div>
               <p className="text-2xl sm:text-3xl font-black text-teal-600 dark:text-teal-400 font-mono-numbers mt-1.5 drop-shadow-xs">
                 +{formatCurrency(summaryMetrics.incomeTotal)}
               </p>
+              {summaryMetrics.pendingIncomeTotal > 0 && (
+                <p className="text-[11px] font-bold text-amber-600 dark:text-amber-400 font-mono-numbers mt-1">
+                  +{formatCurrency(summaryMetrics.pendingIncomeTotal)} a vencer ({summaryMetrics.pendingIncomeCount})
+                </p>
+              )}
             </div>
             <div className="w-11 h-11 rounded-2xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center border border-teal-500/20 group-hover:scale-110 transition-transform shrink-0">
               <TrendingUp className="w-5 h-5 stroke-[2.2]" />
             </div>
           </div>
           <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-white/5 flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-zinc-400">
-            <span>Entradas separadas das faturas</span>
+            <span>{summaryMetrics.pendingIncomeCount > 0 ? 'Soma apenas receitas vencidas' : 'Entradas separadas das faturas'}</span>
             <span className={`text-[11px] font-black transition-colors ${typeFilter === 'income' ? 'text-teal-600 dark:text-teal-400' : 'group-hover:text-teal-500'}`}>
               {typeFilter === 'income' ? '● Só receitas' : 'Filtrar receitas →'}
             </span>
@@ -1369,10 +1397,16 @@ export function TransactionsTable({
                                 e.stopPropagation();
                                 onUpdate({ ...tx, isPaid: !tx.isPaid });
                               }}
-                              title={tx.isPaid ? "Clique para desmarcar como pago (tornar pendente)" : "Clique para marcar como pago"}
+                              title={
+                                tx.type === 'income'
+                                  ? (tx.isPaid ? "Clique para desmarcar (tornar a receber)" : "Clique para marcar como recebido")
+                                  : (tx.isPaid ? "Clique para desmarcar como pago (tornar pendente)" : "Clique para marcar como pago")
+                              }
                               className={`group/status inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider border backdrop-blur-md transition-all cursor-pointer select-none shadow-xs hover:scale-105 active:scale-95 ${
                                 tx.isPaid 
                                   ? 'text-emerald-700 bg-emerald-500/15 dark:text-emerald-300 dark:bg-emerald-500/20 border-emerald-500/30 hover:bg-amber-500/20 hover:text-amber-800 dark:hover:text-amber-200 hover:border-amber-500/40' 
+                                  : !isIncomeDue(tx)
+                                  ? 'text-sky-700 bg-sky-500/15 dark:text-sky-300 dark:bg-sky-500/20 border-sky-500/30 hover:bg-emerald-500/20 hover:text-emerald-800 dark:hover:text-emerald-200 hover:border-emerald-500/40'
                                   : 'text-amber-700 bg-amber-500/15 dark:text-amber-300 dark:bg-amber-500/20 border-amber-500/30 hover:bg-emerald-500/20 hover:text-emerald-800 dark:hover:text-emerald-200 hover:border-emerald-500/40'
                               }`}
                             >
@@ -1380,15 +1414,17 @@ export function TransactionsTable({
                                 <>
                                   <CheckCircle2 className="w-3.5 h-3.5 group-hover/status:hidden text-emerald-600 dark:text-emerald-400" />
                                   <Clock className="w-3.5 h-3.5 hidden group-hover/status:inline-block text-amber-600 dark:text-amber-400" />
-                                  <span className="group-hover/status:hidden">Pago</span>
+                                  <span className="group-hover/status:hidden">{tx.type === 'income' ? 'Recebido' : 'Pago'}</span>
                                   <span className="hidden group-hover/status:inline">Desmarcar</span>
                                 </>
                               ) : (
                                 <>
                                   <Clock className="w-3.5 h-3.5 group-hover/status:hidden text-amber-600 dark:text-amber-400" />
                                   <CheckCircle2 className="w-3.5 h-3.5 hidden group-hover/status:inline-block text-emerald-600 dark:text-emerald-400" />
-                                  <span className="group-hover/status:hidden">Pendente</span>
-                                  <span className="hidden group-hover/status:inline">Pagar</span>
+                                  <span className="group-hover/status:hidden">
+                                    {tx.type === 'income' ? (!isIncomeDue(tx) ? 'A Vencer' : 'A Receber') : 'Pendente'}
+                                  </span>
+                                  <span className="hidden group-hover/status:inline">{tx.type === 'income' ? 'Receber' : 'Pagar'}</span>
                                 </>
                               )}
                             </button>
@@ -1405,11 +1441,15 @@ export function TransactionsTable({
                                     ? 'text-amber-600 dark:text-amber-400 hover:bg-amber-500/15' 
                                     : 'text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/15'
                                 }`} 
-                                title={tx.isPaid ? "Desmarcar como pago (tornar pendente)" : "Marcar como pago"}
+                                title={
+                                  tx.type === 'income'
+                                    ? (tx.isPaid ? "Desmarcar como recebido" : "Marcar como recebido")
+                                    : (tx.isPaid ? "Desmarcar como pago (tornar pendente)" : "Marcar como pago")
+                                }
                               >
                                 {tx.isPaid ? <Clock className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
                                 <span className="md:hidden text-xs font-bold ml-1.5">
-                                  {tx.isPaid ? 'Desmarcar' : 'Pagar'}
+                                  {tx.isPaid ? 'Desmarcar' : tx.type === 'income' ? 'Receber' : 'Pagar'}
                                 </span>
                               </button>
                               <button 

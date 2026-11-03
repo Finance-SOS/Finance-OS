@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'motion/react';
 import { Transaction } from '../types';
+import { getLocalISODate } from '../lib/utils';
 import { 
   useSettings, 
   getCategoryLabel, 
@@ -269,7 +270,12 @@ export const Dashboard = React.memo(function Dashboard({
           }
 
           if (tx.type === 'income') {
-            totalIncome += amt;
+            const safeDay = Math.min(parseInt(parts[2], 10) || 1, new Date(y, m + 1, 0).getDate());
+            const occDate = `${y}-${String(m + 1).padStart(2, '0')}-${String(safeDay).padStart(2, '0')}`;
+            const isDue = tx.isPaid || occDate <= getLocalISODate();
+            if (isDue) {
+              totalIncome += amt;
+            }
           } else {
             totalExpense += amt;
           }

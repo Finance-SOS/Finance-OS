@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion } from 'motion/react';
 import { Transaction, TransactionCategory, PaymentMethod, TransactionType } from '../types';
 import { categoryKeywords } from '../lib/constants';
@@ -24,7 +24,9 @@ import {
   Layers, 
   Paperclip,
   Check,
-  Folder
+  Folder,
+  FolderPlus,
+  Info
 } from 'lucide-react';
 
 interface NewTransactionModalProps {
@@ -32,9 +34,10 @@ interface NewTransactionModalProps {
   onClose: () => void;
   onSave: (tx: Transaction) => void;
   initialType?: TransactionType;
+  transactions?: Transaction[];
 }
 
-export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'expense' }: NewTransactionModalProps) {
+export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'expense', transactions = [] }: NewTransactionModalProps) {
   const [txType, setTxType] = useState<TransactionType>(initialType);
   const [description, setDescription] = useState('');
   const [totalAmount, setTotalAmount] = useState('');
@@ -51,10 +54,35 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
   const [account, setAccount] = useState<PaymentMethod | ''>('');
   const [attachment, setAttachment] = useState('');
   const [group, setGroup] = useState('');
+  const [isCreatingNewFolder, setIsCreatingNewFolder] = useState(false);
+  const [newFolderName, setNewFolderName] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { categories: customCats, accounts: customAccs } = useSettings();
+
+  // Pastas persistidas e pastas existentes nas transações
+  const [savedCustomFolders, setSavedCustomFolders] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('custom_folders');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const availableFolders = useMemo(() => {
+    const set = new Set<string>();
+    if (transactions && transactions.length > 0) {
+      transactions.forEach(t => {
+        if (t.group && t.group.trim()) set.add(t.group.trim());
+      });
+    }
+    savedCustomFolders.forEach(f => {
+      if (f && f.trim()) set.add(f.trim());
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [transactions, savedCustomFolders]);
 
   useEffect(() => {
     if (isOpen) {
@@ -138,7 +166,34 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
     if (target === 'yesterday') {
       d.setDate(d.getDate() - 1);
     }
-    setDate(getLocalISODate(d));
+    const newDateStr = getLocalISODate(d);
+    handleDateChange(newDateStr);
+  };
+
+  const handleDateChange = (newDate: string) => {
+    setDate(newDate);
+    // Se for receita e a data for futura, sugerir status inicial "A Receber"
+    if (txType === 'income') {
+      const today = getLocalISODate();
+      if (newDate > today) {
+        setIsPaid(false);
+      } else {
+        setIsPaid(true);
+      }
+    }
+  };
+
+  const handleTypeSelect = (type: TransactionType) => {
+    setTxType(type);
+    if (type === 'income') {
+      setIsInstallment(false);
+      const today = getLocalISODate();
+      if (date > today) {
+        setIsPaid(false);
+      } else {
+        setIsPaid(true);
+      }
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -160,6 +215,17 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
       finalTotalInst = instCount;
     }
 
+    const trimmedGroup = group.trim();
+
+    // Persistir nova pasta no localStorage para reaproveitamento futuro
+    if (trimmedGroup && !savedCustomFolders.includes(trimmedGroup)) {
+      const updated = [...savedCustomFolders, trimmedGroup].sort((a, b) => a.localeCompare(b));
+      setSavedCustomFolders(updated);
+      try {
+        localStorage.setItem('custom_folders', JSON.stringify(updated));
+      } catch {}
+    }
+
     const tx: Transaction = {
       id: Math.random().toString(36).substring(2, 9),
       description: description.trim() || (isIncome ? 'Receita sem título' : 'Fatura sem título'),
@@ -175,7 +241,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
       recurrence: isFixed ? recurrence : undefined,
       account: account || undefined,
       attachment: attachment.trim() || undefined,
-      group: group.trim() || undefined,
+      group: trimmedGroup || undefined,
     };
 
     onSave(tx);
@@ -199,6 +265,8 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
     setAccount('');
     setAttachment('');
     setGroup('');
+    setIsCreatingNewFolder(false);
+    setNewFolderName('');
   };
 
   const amountNum = parseFloat(totalAmount.replace(',', '.')) || 0;
@@ -267,7 +335,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
           <div className="mt-4 grid grid-cols-2 gap-1.5 bg-white/80 dark:bg-slate-900/80 p-1 rounded-2xl border border-slate-200/80 dark:border-slate-800">
             <button
               type="button"
-              onClick={() => setTxType('expense')}
+              onClick={() => handleTypeSelect('expense')}
               className={`flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
                 !isIncome
                   ? 'bg-rose-500 text-white shadow-sm'
@@ -279,10 +347,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
             </button>
             <button
               type="button"
-              onClick={() => {
-                setTxType('income');
-                setIsInstallment(false);
-              }}
+              onClick={() => handleTypeSelect('income')}
               className={`flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
                 isIncome
                   ? 'bg-emerald-500 text-white shadow-sm'
@@ -433,7 +498,10 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
               <div className="flex items-center gap-2">
                 <CustomSelect
                   value={getDayFromDateString(date)}
-                  onChange={val => setDate(prev => setDayInDateString(prev || getLocalISODate(), Number(val)))}
+                  onChange={val => {
+                    const newDate = setDayInDateString(date || getLocalISODate(), Number(val));
+                    handleDateChange(newDate);
+                  }}
                   variant="indigo"
                   size="lg"
                   className="shrink-0 w-25"
@@ -448,13 +516,13 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
                   required
                   type="date"
                   value={date}
-                  onChange={e => setDate(e.target.value)}
+                  onChange={e => handleDateChange(e.target.value)}
                   className="flex-1 min-w-0 h-10.5 bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl px-3 py-2 text-xs font-bold text-slate-800 dark:text-zinc-100 transition-all outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 cursor-pointer shadow-xs" 
                 />
               </div>
             </div>
 
-            {/* Status Toggle (Pago vs Pendente) */}
+            {/* Status Toggle (Pago vs Pendente / Recebido vs A Receber) */}
             <div>
               <label className="block text-xs font-extrabold text-slate-500 dark:text-zinc-400 uppercase tracking-widest mb-1.5">
                 {isIncome ? 'Status da Entrada' : 'Status de Pagamento'}
@@ -468,6 +536,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
                       ? 'bg-emerald-500 text-white shadow-md border-t border-white/40' 
                       : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200'
                   }`}
+                  title={isIncome ? "Entrada já creditada e somada no balanço" : "Fatura paga"}
                 >
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                   <span>{isIncome ? 'Recebido' : 'Pago'}</span>
@@ -480,6 +549,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
                       ? 'bg-amber-500 text-white shadow-md border-t border-white/40' 
                       : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200'
                   }`}
+                  title={isIncome ? "Entrada prevista, só somará no vencimento" : "Fatura pendente"}
                 >
                   <Clock className="w-3.5 h-3.5 shrink-0" />
                   <span>{isIncome ? 'A Receber' : 'Pendente'}</span>
@@ -500,7 +570,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
                     <button
                       key={d}
                       type="button"
-                      onClick={() => setDate(prev => setDayInDateString(prev || getLocalISODate(), d))}
+                      onClick={() => handleDateChange(setDayInDateString(date || getLocalISODate(), d))}
                       className={`text-[11px] font-extrabold px-2.5 py-1 rounded-xl border transition-all cursor-pointer whitespace-nowrap text-center ${
                         isSelectedDay
                           ? 'bg-indigo-600 text-white border-indigo-500 shadow-xs shadow-indigo-500/25'
@@ -526,6 +596,149 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
                 </button>
               </div>
             </div>
+
+            {/* Aviso Informativo para Receitas Futuras */}
+            {isIncome && date > getLocalISODate() && !isPaid && (
+              <div className="sm:col-span-2 p-3 rounded-2xl bg-teal-500/10 border border-teal-500/25 flex items-start gap-2.5 text-teal-800 dark:text-teal-300 animate-in fade-in duration-200">
+                <Info className="w-4 h-4 shrink-0 mt-0.5 text-teal-600 dark:text-teal-400" />
+                <p className="text-xs font-bold leading-relaxed">
+                  Esta receita está agendada para <strong>{date.split('-').reverse().join('/')}</strong>. Como o status é <em>"A Receber"</em>, ela <strong>só será somada ao total de receitas quando vencer nessa data</strong> (ou quando você marcá-la como <em>"Recebido"</em>).
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Pasta / Agrupamento (Fatura ou Receita) */}
+          <div className="bg-slate-50/80 dark:bg-[#0d1424]/80 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-black text-slate-700 dark:text-zinc-300 uppercase tracking-widest flex items-center gap-1.5">
+                <Folder className="w-3.5 h-3.5 text-indigo-500" />
+                <span>Colocar em uma Pasta (Opcional)</span>
+              </label>
+              {group && (
+                <button
+                  type="button"
+                  onClick={() => setGroup('')}
+                  className="text-[11px] font-bold text-rose-500 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
+                >
+                  Remover da pasta
+                </button>
+              )}
+            </div>
+
+            {!isCreatingNewFolder ? (
+              <div className="flex flex-col sm:flex-row gap-2">
+                <div className="flex-1">
+                  <CustomSelect
+                    value={group}
+                    onChange={(val) => {
+                      if (val === '__create_new__') {
+                        setIsCreatingNewFolder(true);
+                        setNewFolderName('');
+                      } else {
+                        setGroup(val);
+                      }
+                    }}
+                    icon={<Folder className="w-4 h-4 text-indigo-500" />}
+                    placeholder="Selecione uma pasta existente..."
+                    className="w-full"
+                    options={[
+                      { value: '', label: 'Sem pasta (Nenhum grupo)', dotColor: '#94a3b8' },
+                      ...availableFolders.map(f => ({
+                        value: f,
+                        label: f,
+                        dotColor: '#6366f1',
+                      })),
+                      { value: '__create_new__', label: '+ Criar nova pasta...', dotColor: '#10b981' }
+                    ]}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsCreatingNewFolder(true);
+                    setNewFolderName('');
+                  }}
+                  className="px-3.5 py-2.5 rounded-2xl bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20 text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <FolderPlus className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                  <span>Nova Pasta</span>
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <Folder className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-indigo-500 pointer-events-none" />
+                  <input
+                    type="text"
+                    autoFocus
+                    placeholder="Nome da pasta (ex: Viagem Salvador, Reforma, IPVA...)"
+                    value={newFolderName}
+                    onChange={(e) => setNewFolderName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (newFolderName.trim()) {
+                          setGroup(newFolderName.trim());
+                          setIsCreatingNewFolder(false);
+                        }
+                      } else if (e.key === 'Escape') {
+                        setIsCreatingNewFolder(false);
+                      }
+                    }}
+                    className="w-full bg-white dark:bg-[#0a0f1d] border border-indigo-500/50 rounded-2xl pl-10 pr-3 py-2 text-xs font-bold text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500/25 shadow-xs"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (newFolderName.trim()) {
+                      setGroup(newFolderName.trim());
+                      setIsCreatingNewFolder(false);
+                    }
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1 cursor-pointer shadow-xs"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Usar</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsCreatingNewFolder(false)}
+                  className="px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-zinc-300 text-xs font-bold cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-700"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
+            {/* Quick chips of available folders */}
+            {availableFolders.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider mr-1">
+                  Pastas:
+                </span>
+                {availableFolders.map((f) => {
+                  const isSelected = group === f;
+                  return (
+                    <button
+                      key={f}
+                      type="button"
+                      onClick={() => setGroup(isSelected ? '' : f)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
+                        isSelected
+                          ? 'bg-indigo-600 text-white border-indigo-500 shadow-xs'
+                          : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-zinc-300 hover:border-indigo-400 dark:hover:border-indigo-500/60'
+                      }`}
+                    >
+                      <Folder className={`w-3 h-3 ${isSelected ? 'text-white' : 'text-indigo-500'}`} />
+                      <span>{f}</span>
+                      {isSelected && <Check className="w-3 h-3 ml-0.5" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Advanced Switches: Installments & Recurring */}
@@ -700,22 +913,6 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
               </motion.div>
             )}
 
-          </div>
-
-          {/* Pasta / Grupo (Opcional) */}
-          <div>
-            <label className="block text-xs font-extrabold text-slate-500 dark:text-zinc-400 uppercase tracking-widest mb-1.5">
-              Pasta / Grupo (Opcional)
-            </label>
-            <div className="relative">
-              <Folder className="absolute left-3.5 top-3 w-4 h-4 text-slate-400 pointer-events-none" />
-              <input
-                value={group}
-                onChange={e => setGroup(e.target.value)}
-                className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-2xl pl-9 pr-3 py-2.5 text-xs text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 shadow-xs"
-                placeholder="Ex: Viagem Salvador, Reforma, IPVA 2026..."
-              />
-            </div>
           </div>
 
           {/* Attachment / Receipt Upload Section */}
