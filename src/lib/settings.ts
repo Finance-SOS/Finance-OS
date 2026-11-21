@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { categoryColors, categoryLabels, paymentMethodLabels, categoryKeywords } from './constants';
+import { categoryColors, categoryLabels, paymentMethodLabels, paymentMethodColors, categoryKeywords } from './constants';
 import { getStoredNotes, saveStoredNotes } from './notes';
 import { getStoredFuturePurchases, saveStoredFuturePurchases, fetchFuturePurchasesFromDatabase } from './futurePurchases';
 
@@ -13,6 +13,9 @@ export interface CustomCategory {
 export interface CustomAccount {
   id: string;
   label: string;
+  color?: string;
+  type?: string;
+  institution?: string;
 }
 
 // In-memory cache to prevent blocking synchronous localStorage reads and JSON.parse in render loops
@@ -189,8 +192,12 @@ export function getAccounts(): CustomAccount[] {
     try {
       const parsed = JSON.parse(saved);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        updateAccountCache(parsed as CustomAccount[]);
-        return parsed as CustomAccount[];
+        const normalized: CustomAccount[] = parsed.map((a: any) => ({
+          ...a,
+          color: a.color || paymentMethodColors[a.id] || '#3b82f6',
+        }));
+        updateAccountCache(normalized);
+        return normalized;
       }
     } catch (e) {
       console.error('Failed to parse customAccounts', e);
@@ -199,7 +206,8 @@ export function getAccounts(): CustomAccount[] {
 
   const defaults = Object.keys(paymentMethodLabels).map(key => ({
     id: key,
-    label: paymentMethodLabels[key]
+    label: paymentMethodLabels[key],
+    color: paymentMethodColors[key] || '#3b82f6',
   }));
   localStorage.setItem(scopedKey, JSON.stringify(defaults));
   updateAccountCache(defaults);
@@ -409,6 +417,9 @@ export async function exportAccountsToDatabase(
     const payload = customAccs.map(acc => ({
       id: acc.id,
       label: acc.label,
+      color: acc.color || paymentMethodColors[acc.id] || '#3b82f6',
+      type: acc.type,
+      institution: acc.institution,
       isDefault: Object.prototype.hasOwnProperty.call(paymentMethodLabels, acc.id),
     }));
 
@@ -470,10 +481,16 @@ export async function fetchAccountsFromDatabase(token?: string | null): Promise<
       return localAccs;
     }
 
-    const loadedAccs: CustomAccount[] = data.map((d: any) => ({
-      id: d.accountId || d.id || d._id?.toString(),
-      label: d.label,
-    }));
+    const loadedAccs: CustomAccount[] = data.map((d: any) => {
+      const accId = d.accountId || d.id || d._id?.toString();
+      return {
+        id: accId,
+        label: d.label,
+        color: d.color || paymentMethodColors[accId] || '#3b82f6',
+        type: d.type,
+        institution: d.institution,
+      };
+    });
 
     updateAccountCache(loadedAccs);
     localStorage.setItem(getUserStorageKey('customAccounts'), JSON.stringify(loadedAccs));
@@ -967,11 +984,23 @@ export function usePreferences() {
 
 /* Backup & Data Management Utilities */
 export function exportBackupData() {
+  const storedTxsRaw =
+    localStorage.getItem('cached_transactions') ||
+    localStorage.getItem('transactions') ||
+    '[]';
+  let parsedTransactions: unknown[] = [];
+  try {
+    const parsed = JSON.parse(storedTxsRaw);
+    if (Array.isArray(parsed)) parsedTransactions = parsed;
+  } catch {
+    parsedTransactions = [];
+  }
+
   const backup = {
     version: '2.5',
     exportDate: new Date().toISOString(),
     userId: getCurrentUserId(),
-    transactions: JSON.parse(localStorage.getItem('transactions') || '[]'),
+    transactions: parsedTransactions,
     customCategories: getCategories(),
     customAccounts: getAccounts(),
     user_budgets: getBudgets(),
@@ -980,13 +1009,15 @@ export function exportBackupData() {
     futurePurchases: getStoredFuturePurchases(),
   };
 
-  const dataStr = "data:text/json;charset-utf-8," + encodeURIComponent(JSON.stringify(backup, null, 2));
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
   const downloadAnchor = document.createElement('a');
-  downloadAnchor.setAttribute("href", dataStr);
-  downloadAnchor.setAttribute("download", `planilha-financas-backup-${new Date().toISOString().split('T')[0]}.json`);
+  downloadAnchor.setAttribute('href', url);
+  downloadAnchor.setAttribute('download', `planilha-financas-backup-${new Date().toISOString().split('T')[0]}.json`);
   document.body.appendChild(downloadAnchor);
   downloadAnchor.click();
   downloadAnchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export async function importBackupData(jsonString: string): Promise<boolean> {

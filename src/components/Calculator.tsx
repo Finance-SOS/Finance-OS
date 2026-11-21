@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Calculator as CalcIcon, X, Copy, History, Trash2, GripHorizontal } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -36,15 +36,34 @@ export function CalculatorWidget() {
   }, [display, previous, operation, waitingForNewValue, history]);
 
   const handleNum = (num: string) => {
+    if (display === 'Erro') {
+      setDisplay(num === '.' ? '0.' : num);
+      setWaitingForNewValue(false);
+      return;
+    }
     if (waitingForNewValue) {
-      setDisplay(num);
+      setDisplay(num === '.' ? '0.' : num);
       setWaitingForNewValue(false);
     } else {
+      if (num === '.' && display.includes('.')) return;
       setDisplay(display === '0' && num !== '.' ? num : display + num);
     }
   };
 
+  const handleBackspace = () => {
+    if (waitingForNewValue || display === 'Erro') {
+      setDisplay('0');
+      setWaitingForNewValue(false);
+      return;
+    }
+    setDisplay(prev => (prev.length > 1 ? prev.slice(0, -1) : '0'));
+  };
+
   const handleOp = (op: string) => {
+    if (display === 'Erro') {
+      handleClear();
+      return;
+    }
     if (operation && previous && !waitingForNewValue) {
       handleEqual(op); 
     } else {
@@ -58,12 +77,26 @@ export function CalculatorWidget() {
     if (!operation || !previous) return;
     const prev = parseFloat(previous);
     const current = parseFloat(display);
+    if (operation === '/' && current === 0) {
+      setDisplay('Erro');
+      setPrevious(null);
+      setOperation(null);
+      setWaitingForNewValue(true);
+      return;
+    }
     let result = 0;
     switch(operation) {
       case '+': result = prev + current; break;
       case '-': result = prev - current; break;
       case '*': result = prev * current; break;
       case '/': result = prev / current; break;
+    }
+    if (!Number.isFinite(result)) {
+      setDisplay('Erro');
+      setPrevious(null);
+      setOperation(null);
+      setWaitingForNewValue(true);
+      return;
     }
     result = Math.round(result * 100000000) / 100000000;
     
@@ -92,12 +125,23 @@ export function CalculatorWidget() {
     if (!isOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      const activeEl = document.activeElement;
+      const isTyping = activeEl && (
+        activeEl.tagName === 'INPUT' ||
+        activeEl.tagName === 'TEXTAREA' ||
+        activeEl.tagName === 'SELECT' ||
+        (activeEl as HTMLElement).isContentEditable
+      );
+      if (isTyping || e.ctrlKey || e.metaKey || e.altKey) return;
+
       const key = e.key;
-      if (/[0-9]/.test(key)) handleNum(key);
-      if (key === '.' || key === ',') handleNum('.');
-      if (key === '+' || key === '-' || key === '*' || key === '/') handleOp(key);
-      if (key === 'Enter' || key === '=') { e.preventDefault(); handleEqual(); }
-      if (key === 'Escape' || key === 'Backspace' || key === 'Delete') { e.preventDefault(); handleClear(); }
+      if (/^[0-9]$/.test(key)) { e.preventDefault(); handleNum(key); }
+      else if (key === '.' || key === ',') { e.preventDefault(); handleNum('.'); }
+      else if (key === '+' || key === '-' || key === '*' || key === '/') { e.preventDefault(); handleOp(key); }
+      else if (key === 'Enter' || key === '=') { e.preventDefault(); handleEqual(); }
+      else if (key === 'Backspace') { e.preventDefault(); handleBackspace(); }
+      else if (key === 'Delete') { e.preventDefault(); handleClear(); }
+      else if (key === 'Escape') { e.preventDefault(); setIsOpen(false); }
     };
 
     window.addEventListener('keydown', handleKeyDown);

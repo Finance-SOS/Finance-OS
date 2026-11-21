@@ -4,6 +4,7 @@ import { Transaction } from '../types';
 import { getLocalISODate } from '../lib/utils';
 import { 
   useSettings, 
+  usePreferences,
   getCategoryLabel, 
   getCategoryColor, 
   resolveCategoryKey, 
@@ -55,6 +56,8 @@ export const Dashboard = React.memo(function Dashboard({
 }: DashboardProps) {
 
   const { categories: customCats } = useSettings();
+  const { preferences } = usePreferences();
+  const reminderDays = preferences.reminderDays ?? 3;
 
   // Metrics calculations
   const income = currentMonthIncome || 0;
@@ -110,7 +113,7 @@ export const Dashboard = React.memo(function Dashboard({
         let urgency: 'overdue' | 'today' | 'soon' | 'later' = 'later';
         if (diffDays < 0) urgency = 'overdue';
         else if (diffDays === 0) urgency = 'today';
-        else if (diffDays <= 5) urgency = 'soon';
+        else if (diffDays <= reminderDays) urgency = 'soon';
 
         return {
           ...tx,
@@ -120,7 +123,7 @@ export const Dashboard = React.memo(function Dashboard({
       })
       .filter((item): item is UpcomingInvoiceItem => item !== null && item.urgency !== 'later')
       .sort((a, b) => a.diffDays - b.diffDays);
-  }, [filteredTransactions]);
+  }, [filteredTransactions, reminderDays]);
 
   const overdueCount = useMemo(() => upcomingInvoices.filter(tx => tx.urgency === 'overdue').length, [upcomingInvoices]);
   const dueTodayCount = useMemo(() => upcomingInvoices.filter(tx => tx.urgency === 'today').length, [upcomingInvoices]);
@@ -272,7 +275,9 @@ export const Dashboard = React.memo(function Dashboard({
           if (tx.type === 'income') {
             const safeDay = Math.min(parseInt(parts[2], 10) || 1, new Date(y, m + 1, 0).getDate());
             const occDate = `${y}-${String(m + 1).padStart(2, '0')}-${String(safeDay).padStart(2, '0')}`;
-            const isDue = tx.isPaid || occDate <= getLocalISODate();
+            const isFutureProjection = monthDiff > 0;
+            const isPaidForMonth = isFutureProjection ? false : Boolean(tx.isPaid);
+            const isDue = isPaidForMonth || occDate <= getLocalISODate();
             if (isDue) {
               totalIncome += amt;
             }
@@ -329,6 +334,7 @@ export const Dashboard = React.memo(function Dashboard({
           overdueCount={overdueCount}
           dueTodayCount={dueTodayCount}
           dueSoonCount={dueSoonCount}
+          reminderDays={reminderDays}
           onNavigateToPending={() => onNavigateToTransactions?.({ status: 'pending' })}
           onUpdateTransaction={onUpdateTransaction}
         />

@@ -106,8 +106,8 @@ export default async function handler(
       const lastPart = urlParts[urlParts.length - 1];
       const id = (req as any).query?.id || (lastPart && lastPart !== 'future-purchases' ? lastPart : null);
 
-      if (!id) {
-        return res.status(400).json({ error: 'FuturePurchase id is required' });
+      if (!id || !mongoose.isValidObjectId(id)) {
+        return res.status(400).json({ error: 'Invalid FuturePurchase id' });
       }
 
       const payload: any = parseRequestBody(req.body);
@@ -131,8 +131,8 @@ export default async function handler(
       const lastPart = urlParts[urlParts.length - 1];
       const id = (req as any).query?.id || (lastPart && lastPart !== 'future-purchases' ? lastPart : null);
 
-      if (!id) {
-        return res.status(400).json({ error: 'FuturePurchase id is required' });
+      if (!id || !mongoose.isValidObjectId(id)) {
+        return res.status(400).json({ error: 'Invalid FuturePurchase id' });
       }
 
       await FuturePurchaseModel.findOneAndDelete({ _id: id, userId: userPayload.userId });

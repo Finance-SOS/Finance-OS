@@ -1,7 +1,6 @@
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
-import { categoryLabels, categoryColors, categoryKeywords } from "../src/lib/constants.js";
 
 dotenv.config({ path: ".env.local", override: true });
 dotenv.config({ override: true });

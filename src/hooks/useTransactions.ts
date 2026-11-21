@@ -82,6 +82,8 @@ export function useTransactions({
 
     const fetchTransactions = async () => {
       if (!token || token === 'local-offline-mode') {
+        setTransactions([]);
+        setIsDatabaseConnected(false);
         setIsLoading(false);
         return;
       }
@@ -149,12 +151,13 @@ export function useTransactions({
     };
   }, [token]);
 
-  // Keep local cached_transactions continuously synchronized with memory state
+  // Keep local cached_transactions continuously synchronized with memory state when authenticated
   useEffect(() => {
+    if (!token) return;
     try {
       localStorage.setItem('cached_transactions', JSON.stringify(transactions));
     } catch {}
-  }, [transactions]);
+  }, [transactions, token]);
 
   const handleSaveTransaction = async (tx: Transaction) => {
     try {

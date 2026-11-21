@@ -1,4 +1,5 @@
 import express from "express";
+import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import dotenv from "dotenv";
@@ -163,6 +164,13 @@ async function connectDB() {
     return mongoose.connection;
   }
 
+  // If connection dropped (disconnected/disconnecting), clear stale promise so we can reconnect
+  if (mongoose.connection.readyState === 0 || mongoose.connection.readyState === 3) {
+    cachedPromise = null;
+    (global as any).mongoosePromise = null;
+    isConnected = false;
+  }
+
   const uri = getMongoUri();
   if (!uri || (!uri.startsWith("mongodb://") && !uri.startsWith("mongodb+srv://"))) {
     isConnected = false;
@@ -186,6 +194,7 @@ async function connectDB() {
       return m;
     }).catch((err) => {
       cachedPromise = null;
+      (global as any).mongoosePromise = null;
       isConnected = false;
       console.error("❌ Failed to connect to MongoDB:", err?.message || err);
       return null as any;
@@ -195,8 +204,11 @@ async function connectDB() {
   }
 
   try {
-    await cachedPromise;
-  } catch (err) {
+    const conn = await cachedPromise;
+    isConnected = Boolean(conn && Number(mongoose.connection.readyState) === 1);
+  } catch {
+    cachedPromise = null;
+    (global as any).mongoosePromise = null;
     isConnected = false;
   }
 
@@ -711,8 +723,8 @@ app.post("/api/auth/forgot-password", async (req, res) => {
       return res.status(404).json({ error: "Não encontramos nenhuma conta cadastrada com este e-mail" });
     }
 
-    // Gerar código numérico de 6 dígitos
-    const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
+    // Gerar código numérico criptograficamente seguro de 6 dígitos
+    const resetCode = crypto.randomInt(100000, 1000000).toString();
     user.resetCode = resetCode;
     user.resetCodeExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutos
     await user.save();
@@ -730,7 +742,7 @@ app.post("/api/auth/forgot-password", async (req, res) => {
     return res.json({
       message: emailResult.isTestAccount
         ? "Código de verificação gerado! Confira o link de visualização abaixo."
-        : "Código de verificação enviado para o seu e-mail via Resend! Verifique sua caixa de entrada e spam.",
+        : "Código de verificação enviado para o seu e-mail! Verifique sua caixa de entrada e spam.",
       emailSent: true,
       provider: emailResult.provider,
       isTestAccount: emailResult.isTestAccount,
@@ -1473,6 +1485,11 @@ app.delete("/api/future-purchases/:id", authenticateToken, async (req: any, res:
   }
 });
 
+// Return 404 JSON for unknown API routes instead of falling through to index.html
+app.all("/api/{*splat}", (_req, res) => {
+  res.status(404).json({ error: "API route not found" });
+});
+
 // Vite middleware for development
 async function startServer() {
   if (!process.env.VERCEL && process.env.NODE_ENV !== "production") {
@@ -1485,7 +1502,7 @@ async function startServer() {
   } else {
     if (staticDistPath) {
       app.use(express.static(staticDistPath));
-      app.get("{*splat}", (req, res) => {
+      app.get("{*splat}", (_req, res) => {
         res.sendFile(path.resolve(staticDistPath, "index.html"));
       });
     }

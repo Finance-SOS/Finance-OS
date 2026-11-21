@@ -3,8 +3,6 @@ import mongoose from 'mongoose';
 import { connectDB, parseRequestBody } from './_lib/transactions.js';
 import { authenticateToken } from './_lib/auth.js';
 
-import { seedInitialUserData } from './_lib/initialUserData.js';
-
 type VercelLikeResponse = {
   status: (code: number) => VercelLikeResponse;
   json: (data: unknown) => void;

@@ -1,7 +1,0 @@
-node_modules
-dist
-build
-.next
-.git
-.env.local
-npm-debug.log*

@@ -24,7 +24,6 @@
     <img src="https://img.shields.io/badge/TailwindCSS-v4-38bdf8?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="TailwindCSS v4" />
     <img src="https://img.shields.io/badge/Express-5.3-000000?style=for-the-badge&logo=express&logoColor=white" alt="Express 5" />
     <img src="https://img.shields.io/badge/MongoDB-Mongoose_9-47a248?style=for-the-badge&logo=mongodb&logoColor=white" alt="MongoDB" />
-    <img src="https://img.shields.io/badge/Docker-Ready-2496ed?style=for-the-badge&logo=docker&logoColor=white" alt="Docker Ready" />
     <img src="https://img.shields.io/badge/Licença-MIT-10b981?style=for-the-badge" alt="Licença MIT" />
   </p>
 
@@ -215,8 +214,6 @@ Planilha-de-Financas/
 │   │   └── utils.ts                 # Formatação de datas e moedas
 │   ├── types.ts                     # Interfaces e definições de tipos TypeScript
 │   └── App.tsx                      # Componente raiz e orquestrador de estado
-├── Dockerfile                       # Build multistage conteinerizado
-├── docker-compose.yml               # Orquestrador da aplicação e MongoDB
 ├── server.ts                        # Servidor unificado Express + Vite
 └── package.json                     # Dependências e scripts npm
 ```
@@ -226,37 +223,12 @@ Planilha-de-Financas/
 ## 🚀 Como Executar o Projeto
 
 ### Pré-requisitos
-- [Node.js](https://nodejs.org/) (versão 18 ou superior) ou [Docker](https://www.docker.com/)
+- [Node.js](https://nodejs.org/) (versão 18 ou superior)
 - [MongoDB](https://www.mongodb.com/) (Instância local ou cluster na nuvem [MongoDB Atlas](https://www.mongodb.com/cloud/atlas))
 
 ---
 
-### Opção A: Execução Conteinerizada via Docker Compose (Recomendado)
-
-A forma mais rápida de subir todo o ecossistema (aplicação + banco de dados MongoDB 4.4) em containers isolados:
-
-1. **Clone o repositório:**
-   ```bash
-   git clone https://github.com/rafaelmm16/Planilha-de-Financas.git
-   cd Planilha-de-Financas
-   ```
-
-2. **Inicie os containers:**
-   ```bash
-   docker compose up --build -d
-   ```
-
-3. **Acesse no navegador:**
-   - URL: **`http://localhost:3000`**
-
-4. **Para parar a execução:**
-   ```bash
-   docker compose down
-   ```
-
----
-
-### Opção B: Execução Local com Node.js
+### Execução Local com Node.js
 
 1. **Clone o repositório e acesse a pasta:**
    ```bash

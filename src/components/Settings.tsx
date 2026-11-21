@@ -19,7 +19,7 @@ import {
   updateUserProfile,
   markSettingDirty
 } from '../lib/settings';
-import { categoryLabels, APP_INFO } from '../lib/constants';
+import { APP_INFO } from '../lib/constants';
 import { getOccurrences } from '../lib/dateUtils';
 import { Transaction } from '../types';
 import { 
@@ -131,6 +131,14 @@ export function Settings({
   }, [propCurrentUser]);
 
   const profileSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (profileSaveTimerRef.current) {
+        clearTimeout(profileSaveTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleProfileChange = (updates: Partial<typeof editingProfile>) => {
     setEditingProfile(prev => {
@@ -311,7 +319,7 @@ export function Settings({
   // Shortcut Ctrl + S / Cmd + S to save
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
         handleSave();
       }

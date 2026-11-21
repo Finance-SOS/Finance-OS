@@ -3,11 +3,11 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Transaction, TransactionType } from '../types';
 import { formatCurrency, formatDate } from '../lib/utils';
 import { setDayInDateString, getDayFromDateString, isIncomeDue } from '../lib/dateUtils';
-import { useSettings, getCategoryLabel, getAccountLabel, resolveCategoryKey, getCategoryColor } from '../lib/settings';
+import { useSettings, getCategoryLabel, getAccountLabel, resolveCategoryKey } from '../lib/settings';
 import { CustomSelect } from './ui/CustomSelect';
 import { 
   ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, 
-  CircleEllipsis, Repeat, Check, X, Search, Filter, Download, Printer, Minus, Plus, Copy, CheckCircle2, 
+  CircleEllipsis, Check, X, Search, Filter, Download, Printer, Minus, Plus, Copy, CheckCircle2, 
   Receipt, Clock, Shirt, PawPrint, Sofa, Landmark, TrendingUp, Laptop, Sparkles, Gift, Briefcase, Coffee, 
   Music, ShoppingBag, Plane, Gamepad2, Wrench, Scissors, Zap, ChevronLeft, ChevronRight, ChevronsLeft, 
   ChevronsRight, CreditCard, RotateCcw, Paperclip, ExternalLink,
@@ -375,7 +375,7 @@ export function TransactionsTable({
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, categoryFilter, statusFilter, folderFilter, sortConfig]);
+  }, [searchTerm, categoryFilter, statusFilter, typeFilter, folderFilter, sortConfig]);
 
   const totalPages = Math.max(1, Math.ceil(sortedTransactions.length / (pageSize > 0 ? pageSize : 1)));
   const paginatedTransactions = useMemo(() => {
@@ -401,10 +401,6 @@ export function TransactionsTable({
 
   const displayIncomeTotal = targetRows
     .filter(tx => tx.type === 'income' && isIncomeDue(tx))
-    .reduce((acc, tx) => acc + tx.amount, 0);
-
-  const displayPendingIncomeTotal = targetRows
-    .filter(tx => tx.type === 'income' && !isIncomeDue(tx))
     .reduce((acc, tx) => acc + tx.amount, 0);
 
   const hasActiveFilters = Boolean(searchTerm.trim() || categoryFilter || statusFilter !== 'all' || typeFilter !== 'all' || folderFilter);

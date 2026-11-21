@@ -53,6 +53,9 @@ export default async function handler(
       // Support bulk sync if 'categories' array is passed
       const list = Array.isArray(payload) ? payload : payload.categories;
       if (Array.isArray(list)) {
+        if (list.length === 0) {
+          return res.status(400).json({ error: 'Lista de categorias vazia ou formato inválido.' });
+        }
         const bulkOps = list.map((cat: any, index: number) => {
           const categoryId = String(cat.id || cat.categoryId || cat.label).toLowerCase().trim().replace(/\s+/g, '_');
           return {

@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'http';
+import mongoose from 'mongoose';
 import { connectDB, getTransactionModel, parseRequestBody } from './_lib/transactions.js';
 import { authenticateToken } from './_lib/auth.js';
 
@@ -18,7 +19,7 @@ export default async function handler(req: IncomingMessage & { method?: string; 
     console.log(`[transactions] ${method} request received`);
 
     if (method === 'OPTIONS') {
-      res.setHeader('Allow', 'GET,POST,OPTIONS');
+      res.setHeader('Allow', 'GET,POST,PUT,DELETE,OPTIONS');
       return res.status(204).json(null);
     }
 
@@ -54,7 +55,7 @@ export default async function handler(req: IncomingMessage & { method?: string; 
       const lastPart = urlParts[urlParts.length - 1];
       const id = (req as any).query?.id || (lastPart && lastPart !== 'transactions' ? lastPart : null);
 
-      if (!connected || !id) {
+      if (!connected || !id || !mongoose.isValidObjectId(id)) {
         return res.status(200).json({ message: 'Transaction deleted successfully (local)' });
       }
 
@@ -66,7 +67,7 @@ export default async function handler(req: IncomingMessage & { method?: string; 
           const isSeriesId = rec && !['mensal', 'semanal', 'anual'].includes(rec);
           if (isSeriesId) {
             await TransactionModel.deleteMany({ recurrence: rec, userId: userPayload.userId });
-            if (rec && typeof rec === 'string' && rec.length === 24) {
+            if (rec && mongoose.isValidObjectId(rec)) {
               await TransactionModel.findOneAndDelete({ _id: rec, userId: userPayload.userId });
             }
           } else {
@@ -88,14 +89,15 @@ export default async function handler(req: IncomingMessage & { method?: string; 
       const lastPart = urlParts[urlParts.length - 1];
       const id = (req as any).query?.id || (lastPart && lastPart !== 'transactions' ? lastPart : null);
 
-      if (!id) {
-        return res.status(400).json({ error: 'Transaction id is required' });
+      if (!id || !mongoose.isValidObjectId(id)) {
+        return res.status(400).json({ error: 'Invalid transaction id' });
       }
 
-      const payload = parseRequestBody(req.body);
+      const payload: any = parseRequestBody(req.body);
+      const { _id, userId, ...updateData } = payload;
       const updatedTransaction = await TransactionModel.findOneAndUpdate(
         { _id: id, userId: userPayload.userId },
-        payload,
+        updateData,
         { returnDocument: 'after' }
       );
 

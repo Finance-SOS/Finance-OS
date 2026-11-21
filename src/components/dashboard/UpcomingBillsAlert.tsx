@@ -16,6 +16,7 @@ interface UpcomingBillsAlertProps {
   overdueCount: number;
   dueTodayCount: number;
   dueSoonCount: number;
+  reminderDays?: number;
   onNavigateToPending?: () => void;
   onUpdateTransaction?: (tx: Transaction) => void;
 }
@@ -25,6 +26,7 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
   overdueCount,
   dueTodayCount,
   dueSoonCount,
+  reminderDays = 5,
   onNavigateToPending,
   onUpdateTransaction,
 }) => {
@@ -47,7 +49,7 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
             <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">
               {overdueCount > 0 && <span className="text-rose-600 dark:text-rose-400 font-black mr-2">⚠️ {overdueCount} atrasada(s)</span>}
               {dueTodayCount > 0 && <span className="text-amber-600 dark:text-amber-400 font-black mr-2">🚨 {dueTodayCount} vence(m) hoje</span>}
-              {dueSoonCount > 0 && <span className="text-blue-600 dark:text-blue-400 font-black">⏳ {dueSoonCount} vence(m) nos próximos 5 dias</span>}
+              {dueSoonCount > 0 && <span className="text-blue-600 dark:text-blue-400 font-black">⏳ {dueSoonCount} vence(m) nos próximos {reminderDays} dias</span>}
             </p>
           </div>
         </div>

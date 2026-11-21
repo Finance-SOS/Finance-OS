@@ -9,7 +9,6 @@ import {
   Sparkles,
   Trash2,
   Edit2,
-  ArrowRight,
   Clock,
   CreditCard,
   Search,
@@ -76,7 +75,6 @@ export function FuturePurchases({
   const { categories, accounts } = useSettings();
 
   const [items, setItems] = useState<FuturePurchase[]>(() => getStoredFuturePurchases());
-  const [isLoading, setIsLoading] = useState(false);
 
   // Forecast Controls
   const [horizonMonths, setHorizonMonths] = useState<6 | 12>(6);
@@ -110,13 +108,9 @@ export function FuturePurchases({
   // Sync with database on mount
   useEffect(() => {
     let mounted = true;
-    setIsLoading(true);
     fetchFuturePurchasesFromDatabase()
       .then(data => {
         if (mounted) setItems(data);
-      })
-      .finally(() => {
-        if (mounted) setIsLoading(false);
       });
 
     const handleUpdated = (e: Event) => {

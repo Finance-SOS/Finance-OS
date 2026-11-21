@@ -12,24 +12,6 @@ if (!uri) {
   process.exit(1);
 }
 
-const transactionSchema = new mongoose.Schema(
-  {
-    date: { type: String, required: true },
-    description: { type: String, required: true },
-    amount: { type: Number, required: true },
-    category: { type: String, required: true },
-    type: { type: String, required: true },
-    totalInstallments: { type: Number },
-    currentInstallment: { type: Number },
-    totalAmount: { type: Number },
-    isFixed: { type: Boolean },
-  },
-  { timestamps: true }
-);
-
-const TransactionModel =
-  mongoose.models.Transaction || mongoose.model("Transaction", transactionSchema);
-
 async function seedMockData() {
   await mongoose.connect(uri!);
 

@@ -57,29 +57,6 @@ export const NOTE_COLORS: { id: NoteColor; label: string; bgClass: string; borde
   },
 ];
 
-const DEFAULT_STARTER_NOTES: FinancialNote[] = [
-  {
-    id: 'note-welcome-1',
-    title: '🎯 Metas de Economia do Mês',
-    content: '• Guardar pelo menos 20% das receitas para reserva de emergência\n• Comparar preços antes de compras acima de R$ 200\n• Acompanhar o teto das categorias de Alimentação e Lazer',
-    color: 'emerald',
-    pinned: true,
-    category: 'Metas',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  },
-  {
-    id: 'note-welcome-2',
-    title: '📌 Lembretes Importantes',
-    content: '• Renegociar fatura do plano de internet até dia 15\n• Conferir vencimento das faturas na aba Visão Geral\n• Guardar comprovantes de despesas médicas para o IRPF',
-    color: 'amber',
-    pinned: false,
-    category: 'Lembretes',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  }
-];
-
 function getCurrentUserId(): string | null {
   try {
     const raw = localStorage.getItem('user_data');

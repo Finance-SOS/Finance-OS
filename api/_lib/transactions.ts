@@ -52,8 +52,6 @@ const TransactionModel =
   (mongoose.models.Transaction as mongoose.Model<Transaction>) ||
   mongoose.model<Transaction>('Transaction', transactionSchema);
 
-let isConnected = false;
-
 function getMongoUri() {
   return (
     process.env.MONGODB_URI ||
@@ -67,10 +65,8 @@ function getMongoUri() {
 
 export async function connectDB() {
   if (mongoose.connection.readyState === 1) {
-    isConnected = true;
     return true;
   }
-  if (isConnected) return true;
 
   const uri = getMongoUri();
   if (!uri) {
@@ -83,11 +79,9 @@ export async function connectDB() {
     await mongoose.connect(uri, {
       serverSelectionTimeoutMS: 5000,
     });
-    isConnected = true;
     console.log('MongoDB connection established');
     return true;
   } catch (error) {
-    isConnected = false;
     console.error('Failed to connect to MongoDB:', error);
     return false;
   }

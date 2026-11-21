@@ -163,7 +163,15 @@ export default function App() {
       }
       localStorage.setItem('token', token);
       fetch('/api/auth/verify', { headers: { 'Authorization': `Bearer ${token}` } })
-        .then(res => { if (!res.ok) throw new Error('Invalid token'); return res.json(); })
+        .then(res => {
+          if (res.status === 401 || res.status === 403 || res.status === 404) {
+            const authErr: any = new Error('Invalid token');
+            authErr.isAuthError = true;
+            throw authErr;
+          }
+          if (!res.ok) throw new Error('Server temporarily unavailable');
+          return res.json();
+        })
         .then(data => {
           if (isSettingDirty('profile')) {
             try {
@@ -196,7 +204,13 @@ export default function App() {
           // Sincronização automática de todas as tabelas do banco ao iniciar sessão
           syncAllFromDatabase(token).catch(() => {});
         })
-        .catch(() => handleLogout('server'));
+        .catch((err: any) => {
+          if (err?.isAuthError) {
+            handleLogout('server');
+          } else {
+            localStorage.setItem('db_online', 'false');
+          }
+        });
     } else {
       localStorage.removeItem('token');
       localStorage.removeItem('user_data');

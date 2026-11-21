@@ -3,8 +3,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import { 
   WalletIcon, 
   PlusIcon, 
-  SunIcon, 
-  MoonIcon, 
   Eye, 
   EyeOff, 
   LogOut, 

@@ -25,7 +25,7 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
     const timeoutMs = preferences.sessionTimeoutMinutes * 60 * 1000;
     const elapsed = Date.now() - sessionInfo.lastActivity;
     return Math.max(0, timeoutMs - elapsed);
-  }, [sessionInfo.lastActivity, preferences.sessionTimeoutMinutes]);
+  }, [sessionInfo.lastActivity, sessionInfo.elapsedMs, preferences.sessionTimeoutMinutes]);
 
   return (
     <div className="space-y-6 animate-in fade-in">

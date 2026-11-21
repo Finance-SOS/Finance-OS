@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'http';
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { connectDB, parseRequestBody } from '../_lib/transactions.js';
@@ -194,7 +195,7 @@ export default async function handler(
         return res.status(404).json({ error: 'Não encontramos nenhuma conta com este e-mail' });
       }
 
-      const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
+      const resetCode = crypto.randomInt(100000, 1000000).toString();
       user.resetCode = resetCode;
       user.resetCodeExpires = new Date(Date.now() + 15 * 60 * 1000);
       await user.save();
@@ -210,7 +211,7 @@ export default async function handler(
       return res.status(200).json({
         message: emailResult.isTestAccount
           ? 'Código de verificação gerado! Confira o link de visualização abaixo.'
-          : 'Código de verificação enviado para o seu e-mail via Resend! Verifique sua caixa de entrada e spam.',
+          : 'Código de verificação enviado para o seu e-mail! Verifique sua caixa de entrada e spam.',
         emailSent: true,
         provider: emailResult.provider,
         isTestAccount: emailResult.isTestAccount,

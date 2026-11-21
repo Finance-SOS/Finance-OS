@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   StickyNote, 
@@ -6,17 +6,13 @@ import {
   Plus, 
   Search, 
   Pin, 
-  PinOff, 
   Trash2, 
   Copy, 
   Check, 
-  GripHorizontal, 
   Sparkles, 
   Clock, 
   Palette,
-  CheckCircle2,
-  ListTodo,
-  ExternalLink
+  CheckCircle2
 } from 'lucide-react';
 import { FinancialNote, NoteColor } from '../types';
 import { 
@@ -50,18 +46,30 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [activeColorPickerId, setActiveColorPickerId] = useState<string | null>(null);
-  const [activeEditingId, setActiveEditingId] = useState<string | null>(null);
+  const updateTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const pendingUpdatesRef = useRef<Record<string, Partial<FinancialNote>>>({});
+  const idMapRef = useRef<Record<string, string>>({});
 
-  // Sync with storage and server on mount
+  // Sync with storage and server on mount & session changes
   useEffect(() => {
-    fetchNotesFromDatabase().then((fetched) => {
-      if (Array.isArray(fetched)) {
-        setNotes(fetched);
-      }
-    });
+    const syncNotes = () => {
+      fetchNotesFromDatabase().then((fetched) => {
+        if (Array.isArray(fetched)) {
+          setNotes(fetched);
+        }
+      });
+    };
+
+    syncNotes();
 
     const handleExternalToggle = () => {
-      setIsOpen(!isOpen);
+      setInternalIsOpen(prev => {
+        const next = !prev;
+        if (!next && controlledOnClose) {
+          controlledOnClose();
+        }
+        return next;
+      });
     };
 
     const handleStorageUpdate = (e: any) => {
@@ -74,12 +82,15 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
 
     window.addEventListener('toggle-notes', handleExternalToggle);
     window.addEventListener('financial-notes-updated', handleStorageUpdate);
+    window.addEventListener('session-updated', syncNotes);
 
     return () => {
       window.removeEventListener('toggle-notes', handleExternalToggle);
       window.removeEventListener('financial-notes-updated', handleStorageUpdate);
+      window.removeEventListener('session-updated', syncNotes);
+      Object.values(updateTimersRef.current).forEach(clearTimeout);
     };
-  }, [isOpen]);
+  }, [controlledOnClose]);
 
   // Keyboard shortcut ESC to close
   useEffect(() => {
@@ -103,8 +114,9 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
 
   // Create new note
   const handleCreateNote = async () => {
+    const tempId = `note-${Date.now()}`;
     const newNote: FinancialNote = {
-      id: `note-${Date.now()}`,
+      id: tempId,
       title: 'Nova Anotação',
       content: '',
       color: 'amber',
@@ -116,13 +128,18 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
 
     const nextList = [newNote, ...notes];
     saveAndSyncNotes(nextList);
-    setActiveEditingId(newNote.id);
 
     // Sync to DB in background
     createNoteInDatabase(newNote).then(saved => {
       if (saved && saved.id) {
+        idMapRef.current[tempId] = saved.id;
+        const queued = pendingUpdatesRef.current[tempId];
+        if (queued) {
+          delete pendingUpdatesRef.current[tempId];
+          updateNoteInDatabase(saved.id, queued);
+        }
         setNotes(prev => {
-          const withRealId = prev.map(n => n.id === newNote.id ? { ...n, id: saved.id } : n);
+          const withRealId = prev.map(n => n.id === tempId ? { ...n, id: saved.id } : n);
           saveStoredNotes(withRealId);
           return withRealId;
         });
@@ -130,7 +147,7 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
     });
   };
 
-  // Update note
+  // Update note (debounced DB sync)
   const handleUpdateNote = (id: string, updates: Partial<FinancialNote>) => {
     const updated = notes.map(n => {
       if (n.id === id) {
@@ -144,14 +161,47 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
     });
 
     saveAndSyncNotes(updated);
-    updateNoteInDatabase(id, updates);
+
+    const resolvedId = idMapRef.current[id] || id;
+    if (resolvedId.startsWith('note-')) {
+      pendingUpdatesRef.current[resolvedId] = {
+        ...(pendingUpdatesRef.current[resolvedId] || {}),
+        ...updates,
+      };
+      return;
+    }
+
+    pendingUpdatesRef.current[resolvedId] = {
+      ...(pendingUpdatesRef.current[resolvedId] || {}),
+      ...updates,
+    };
+
+    if (updateTimersRef.current[resolvedId]) {
+      clearTimeout(updateTimersRef.current[resolvedId]);
+    }
+    updateTimersRef.current[resolvedId] = setTimeout(() => {
+      const payload = pendingUpdatesRef.current[resolvedId];
+      delete pendingUpdatesRef.current[resolvedId];
+      delete updateTimersRef.current[resolvedId];
+      if (payload) {
+        updateNoteInDatabase(resolvedId, payload);
+      }
+    }, 400);
   };
 
   // Delete note
   const handleDeleteNote = (id: string) => {
+    const resolvedId = idMapRef.current[id] || id;
+    if (updateTimersRef.current[resolvedId]) {
+      clearTimeout(updateTimersRef.current[resolvedId]);
+      delete updateTimersRef.current[resolvedId];
+    }
+    delete pendingUpdatesRef.current[resolvedId];
     const remaining = notes.filter(n => n.id !== id);
     saveAndSyncNotes(remaining);
-    deleteNoteFromDatabase(id);
+    if (!resolvedId.startsWith('note-')) {
+      deleteNoteFromDatabase(resolvedId);
+    }
     setDeleteConfirmId(null);
   };
 

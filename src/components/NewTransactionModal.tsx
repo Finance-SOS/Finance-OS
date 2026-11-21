@@ -209,7 +209,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
 
     if (isInstallment && !isIncome) {
       const instCount = Math.max(1, parseInt(totalInstallments) || 1);
-      const currInst = Math.max(1, parseInt(currentInstallment) || 1);
+      const currInst = Math.min(instCount, Math.max(1, parseInt(currentInstallment) || 1));
       finalAmount = amountNum / instCount;
       finalCurrent = currInst;
       finalTotalInst = instCount;

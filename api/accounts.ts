@@ -78,6 +78,9 @@ export default async function handler(
       const list = Array.isArray(payload) ? payload : payload.accounts;
 
       if (Array.isArray(list)) {
+        if (list.length === 0) {
+          return res.status(400).json({ error: 'Lista de contas bancárias inválida ou vazia' });
+        }
         const bulkOps = list.map((acc: any, index: number) => {
           const accountId = String(acc.id || acc.accountId || acc.label).toLowerCase().trim().replace(/\s+/g, '_');
           return {
