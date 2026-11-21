@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { categoryColors, categoryLabels, paymentMethodLabels, paymentMethodColors, categoryKeywords } from './constants';
 import { getStoredNotes, saveStoredNotes } from './notes';
 import { getStoredFuturePurchases, saveStoredFuturePurchases, fetchFuturePurchasesFromDatabase } from './futurePurchases';
+import { getStoredSavingsGoals, saveStoredSavingsGoals, fetchSavingsGoalsFromDatabase } from './savingsGoals';
 
 export interface CustomCategory {
   id: string;
@@ -721,6 +722,7 @@ export async function syncAllFromDatabase(token?: string | null): Promise<boolea
       fetchBudgetsFromDatabase(authToken),
       fetchPreferencesFromDatabase(authToken),
       fetchFuturePurchasesFromDatabase(),
+      fetchSavingsGoalsFromDatabase(),
     ]);
 
     window.dispatchEvent(new Event('settings-updated'));
@@ -1007,6 +1009,7 @@ export function exportBackupData() {
     appPreferences: getPreferences(),
     notes: getStoredNotes(),
     futurePurchases: getStoredFuturePurchases(),
+    savingsGoals: getStoredSavingsGoals(),
   };
 
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8' });
@@ -1044,6 +1047,9 @@ export async function importBackupData(jsonString: string): Promise<boolean> {
     }
     if (parsed.futurePurchases && Array.isArray(parsed.futurePurchases)) {
       saveStoredFuturePurchases(parsed.futurePurchases);
+    }
+    if (parsed.savingsGoals && Array.isArray(parsed.savingsGoals)) {
+      saveStoredSavingsGoals(parsed.savingsGoals);
     }
     window.dispatchEvent(new Event('settings-updated'));
     window.dispatchEvent(new Event('preferences-updated'));

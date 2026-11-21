@@ -14,6 +14,10 @@
       "destination": "/api/future-purchases?id=:id"
     },
     {
+      "source": "/api/savings-goals/:id",
+      "destination": "/api/savings-goals?id=:id"
+    },
+    {
       "source": "/api/categories/sync",
       "destination": "/api/categories"
     },

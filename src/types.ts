@@ -91,3 +91,23 @@ export interface FuturePurchase {
   createdAt?: string;
   updatedAt?: string;
 }
+
+export interface SavingsBlock {
+  index: number;
+  amount: number;
+  saved: boolean;
+  savedAt?: string;
+}
+
+export interface SavingsGoal {
+  id: string;
+  title: string;
+  description?: string;
+  templateId?: string;
+  color: string;
+  icon?: string;
+  targetAmount: number;
+  blocks: SavingsBlock[];
+  createdAt?: string;
+  updatedAt?: string;
+}

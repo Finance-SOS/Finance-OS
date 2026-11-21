@@ -17,6 +17,7 @@ import {
   ChevronDown,
   StickyNote,
   ShoppingBag,
+  PiggyBank,
   ArrowUpRight
 } from 'lucide-react';
 import { AppPreferences } from '../lib/settings';
@@ -27,8 +28,8 @@ export type ViewMode = 'month' | '7days' | '30days' | 'custom';
 
 export interface HeaderProps {
   // Navigation Tabs
-  currentTab: 'overview' | 'transactions' | 'planning' | 'settings';
-  setCurrentTab: (tab: 'overview' | 'transactions' | 'planning' | 'settings') => void;
+  currentTab: 'overview' | 'transactions' | 'planning' | 'savings' | 'settings';
+  setCurrentTab: (tab: 'overview' | 'transactions' | 'planning' | 'savings' | 'settings') => void;
 
   // System & User Status
   isDatabaseConnected: boolean;
@@ -126,8 +127,9 @@ export function Header({
   const navTabs = [
     { id: 'overview' as const, label: 'Visão Geral', shortLabel: 'Painel', icon: LayoutDashboard, shortcut: '1' },
     { id: 'transactions' as const, label: 'Faturas & Lançamentos', compactLabel: 'Faturas', shortLabel: 'Faturas', icon: ListOrdered, shortcut: '2' },
-    { id: 'planning' as const, label: 'Compras Futuras', shortLabel: 'Planejar', icon: ShoppingBag, shortcut: '3' },
-    { id: 'settings' as const, label: 'Configurações', shortLabel: 'Ajustes', icon: SettingsIcon, shortcut: '4' },
+    { id: 'planning' as const, label: 'Compras Futuras', compactLabel: 'Compras', shortLabel: 'Planejar', icon: ShoppingBag, shortcut: '3' },
+    { id: 'savings' as const, label: 'Metas de Economia', compactLabel: 'Metas', shortLabel: 'Metas', icon: PiggyBank, shortcut: '4' },
+    { id: 'settings' as const, label: 'Configurações', shortLabel: 'Ajustes', icon: SettingsIcon, shortcut: '5' },
   ];
 
   return (
@@ -466,9 +468,10 @@ export function Header({
                 {currentTab === 'overview' && 'Painel Geral'}
                 {currentTab === 'transactions' && 'Faturas & Lançamentos'}
                 {currentTab === 'planning' && 'Previsão de Compras Futuras'}
+                {currentTab === 'savings' && 'Metas de Economia'}
                 {currentTab === 'settings' && 'Preferências & Sistema'}
               </h2>
-              {currentTab !== 'settings' && viewMode === 'month' && (
+              {currentTab !== 'settings' && currentTab !== 'savings' && viewMode === 'month' && (
                 <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 whitespace-nowrap">
                   <Calendar className="w-3 h-3" />
                   {months[selectedMonth]} {selectedYear}
@@ -479,6 +482,7 @@ export function Header({
               {currentTab === 'overview' && 'Resumo executivo consolidado, projeções e indicadores financeiros'}
               {currentTab === 'transactions' && 'Gerencie despesas, receitas, parcelamentos e status de pagamento'}
               {currentTab === 'planning' && 'Planeje aquisições, simule parcelamentos nos próximos meses e converta em fatura'}
+              {currentTab === 'savings' && 'Use pré-tabelas prontas ou personalizadas e clique nos blocos conforme guardar cada quantia'}
               {currentTab === 'settings' && 'Personalize aparência, categorias, bancos, tetos e políticas de sessão'}
             </p>
           </div>
@@ -487,7 +491,7 @@ export function Header({
           <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto justify-between lg:justify-end">
             
             {/* Period Navigator */}
-            {currentTab !== 'settings' && (
+            {currentTab !== 'settings' && currentTab !== 'savings' && (
               <div className="flex items-center gap-2 flex-wrap">
                 {/* View Mode Dropdown */}
                 <CustomSelect
@@ -600,8 +604,8 @@ export function Header({
       </div>
 
       {/* 3. MOBILE FIXED BOTTOM NAVIGATION BAR */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0b101c]/95 backdrop-blur-xl border-t border-slate-200/80 dark:border-slate-800/80 px-2 py-1.5 shadow-2xl">
-        <div className="flex items-center justify-around max-w-md mx-auto">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0b101c]/95 backdrop-blur-xl border-t border-slate-200/80 dark:border-slate-800/80 px-1.5 py-1.5 shadow-2xl">
+        <div className="flex items-center justify-around max-w-lg mx-auto">
           {navTabs.slice(0, 2).map((tab) => {
             const Icon = tab.icon;
             const isActive = currentTab === tab.id;
@@ -610,7 +614,7 @@ export function Header({
                 key={tab.id}
                 type="button"
                 onClick={() => setCurrentTab(tab.id)}
-                className={`flex flex-col items-center justify-center py-1 px-3 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
+                className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
                   isActive
                     ? 'text-indigo-600 dark:text-indigo-400 font-black'
                     : 'text-slate-500 dark:text-zinc-400 font-bold'
@@ -640,7 +644,7 @@ export function Header({
                 key={tab.id}
                 type="button"
                 onClick={() => setCurrentTab(tab.id)}
-                className={`flex flex-col items-center justify-center py-1 px-3 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
+                className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
                   isActive
                     ? 'text-indigo-600 dark:text-indigo-400 font-black'
                     : 'text-slate-500 dark:text-zinc-400 font-bold'

@@ -1485,6 +1485,167 @@ app.delete("/api/future-purchases/:id", authenticateToken, async (req: any, res:
   }
 });
 
+// --- Savings Goal Routes (Tabela 'savingsgoals' no Banco de Dados) ---
+interface SavingsBlockDoc {
+  index: number;
+  amount: number;
+  saved: boolean;
+  savedAt?: string;
+}
+
+interface SavingsGoalDoc {
+  userId: string;
+  title: string;
+  description?: string;
+  templateId?: string;
+  color: string;
+  icon?: string;
+  targetAmount: number;
+  blocks: SavingsBlockDoc[];
+}
+
+const savingsBlockSchema = new mongoose.Schema<SavingsBlockDoc>(
+  {
+    index: { type: Number, required: true },
+    amount: { type: Number, required: true },
+    saved: { type: Boolean, default: false },
+    savedAt: { type: String },
+  },
+  { _id: false }
+);
+
+const savingsGoalSchema = new mongoose.Schema<SavingsGoalDoc>(
+  {
+    userId: { type: String, required: true, index: true },
+    title: { type: String, required: true, trim: true },
+    description: { type: String, default: '' },
+    templateId: { type: String, default: 'custom' },
+    color: { type: String, default: '#10b981' },
+    icon: { type: String, default: 'PiggyBank' },
+    targetAmount: { type: Number, required: true, default: 0 },
+    blocks: { type: [savingsBlockSchema], default: [] },
+  },
+  { timestamps: true }
+);
+
+savingsGoalSchema.index({ userId: 1, createdAt: -1 });
+
+const SavingsGoalModel =
+  (mongoose.models.SavingsGoal as mongoose.Model<SavingsGoalDoc>) ||
+  mongoose.model<SavingsGoalDoc>('SavingsGoal', savingsGoalSchema);
+
+function sanitizeSavingsBlocks(rawBlocks: unknown): SavingsBlockDoc[] {
+  if (!Array.isArray(rawBlocks)) return [];
+  return rawBlocks.map((b: any, i: number) => ({
+    index: Number.isFinite(Number(b?.index)) ? Number(b.index) : i + 1,
+    amount: Math.max(0, Number(b?.amount) || 0),
+    saved: Boolean(b?.saved),
+    savedAt: b?.saved && b?.savedAt ? String(b.savedAt) : undefined,
+  }));
+}
+
+app.get("/api/savings-goals", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.status(503).json({ error: "Database not connected" });
+    const goals = await SavingsGoalModel.find({ userId: req.user.userId }).sort({ createdAt: -1 }).lean();
+    const mapped = goals.map((g: any) => ({
+      ...g,
+      id: g.id || g._id?.toString(),
+    }));
+    res.json(mapped);
+  } catch (error) {
+    res.status(500).json({ error: "Failed to fetch savings goals" });
+  }
+});
+
+app.post("/api/savings-goals", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.status(503).json({ error: "Database not connected" });
+    const { title, description, templateId, color, icon, targetAmount, blocks } = req.body;
+    const cleanBlocks = sanitizeSavingsBlocks(blocks);
+    const computedTarget = cleanBlocks.reduce((sum, b) => sum + b.amount, 0);
+
+    const newGoal = new SavingsGoalModel({
+      userId: req.user.userId,
+      title: String(title || "Meta de Economia").trim(),
+      description: String(description || "").trim(),
+      templateId: String(templateId || "custom"),
+      color: String(color || "#10b981"),
+      icon: String(icon || "PiggyBank"),
+      targetAmount: Number(targetAmount) || Number(computedTarget.toFixed(2)),
+      blocks: cleanBlocks,
+    });
+    const saved = await newGoal.save();
+    res.status(201).json({
+      ...saved.toObject(),
+      id: saved._id.toString(),
+    });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to create savings goal" });
+  }
+});
+
+app.put("/api/savings-goals/:id", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.status(503).json({ error: "Database not connected" });
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: "ID de meta inválido" });
+    }
+    const { title, description, templateId, color, icon, targetAmount, blocks } = req.body;
+    const updateData: Record<string, unknown> = {};
+
+    if (title !== undefined) updateData.title = String(title).trim();
+    if (description !== undefined) updateData.description = String(description).trim();
+    if (templateId !== undefined) updateData.templateId = String(templateId);
+    if (color !== undefined) updateData.color = String(color);
+    if (icon !== undefined) updateData.icon = String(icon);
+    if (blocks !== undefined) {
+      const cleanBlocks = sanitizeSavingsBlocks(blocks);
+      updateData.blocks = cleanBlocks;
+      updateData.targetAmount = Number(
+        (targetAmount !== undefined
+          ? Number(targetAmount)
+          : cleanBlocks.reduce((sum, b) => sum + b.amount, 0)
+        ).toFixed(2)
+      );
+    } else if (targetAmount !== undefined) {
+      updateData.targetAmount = Number(targetAmount) || 0;
+    }
+
+    const updated = await SavingsGoalModel.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user.userId },
+      { $set: updateData },
+      { returnDocument: 'after' }
+    );
+    if (!updated) {
+      return res.status(404).json({ error: "Meta de economia não encontrada" });
+    }
+    res.json({
+      ...updated.toObject(),
+      id: updated._id.toString(),
+    });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to update savings goal" });
+  }
+});
+
+app.delete("/api/savings-goals/:id", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) return res.json({ message: "Meta excluída (local)" });
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: "ID de meta inválido" });
+    }
+    await SavingsGoalModel.findOneAndDelete({ _id: req.params.id, userId: req.user.userId });
+    res.json({ message: "Meta de economia excluída com sucesso" });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to delete savings goal" });
+  }
+});
+
 // Return 404 JSON for unknown API routes instead of falling through to index.html
 app.all("/api/{*splat}", (_req, res) => {
   res.status(404).json({ error: "API route not found" });

@@ -14,6 +14,7 @@ import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 
 const Dashboard = lazy(() => import('./components/Dashboard').then(m => ({ default: m.Dashboard })));
 const FuturePurchases = lazy(() => import('./components/FuturePurchases').then(m => ({ default: m.FuturePurchases })));
+const SavingsGoals = lazy(() => import('./components/SavingsGoals').then(m => ({ default: m.SavingsGoals })));
 const Settings = lazy(() => import('./components/Settings').then(m => ({ default: m.Settings })));
 const NewTransactionModal = lazy(() => import('./components/NewTransactionModal').then(m => ({ default: m.NewTransactionModal })));
 const CalculatorWidget = lazy(() => import('./components/Calculator').then(m => ({ default: m.CalculatorWidget })));
@@ -25,7 +26,7 @@ const months = [
 ];
 
 export default function App() {
-  const [currentTab, setCurrentTab] = useState<'overview' | 'transactions' | 'planning' | 'settings'>('overview');
+  const [currentTab, setCurrentTab] = useState<'overview' | 'transactions' | 'planning' | 'savings' | 'settings'>('overview');
   const [settingsTab, setSettingsTab] = useState<any>('perfil');
   const [tableFilter, setTableFilter] = useState<{ status?: string; category?: string }>({ status: 'all', category: '' });
 
@@ -394,6 +395,12 @@ export default function App() {
               </Suspense>
             )}
 
+            {currentTab === 'savings' && (
+              <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-slate-500">Carregando metas de economia...</div>}>
+                <SavingsGoals showToast={showToast} />
+              </Suspense>
+            )}
+
             {currentTab === 'settings' && (
               <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-slate-500">Carregando configurações...</div>}>
                 <Settings 
@@ -421,7 +428,7 @@ export default function App() {
             Nova Fatura
           </span>
           <span className="flex items-center gap-1">
-            <kbd className="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-zinc-300 font-mono text-[10px]">1-4</kbd>
+            <kbd className="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-zinc-300 font-mono text-[10px]">1-5</kbd>
             Navegar Abas
           </span>
           <span className="flex items-center gap-1">
