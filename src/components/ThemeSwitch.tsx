@@ -1,4 +1,5 @@
 import React from 'react';
+import { Sun, Moon } from 'lucide-react';
 
 interface ThemeSwitchProps {
   isDark: boolean;
@@ -7,77 +8,16 @@ interface ThemeSwitchProps {
 
 export const ThemeSwitch: React.FC<ThemeSwitchProps> = ({ isDark, onToggle }) => {
   return (
-    <div
-      className="theme-switch-wrapper shrink-0 flex items-center"
-      title={isDark ? 'Alternar para Modo Claro (Atalho: D)' : 'Alternar para Modo Escuro (Atalho: D)'}
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={isDark ? 'Alternar para tema claro' : 'Alternar para tema escuro'}
+      title={isDark ? 'Tema claro (D)' : 'Tema escuro (D)'}
+      className="w-9 h-9 rounded-lg flex items-center justify-center bg-white dark:bg-[#181b21] border border-zinc-200 dark:border-[#2a2d37] text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-[#20242c] hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer shrink-0"
     >
-      <label className="switch" aria-label="Alternar Modo de Cor">
-        <input
-          id="theme-switch-input"
-          type="checkbox"
-          checked={isDark}
-          onChange={onToggle}
-        />
-        <div className="slider round">
-          <div className="sun-moon">
-            <svg id="moon-dot-1" className="moon-dot" viewBox="0 0 100 100">
-              <circle cx={50} cy={50} r={50} />
-            </svg>
-            <svg id="moon-dot-2" className="moon-dot" viewBox="0 0 100 100">
-              <circle cx={50} cy={50} r={50} />
-            </svg>
-            <svg id="moon-dot-3" className="moon-dot" viewBox="0 0 100 100">
-              <circle cx={50} cy={50} r={50} />
-            </svg>
-            <svg id="light-ray-1" className="light-ray" viewBox="0 0 100 100">
-              <circle cx={50} cy={50} r={50} />
-            </svg>
-            <svg id="light-ray-2" className="light-ray" viewBox="0 0 100 100">
-              <circle cx={50} cy={50} r={50} />
-            </svg>
-            <svg id="light-ray-3" className="light-ray" viewBox="0 0 100 100">
-              <circle cx={50} cy={50} r={50} />
-            </svg>
-          </div>
-          <div className="clouds">
-            <svg id="cloud-1" className="cloud-dark" viewBox="0 0 100 100">
-              <circle cx={50} cy={50} r={50} />
-            </svg>
-            <svg id="cloud-2" className="cloud-dark" viewBox="0 0 100 100">
-              <circle cx={50} cy={50} r={50} />
-            </svg>
-            <svg id="cloud-3" className="cloud-dark" viewBox="0 0 100 100">
-              <circle cx={50} cy={50} r={50} />
-            </svg>
-            <svg id="cloud-4" className="cloud-light" viewBox="0 0 100 100">
-              <circle cx={50} cy={50} r={50} />
-            </svg>
-            <svg id="cloud-5" className="cloud-light" viewBox="0 0 100 100">
-              <circle cx={50} cy={50} r={50} />
-            </svg>
-            <svg id="cloud-6" className="cloud-light" viewBox="0 0 100 100">
-              <circle cx={50} cy={50} r={50} />
-            </svg>
-          </div>
-          <div className="stars">
-            <svg id="star-1" className="star" viewBox="0 0 20 20">
-              <path d="M 0 10 C 10 10,10 10 ,0 10 C 10 10 , 10 10 , 10 20 C 10 10 , 10 10 , 20 10 C 10 10 , 10 10 , 10 0 C 10 10,10 10 ,0 10 Z" />
-            </svg>
-            <svg id="star-2" className="star" viewBox="0 0 20 20">
-              <path d="M 0 10 C 10 10,10 10 ,0 10 C 10 10 , 10 10 , 10 20 C 10 10 , 10 10 , 20 10 C 10 10 , 10 10 , 10 0 C 10 10,10 10 ,0 10 Z" />
-            </svg>
-            <svg id="star-3" className="star" viewBox="0 0 20 20">
-              <path d="M 0 10 C 10 10,10 10 ,0 10 C 10 10 , 10 10 , 10 20 C 10 10 , 10 10 , 20 10 C 10 10 , 10 10 , 10 0 C 10 10,10 10 ,0 10 Z" />
-            </svg>
-            <svg id="star-4" className="star" viewBox="0 0 20 20">
-              <path d="M 0 10 C 10 10,10 10 ,0 10 C 10 10 , 10 10 , 10 20 C 10 10 , 10 10 , 20 10 C 10 10 , 10 10 , 10 0 C 10 10,10 10 ,0 10 Z" />
-            </svg>
-          </div>
-        </div>
-      </label>
-    </div>
+      {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+    </button>
   );
 };
 
 export default ThemeSwitch;
-

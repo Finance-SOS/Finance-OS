@@ -405,111 +405,101 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
       {/* 1. TOP KPI CARDS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Card 1: Guardado na Meta Ativa */}
-        <div className="card-hover-fx bg-white dark:bg-[#111726] border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 shadow-xs flex flex-col justify-between">
+        <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-400">
-              {activeGoal ? 'Guardado nesta Meta' : 'Total Guardado'}
+            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              {activeGoal ? 'Guardado nesta meta' : 'Total guardado'}
             </span>
-            <div className="w-9 h-9 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-              <PiggyBank className="w-4 h-4" />
-            </div>
+            <PiggyBank className="w-4 h-4 text-zinc-400" />
           </div>
-          <div className="mt-3">
-            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight font-mono-numbers">
+          <div className="mt-2.5">
+            <div className="text-2xl font-semibold text-emerald-600 dark:text-emerald-400 tracking-tight font-mono-numbers">
               {formatCurrency(activeStats ? activeStats.savedAmount : globalStats.totalSaved)}
             </div>
-            <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 mt-1">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
               {globalStats.count > 1
-                ? `Soma em todas as ${globalStats.count} metas: ${formatCurrency(globalStats.totalSaved)}`
-                : 'Clique nos blocos da tabela conforme guardar'}
+                ? `Soma em ${globalStats.count} metas: ${formatCurrency(globalStats.totalSaved)}`
+                : 'Clique nos blocos conforme guardar'}
             </p>
           </div>
         </div>
 
         {/* Card 2: Falta Guardar */}
-        <div className="card-hover-fx bg-white dark:bg-[#111726] border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 shadow-xs flex flex-col justify-between">
+        <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-400">
-              Falta para Concluir
+            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              Falta para concluir
             </span>
-            <div className="w-9 h-9 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-              <Target className="w-4 h-4" />
-            </div>
+            <Target className="w-4 h-4 text-zinc-400" />
           </div>
-          <div className="mt-3">
-            <div className="text-2xl font-black text-slate-900 dark:text-white tracking-tight font-mono-numbers">
+          <div className="mt-2.5">
+            <div className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight font-mono-numbers">
               {formatCurrency(activeStats ? activeStats.remainingAmount : 0)}
             </div>
-            <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 mt-1">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
               {activeStats
-                ? `Objetivo total: ${formatCurrency(activeStats.targetAmount)}`
+                ? `Objetivo: ${formatCurrency(activeStats.targetAmount)}`
                 : 'Escolha uma pré-tabela abaixo'}
             </p>
           </div>
         </div>
 
         {/* Card 3: Blocos Concluídos */}
-        <div className="card-hover-fx bg-white dark:bg-[#111726] border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 shadow-xs flex flex-col justify-between">
+        <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-400">
-              Blocos Guardados
+            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              Blocos guardados
             </span>
-            <div className="w-9 h-9 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center">
-              <Layers className="w-4 h-4" />
-            </div>
+            <Layers className="w-4 h-4 text-zinc-400" />
           </div>
-          <div className="mt-3">
-            <div className="text-2xl font-black text-violet-600 dark:text-violet-400 tracking-tight font-mono-numbers">
+          <div className="mt-2.5">
+            <div className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight font-mono-numbers">
               {activeStats ? `${activeStats.savedBlocks} / ${activeStats.totalBlocks}` : '0 / 0'}
             </div>
-            <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 mt-1">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
               {activeStats
                 ? activeStats.remainingBlocks === 0
-                  ? 'Todos os blocos concluídos!'
-                  : `Faltam ${activeStats.remainingBlocks} depósito(s) na tabela`
-                : 'Nenhuma tabela ativa ainda'}
+                  ? 'Todos os blocos concluídos'
+                  : `Faltam ${activeStats.remainingBlocks} depósito(s)`
+                : 'Nenhuma tabela ativa'}
             </p>
           </div>
         </div>
 
         {/* Card 4: Progresso % */}
         <div
-          className={`card-hover-fx rounded-3xl p-5 border shadow-xs flex flex-col justify-between ${
+          className={`rounded-2xl p-5 border shadow-2xs flex flex-col justify-between ${
             activeStats?.isCompleted
-              ? 'bg-emerald-500/10 dark:bg-emerald-950/30 border-emerald-500/40'
-              : 'bg-white dark:bg-[#111726] border-slate-200/80 dark:border-slate-800/80'
+              ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/50'
+              : 'bg-white dark:bg-[#13151a] border-zinc-200 dark:border-[#242730]'
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-400">
-              Progresso da Meta
+            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              Progresso
             </span>
-            <div
-              className={`w-9 h-9 rounded-2xl flex items-center justify-center ${
-                activeStats?.isCompleted
-                  ? 'bg-emerald-500 text-white shadow-sm'
-                  : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-              }`}
-            >
-              {activeStats?.isCompleted ? <Trophy className="w-4 h-4" /> : <TrendingUp className="w-4 h-4" />}
-            </div>
+            {activeStats?.isCompleted ? (
+              <Trophy className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            ) : (
+              <TrendingUp className="w-4 h-4 text-zinc-400" />
+            )}
           </div>
-          <div className="mt-3">
+          <div className="mt-2.5">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-2xl font-black text-slate-900 dark:text-white tracking-tight font-mono-numbers">
+              <span className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight font-mono-numbers">
                 {activeStats ? `${activeStats.percentage.toFixed(1)}%` : '0.0%'}
               </span>
               {activeStats?.isCompleted && (
-                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500 text-white">
-                  Concluída!
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-600 text-white">
+                  Concluída
                 </span>
               )}
             </div>
-            <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 mt-2 overflow-hidden">
+            <div className="w-full h-1.5 rounded-full bg-zinc-100 dark:bg-[#22252e] mt-2.5 overflow-hidden">
               <motion.div
                 initial={{ width: 0 }}
                 animate={{ width: `${activeStats ? activeStats.percentage : 0}%` }}
-                transition={{ duration: 0.5, ease: 'easeOut' }}
+                transition={{ duration: 0.4, ease: 'easeOut' }}
                 className="h-full rounded-full"
                 style={{ backgroundColor: activeGoal?.color || '#10b981' }}
               />
@@ -519,41 +509,36 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
       </div>
 
       {/* 2. GOAL SELECTOR BAR & CREATION CTAs */}
-      <div className="bg-white dark:bg-[#111726] border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-4 sm:p-5 shadow-xs space-y-4">
+      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-500/20 shrink-0">
-              <LayoutGrid className="w-4 h-4 stroke-[2.2]" />
-            </div>
-            <div>
-              <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight">
-                Suas Tabelas de Economia
-              </h3>
-              <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">
-                {goals.length > 0
-                  ? `${goals.length} tabela(s) salva(s) no banco de dados • Clique em um bloco para marcar o depósito`
-                  : 'Comece escolhendo uma pré-tabela pronta ou crie a sua sob medida'}
-              </p>
-            </div>
+          <div>
+            <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+              Suas tabelas de economia
+            </h3>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+              {goals.length > 0
+                ? `${goals.length} tabela(s) salva(s) • Clique em um bloco para marcar o depósito`
+                : 'Escolha uma pré-tabela pronta ou crie a sua'}
+            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setIsTemplatesModalOpen(true)}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-xs font-black transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200/80 dark:bg-[#1c1f27] dark:hover:bg-[#242832] text-zinc-800 dark:text-zinc-200 text-xs font-medium transition-colors cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Pré-Tabelas Prontas</span>
+              <LayoutGrid className="w-3.5 h-3.5 text-zinc-500" />
+              <span>Pré-tabelas prontas</span>
             </button>
 
             <button
               type="button"
               onClick={openCreateCustomModal}
-              className="btn-shimmer flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-linear-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs font-black uppercase tracking-wider shadow-md shadow-indigo-500/25 transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition-colors cursor-pointer"
             >
-              <Plus className="w-4 h-4 stroke-3" />
-              <span>Nova Tabela</span>
+              <Plus className="w-3.5 h-3.5" />
+              <span>Nova tabela</span>
             </button>
           </div>
         </div>

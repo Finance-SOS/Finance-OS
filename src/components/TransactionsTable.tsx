@@ -437,173 +437,151 @@ export function TransactionsTable({
 
       {/* Quick Summary Cards (Interactive Filters) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 print:hidden">
-        {/* Card 1: Total Faturas (Apenas Despesas) */}
-        <div 
+        {/* Card 1: Total Faturas */}
+        <div
           onClick={() => {
             setStatusFilter('all');
             setTypeFilter(typeFilter === 'expense' ? 'all' : 'expense');
           }}
-          className={`card-hover-fx bg-white dark:bg-[#111726] border rounded-2xl p-4.5 px-5 flex flex-col justify-between group transition-all cursor-pointer relative overflow-hidden ${
+          className={`card-hover-fx bg-white dark:bg-[#13151a] border rounded-2xl p-5 flex flex-col justify-between group cursor-pointer shadow-2xs ${
             statusFilter === 'all' && typeFilter === 'expense'
-              ? 'border-indigo-500 shadow-md ring-2 ring-indigo-500/20 dark:ring-indigo-500/30 -translate-y-0.5'
-              : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-xs hover:-translate-y-0.5'
-          } border-t-[3px] border-t-indigo-500`}
-          title="Clique para filtrar apenas as faturas (despesas)"
+              ? 'border-indigo-500 ring-2 ring-indigo-500/15'
+              : 'border-zinc-200 dark:border-[#242730]'
+          }`}
+          title="Filtrar apenas faturas (despesas)"
         >
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="flex items-center gap-2">
-                <p className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400">Total Faturas</p>
-                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20 font-mono-numbers">
-                  {summaryMetrics.totalCount} faturas
-                </span>
-              </div>
-              <p className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-zinc-100 font-mono-numbers mt-1.5 drop-shadow-xs">
-                {formatCurrency(summaryMetrics.total)}
-              </p>
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Total em faturas</p>
+              <span className="text-[11px] font-medium text-zinc-400 dark:text-zinc-500 font-mono-numbers">
+                {summaryMetrics.totalCount}
+              </span>
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-500/20 group-hover:scale-110 transition-transform shrink-0">
-              <Receipt className="w-5 h-5 stroke-[2.2]" />
-            </div>
+            <p className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100 font-mono-numbers tracking-tight">
+              {formatCurrency(summaryMetrics.total)}
+            </p>
           </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-white/5 flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-zinc-400">
-            <span>Soma exclusiva de despesas</span>
-            <span className={`text-[11px] font-black transition-colors ${typeFilter === 'expense' && statusFilter === 'all' ? 'text-indigo-600 dark:text-indigo-400' : 'group-hover:text-slate-800 dark:group-hover:text-zinc-200'}`}>
-              {typeFilter === 'expense' && statusFilter === 'all' ? '● Só faturas' : 'Filtrar faturas →'}
+          <div className="mt-3.5 pt-2.5 border-t border-zinc-100 dark:border-[#20232b] flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+            <span>Despesas do período</span>
+            <span className={`font-medium ${typeFilter === 'expense' && statusFilter === 'all' ? 'text-indigo-600 dark:text-indigo-400' : 'text-zinc-600 dark:text-zinc-300'}`}>
+              {typeFilter === 'expense' && statusFilter === 'all' ? 'Ativo' : 'Filtrar'}
             </span>
           </div>
         </div>
 
-        {/* Card 2: Liquidadas */}
-        <div 
+        {/* Card 2: Pagas */}
+        <div
           onClick={() => {
             setTypeFilter('expense');
             setStatusFilter(statusFilter === 'paid' ? 'all' : 'paid');
           }}
-          className={`card-hover-fx bg-white dark:bg-[#111726] border rounded-2xl p-4.5 px-5 flex flex-col justify-between group transition-all cursor-pointer relative overflow-hidden ${
+          className={`card-hover-fx bg-white dark:bg-[#13151a] border rounded-2xl p-5 flex flex-col justify-between group cursor-pointer shadow-2xs ${
             statusFilter === 'paid' && typeFilter !== 'income'
-              ? 'border-emerald-500 shadow-md ring-2 ring-emerald-500/20 dark:ring-emerald-500/30 -translate-y-0.5'
-              : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-xs hover:-translate-y-0.5'
-          } border-t-[3px] border-t-emerald-500`}
-          title="Clique para filtrar apenas faturas pagas"
+              ? 'border-emerald-500 ring-2 ring-emerald-500/15'
+              : 'border-zinc-200 dark:border-[#242730]'
+          }`}
+          title="Filtrar faturas pagas"
         >
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="flex items-center gap-2">
-                <p className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400">Faturas Pagas</p>
-                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 font-mono-numbers">
-                  {summaryMetrics.paidCount} pagas ({summaryMetrics.paidPercentage.toFixed(0)}%)
-                </span>
-              </div>
-              <p className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 font-mono-numbers mt-1.5 drop-shadow-xs">
-                {formatCurrency(summaryMetrics.paid)}
-              </p>
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Pagas</p>
+              <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 font-mono-numbers">
+                {summaryMetrics.paidCount} ({summaryMetrics.paidPercentage.toFixed(0)}%)
+              </span>
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20 group-hover:scale-110 transition-transform shrink-0">
-              <CheckCircle2 className="w-5 h-5 stroke-[2.2]" />
-            </div>
+            <p className="text-2xl font-semibold text-emerald-600 dark:text-emerald-400 font-mono-numbers tracking-tight">
+              {formatCurrency(summaryMetrics.paid)}
+            </p>
           </div>
-          {/* Progress Bar */}
-          <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-white/5 flex flex-col gap-1.5">
-            <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-              <div 
+          <div className="mt-3.5 pt-2.5 border-t border-zinc-100 dark:border-[#20232b] space-y-2">
+            <div className="w-full h-1.5 bg-zinc-100 dark:bg-[#22252e] rounded-full overflow-hidden">
+              <div
                 className="h-full bg-emerald-500 rounded-full transition-all duration-500"
                 style={{ width: `${Math.min(100, summaryMetrics.paidPercentage)}%` }}
               />
             </div>
-            <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-zinc-400">
+            <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
               <span>{summaryMetrics.paidPercentage.toFixed(0)}% quitado</span>
-              <span className={`text-[11px] font-black transition-colors ${statusFilter === 'paid' && typeFilter !== 'income' ? 'text-emerald-600 dark:text-emerald-400' : 'group-hover:text-emerald-500'}`}>
-                {statusFilter === 'paid' && typeFilter !== 'income' ? '● Filtro ativo' : 'Filtrar pagas →'}
+              <span className={`font-medium ${statusFilter === 'paid' && typeFilter !== 'income' ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-600 dark:text-zinc-300'}`}>
+                {statusFilter === 'paid' && typeFilter !== 'income' ? 'Ativo' : 'Filtrar'}
               </span>
             </div>
           </div>
         </div>
 
         {/* Card 3: Pendentes */}
-        <div 
+        <div
           onClick={() => {
             setTypeFilter('expense');
             setStatusFilter(statusFilter === 'pending' ? 'all' : 'pending');
           }}
-          className={`card-hover-fx bg-white dark:bg-[#111726] border rounded-2xl p-4.5 px-5 flex flex-col justify-between group transition-all cursor-pointer relative overflow-hidden ${
+          className={`card-hover-fx bg-white dark:bg-[#13151a] border rounded-2xl p-5 flex flex-col justify-between group cursor-pointer shadow-2xs ${
             statusFilter === 'pending' && typeFilter !== 'income'
-              ? 'border-amber-500 shadow-md ring-2 ring-amber-500/20 dark:ring-amber-500/30 -translate-y-0.5'
-              : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-xs hover:-translate-y-0.5'
-          } border-t-[3px] border-t-amber-500`}
-          title="Clique para filtrar apenas faturas pendentes"
+              ? 'border-amber-500 ring-2 ring-amber-500/15'
+              : 'border-zinc-200 dark:border-[#242730]'
+          }`}
+          title="Filtrar faturas pendentes"
         >
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="flex items-center gap-2">
-                <p className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400">Pendentes</p>
-                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 font-mono-numbers">
-                  {summaryMetrics.pendingCount} pendentes
-                </span>
-              </div>
-              <p className="text-2xl sm:text-3xl font-black text-amber-600 dark:text-amber-400 font-mono-numbers mt-1.5 drop-shadow-xs">
-                {formatCurrency(summaryMetrics.pending)}
-              </p>
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Pendentes</p>
+              <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400 font-mono-numbers">
+                {summaryMetrics.pendingCount}
+              </span>
             </div>
-            <div className="w-11 h-11 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-500/20 group-hover:scale-110 transition-transform shrink-0">
-              <Clock className="w-5 h-5 stroke-[2.2]" />
-            </div>
+            <p className="text-2xl font-semibold text-amber-600 dark:text-amber-400 font-mono-numbers tracking-tight">
+              {formatCurrency(summaryMetrics.pending)}
+            </p>
           </div>
-          {/* Progress Bar */}
-          <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-white/5 flex flex-col gap-1.5">
-            <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-              <div 
+          <div className="mt-3.5 pt-2.5 border-t border-zinc-100 dark:border-[#20232b] space-y-2">
+            <div className="w-full h-1.5 bg-zinc-100 dark:bg-[#22252e] rounded-full overflow-hidden">
+              <div
                 className="h-full bg-amber-500 rounded-full transition-all duration-500"
                 style={{ width: `${Math.min(100, summaryMetrics.pendingPercentage)}%` }}
               />
             </div>
-            <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-zinc-400">
-              <span>{summaryMetrics.pendingPercentage.toFixed(0)}% a vencer</span>
-              <span className={`text-[11px] font-black transition-colors ${statusFilter === 'pending' && typeFilter !== 'income' ? 'text-amber-600 dark:text-amber-400' : 'group-hover:text-amber-500'}`}>
-                {statusFilter === 'pending' && typeFilter !== 'income' ? '● Filtro ativo' : 'Filtrar pendentes →'}
+            <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+              <span>{summaryMetrics.pendingPercentage.toFixed(0)}% em aberto</span>
+              <span className={`font-medium ${statusFilter === 'pending' && typeFilter !== 'income' ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-600 dark:text-zinc-300'}`}>
+                {statusFilter === 'pending' && typeFilter !== 'income' ? 'Ativo' : 'Filtrar'}
               </span>
             </div>
           </div>
         </div>
 
-        {/* Card 4: Receitas / Entradas (Separado do Total de Faturas) */}
-        <div 
+        {/* Card 4: Receitas */}
+        <div
           onClick={() => {
             setStatusFilter('all');
             setTypeFilter(typeFilter === 'income' ? 'all' : 'income');
           }}
-          className={`card-hover-fx bg-white dark:bg-[#111726] border rounded-2xl p-4.5 px-5 flex flex-col justify-between group transition-all cursor-pointer relative overflow-hidden ${
+          className={`card-hover-fx bg-white dark:bg-[#13151a] border rounded-2xl p-5 flex flex-col justify-between group cursor-pointer shadow-2xs ${
             typeFilter === 'income'
-              ? 'border-teal-500 shadow-md ring-2 ring-teal-500/20 dark:ring-teal-500/30 -translate-y-0.5'
-              : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-xs hover:-translate-y-0.5'
-          } border-t-[3px] border-t-teal-500`}
-          title="Clique para listar apenas as receitas e entradas"
+              ? 'border-emerald-500 ring-2 ring-emerald-500/15'
+              : 'border-zinc-200 dark:border-[#242730]'
+          }`}
+          title="Listar apenas receitas"
         >
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="flex items-center gap-2">
-                <p className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400">Total Receitas</p>
-                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-700 dark:text-teal-300 border border-teal-500/20 font-mono-numbers">
-                  {summaryMetrics.incomeCount} {summaryMetrics.incomeCount === 1 ? 'vencida/recebida' : 'vencidas/recebidas'}
-                </span>
-              </div>
-              <p className="text-2xl sm:text-3xl font-black text-teal-600 dark:text-teal-400 font-mono-numbers mt-1.5 drop-shadow-xs">
-                +{formatCurrency(summaryMetrics.incomeTotal)}
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Receitas</p>
+              <span className="text-[11px] font-medium text-zinc-400 dark:text-zinc-500 font-mono-numbers">
+                {summaryMetrics.incomeCount} recebidas
+              </span>
+            </div>
+            <p className="text-2xl font-semibold text-emerald-600 dark:text-emerald-400 font-mono-numbers tracking-tight">
+              +{formatCurrency(summaryMetrics.incomeTotal)}
+            </p>
+            {summaryMetrics.pendingIncomeTotal > 0 && (
+              <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400 font-mono-numbers mt-1">
+                +{formatCurrency(summaryMetrics.pendingIncomeTotal)} a vencer ({summaryMetrics.pendingIncomeCount})
               </p>
-              {summaryMetrics.pendingIncomeTotal > 0 && (
-                <p className="text-[11px] font-bold text-amber-600 dark:text-amber-400 font-mono-numbers mt-1">
-                  +{formatCurrency(summaryMetrics.pendingIncomeTotal)} a vencer ({summaryMetrics.pendingIncomeCount})
-                </p>
-              )}
-            </div>
-            <div className="w-11 h-11 rounded-2xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center border border-teal-500/20 group-hover:scale-110 transition-transform shrink-0">
-              <TrendingUp className="w-5 h-5 stroke-[2.2]" />
-            </div>
+            )}
           </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-white/5 flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-zinc-400">
-            <span>{summaryMetrics.pendingIncomeCount > 0 ? 'Soma apenas receitas vencidas' : 'Entradas separadas das faturas'}</span>
-            <span className={`text-[11px] font-black transition-colors ${typeFilter === 'income' ? 'text-teal-600 dark:text-teal-400' : 'group-hover:text-teal-500'}`}>
-              {typeFilter === 'income' ? '● Só receitas' : 'Filtrar receitas →'}
+          <div className="mt-3.5 pt-2.5 border-t border-zinc-100 dark:border-[#20232b] flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+            <span>{summaryMetrics.pendingIncomeCount > 0 ? 'Receitas vencidas' : 'Entradas do período'}</span>
+            <span className={`font-medium ${typeFilter === 'income' ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-600 dark:text-zinc-300'}`}>
+              {typeFilter === 'income' ? 'Ativo' : 'Filtrar'}
             </span>
           </div>
         </div>

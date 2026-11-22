@@ -198,22 +198,22 @@ export function CustomSelect({
   // Size classes
   const sizeClasses = {
     xs: 'px-2 py-1 text-[11px] rounded-lg gap-1.5 min-h-7',
-    sm: 'px-2.5 py-1.5 text-xs rounded-xl gap-1.5 min-h-8.5',
-    md: 'px-3.5 py-2 text-xs rounded-2xl gap-2 min-h-9.5',
-    lg: 'px-3.5 py-2.5 text-xs sm:text-sm rounded-2xl gap-2 min-h-10.5',
+    sm: 'px-2.5 py-1.5 text-xs rounded-lg gap-1.5 min-h-8.5',
+    md: 'px-3 py-2 text-xs rounded-xl gap-2 min-h-9',
+    lg: 'px-3.5 py-2.5 text-xs sm:text-sm rounded-xl gap-2 min-h-10.5',
   }[size];
 
   // Variant classes
   const variantClasses = {
     default: isOpen
-      ? 'bg-white dark:bg-slate-900 border-indigo-500 dark:border-indigo-400 ring-2 ring-indigo-500/20 text-slate-900 dark:text-white shadow-md shadow-indigo-500/10'
-      : 'bg-linear-to-b from-white to-slate-50/90 dark:from-[#0f172a] dark:to-[#0a0f1d] border-slate-200/90 dark:border-slate-700/85 hover:border-indigo-300 dark:hover:border-indigo-500/50 text-slate-800 dark:text-zinc-100 shadow-xs',
+      ? 'bg-white dark:bg-[#181b21] border-indigo-500 dark:border-indigo-400 ring-2 ring-indigo-500/15 text-zinc-900 dark:text-white'
+      : 'bg-white dark:bg-[#13151a] border-zinc-200 dark:border-[#272a34] hover:border-zinc-300 dark:hover:border-[#363a47] text-zinc-800 dark:text-zinc-100',
     indigo: isOpen
-      ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-500 dark:border-indigo-400 ring-2 ring-indigo-500/25 text-indigo-700 dark:text-indigo-200 shadow-md shadow-indigo-500/15'
-      : 'bg-linear-to-b from-indigo-50/80 to-white dark:from-indigo-950/40 dark:to-slate-900 border-indigo-200 dark:border-indigo-500/35 hover:border-indigo-400 dark:hover:border-indigo-400 text-indigo-600 dark:text-indigo-300 shadow-xs',
+      ? 'bg-indigo-50/70 dark:bg-indigo-950/50 border-indigo-500 dark:border-indigo-400 ring-2 ring-indigo-500/15 text-indigo-700 dark:text-indigo-200'
+      : 'bg-indigo-50/50 dark:bg-indigo-950/30 border-indigo-200 dark:border-indigo-500/30 hover:border-indigo-300 dark:hover:border-indigo-400 text-indigo-700 dark:text-indigo-300',
     subtle: isOpen
-      ? 'bg-white dark:bg-slate-800 border-indigo-400 dark:border-indigo-500 text-indigo-600 dark:text-indigo-300 ring-2 ring-indigo-500/20'
-      : 'bg-slate-50/90 dark:bg-slate-800/80 border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-500/40 text-slate-700 dark:text-zinc-200',
+      ? 'bg-white dark:bg-[#181b21] border-indigo-500 dark:border-indigo-400 text-zinc-900 dark:text-zinc-100 ring-2 ring-indigo-500/15'
+      : 'bg-zinc-50 dark:bg-[#181b21] border-zinc-200 dark:border-[#272a34] hover:border-zinc-300 dark:hover:border-[#363a47] text-zinc-700 dark:text-zinc-200',
   }[variant];
 
   return (
@@ -227,7 +227,7 @@ export function CustomSelect({
         title={title}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        className={`header-tactile-btn w-full flex items-center justify-between border font-extrabold transition-all duration-200 outline-none cursor-pointer select-none group ${sizeClasses} ${variantClasses} ${
+        className={`w-full flex items-center justify-between border font-medium transition-colors outline-none cursor-pointer select-none group ${sizeClasses} ${variantClasses} ${
           disabled ? 'opacity-50 cursor-not-allowed' : ''
         } ${triggerClassName}`}
       >
@@ -297,12 +297,9 @@ export function CustomSelect({
                   maxWidth: 'min(92vw, 340px)',
                   zIndex: 9999,
                 }}
-                className="rounded-2xl bg-white/95 dark:bg-[#0f172a]/95 backdrop-blur-xl border border-slate-200/95 dark:border-slate-700/90 shadow-2xl shadow-slate-900/20 dark:shadow-black/70 p-1.5 overflow-hidden"
+                className="rounded-xl bg-white dark:bg-[#14161b] border border-zinc-200 dark:border-[#272a34] shadow-lg shadow-black/8 dark:shadow-black/45 p-1 overflow-hidden"
               >
-                {/* Top subtle gradient beam */}
-                <div className="absolute inset-x-4 top-0 h-[2px] bg-linear-to-r from-transparent via-indigo-500/60 to-transparent pointer-events-none" />
-
-                <div className="max-h-64 overflow-y-auto custom-scrollbar space-y-0.5 pr-0.5">
+                <div className="max-h-64 overflow-y-auto custom-scrollbar space-y-0.5">
                   {options
                     .filter(opt => !opt.disabled)
                     .map((opt, idx) => {
@@ -323,12 +320,12 @@ export function CustomSelect({
                             onChange(String(opt.value));
                             closeMenu();
                           }}
-                          className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-xs transition-all duration-150 cursor-pointer text-left group/opt ${
+                          className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-lg text-xs transition-colors cursor-pointer text-left group/opt ${
                             isSelected
-                              ? 'bg-linear-to-r from-indigo-500/12 via-indigo-500/8 to-violet-500/10 dark:from-indigo-500/25 dark:via-indigo-500/15 dark:to-violet-500/15 text-indigo-600 dark:text-indigo-300 font-black border border-indigo-500/20 shadow-2xs'
+                              ? 'bg-zinc-100 dark:bg-[#20232c] text-zinc-900 dark:text-white font-semibold'
                               : isHighlighted
-                              ? 'bg-slate-100/90 dark:bg-slate-800/90 text-slate-900 dark:text-white font-bold translate-x-0.5'
-                              : 'text-slate-700 dark:text-zinc-300 font-semibold hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
+                              ? 'bg-zinc-50 dark:bg-[#1a1d24] text-zinc-900 dark:text-white font-medium'
+                              : 'text-zinc-700 dark:text-zinc-300 font-medium hover:bg-zinc-50 dark:hover:bg-[#1a1d24]'
                           }`}
                         >
                           <span className="flex items-center gap-2 min-w-0 truncate">

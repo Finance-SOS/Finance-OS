@@ -296,20 +296,11 @@ export default function App() {
   };
 
   if (!token) {
-    return <Auth onLogin={handleLogin} />;
+    return <Auth onLogin={handleLogin} isDark={isDark} onToggleDark={() => setIsDark(prev => !prev)} />;
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#090d16] text-slate-900 dark:text-zinc-100 transition-colors duration-200 relative overflow-x-hidden antialiased flex flex-col">
-      {/* Ambient Animated Background Orbs */}
-      {preferences.animatedBg !== false && (
-        <div className="fixed inset-0 pointer-events-none overflow-hidden z-0 print:hidden">
-          <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-indigo-500/8 dark:bg-indigo-500/12 blur-3xl animate-float-slow" />
-          <div className="absolute top-1/3 -right-32 w-96 h-96 rounded-full bg-emerald-500/6 dark:bg-emerald-500/10 blur-3xl animate-float-reverse" />
-          <div className="absolute -bottom-32 left-1/3 w-96 h-96 rounded-full bg-violet-500/6 dark:bg-violet-500/10 blur-3xl animate-float-slow" />
-        </div>
-      )}
-
+    <div className="min-h-screen bg-[#f6f7f9] dark:bg-[#0b0c0f] text-zinc-900 dark:text-zinc-100 relative overflow-x-hidden antialiased flex flex-col">
       {/* Top Header Component */}
       <Header
         currentTab={currentTab}
@@ -340,14 +331,14 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 w-full max-w-350 mx-auto px-4 sm:px-6 lg:px-8 pb-24 lg:pb-8 flex flex-col gap-6 relative z-10">
+      <main className="flex-1 w-full max-w-350 mx-auto px-4 sm:px-6 lg:px-8 pb-24 lg:pb-10 flex flex-col gap-6 relative z-10">
         <AnimatePresence mode="wait">
           <motion.div 
             key={currentTab}
-            initial={{ opacity: 0, y: 14, scale: 0.992 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -10, scale: 0.995 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
             className="dashboard-element flex-1 flex flex-col pb-6"
           >
             {currentTab === 'overview' && (
@@ -418,29 +409,31 @@ export default function App() {
       </main>
 
       {/* Desktop Productivity & Shortcuts Footer */}
-      <footer className="hidden lg:flex w-full max-w-350 mx-auto px-8 py-4 border-t border-slate-200/60 dark:border-slate-800/60 items-center justify-between text-[11px] font-bold text-slate-400 dark:text-zinc-500 print:hidden">
-        <div className="flex items-center gap-4">
-          <span>Finanças Pro • Gestão Pessoal Inteligente</span>
-        </div>
+      <footer className="hidden lg:flex w-full max-w-350 mx-auto px-8 py-4 border-t border-zinc-200/80 dark:border-[#20232b] items-center justify-between text-[11px] font-medium text-zinc-400 dark:text-zinc-500 print:hidden">
         <div className="flex items-center gap-3">
-          <span className="flex items-center gap-1">
-            <kbd className="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-zinc-300 font-mono text-[10px]">N</kbd>
-            Nova Fatura
+          <span className="text-zinc-500 dark:text-zinc-400 font-medium">Finanças</span>
+          <span>•</span>
+          <span>Controle financeiro pessoal</span>
+        </div>
+        <div className="flex items-center gap-3.5">
+          <span className="flex items-center gap-1.5">
+            <kbd className="px-1.5 py-0.5 rounded bg-zinc-200/70 dark:bg-[#1a1d24] border border-zinc-300/60 dark:border-[#2a2d37] text-zinc-600 dark:text-zinc-300 font-mono text-[10px]">N</kbd>
+            Nova fatura
           </span>
-          <span className="flex items-center gap-1">
-            <kbd className="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-zinc-300 font-mono text-[10px]">1-5</kbd>
-            Navegar Abas
+          <span className="flex items-center gap-1.5">
+            <kbd className="px-1.5 py-0.5 rounded bg-zinc-200/70 dark:bg-[#1a1d24] border border-zinc-300/60 dark:border-[#2a2d37] text-zinc-600 dark:text-zinc-300 font-mono text-[10px]">1-5</kbd>
+            Abas
           </span>
-          <span className="flex items-center gap-1">
-            <kbd className="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-zinc-300 font-mono text-[10px]">O</kbd>
+          <span className="flex items-center gap-1.5">
+            <kbd className="px-1.5 py-0.5 rounded bg-zinc-200/70 dark:bg-[#1a1d24] border border-zinc-300/60 dark:border-[#2a2d37] text-zinc-600 dark:text-zinc-300 font-mono text-[10px]">O</kbd>
             Notas
           </span>
-          <span className="flex items-center gap-1">
-            <kbd className="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-zinc-300 font-mono text-[10px]">P</kbd>
+          <span className="flex items-center gap-1.5">
+            <kbd className="px-1.5 py-0.5 rounded bg-zinc-200/70 dark:bg-[#1a1d24] border border-zinc-300/60 dark:border-[#2a2d37] text-zinc-600 dark:text-zinc-300 font-mono text-[10px]">P</kbd>
             Privacidade
           </span>
-          <span className="flex items-center gap-1">
-            <kbd className="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-zinc-300 font-mono text-[10px]">D</kbd>
+          <span className="flex items-center gap-1.5">
+            <kbd className="px-1.5 py-0.5 rounded bg-zinc-200/70 dark:bg-[#1a1d24] border border-zinc-300/60 dark:border-[#2a2d37] text-zinc-600 dark:text-zinc-300 font-mono text-[10px]">D</kbd>
             Tema
           </span>
         </div>

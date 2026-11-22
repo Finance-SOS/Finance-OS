@@ -240,23 +240,23 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
   return (
     <>
       {/* Floating Action Button (Stacked above the calculator) */}
-      <div className="fixed bottom-35 lg:bottom-24 right-4 sm:right-6 z-40">
+      <div className="fixed bottom-33 lg:bottom-20 right-4 sm:right-6 z-40">
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center text-white hover:scale-110 active:scale-95 transition-all shadow-xl border-t border-white/40 ring-1 ring-white/20 cursor-pointer relative ${
+          className={`w-11 h-11 rounded-xl flex items-center justify-center transition-colors shadow-md cursor-pointer relative border ${
             isOpen 
-              ? 'bg-linear-to-br from-amber-600 to-orange-700 shadow-orange-500/40 ring-2 ring-amber-400' 
-              : 'bg-linear-to-br from-amber-500 via-amber-600 to-orange-600 shadow-amber-500/35 hover:shadow-amber-500/50'
+              ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100' 
+              : 'bg-white dark:bg-[#161920] text-zinc-700 dark:text-zinc-200 border-zinc-200 dark:border-[#2a2d37] hover:bg-zinc-50 dark:hover:bg-[#1e222b]'
           }`}
-          title="Bloco de Notas Financeiras (Atalho: O)"
+          title="Bloco de Notas (O)"
           aria-label="Abrir Bloco de Notas"
         >
-          <StickyNote className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2]" />
+          <StickyNote className="w-4.5 h-4.5 stroke-[2]" />
           
           {/* Badge count */}
           {notes.length > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 px-1.5 min-w-5 h-5 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-[10px] font-black flex items-center justify-center shadow-md border-2 border-white dark:border-slate-900">
+            <span className="absolute -top-1.5 -right-1.5 px-1 min-w-4.5 h-4.5 rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[10px] font-semibold flex items-center justify-center border border-white dark:border-[#0b0c0f]">
               {notes.length}
             </span>
           )}

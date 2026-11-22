@@ -3,7 +3,7 @@ import { Transaction } from '../../types';
 import { formatCurrency, formatDate } from '../../lib/utils';
 import { setDayInDateString, getDayFromDateString } from '../../lib/dateUtils';
 import { getCategoryLabel, getCategoryColor } from '../../lib/settings';
-import { AlertTriangle, ChevronRight, Check, Calendar } from 'lucide-react';
+import { AlertCircle, ChevronRight, Check, Calendar } from 'lucide-react';
 import { CustomSelect } from '../ui/CustomSelect';
 
 export interface UpcomingInvoiceItem extends Transaction {
@@ -33,23 +33,33 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
   if (upcomingInvoices.length === 0) return null;
 
   return (
-    <div className="bg-amber-500/5 dark:bg-amber-950/20 border border-amber-500/30 rounded-2xl p-5 shadow-xs transition-all">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-amber-500/20">
+    <div className="bg-white dark:bg-[#13151a] border border-amber-200 dark:border-amber-900/50 rounded-2xl p-5 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-zinc-100 dark:border-[#20232b]">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-500/30 shrink-0">
-            <AlertTriangle className="w-5 h-5 stroke-[2.2]" />
-          </div>
+          <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
           <div>
-            <h3 className="text-sm font-black text-slate-900 dark:text-zinc-100 flex items-center gap-2">
-              Alertas de Vencimento
-              <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30">
-                {upcomingInvoices.length} {upcomingInvoices.length === 1 ? 'fatura requer atenção' : 'faturas requerem atenção'}
+            <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2 flex-wrap">
+              <span>Vencimentos próximos</span>
+              <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300">
+                {upcomingInvoices.length} {upcomingInvoices.length === 1 ? 'fatura' : 'faturas'}
               </span>
             </h3>
-            <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">
-              {overdueCount > 0 && <span className="text-rose-600 dark:text-rose-400 font-black mr-2">⚠️ {overdueCount} atrasada(s)</span>}
-              {dueTodayCount > 0 && <span className="text-amber-600 dark:text-amber-400 font-black mr-2">🚨 {dueTodayCount} vence(m) hoje</span>}
-              {dueSoonCount > 0 && <span className="text-blue-600 dark:text-blue-400 font-black">⏳ {dueSoonCount} vence(m) nos próximos {reminderDays} dias</span>}
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+              {overdueCount > 0 && (
+                <span className="text-rose-600 dark:text-rose-400 font-medium">
+                  {overdueCount} atrasada(s)
+                </span>
+              )}
+              {dueTodayCount > 0 && (
+                <span className="text-amber-600 dark:text-amber-400 font-medium">
+                  {dueTodayCount} vence(m) hoje
+                </span>
+              )}
+              {dueSoonCount > 0 && (
+                <span>
+                  {dueSoonCount} nos próximos {reminderDays} dias
+                </span>
+              )}
             </p>
           </div>
         </div>
@@ -57,13 +67,13 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
         <button
           type="button"
           onClick={onNavigateToPending}
-          className="text-xs font-black text-amber-700 dark:text-amber-300 hover:text-amber-800 dark:hover:text-amber-200 inline-flex items-center gap-1 cursor-pointer self-start sm:self-auto"
+          className="text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white inline-flex items-center gap-1 cursor-pointer self-start sm:self-auto"
         >
-          Ver todas as pendentes <ChevronRight className="w-3.5 h-3.5" />
+          Ver pendentes <ChevronRight className="w-3.5 h-3.5" />
         </button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-4">
         {upcomingInvoices.slice(0, 6).map((tx) => {
           const catColor = getCategoryColor(tx.category || 'outros');
           const catLabel = getCategoryLabel(tx.category || 'outros');
@@ -71,45 +81,43 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
           let badgeText = '';
           let badgeClass = '';
           if (tx.urgency === 'overdue') {
-            badgeText = `Atrasada há ${Math.abs(tx.diffDays)} dia(s)`;
-            badgeClass = 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30';
+            badgeText = `Atrasada há ${Math.abs(tx.diffDays)}d`;
+            badgeClass = 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300';
           } else if (tx.urgency === 'today') {
-            badgeText = 'Vence Hoje!';
-            badgeClass = 'bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-500/40 animate-pulse';
+            badgeText = 'Vence hoje';
+            badgeClass = 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300';
           } else {
-            badgeText = `Vence em ${tx.diffDays} dia(s)`;
-            badgeClass = 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30';
+            badgeText = `Em ${tx.diffDays}d`;
+            badgeClass = 'bg-zinc-100 text-zinc-600 dark:bg-[#1e212a] dark:text-zinc-300';
           }
 
           return (
-            <div 
+            <div
               key={tx.id}
-              className="bg-white dark:bg-[#111726] border border-amber-500/20 dark:border-amber-500/20 p-3.5 rounded-xl shadow-xs flex flex-col justify-between gap-3 hover:border-amber-500/50 transition-all"
+              className="bg-zinc-50/70 dark:bg-[#181b21] border border-zinc-200/80 dark:border-[#272a34] p-3.5 rounded-xl flex flex-col justify-between gap-3"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <span 
-                    className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md truncate max-w-28 text-white"
-                    style={{ backgroundColor: catColor }}
-                  >
-                    {catLabel}
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-zinc-600 dark:text-zinc-300 truncate max-w-32">
+                    <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: catColor }} />
+                    <span className="truncate">{catLabel}</span>
                   </span>
-                  <span className={`text-[10px] font-black px-2 py-0.5 rounded-md border whitespace-nowrap shrink-0 ${badgeClass}`}>
+                  <span className={`text-[11px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap shrink-0 ${badgeClass}`}>
                     {badgeText}
                   </span>
                 </div>
 
-                <h4 className="text-xs font-black text-slate-900 dark:text-zinc-100 truncate mb-1" title={tx.description}>
+                <h4 className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100 truncate" title={tx.description}>
                   {tx.description}
                 </h4>
-                <p className="text-[11px] font-bold text-slate-400 dark:text-zinc-500 flex items-center gap-1">
-                  <Calendar className="w-3 h-3 text-slate-400 dark:text-zinc-500 shrink-0" />
-                  <span>Vencimento: {formatDate(tx.date)}</span>
+                <p className="text-[11px] text-zinc-500 dark:text-zinc-400 flex items-center gap-1 mt-1">
+                  <Calendar className="w-3 h-3 shrink-0" />
+                  <span>{formatDate(tx.date)}</span>
                 </p>
               </div>
 
-              <div className="pt-2.5 border-t border-slate-100 dark:border-white/5 flex items-center justify-between gap-2">
-                <span className="text-sm font-black font-mono-numbers text-slate-900 dark:text-white truncate">
+              <div className="pt-2.5 border-t border-zinc-200/70 dark:border-[#242730] flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold font-mono-numbers text-zinc-900 dark:text-zinc-100 truncate">
                   {formatCurrency(tx.amount)}
                 </span>
                 {onUpdateTransaction && (
@@ -123,12 +131,12 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
                           date: setDayInDateString(tx.date, chosenDay),
                         });
                       }}
-                      icon={<Calendar className="w-3 h-3 text-indigo-500" />}
+                      icon={<Calendar className="w-3 h-3 text-zinc-400" />}
                       size="xs"
-                      variant="indigo"
+                      variant="subtle"
                       className="shrink-0"
-                      menuMinWidth={130}
-                      title="Alterar o dia de vencimento desta fatura"
+                      menuMinWidth={125}
+                      title="Alterar dia de vencimento"
                       options={Array.from({ length: 31 }, (_, i) => i + 1).map(d => ({
                         value: d,
                         label: `Dia ${String(d).padStart(2, '0')}`,
@@ -137,11 +145,11 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
                     <button
                       type="button"
                       onClick={() => onUpdateTransaction({ ...tx, isPaid: true })}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 min-h-7 rounded-lg bg-emerald-500/15 hover:bg-emerald-500 text-emerald-700 dark:text-emerald-300 hover:text-white text-[11px] font-black border border-emerald-500/30 transition-all cursor-pointer whitespace-nowrap"
-                      title="Marcar como liquidada"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 min-h-7 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap"
+                      title="Marcar como paga"
                     >
-                      <Check className="w-3 h-3 stroke-3 shrink-0" />
-                      <span>Quitar</span>
+                      <Check className="w-3 h-3 shrink-0" />
+                      <span>Pagar</span>
                     </button>
                   </div>
                 )}

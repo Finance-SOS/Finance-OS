@@ -152,10 +152,14 @@ export function CalculatorWidget() {
     <div className="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-40">
       <button 
         onClick={() => setIsOpen(!isOpen)}
-        className="w-12 h-12 sm:w-14 sm:h-14 bg-linear-to-br from-indigo-500 via-indigo-600 to-violet-600 rounded-2xl flex items-center justify-center text-white hover:scale-110 active:scale-95 transition-all shadow-xl shadow-indigo-500/35 border-t border-white/40 ring-1 ring-white/20 cursor-pointer"
-        title="Calculadora Financeira"
+        className={`w-11 h-11 rounded-xl flex items-center justify-center transition-colors shadow-md cursor-pointer border ${
+          isOpen
+            ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100'
+            : 'bg-white dark:bg-[#161920] text-zinc-700 dark:text-zinc-200 border-zinc-200 dark:border-[#2a2d37] hover:bg-zinc-50 dark:hover:bg-[#1e222b]'
+        }`}
+        title="Calculadora"
       >
-        <CalcIcon className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2]" />
+        <CalcIcon className="w-4.5 h-4.5 stroke-[2]" />
       </button>
 
       <AnimatePresence>

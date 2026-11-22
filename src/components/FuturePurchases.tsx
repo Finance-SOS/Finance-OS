@@ -6,7 +6,6 @@ import {
   TrendingUp,
   CheckCircle2,
   AlertTriangle,
-  Sparkles,
   Trash2,
   Edit2,
   Clock,
@@ -434,65 +433,53 @@ export function FuturePurchases({
       {/* 1. TOP KPIs & VIABILITY BANNER */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Card 1: Total Planejado */}
-        <div className="card-hover-fx bg-white dark:bg-[#111726] border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 shadow-xs flex flex-col justify-between">
+        <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-400">
-              Compras Simuladas
+            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              Compras simuladas
             </span>
-            <div className="w-9 h-9 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-              <ShoppingBag className="w-4 h-4" />
-            </div>
+            <ShoppingBag className="w-4 h-4 text-zinc-400" />
           </div>
-          <div className="mt-3">
-            <div className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+          <div className="mt-2.5">
+            <div className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight font-mono-numbers">
               {formatCurrency(kpis.totalSimulatedValue)}
             </div>
-            <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 mt-1">
-              {kpis.simulatedCount} de {kpis.plannedCount} planejadas ativas no simulador
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+              {kpis.simulatedCount} de {kpis.plannedCount} ativas no simulador
             </p>
           </div>
         </div>
 
         {/* Card 2: Impacto Mensal Máximo */}
-        <div className="card-hover-fx bg-white dark:bg-[#111726] border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 shadow-xs flex flex-col justify-between">
+        <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-400">
-              Pico Mensal Simulado
+            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              Pico mensal simulado
             </span>
-            <div className="w-9 h-9 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center">
-              <Layers className="w-4 h-4" />
-            </div>
+            <Layers className="w-4 h-4 text-zinc-400" />
           </div>
-          <div className="mt-3">
-            <div className="text-2xl font-black text-violet-600 dark:text-violet-400 tracking-tight">
-              + {formatCurrency(kpis.maxMonthlySimulatedImpact)}
-              <span className="text-xs font-bold text-slate-400 dark:text-zinc-500">/mês</span>
+          <div className="mt-2.5">
+            <div className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight font-mono-numbers">
+              +{formatCurrency(kpis.maxMonthlySimulatedImpact)}
+              <span className="text-xs font-normal text-zinc-400 ml-1">/mês</span>
             </div>
-            <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 mt-1">
-              Maior acréscimo mensal nos próximos {horizonMonths} meses
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+              Maior acréscimo nos próximos {horizonMonths} meses
             </p>
           </div>
         </div>
 
         {/* Card 3: Folga Orçamentária Média */}
-        <div className="card-hover-fx bg-white dark:bg-[#111726] border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 shadow-xs flex flex-col justify-between">
+        <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-400">
-              Saldo Livre Médio ({horizonMonths}m)
+            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              Saldo livre médio ({horizonMonths}m)
             </span>
-            <div
-              className={`w-9 h-9 rounded-2xl flex items-center justify-center ${
-                kpis.avgFreeBalanceAfter >= 0
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                  : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
-              }`}
-            >
-              <TrendingUp className="w-4 h-4" />
-            </div>
+            <TrendingUp className="w-4 h-4 text-zinc-400" />
           </div>
-          <div className="mt-3">
+          <div className="mt-2.5">
             <div
-              className={`text-2xl font-black tracking-tight ${
+              className={`text-2xl font-semibold tracking-tight font-mono-numbers ${
                 kpis.avgFreeBalanceAfter >= 0
                   ? 'text-emerald-600 dark:text-emerald-400'
                   : 'text-rose-600 dark:text-rose-400'
@@ -500,75 +487,71 @@ export function FuturePurchases({
             >
               {formatCurrency(kpis.avgFreeBalanceAfter)}
             </div>
-            <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 mt-1">
-              Receita projetada menos gastos fixos, parcelas e compras
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+              Receita menos fixas, parcelas e compras
             </p>
           </div>
         </div>
 
-        {/* Card 4: Diagnóstico "Cabe no Bolso?" */}
+        {/* Card 4: Diagnóstico */}
         <div
-          className={`card-hover-fx rounded-3xl p-5 border shadow-xs flex flex-col justify-between ${
+          className={`rounded-2xl p-5 border shadow-2xs flex flex-col justify-between ${
             kpis.viability === 'comfortable'
-              ? 'bg-emerald-500/5 dark:bg-emerald-950/20 border-emerald-500/30'
+              ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/50'
               : kpis.viability === 'tight'
-              ? 'bg-amber-500/5 dark:bg-amber-950/20 border-amber-500/30'
+              ? 'bg-amber-50/60 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800/50'
               : kpis.viability === 'exceeded'
-              ? 'bg-rose-500/5 dark:bg-rose-950/20 border-rose-500/30'
-              : 'bg-white dark:bg-[#111726] border-slate-200/80 dark:border-slate-800/80'
+              ? 'bg-rose-50/60 dark:bg-rose-950/20 border-rose-200 dark:border-rose-800/50'
+              : 'bg-white dark:bg-[#13151a] border-zinc-200 dark:border-[#242730]'
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-              Diagnóstico de Viabilidade
+            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              Viabilidade
             </span>
-            {kpis.viability === 'comfortable' && <ShieldCheck className="w-5 h-5 text-emerald-500" />}
-            {kpis.viability === 'tight' && <AlertTriangle className="w-5 h-5 text-amber-500" />}
-            {kpis.viability === 'exceeded' && <AlertTriangle className="w-5 h-5 text-rose-500" />}
-            {kpis.viability === 'no_income' && <Sparkles className="w-5 h-5 text-indigo-500" />}
+            {kpis.viability === 'comfortable' && <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />}
+            {kpis.viability === 'tight' && <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />}
+            {kpis.viability === 'exceeded' && <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400" />}
+            {kpis.viability === 'no_income' && <DollarSign className="w-4 h-4 text-zinc-400" />}
           </div>
-          <div className="mt-3">
-            <div className="text-base font-black text-slate-900 dark:text-white">
-              {kpis.viability === 'comfortable' && 'Cabe no Orçamento!'}
-              {kpis.viability === 'tight' && 'Atenção: Margem Apertada'}
-              {kpis.viability === 'exceeded' && `Orçamento Excedido (${kpis.negativeMonths.length}m)`}
-              {kpis.viability === 'no_income' && 'Defina a Renda Base abaixo'}
+          <div className="mt-2.5">
+            <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+              {kpis.viability === 'comfortable' && 'Cabe no orçamento'}
+              {kpis.viability === 'tight' && 'Margem apertada'}
+              {kpis.viability === 'exceeded' && `Orçamento excedido (${kpis.negativeMonths.length}m)`}
+              {kpis.viability === 'no_income' && 'Defina a renda base'}
             </div>
-            <p className="text-[11px] font-bold text-slate-600 dark:text-zinc-400 mt-1">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
               {kpis.viability === 'comfortable' &&
-                'Suas compras planejadas respeitam a receita projetada dos próximos meses.'}
+                'As compras respeitam a receita projetada dos próximos meses.'}
               {kpis.viability === 'tight' &&
-                `Comprometimento supera 85% em ${kpis.tightMonths.map(m => m.label).join(', ')}.`}
+                `Comprometimento acima de 85% em ${kpis.tightMonths.map(m => m.label).join(', ')}.`}
               {kpis.viability === 'exceeded' &&
-                `Saldo negativo em ${kpis.negativeMonths.map(m => m.label).join(', ')}. Tente parcelar ou adiar +1 mês.`}
+                `Saldo negativo em ${kpis.negativeMonths.map(m => m.label).join(', ')}. Tente parcelar ou adiar.`}
               {kpis.viability === 'no_income' &&
-                'Informe sua receita mensal estimada para calcular a folga livre.'}
+                'Informe sua receita mensal estimada abaixo para simular.'}
             </p>
           </div>
         </div>
       </div>
 
       {/* 2. FORECAST CHART & SCENARIO CONTROLS */}
-      <div className="bg-white dark:bg-[#111726] border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 sm:p-6 shadow-xs">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-100 dark:border-slate-800/80">
+      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 sm:p-6 shadow-2xs">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-zinc-100 dark:border-[#20232b]">
           <div>
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-indigo-500" />
-              <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight">
-                Simulador de Impacto nos Próximos Meses
-              </h3>
-            </div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-zinc-400 mt-0.5">
-              Compare o que já está comprometido (parcelas atuais + contas fixas) com o acréscimo das compras planejadas
+            <h3 className="text-sm sm:text-base font-semibold text-zinc-900 dark:text-zinc-100">
+              Projeção dos próximos meses
+            </h3>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+              Compare o que já está comprometido com o impacto das compras planejadas
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Base Monthly Income Input for Simulation */}
-            <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl px-3 py-1.5">
-              <DollarSign className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-              <span className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 whitespace-nowrap">
-                Renda Base Simulada:
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Base Monthly Income Input */}
+            <div className="flex items-center gap-2 bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#272a34] rounded-xl px-3 py-1.5">
+              <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400 whitespace-nowrap">
+                Renda base:
               </span>
               <input
                 type="number"
@@ -577,45 +560,45 @@ export function FuturePurchases({
                 placeholder={fallbackMonthlyIncome > 0 ? String(Math.round(fallbackMonthlyIncome)) : 'Ex: 5000'}
                 value={customBaseIncome}
                 onChange={e => handleBaseIncomeChange(e.target.value)}
-                className="w-24 bg-transparent text-xs font-black text-slate-900 dark:text-white outline-none"
+                className="w-24 bg-transparent text-xs font-semibold font-mono-numbers text-zinc-900 dark:text-zinc-100 outline-none"
                 title="Receita mensal usada como referência nos meses futuros sem receita cadastrada"
               />
             </div>
 
-            {/* Horizon Selector (6m / 12m) */}
-            <div className="flex items-center bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-1">
+            {/* Horizon Selector */}
+            <div className="flex items-center bg-zinc-100 dark:bg-[#181b21] border border-zinc-200 dark:border-[#272a34] rounded-xl p-0.5">
               <button
                 type="button"
                 onClick={() => setHorizonMonths(6)}
-                className={`px-3 py-1 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                   horizonMonths === 6
-                    ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-white shadow-2xs'
-                    : 'text-slate-500 dark:text-zinc-400'
+                    ? 'bg-white dark:bg-[#242730] text-zinc-900 dark:text-white shadow-2xs'
+                    : 'text-zinc-500 dark:text-zinc-400'
                 }`}
               >
-                6 Meses
+                6 meses
               </button>
               <button
                 type="button"
                 onClick={() => setHorizonMonths(12)}
-                className={`px-3 py-1 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                   horizonMonths === 12
-                    ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-white shadow-2xs'
-                    : 'text-slate-500 dark:text-zinc-400'
+                    ? 'bg-white dark:bg-[#242730] text-zinc-900 dark:text-white shadow-2xs'
+                    : 'text-zinc-500 dark:text-zinc-400'
                 }`}
               >
-                12 Meses
+                12 meses
               </button>
             </div>
 
-            {/* Primary CTA: Add Planned Purchase */}
+            {/* Primary CTA */}
             <button
               type="button"
               onClick={openNewForm}
-              className="flex items-center gap-2 bg-linear-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-wider shadow-md shadow-indigo-500/20 cursor-pointer transition-all"
+              className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-medium cursor-pointer transition-colors"
             >
-              <Plus className="w-4 h-4 stroke-3" />
-              <span>Planejar Compra</span>
+              <Plus className="w-3.5 h-3.5" />
+              <span>Nova compra</span>
             </button>
           </div>
         </div>

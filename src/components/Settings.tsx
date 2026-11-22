@@ -31,7 +31,6 @@ import {
   Layers, 
   ShieldCheck, 
   CheckCircle2, 
-  SlidersHorizontal,
   LogOut,
   Loader2
 } from 'lucide-react';
@@ -543,30 +542,25 @@ export function Settings({
       )}
 
       {/* Top Banner Header */}
-      <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-3 mb-1.5">
-            <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
-              <SlidersHorizontal className="w-5 h-5 stroke-[2.5]" />
-            </div>
-            <div className="flex items-center gap-2.5">
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-zinc-100">
-                Configurações
-              </h1>
-              <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 font-mono font-bold border border-indigo-500/30">
-                v{APP_INFO.version}
-              </span>
-            </div>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+              Preferências da conta
+            </h1>
+            <span className="text-[11px] px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-[#1e212a] text-zinc-500 dark:text-zinc-400 font-mono">
+              v{APP_INFO.version}
+            </span>
           </div>
-          <p className="text-xs font-bold text-slate-500 dark:text-zinc-400 ml-0.5">
-            Personalize a experiência do aplicativo, gerencie dados financeiros e políticas de segurança.
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+            Personalize aparência, categorias, contas, limites mensais e segurança.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           {hasUnsavedChanges && (
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] font-bold border border-amber-500/30">
-              <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-xs font-medium">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
               Alterações pendentes
             </span>
           )}
@@ -575,27 +569,27 @@ export function Settings({
             type="button"
             onClick={handleSave}
             disabled={isSaving}
-            className={`btn-shimmer flex items-center justify-center gap-2 px-5 py-3 rounded-2xl font-black text-xs uppercase tracking-wider transition-all shadow-lg border-t border-white/40 cursor-pointer self-start sm:self-auto shrink-0 ${
+            className={`flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-medium text-xs transition-colors cursor-pointer self-start sm:self-auto shrink-0 ${
               savedSuccess 
-                ? 'bg-linear-to-r from-emerald-600 to-teal-600 text-white shadow-emerald-500/30'
-                : 'bg-linear-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.98] text-white shadow-indigo-500/30 disabled:opacity-60'
+                ? 'bg-emerald-600 text-white'
+                : 'bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-60'
             }`}
-            title="Salvar e enviar imediatamente para o banco de dados MongoDB Atlas (Ctrl + S)"
+            title="Salvar alterações (Ctrl + S)"
           >
             {isSaving ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Enviando ao Banco...</span>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>Salvando...</span>
               </>
             ) : savedSuccess ? (
               <>
-                <CheckCircle2 className="w-4 h-4" />
-                <span>✓ Salvo no Banco de Dados</span>
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Salvo</span>
               </>
             ) : (
               <>
-                <SaveIcon className="w-4 h-4 stroke-[2.5]" />
-                <span>Salvar Alterações</span>
+                <SaveIcon className="w-3.5 h-3.5" />
+                <span>Salvar alterações</span>
               </>
             )}
           </button>

@@ -1,13 +1,9 @@
 import React from 'react';
 import { formatCurrency } from '../../lib/utils';
-import { 
-  Receipt, 
-  TrendingDownIcon, 
-  TrendingUpIcon, 
-  Clock, 
-  CheckCircle2, 
-  CalendarDays, 
-  ChevronRight 
+import {
+  TrendingDownIcon,
+  TrendingUpIcon,
+  ChevronRight,
 } from 'lucide-react';
 
 interface DashboardKPIsProps {
@@ -44,169 +40,158 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
   onNavigateToPaid,
 }) => {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-      
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       {/* Card 1: Total em Faturas */}
-      <div 
+      <div
         onClick={onNavigateToAll}
-        className="card-hover-fx bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 border-t-[3px] border-t-rose-500 rounded-2xl shadow-xs hover:border-rose-400 dark:hover:border-rose-500 p-5 sm:p-6 flex flex-col justify-between group transition-all cursor-pointer"
-        title="Clique para ver todos os lançamentos"
+        className="card-hover-fx bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 flex flex-col justify-between group cursor-pointer shadow-2xs"
+        title="Ver todos os lançamentos"
       >
         <div>
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400 group-hover:text-rose-600 dark:group-hover:text-rose-400 transition-colors">
-              Total em Faturas
+          <div className="flex items-center justify-between gap-2 mb-2.5">
+            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              Total em faturas
             </span>
             {previousMonthsAverageExpense > 0 && (
-              <div 
-                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black border transition-all ${
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium font-mono-numbers ${
                   isHigherThanAverage
-                    ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'
-                    : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                    ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'
+                    : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
                 }`}
-                title="Comparação em relação à média dos últimos 3 meses"
+                title="Em relação à média dos últimos 3 meses"
               >
-                {isHigherThanAverage ? <TrendingUpIcon className="w-3 h-3 stroke-[2.5]" /> : <TrendingDownIcon className="w-3 h-3 stroke-[2.5]" />}
+                {isHigherThanAverage ? (
+                  <TrendingUpIcon className="w-3 h-3" />
+                ) : (
+                  <TrendingDownIcon className="w-3 h-3" />
+                )}
                 <span>{Math.abs(diffPercentage).toFixed(1)}%</span>
-              </div>
+              </span>
             )}
           </div>
 
-          <div className="flex items-baseline justify-between gap-2">
-            <h3 className="text-2xl sm:text-3xl font-black text-rose-600 dark:text-rose-400 tracking-tight font-mono-numbers drop-shadow-xs">
-              {formatCurrency(currentMonthExpense)}
-            </h3>
-            <div className="w-10 h-10 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center border border-rose-500/20 group-hover:scale-105 transition-transform shrink-0">
-              <Receipt className="w-5 h-5 stroke-[2.2]" />
-            </div>
-          </div>
+          <h3 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight font-mono-numbers">
+            {formatCurrency(currentMonthExpense)}
+          </h3>
         </div>
 
-        <div className="mt-4 pt-3 border-t border-slate-200/60 dark:border-white/10 flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-zinc-400">
+        <div className="mt-4 pt-3 border-t border-zinc-100 dark:border-[#20232b] flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
           <span>{filteredTransactionsCount} lançamentos</span>
-          <span className="font-bold text-slate-700 dark:text-zinc-300 flex items-center gap-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-            Ver tabela <ChevronRight className="w-3 h-3" />
+          <span className="font-medium text-zinc-700 dark:text-zinc-300 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 flex items-center gap-0.5 transition-colors">
+            Abrir <ChevronRight className="w-3.5 h-3.5" />
           </span>
         </div>
       </div>
 
       {/* Card 2: Faturas Pendentes */}
-      <div 
+      <div
         onClick={onNavigateToPending}
-        className="card-hover-fx bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 border-t-[3px] border-t-amber-500 rounded-2xl shadow-xs hover:border-amber-400 dark:hover:border-amber-500 p-5 sm:p-6 flex flex-col justify-between group transition-all cursor-pointer"
-        title="Clique para filtrar apenas faturas pendentes"
+        className="card-hover-fx bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 flex flex-col justify-between group cursor-pointer shadow-2xs"
+        title="Filtrar faturas pendentes"
       >
         <div>
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
-              Faturas Pendentes
+          <div className="flex items-center justify-between gap-2 mb-2.5">
+            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              Pendentes
             </span>
             {pendingInvoicesCount > 0 ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping" />
+              <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
                 {pendingInvoicesCount} {pendingInvoicesCount === 1 ? 'aberta' : 'abertas'}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-                <CheckCircle2 className="w-3 h-3" />
-                Zerado
+              <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                Em dia
               </span>
             )}
           </div>
 
-          <div className="flex items-baseline justify-between gap-2">
-            <h3 className={`text-2xl sm:text-3xl font-black tracking-tight font-mono-numbers drop-shadow-xs ${
-              pendingTotal > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'
-            }`}>
-              {formatCurrency(pendingTotal)}
-            </h3>
-            <div className="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-500/20 group-hover:scale-105 transition-transform shrink-0">
-              <Clock className="w-5 h-5 stroke-[2.2]" />
-            </div>
-          </div>
+          <h3
+            className={`text-2xl font-semibold tracking-tight font-mono-numbers ${
+              pendingTotal > 0
+                ? 'text-amber-600 dark:text-amber-400'
+                : 'text-emerald-600 dark:text-emerald-400'
+            }`}
+          >
+            {formatCurrency(pendingTotal)}
+          </h3>
         </div>
 
-        <div className="mt-4 pt-3 border-t border-slate-200/60 dark:border-white/10 flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-zinc-400">
-          <span>Aguardando quitação</span>
-          <span className="font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-            Filtrar pendentes <ChevronRight className="w-3 h-3" />
+        <div className="mt-4 pt-3 border-t border-zinc-100 dark:border-[#20232b] flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+          <span>Aguardando pagamento</span>
+          <span className="font-medium text-zinc-700 dark:text-zinc-300 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 flex items-center gap-0.5 transition-colors">
+            Filtrar <ChevronRight className="w-3.5 h-3.5" />
           </span>
         </div>
       </div>
 
       {/* Card 3: Faturas Liquidadas */}
-      <div 
+      <div
         onClick={onNavigateToPaid}
-        className="card-hover-fx bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 border-t-[3px] border-t-emerald-500 rounded-2xl shadow-xs hover:border-emerald-400 dark:hover:border-emerald-500 p-5 sm:p-6 flex flex-col justify-between group transition-all cursor-pointer"
-        title="Clique para filtrar apenas faturas pagas"
+        className="card-hover-fx bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 flex flex-col justify-between group cursor-pointer shadow-2xs"
+        title="Filtrar faturas pagas"
       >
         <div>
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-              Faturas Liquidadas
+          <div className="flex items-center justify-between gap-2 mb-2.5">
+            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              Pagas
             </span>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-              {paidPercentage.toFixed(0)}% pago
+            <span className="text-[11px] font-medium font-mono-numbers text-emerald-700 dark:text-emerald-400">
+              {paidPercentage.toFixed(0)}%
             </span>
           </div>
 
-          <div className="flex items-baseline justify-between gap-2">
-            <h3 className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight font-mono-numbers drop-shadow-xs">
-              {formatCurrency(paidTotal)}
-            </h3>
-            <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20 group-hover:scale-105 transition-transform shrink-0">
-              <CheckCircle2 className="w-5 h-5 stroke-[2.2]" />
-            </div>
-          </div>
+          <h3 className="text-2xl font-semibold text-emerald-600 dark:text-emerald-400 tracking-tight font-mono-numbers">
+            {formatCurrency(paidTotal)}
+          </h3>
         </div>
 
-        <div className="mt-4 pt-3 border-t border-slate-200/60 dark:border-white/10 flex flex-col gap-1.5">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-zinc-400">
-            <span>{paidInvoicesCount} de {filteredTransactionsCount} pagas</span>
-            <span className="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-              Ver pagas <ChevronRight className="w-3 h-3" />
+        <div className="mt-4 pt-3 border-t border-zinc-100 dark:border-[#20232b] space-y-2">
+          <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+            <span>{paidInvoicesCount} quitadas</span>
+            <span className="font-medium text-zinc-700 dark:text-zinc-300 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 flex items-center gap-0.5 transition-colors">
+              Ver <ChevronRight className="w-3.5 h-3.5" />
             </span>
           </div>
-          {/* Visual Progress Bar */}
-          <div className="w-full h-1.5 rounded-full bg-slate-200/70 dark:bg-white/10 overflow-hidden">
-            <div 
-              className="h-full bg-linear-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-700 ease-out"
+          <div className="w-full h-1.5 rounded-full bg-zinc-100 dark:bg-[#22252e] overflow-hidden">
+            <div
+              className="h-full bg-emerald-500 rounded-full transition-all duration-500"
               style={{ width: `${paidPercentage}%` }}
             />
           </div>
         </div>
       </div>
 
-      {/* Card 4: Média Histórica (3 Meses) */}
-      <div className="card-hover-fx bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 border-t-[3px] border-t-indigo-500 rounded-2xl shadow-xs hover:border-slate-300 dark:hover:border-slate-700 p-5 sm:p-6 flex flex-col justify-between group transition-all">
+      {/* Card 4: Média Trimestral */}
+      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 flex flex-col justify-between shadow-2xs">
         <div>
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-              Média Trimestral
+          <div className="flex items-center justify-between gap-2 mb-2.5">
+            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              Média trimestral
             </span>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">
+            <span className="text-[11px] font-medium text-zinc-400 dark:text-zinc-500">
               3 meses
             </span>
           </div>
 
-          <div className="flex items-baseline justify-between gap-2">
-            <h3 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight font-mono-numbers drop-shadow-xs">
-              {formatCurrency(previousMonthsAverageExpense)}
-            </h3>
-            <div className="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-500/20 group-hover:scale-105 transition-transform shrink-0">
-              <CalendarDays className="w-5 h-5 stroke-[2.2]" />
-            </div>
-          </div>
+          <h3 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight font-mono-numbers">
+            {formatCurrency(previousMonthsAverageExpense)}
+          </h3>
         </div>
 
-        <div className="mt-4 pt-3 border-t border-slate-200/60 dark:border-white/10 flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-zinc-400">
-          <span>Comparativo do mês</span>
-          <span className={`font-bold ${isHigherThanAverage ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+        <div className="mt-4 pt-3 border-t border-zinc-100 dark:border-[#20232b] flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+          <span>Diferença no mês</span>
+          <span
+            className={`font-medium font-mono-numbers ${
+              isHigherThanAverage
+                ? 'text-rose-600 dark:text-rose-400'
+                : 'text-emerald-600 dark:text-emerald-400'
+            }`}
+          >
             {isHigherThanAverage ? `+${formatCurrency(diffAbsolute)}` : `-${formatCurrency(diffAbsolute)}`}
           </span>
         </div>
       </div>
-
     </div>
   );
 };
