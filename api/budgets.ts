@@ -1,34 +1,12 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import mongoose from 'mongoose';
-import { connectDB, parseRequestBody } from './_lib/transactions.js';
+import { connectDB, parseRequestBody } from './_lib/db.js';
+import { BudgetModel } from './_lib/models.js';
 import { authenticateToken } from './_lib/auth.js';
 
 type VercelLikeResponse = {
   status: (code: number) => VercelLikeResponse;
   json: (data: unknown) => void;
 };
-
-export interface BudgetDoc {
-  userId: string;
-  categoryKey: string;
-  limitAmount: number;
-  period?: string;
-}
-
-const budgetSchema = new mongoose.Schema<BudgetDoc>(
-  {
-    userId: { type: String, required: true, index: true },
-    categoryKey: { type: String, required: true },
-    limitAmount: { type: Number, required: true },
-    period: { type: String, default: 'monthly' },
-  },
-  { timestamps: true }
-);
-budgetSchema.index({ userId: 1, categoryKey: 1, period: 1 }, { unique: true });
-
-const BudgetModel =
-  (mongoose.models.Budget as mongoose.Model<BudgetDoc>) ||
-  mongoose.model<BudgetDoc>('Budget', budgetSchema);
 
 export default async function handler(
   req: IncomingMessage & { method?: string; body?: unknown },

@@ -1,59 +1,20 @@
 import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Transaction, TransactionType } from '../types';
-import { formatCurrency, formatDate } from '../lib/utils';
-import { setDayInDateString, getDayFromDateString, isIncomeDue } from '../lib/dateUtils';
+import { formatCurrency } from '../lib/utils';
+import { setDayInDateString, getDayFromDateString } from '../lib/dateUtils';
 import { useSettings, getCategoryLabel, getAccountLabel, resolveCategoryKey } from '../lib/settings';
+import { getCategoryIcon, formatFullDate } from '../lib/categoryIcons';
 import { CustomSelect } from './ui/CustomSelect';
+import { TablePagination } from './tables/TablePagination';
+import { DeleteConfirmModal } from './tables/DeleteConfirmModal';
+import { FolderAssignModal } from './tables/FolderAssignModal';
 import { 
-  ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2, Utensils, Car, Home, Film, HeartPulse, GraduationCap, 
-  CircleEllipsis, Check, X, Search, Filter, Download, Printer, Minus, Plus, Copy, CheckCircle2, 
-  Receipt, Clock, Shirt, PawPrint, Sofa, Landmark, TrendingUp, Laptop, Sparkles, Gift, Briefcase, Coffee, 
-  Music, ShoppingBag, Plane, Gamepad2, Wrench, Scissors, Zap, ChevronLeft, ChevronRight, ChevronsLeft, 
-  ChevronsRight, CreditCard, RotateCcw, Paperclip, ExternalLink,
+  ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2,
+  Check, X, Search, Filter, Download, Printer, Minus, Plus, Copy, CheckCircle2, 
+  Receipt, Clock, CreditCard, RotateCcw, Paperclip, ExternalLink,
   Folder, FolderPlus, Calendar
 } from 'lucide-react';
-
-const ICON_MAP: Record<string, React.ElementType> = {
-  Utensils, Car, Home, Film, HeartPulse, GraduationCap, Shirt, PawPrint, Sofa, Landmark, TrendingUp, Laptop, Sparkles, Gift, Briefcase, Coffee, Music, ShoppingBag, Plane, Gamepad2, Wrench, Scissors, Zap, CircleEllipsis
-};
-
-const getCategoryIcon = (category: string, customCats: any[] = []) => {
-  const canonical = resolveCategoryKey(category, customCats);
-  switch(canonical) {
-    case 'alimentacao': return <Utensils className="w-4 h-4 text-orange-500" />;
-    case 'transporte': return <Car className="w-4 h-4 text-blue-500" />;
-    case 'moradia': return <Home className="w-4 h-4 text-violet-500" />;
-    case 'lazer': return <Film className="w-4 h-4 text-pink-500" />;
-    case 'saude': return <HeartPulse className="w-4 h-4 text-emerald-500" />;
-    case 'educacao': return <GraduationCap className="w-4 h-4 text-amber-500" />;
-    case 'vestuario': return <Shirt className="w-4 h-4 text-purple-500" />;
-    case 'pet': return <PawPrint className="w-4 h-4 text-teal-500" />;
-    case 'casa': return <Sofa className="w-4 h-4 text-indigo-500" />;
-    case 'impostos': return <Landmark className="w-4 h-4 text-red-500" />;
-    case 'investimentos': return <TrendingUp className="w-4 h-4 text-green-500" />;
-    case 'tecnologia': return <Laptop className="w-4 h-4 text-sky-500" />;
-    case 'beleza': return <Sparkles className="w-4 h-4 text-rose-500" />;
-    case 'presentes': return <Gift className="w-4 h-4 text-amber-400" />;
-    default:
-      const customCat = customCats.find(c => c.id === canonical || c.id === category);
-      if (customCat && (customCat as any).icon && ICON_MAP[(customCat as any).icon]) {
-        const Icon = ICON_MAP[(customCat as any).icon];
-        return <Icon className="w-4 h-4" style={{ color: customCat.color }} />;
-      }
-      return <CircleEllipsis className="w-4 h-4 text-gray-500" />;
-  }
-};
-
-const formatFullDate = (dateString: string) => {
-  if (!dateString) return '-';
-  const parts = dateString.split('-');
-  if (parts.length === 3) {
-    const [year, month, day] = parts;
-    return `${day}/${month}/${year}`;
-  }
-  return formatDate(dateString);
-};
 
 interface TransactionsTableProps {
   transactions: Transaction[];
@@ -62,7 +23,7 @@ interface TransactionsTableProps {
   onDuplicate: (tx: Transaction) => void;
   onBulkDelete?: (ids: string[]) => void;
   onBulkUpdate?: (ids: string[], updates: Partial<Transaction>) => void;
-  initialFilter?: { status?: string; category?: string };
+  initialFilter?: { status?: string; category?: string; folder?: string };
 }
 
 export function TransactionsTable({ 
@@ -86,7 +47,7 @@ export function TransactionsTable({
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState(initialFilter?.category || '');
   const [statusFilter, setStatusFilter] = useState(initialFilter?.status || 'all');
-  const [folderFilter, setFolderFilter] = useState('');
+  const [folderFilter, setFolderFilter] = useState(initialFilter?.folder || '');
 
   // Garante que apenas faturas/despesas apareçam nesta tela (receitas ficam na tela dedicada de Receitas)
   const expenseTransactions = useMemo(
@@ -113,6 +74,7 @@ export function TransactionsTable({
     if (initialFilter) {
       if (initialFilter.category !== undefined) setCategoryFilter(initialFilter.category);
       if (initialFilter.status !== undefined) setStatusFilter(initialFilter.status);
+      if (initialFilter.folder !== undefined) setFolderFilter(initialFilter.folder);
     }
   }, [initialFilter]);
 
@@ -1282,16 +1244,10 @@ export function TransactionsTable({
                                 e.stopPropagation();
                                 onUpdate({ ...tx, isPaid: !tx.isPaid });
                               }}
-                              title={
-                                tx.type === 'income'
-                                  ? (tx.isPaid ? "Clique para desmarcar (tornar a receber)" : "Clique para marcar como recebido")
-                                  : (tx.isPaid ? "Clique para desmarcar como pago (tornar pendente)" : "Clique para marcar como pago")
-                              }
+                              title={tx.isPaid ? "Clique para desmarcar como pago (tornar pendente)" : "Clique para marcar como pago"}
                               className={`group/status inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider border backdrop-blur-md transition-all cursor-pointer select-none shadow-xs hover:scale-105 active:scale-95 ${
                                 tx.isPaid 
                                   ? 'text-emerald-700 bg-emerald-500/15 dark:text-emerald-300 dark:bg-emerald-500/20 border-emerald-500/30 hover:bg-amber-500/20 hover:text-amber-800 dark:hover:text-amber-200 hover:border-amber-500/40' 
-                                  : !isIncomeDue(tx)
-                                  ? 'text-sky-700 bg-sky-500/15 dark:text-sky-300 dark:bg-sky-500/20 border-sky-500/30 hover:bg-emerald-500/20 hover:text-emerald-800 dark:hover:text-emerald-200 hover:border-emerald-500/40'
                                   : 'text-amber-700 bg-amber-500/15 dark:text-amber-300 dark:bg-amber-500/20 border-amber-500/30 hover:bg-emerald-500/20 hover:text-emerald-800 dark:hover:text-emerald-200 hover:border-emerald-500/40'
                               }`}
                             >
@@ -1299,17 +1255,15 @@ export function TransactionsTable({
                                 <>
                                   <CheckCircle2 className="w-3.5 h-3.5 group-hover/status:hidden text-emerald-600 dark:text-emerald-400" />
                                   <Clock className="w-3.5 h-3.5 hidden group-hover/status:inline-block text-amber-600 dark:text-amber-400" />
-                                  <span className="group-hover/status:hidden">{tx.type === 'income' ? 'Recebido' : 'Pago'}</span>
+                                  <span className="group-hover/status:hidden">Pago</span>
                                   <span className="hidden group-hover/status:inline">Desmarcar</span>
                                 </>
                               ) : (
                                 <>
                                   <Clock className="w-3.5 h-3.5 group-hover/status:hidden text-amber-600 dark:text-amber-400" />
                                   <CheckCircle2 className="w-3.5 h-3.5 hidden group-hover/status:inline-block text-emerald-600 dark:text-emerald-400" />
-                                  <span className="group-hover/status:hidden">
-                                    {tx.type === 'income' ? (!isIncomeDue(tx) ? 'A Vencer' : 'A Receber') : 'Pendente'}
-                                  </span>
-                                  <span className="hidden group-hover/status:inline">{tx.type === 'income' ? 'Receber' : 'Pagar'}</span>
+                                  <span className="group-hover/status:hidden">Pendente</span>
+                                  <span className="hidden group-hover/status:inline">Pagar</span>
                                 </>
                               )}
                             </button>
@@ -1392,72 +1346,14 @@ export function TransactionsTable({
       </div>
 
       {/* Pagination & Row Stats Controls */}
-      {sortedTransactions.length > 0 && (
-        <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-bold text-slate-600 dark:text-zinc-400 print:hidden shadow-xs">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span>Mostrar:</span>
-            <CustomSelect
-              value={pageSize}
-              onChange={(val) => {
-                setPageSize(Number(val));
-                setCurrentPage(1);
-              }}
-              size="xs"
-              menuMinWidth={165}
-              options={[
-                { value: 15, label: '15 por página' },
-                { value: 25, label: '25 por página' },
-                { value: 50, label: '50 por página' },
-                { value: 100, label: '100 por página' },
-                { value: -1, label: `Todas (${sortedTransactions.length})` },
-              ]}
-            />
-            <span className="hidden sm:inline text-slate-400 dark:text-zinc-500 font-medium">
-              | Exibindo {pageSize <= 0 ? sortedTransactions.length : Math.min((currentPage - 1) * pageSize + 1, sortedTransactions.length)} - {pageSize <= 0 ? sortedTransactions.length : Math.min(currentPage * pageSize, sortedTransactions.length)} de {sortedTransactions.length}
-            </span>
-          </div>
-
-          {pageSize > 0 && totalPages > 1 && (
-            <div className="flex items-center gap-1.5">
-              <button
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage(1)}
-                className="p-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-slate-700 dark:text-zinc-300 shadow-xs hover:bg-slate-100 dark:hover:bg-slate-700"
-                title="Primeira Página"
-              >
-                <ChevronsLeft className="w-4 h-4" />
-              </button>
-              <button
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                className="p-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-slate-700 dark:text-zinc-300 shadow-xs hover:bg-slate-100 dark:hover:bg-slate-700"
-                title="Página Anterior"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <span className="px-2.5 text-xs font-black text-slate-800 dark:text-zinc-200 font-mono-numbers">
-                {currentPage} / {totalPages}
-              </span>
-              <button
-                disabled={currentPage >= totalPages}
-                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                className="p-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-slate-700 dark:text-zinc-300 shadow-xs hover:bg-slate-100 dark:hover:bg-slate-700"
-                title="Próxima Página"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-              <button
-                disabled={currentPage >= totalPages}
-                onClick={() => setCurrentPage(totalPages)}
-                className="p-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-slate-700 dark:text-zinc-300 shadow-xs hover:bg-slate-100 dark:hover:bg-slate-700"
-                title="Última Página"
-              >
-                <ChevronsRight className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+      <TablePagination
+        totalItems={sortedTransactions.length}
+        pageSize={pageSize}
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageSizeChange={setPageSize}
+        onPageChange={setCurrentPage}
+      />
       
       {/* Mobile Footer Card */}
       <div className="md:hidden bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 mt-2 flex flex-col gap-3 shadow-xs">
@@ -1474,155 +1370,38 @@ export function TransactionsTable({
         </div>
       </div>
       
-      {/* Delete Confirmation Modal */}
-      {deleteTx && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs transition-colors">
-          <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 max-w-sm w-full relative animate-in fade-in zoom-in-95 duration-200 shadow-2xl">
-            <div className="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center border border-rose-500/20 mb-4">
-              <Trash2 className="w-6 h-6 stroke-2" />
-            </div>
-            <h3 className="text-lg font-black text-slate-900 dark:text-white mb-2">Confirmar Exclusão</h3>
-            <p className="text-slate-600 dark:text-zinc-300 text-xs font-medium mb-6 leading-relaxed">
-              Tem certeza que deseja excluir a fatura <b className="text-slate-900 dark:text-white font-extrabold">{deleteTx.description}</b>? Esta ação não pode ser desfeita.
-            </p>
-            <div className="flex gap-3 justify-end">
-              <button 
-                onClick={() => setDeleteTx(null)}
-                className="px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-zinc-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-xl cursor-pointer shadow-xs transition-all"
-              >
-                Cancelar
-              </button>
-              <button 
-                onClick={() => {
-                  onDelete(deleteTx.id);
-                  setDeleteTx(null);
-                }}
-                className="px-5 py-2.5 text-xs font-black text-white bg-rose-600 hover:bg-rose-500 rounded-xl transition-all shadow-md border-t border-white/30 cursor-pointer"
-              >
-                Excluir Fatura
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <DeleteConfirmModal
+        isOpen={Boolean(deleteTx)}
+        entityLabel="fatura"
+        itemDescription={deleteTx?.description || ''}
+        onCancel={() => setDeleteTx(null)}
+        onConfirm={() => {
+          if (deleteTx) onDelete(deleteTx.id);
+          setDeleteTx(null);
+        }}
+      />
 
-      {/* Group / Folder Modal */}
-      {isGroupModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs transition-colors">
-          <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 max-w-md w-full relative animate-in fade-in zoom-in-95 duration-200 shadow-2xl">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center border border-violet-500/20">
-                  <Folder className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-slate-900 dark:text-white">
-                    Agrupar em Pasta
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-zinc-400">
-                    {selectedIds.size} fatura{selectedIds.size !== 1 ? 's' : ''} selecionada{selectedIds.size !== 1 ? 's' : ''}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsGroupModalOpen(false)}
-                className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const cleanGroup = groupInput.trim();
-                onBulkUpdate?.(Array.from(selectedIds), { group: cleanGroup || undefined });
-                setIsGroupModalOpen(false);
-                setSelectedIds(new Set());
-                setGroupInput('');
-              }}
-              className="space-y-4"
-            >
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
-                  Nome da Pasta ou Grupo
-                </label>
-                <div className="relative">
-                  <Folder className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    autoFocus
-                    placeholder="Ex: Viagem Salvador, Reforma, IPVA 2026..."
-                    value={groupInput}
-                    onChange={(e) => setGroupInput(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-[#0a0f1d] border border-slate-200 dark:border-slate-800 rounded-xl pl-10 pr-3 py-2.5 text-sm font-semibold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-500 transition-all"
-                  />
-                </div>
-              </div>
-
-              {existingGroups.length > 0 && (
-                <div>
-                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-2">
-                    Pastas Existentes
-                  </span>
-                  <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto pr-1">
-                    {existingGroups.map((grp) => (
-                      <button
-                        key={grp}
-                        type="button"
-                        onClick={() => setGroupInput(grp)}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                          groupInput.trim().toLowerCase() === grp.toLowerCase()
-                            ? 'bg-violet-600 text-white shadow-xs'
-                            : 'bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
-                        }`}
-                      >
-                        <Folder className="w-3 h-3" />
-                        <span>{grp}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div className="pt-2 flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onBulkUpdate?.(Array.from(selectedIds), { group: '' });
-                    setIsGroupModalOpen(false);
-                    setSelectedIds(new Set());
-                    setGroupInput('');
-                  }}
-                  className="px-3 py-2 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl transition-colors cursor-pointer"
-                  title="Remover grupo de todas as faturas selecionadas"
-                >
-                  Remover de Pastas
-                </button>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsGroupModalOpen(false)}
-                    className="px-4 py-2 text-xs font-bold text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={!groupInput.trim()}
-                    className="flex items-center gap-1.5 px-4 py-2 text-xs font-black text-white bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed rounded-xl transition-all shadow-md cursor-pointer"
-                  >
-                    <FolderPlus className="w-3.5 h-3.5" />
-                    Salvar na Pasta
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <FolderAssignModal
+        isOpen={isGroupModalOpen}
+        entityPluralLabel="fatura"
+        selectedCount={selectedIds.size}
+        existingGroups={existingGroups}
+        groupInput={groupInput}
+        onGroupInputChange={setGroupInput}
+        onClose={() => setIsGroupModalOpen(false)}
+        onSaveFolder={(cleanGroup) => {
+          onBulkUpdate?.(Array.from(selectedIds), { group: cleanGroup || undefined });
+          setIsGroupModalOpen(false);
+          setSelectedIds(new Set());
+          setGroupInput('');
+        }}
+        onClearFolder={() => {
+          onBulkUpdate?.(Array.from(selectedIds), { group: '' });
+          setIsGroupModalOpen(false);
+          setSelectedIds(new Set());
+          setGroupInput('');
+        }}
+      />
     </div>
   );
 }

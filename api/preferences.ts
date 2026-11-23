@@ -1,45 +1,13 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import mongoose from 'mongoose';
-import { connectDB, parseRequestBody } from './_lib/transactions.js';
+import { connectDB, parseRequestBody } from './_lib/db.js';
+import { PreferenceModel } from './_lib/models.js';
 import { authenticateToken } from './_lib/auth.js';
-
 import { seedInitialUserData } from './_lib/initialUserData.js';
 
 type VercelLikeResponse = {
   status: (code: number) => VercelLikeResponse;
   json: (data: unknown) => void;
 };
-
-export interface UserPreferencesDoc {
-  userId: string;
-  currency?: string;
-  privacyMode?: boolean;
-  accentTheme?: string;
-  animatedBg?: boolean;
-  reminderDays?: number;
-  sessionTimeoutMinutes?: number;
-  sessionWarningSeconds?: number;
-  maxSessionHours?: number;
-}
-
-const preferenceSchema = new mongoose.Schema<UserPreferencesDoc>(
-  {
-    userId: { type: String, required: true, unique: true, index: true },
-    currency: { type: String, default: 'BRL' },
-    privacyMode: { type: Boolean, default: false },
-    accentTheme: { type: String, default: 'indigo' },
-    animatedBg: { type: Boolean, default: true },
-    reminderDays: { type: Number, default: 3 },
-    sessionTimeoutMinutes: { type: Number, default: 30 },
-    sessionWarningSeconds: { type: Number, default: 60 },
-    maxSessionHours: { type: Number, default: 168 },
-  },
-  { timestamps: true }
-);
-
-const PreferenceModel =
-  (mongoose.models.Preference as mongoose.Model<UserPreferencesDoc>) ||
-  mongoose.model<UserPreferencesDoc>('Preference', preferenceSchema);
 
 export default async function handler(
   req: IncomingMessage & { method?: string; body?: unknown },

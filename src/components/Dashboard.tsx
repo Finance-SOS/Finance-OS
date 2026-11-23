@@ -14,6 +14,9 @@ import {
 
 import { CashFlowHero } from './dashboard/CashFlowHero';
 import { UpcomingBillsAlert, UpcomingInvoiceItem } from './dashboard/UpcomingBillsAlert';
+import { UpcomingIncomesAlert } from './dashboard/UpcomingIncomesAlert';
+import { AccountsBalanceCard } from './dashboard/AccountsBalanceCard';
+import { FoldersSummaryCard } from './dashboard/FoldersSummaryCard';
 import { DashboardKPIs } from './dashboard/DashboardKPIs';
 import { BudgetMonitoringWidget } from './dashboard/BudgetMonitoringWidget';
 import { DashboardCharts } from './dashboard/DashboardCharts';
@@ -28,10 +31,13 @@ interface DashboardProps {
   previousMonthsAverageExpense: number;
   selectedMonth: number;
   selectedYear: number;
-  onNavigateToTransactions?: (filters?: { status?: string; category?: string }) => void;
+  onNavigateToTransactions?: (filters?: { status?: string; category?: string; folder?: string }) => void;
+  onNavigateToIncomes?: () => void;
   onUpdateTransaction?: (tx: Transaction) => void;
   onOpenNewTransaction?: (type?: 'expense' | 'income') => void;
   onNavigateToPlanning?: () => void;
+  onRenameFolder?: (oldName: string, newName: string) => void;
+  onDeleteFolder?: (name: string) => void;
 }
 
 const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
@@ -50,9 +56,12 @@ export const Dashboard = React.memo(function Dashboard({
   selectedMonth,
   selectedYear,
   onNavigateToTransactions,
+  onNavigateToIncomes,
   onUpdateTransaction,
   onOpenNewTransaction,
-  onNavigateToPlanning
+  onNavigateToPlanning,
+  onRenameFolder,
+  onDeleteFolder
 }: DashboardProps) {
 
   const { categories: customCats } = useSettings();
@@ -71,6 +80,14 @@ export const Dashboard = React.memo(function Dashboard({
     : 0;
   const isHigherThanAverage = currentMonthExpense > previousMonthsAverageExpense;
   const diffAbsolute = Math.abs(currentMonthExpense - previousMonthsAverageExpense);
+
+  // Due incomes that haven't been explicitly confirmed as received yet
+  const dueUnconfirmedIncomes = useMemo(() => {
+    const todayIso = getLocalISODate();
+    return filteredTransactions.filter(
+      (tx) => tx.type === 'income' && !tx.isPaid && Boolean(tx.date && tx.date <= todayIso)
+    );
+  }, [filteredTransactions]);
 
   // Pending / Unpaid invoices
   const pendingInvoices = useMemo(() => {
@@ -339,6 +356,17 @@ export const Dashboard = React.memo(function Dashboard({
           onUpdateTransaction={onUpdateTransaction}
         />
       </motion.div>
+
+      {/* Due Unconfirmed Incomes Alert */}
+      {dueUnconfirmedIncomes.length > 0 && (
+        <motion.div variants={sectionVariants}>
+          <UpcomingIncomesAlert
+            dueUnconfirmedIncomes={dueUnconfirmedIncomes}
+            onConfirmIncome={onUpdateTransaction}
+            onNavigateToIncomes={onNavigateToIncomes}
+          />
+        </motion.div>
+      )}
       
       {/* Executive KPI Stats (4 Cards) */}
       <motion.div variants={sectionVariants}>
@@ -388,6 +416,21 @@ export const Dashboard = React.memo(function Dashboard({
           onNavigateToCategory={(catKey) => onNavigateToTransactions?.({ category: catKey })}
           onNavigateToAll={() => onNavigateToTransactions?.({ status: 'all' })}
           onUpdateTransaction={onUpdateTransaction}
+        />
+      </motion.div>
+
+      {/* Balance & Movement by Account */}
+      <motion.div variants={sectionVariants}>
+        <AccountsBalanceCard filteredTransactions={filteredTransactions} />
+      </motion.div>
+
+      {/* Summary & Management by Folder */}
+      <motion.div variants={sectionVariants}>
+        <FoldersSummaryCard
+          transactions={filteredTransactions}
+          onFilterByFolder={(folderName) => onNavigateToTransactions?.({ folder: folderName })}
+          onRenameFolder={onRenameFolder}
+          onDeleteFolder={onDeleteFolder}
         />
       </motion.div>
 

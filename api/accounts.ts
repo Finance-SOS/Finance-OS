@@ -1,44 +1,13 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import mongoose from 'mongoose';
-import { connectDB, parseRequestBody } from './_lib/transactions.js';
+import { connectDB, parseRequestBody } from './_lib/db.js';
+import { AccountModel } from './_lib/models.js';
 import { authenticateToken } from './_lib/auth.js';
-
 import { seedInitialUserData } from './_lib/initialUserData.js';
 
 type VercelLikeResponse = {
   status: (code: number) => VercelLikeResponse;
   json: (data: unknown) => void;
 };
-
-export interface AccountDoc {
-  userId: string;
-  accountId: string;
-  label: string;
-  type?: string;
-  color?: string;
-  institution?: string;
-  isDefault?: boolean;
-  order?: number;
-}
-
-const accountSchema = new mongoose.Schema<AccountDoc>(
-  {
-    userId: { type: String, required: true, index: true },
-    accountId: { type: String, required: true },
-    label: { type: String, required: true },
-    type: { type: String, default: 'checking' },
-    color: { type: String, default: '#3b82f6' },
-    institution: { type: String },
-    isDefault: { type: Boolean, default: false },
-    order: { type: Number, default: 0 },
-  },
-  { timestamps: true }
-);
-accountSchema.index({ userId: 1, accountId: 1 }, { unique: true });
-
-const AccountModel =
-  (mongoose.models.Account as mongoose.Model<AccountDoc>) ||
-  mongoose.model<AccountDoc>('Account', accountSchema);
 
 export default async function handler(
   req: IncomingMessage & { method?: string; body?: unknown },

@@ -1,51 +1,13 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import mongoose from 'mongoose';
-import { connectDB, parseRequestBody } from './_lib/transactions.js';
+import { connectDB, parseRequestBody } from './_lib/db.js';
+import { FuturePurchaseModel } from './_lib/models.js';
 import { authenticateToken } from './_lib/auth.js';
 
 type VercelLikeResponse = {
   status: (code: number) => VercelLikeResponse;
   json: (data: unknown) => void;
 };
-
-export interface FuturePurchaseDoc {
-  userId: string;
-  title: string;
-  amount: number;
-  installments: number;
-  targetDate: string;
-  category: string;
-  account?: string;
-  priority: 'high' | 'medium' | 'low';
-  status: 'planned' | 'postponed' | 'purchased';
-  includeInSimulation: boolean;
-  notes?: string;
-  link?: string;
-}
-
-const futurePurchaseSchema = new mongoose.Schema<FuturePurchaseDoc>(
-  {
-    userId: { type: String, required: true, index: true },
-    title: { type: String, required: true, trim: true },
-    amount: { type: Number, required: true, default: 0 },
-    installments: { type: Number, default: 1 },
-    targetDate: { type: String, required: true },
-    category: { type: String, default: 'outros' },
-    account: { type: String, default: 'cartao_credito' },
-    priority: { type: String, enum: ['high', 'medium', 'low'], default: 'medium' },
-    status: { type: String, enum: ['planned', 'postponed', 'purchased'], default: 'planned' },
-    includeInSimulation: { type: Boolean, default: true },
-    notes: { type: String, default: '' },
-    link: { type: String, default: '' },
-  },
-  { timestamps: true }
-);
-
-futurePurchaseSchema.index({ userId: 1, targetDate: 1, priority: 1 });
-
-const FuturePurchaseModel =
-  (mongoose.models.FuturePurchase as mongoose.Model<FuturePurchaseDoc>) ||
-  mongoose.model<FuturePurchaseDoc>('FuturePurchase', futurePurchaseSchema);
 
 export default async function handler(
   req: IncomingMessage & { method?: string; body?: unknown; url?: string },
@@ -146,4 +108,3 @@ export default async function handler(
     return res.status(500).json({ error: error?.message || 'Internal server error' });
   }
 }
-

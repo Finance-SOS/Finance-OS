@@ -5,6 +5,7 @@ import { categoryKeywords } from '../lib/constants';
 import { useSettings } from '../lib/settings';
 import { getLocalISODate, formatCurrency } from '../lib/utils';
 import { setDayInDateString, getDayFromDateString } from '../lib/dateUtils';
+import { getStoredFolders, createFolderOnServer } from '../lib/folders';
 import { compressImage } from '../lib/imageUtils';
 import { CustomSelect } from './ui/CustomSelect';
 import { 
@@ -61,15 +62,14 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
 
   const { categories: customCats, accounts: customAccs } = useSettings();
 
-  // Pastas persistidas e pastas existentes nas transações
-  const [savedCustomFolders, setSavedCustomFolders] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem('custom_folders');
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
-  });
+  // Pastas persistidas no banco/cache escopado e pastas existentes nas transações
+  const [savedCustomFolders, setSavedCustomFolders] = useState<string[]>(() => getStoredFolders());
+
+  useEffect(() => {
+    const onFoldersUpdated = () => setSavedCustomFolders(getStoredFolders());
+    window.addEventListener('folders-updated', onFoldersUpdated);
+    return () => window.removeEventListener('folders-updated', onFoldersUpdated);
+  }, []);
 
   const availableFolders = useMemo(() => {
     const set = new Set<string>();
@@ -217,13 +217,11 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
 
     const trimmedGroup = group.trim();
 
-    // Persistir nova pasta no localStorage para reaproveitamento futuro
+    // Persistir nova pasta no banco de dados e no cache escopado por usuário
     if (trimmedGroup && !savedCustomFolders.includes(trimmedGroup)) {
       const updated = [...savedCustomFolders, trimmedGroup].sort((a, b) => a.localeCompare(b));
       setSavedCustomFolders(updated);
-      try {
-        localStorage.setItem('custom_folders', JSON.stringify(updated));
-      } catch {}
+      createFolderOnServer(trimmedGroup).catch(() => {});
     }
 
     const tx: Transaction = {

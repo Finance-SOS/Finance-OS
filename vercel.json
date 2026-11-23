@@ -2,12 +2,24 @@
   "version": 2,
   "rewrites": [
     {
+      "source": "/api/transactions/bulk",
+      "destination": "/api/transactions?action=bulk"
+    },
+    {
       "source": "/api/transactions/:id",
       "destination": "/api/transactions?id=:id"
     },
     {
+      "source": "/api/incomes/bulk",
+      "destination": "/api/incomes?action=bulk"
+    },
+    {
       "source": "/api/incomes/:id",
       "destination": "/api/incomes?id=:id"
+    },
+    {
+      "source": "/api/folders/:name",
+      "destination": "/api/folders?name=:name"
     },
     {
       "source": "/api/notes/:id",

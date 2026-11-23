@@ -1,6 +1,6 @@
 import React from 'react';
 import { exportBackupData } from '../../../lib/settings';
-import { Database, Download, Upload, RotateCcw, Info, Cpu, Layers, ShieldCheck, CheckCircle2, Sparkles, Cloud, CreditCard, Target, SlidersHorizontal, Receipt, TrendingUp } from 'lucide-react';
+import { Database, Download, Upload, RotateCcw, Info, Cpu, Layers, ShieldCheck, CheckCircle2, Sparkles, Cloud, CreditCard, Target, SlidersHorizontal, Receipt, TrendingUp, Folder, StickyNote, ShoppingBag, PiggyBank } from 'lucide-react';
 import { APP_INFO } from '../../../lib/constants';
 
 interface DadosTabProps {
@@ -205,6 +205,46 @@ export const DadosTab: React.FC<DadosTabProps> = ({
             <div className="min-w-0">
               <div className="text-[10px] font-mono font-black text-violet-500 uppercase tracking-wider">Tabela: preferences</div>
               <div className="text-xs font-black text-slate-800 dark:text-zinc-200">Preferências & Sistema</div>
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#0d1424] border border-slate-200/80 dark:border-slate-800/80 flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-purple-500/10 text-purple-500">
+              <Folder className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[10px] font-mono font-black text-purple-500 uppercase tracking-wider">Tabela: folders</div>
+              <div className="text-xs font-black text-slate-800 dark:text-zinc-200">Pastas & Projetos</div>
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#0d1424] border border-slate-200/80 dark:border-slate-800/80 flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-amber-500/10 text-amber-500">
+              <StickyNote className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[10px] font-mono font-black text-amber-500 uppercase tracking-wider">Tabela: notes</div>
+              <div className="text-xs font-black text-slate-800 dark:text-zinc-200">Notas Financeiras</div>
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#0d1424] border border-slate-200/80 dark:border-slate-800/80 flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-sky-500/10 text-sky-500">
+              <ShoppingBag className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[10px] font-mono font-black text-sky-500 uppercase tracking-wider">Tabela: futurepurchases</div>
+              <div className="text-xs font-black text-slate-800 dark:text-zinc-200">Compras Futuras</div>
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#0d1424] border border-slate-200/80 dark:border-slate-800/80 flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-500">
+              <PiggyBank className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[10px] font-mono font-black text-emerald-500 uppercase tracking-wider">Tabela: savingsgoals</div>
+              <div className="text-xs font-black text-slate-800 dark:text-zinc-200">Metas de Economia</div>
             </div>
           </div>
         </div>

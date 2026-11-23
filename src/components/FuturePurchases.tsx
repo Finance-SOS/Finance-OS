@@ -75,10 +75,23 @@ export function FuturePurchases({
 
   const [items, setItems] = useState<FuturePurchase[]>(() => getStoredFuturePurchases());
 
+  const baseIncomeStorageKey = useMemo(() => {
+    try {
+      const raw = localStorage.getItem('user_data');
+      const parsed = raw ? JSON.parse(raw) : null;
+      const uid = parsed?.id || parsed?._id || parsed?.email || 'guest';
+      return `future_purchases_base_income_${uid}`;
+    } catch {
+      return 'future_purchases_base_income_guest';
+    }
+  }, []);
+
   // Forecast Controls
   const [horizonMonths, setHorizonMonths] = useState<6 | 12>(6);
   const [customBaseIncome, setCustomBaseIncome] = useState<string>(() => {
-    const saved = localStorage.getItem('future_purchases_base_income');
+    const saved =
+      localStorage.getItem(baseIncomeStorageKey) ||
+      localStorage.getItem('future_purchases_base_income');
     return saved || '';
   });
 
@@ -158,7 +171,7 @@ export function FuturePurchases({
 
   const handleBaseIncomeChange = (val: string) => {
     setCustomBaseIncome(val);
-    localStorage.setItem('future_purchases_base_income', val);
+    localStorage.setItem(baseIncomeStorageKey, val);
   };
 
   // Build Month-by-Month Forecast

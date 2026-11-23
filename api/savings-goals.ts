@@ -1,70 +1,14 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import mongoose from 'mongoose';
-import { connectDB, parseRequestBody } from './_lib/transactions.js';
+import { connectDB, parseRequestBody } from './_lib/db.js';
+import { SavingsGoalModel } from './_lib/models.js';
+import { sanitizeSavingsBlocks } from './_lib/validators.js';
 import { authenticateToken } from './_lib/auth.js';
 
 type VercelLikeResponse = {
   status: (code: number) => VercelLikeResponse;
   json: (data: unknown) => void;
 };
-
-export interface SavingsBlockDoc {
-  index: number;
-  amount: number;
-  saved: boolean;
-  savedAt?: string;
-}
-
-export interface SavingsGoalDoc {
-  userId: string;
-  title: string;
-  description?: string;
-  templateId?: string;
-  color: string;
-  icon?: string;
-  targetAmount: number;
-  blocks: SavingsBlockDoc[];
-}
-
-const savingsBlockSchema = new mongoose.Schema<SavingsBlockDoc>(
-  {
-    index: { type: Number, required: true },
-    amount: { type: Number, required: true },
-    saved: { type: Boolean, default: false },
-    savedAt: { type: String },
-  },
-  { _id: false }
-);
-
-const savingsGoalSchema = new mongoose.Schema<SavingsGoalDoc>(
-  {
-    userId: { type: String, required: true, index: true },
-    title: { type: String, required: true, trim: true },
-    description: { type: String, default: '' },
-    templateId: { type: String, default: 'custom' },
-    color: { type: String, default: '#10b981' },
-    icon: { type: String, default: 'PiggyBank' },
-    targetAmount: { type: Number, required: true, default: 0 },
-    blocks: { type: [savingsBlockSchema], default: [] },
-  },
-  { timestamps: true }
-);
-
-savingsGoalSchema.index({ userId: 1, createdAt: -1 });
-
-const SavingsGoalModel =
-  (mongoose.models.SavingsGoal as mongoose.Model<SavingsGoalDoc>) ||
-  mongoose.model<SavingsGoalDoc>('SavingsGoal', savingsGoalSchema);
-
-function sanitizeBlocks(rawBlocks: unknown): SavingsBlockDoc[] {
-  if (!Array.isArray(rawBlocks)) return [];
-  return rawBlocks.map((b: any, i: number) => ({
-    index: Number.isFinite(Number(b?.index)) ? Number(b.index) : i + 1,
-    amount: Math.max(0, Number(b?.amount) || 0),
-    saved: Boolean(b?.saved),
-    savedAt: b?.saved && b?.savedAt ? String(b.savedAt) : undefined,
-  }));
-}
 
 export default async function handler(
   req: IncomingMessage & { method?: string; body?: unknown; url?: string },
@@ -99,7 +43,7 @@ export default async function handler(
 
     if (method === 'POST') {
       const payload: any = parseRequestBody(req.body);
-      const blocks = sanitizeBlocks(payload.blocks);
+      const blocks = sanitizeSavingsBlocks(payload.blocks);
       const computedTarget = blocks.reduce((sum, b) => sum + b.amount, 0);
 
       const newGoal = new SavingsGoalModel({
@@ -137,7 +81,7 @@ export default async function handler(
       if (payload.color !== undefined) updateData.color = String(payload.color);
       if (payload.icon !== undefined) updateData.icon = String(payload.icon);
       if (payload.blocks !== undefined) {
-        const blocks = sanitizeBlocks(payload.blocks);
+        const blocks = sanitizeSavingsBlocks(payload.blocks);
         updateData.blocks = blocks;
         updateData.targetAmount = Number(
           (payload.targetAmount !== undefined

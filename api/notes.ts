@@ -1,39 +1,13 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import mongoose from 'mongoose';
-import { connectDB, parseRequestBody } from './_lib/transactions.js';
+import { connectDB, parseRequestBody } from './_lib/db.js';
+import { NoteModel } from './_lib/models.js';
 import { authenticateToken } from './_lib/auth.js';
 
 type VercelLikeResponse = {
   status: (code: number) => VercelLikeResponse;
   json: (data: unknown) => void;
 };
-
-export interface NoteDoc {
-  userId: string;
-  title?: string;
-  content?: string;
-  color?: string;
-  pinned?: boolean;
-  category?: string;
-}
-
-const noteSchema = new mongoose.Schema<NoteDoc>(
-  {
-    userId: { type: String, required: true, index: true },
-    title: { type: String, default: '' },
-    content: { type: String, default: '' },
-    color: { type: String, default: 'amber' },
-    pinned: { type: Boolean, default: false },
-    category: { type: String, default: 'Geral' },
-  },
-  { timestamps: true }
-);
-
-noteSchema.index({ userId: 1, pinned: -1, updatedAt: -1 });
-
-const NoteModel =
-  (mongoose.models.Note as mongoose.Model<NoteDoc>) ||
-  mongoose.model<NoteDoc>('Note', noteSchema);
 
 export default async function handler(
   req: IncomingMessage & { method?: string; body?: unknown },

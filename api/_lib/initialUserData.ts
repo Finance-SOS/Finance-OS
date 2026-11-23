@@ -1,4 +1,6 @@
-import mongoose from 'mongoose';
+import { CategoryModel, AccountModel, BudgetModel, PreferenceModel } from './models.js';
+
+export { CategoryModel, AccountModel, BudgetModel, PreferenceModel };
 
 export const DEFAULT_SYSTEM_CATEGORIES = [
   { categoryId: 'alimentacao', label: 'Alimentação', color: '#f97316', icon: 'Utensils', keywords: ['mercado', 'supermercado', 'padaria', 'restaurante', 'ifood', 'lanche', 'pizza', 'hamburguer', 'comida', 'açougue', 'hortifruti', 'mcdonalds', 'burger', 'bar', 'sorvete', 'bebida', 'cafe', 'café', 'doce'], isDefault: true },
@@ -37,70 +39,6 @@ export const DEFAULT_SYSTEM_BUDGETS: Record<string, number> = {
   pet: 250,
   vestuario: 300,
 };
-
-// Category Schema
-const categorySchema = new mongoose.Schema(
-  {
-    userId: { type: String, required: true, index: true },
-    categoryId: { type: String, required: true },
-    label: { type: String, required: true },
-    color: { type: String, required: true },
-    icon: { type: String },
-    keywords: [{ type: String }],
-    order: { type: Number, default: 0 },
-    isDefault: { type: Boolean, default: false },
-  },
-  { timestamps: true }
-);
-categorySchema.index({ userId: 1, categoryId: 1 }, { unique: true });
-export const CategoryModel = mongoose.models.Category || mongoose.model('Category', categorySchema);
-
-// Account Schema
-const accountSchema = new mongoose.Schema(
-  {
-    userId: { type: String, required: true, index: true },
-    accountId: { type: String, required: true },
-    label: { type: String, required: true },
-    type: { type: String, default: 'checking' },
-    color: { type: String, default: '#3b82f6' },
-    institution: { type: String },
-    order: { type: Number, default: 0 },
-    isDefault: { type: Boolean, default: false },
-  },
-  { timestamps: true }
-);
-accountSchema.index({ userId: 1, accountId: 1 }, { unique: true });
-export const AccountModel = mongoose.models.Account || mongoose.model('Account', accountSchema);
-
-// Budget Schema
-const budgetSchema = new mongoose.Schema(
-  {
-    userId: { type: String, required: true, index: true },
-    categoryKey: { type: String, required: true },
-    limitAmount: { type: Number, required: true },
-    period: { type: String, default: 'monthly' },
-  },
-  { timestamps: true }
-);
-budgetSchema.index({ userId: 1, categoryKey: 1, period: 1 }, { unique: true });
-export const BudgetModel = mongoose.models.Budget || mongoose.model('Budget', budgetSchema);
-
-// Preference Schema
-const preferenceSchema = new mongoose.Schema(
-  {
-    userId: { type: String, required: true, unique: true, index: true },
-    currency: { type: String, default: 'BRL' },
-    privacyMode: { type: Boolean, default: false },
-    accentTheme: { type: String, default: 'indigo' },
-    animatedBg: { type: Boolean, default: true },
-    reminderDays: { type: Number, default: 3 },
-    sessionTimeoutMinutes: { type: Number, default: 30 },
-    sessionWarningSeconds: { type: Number, default: 60 },
-    maxSessionHours: { type: Number, default: 168 },
-  },
-  { timestamps: true }
-);
-export const PreferenceModel = mongoose.models.Preference || mongoose.model('Preference', preferenceSchema);
 
 export async function seedInitialUserData(userId: string, isNewUser = false) {
   if (!userId) return;

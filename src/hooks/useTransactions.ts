@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Transaction } from '../types';
 import { getOccurrences, setDayInDateString, getDayFromDateString, isIncomeDue } from '../lib/dateUtils';
+import { renameFolderOnServer, deleteFolderOnServer } from '../lib/folders';
 import { ViewMode } from '../components/Header';
 
 interface UseTransactionsOptions {
@@ -258,8 +259,14 @@ export function useTransactions({
 
     fetchAllData();
 
+    const handleImported = () => {
+      fetchAllData();
+    };
+    window.addEventListener('transactions-imported', handleImported);
+
     return () => {
       isCancelled = true;
+      window.removeEventListener('transactions-imported', handleImported);
     };
   }, [token]);
 
@@ -469,16 +476,20 @@ export function useTransactions({
 
     try {
       await Promise.all([
-        ...expenseIds.map(async (id) => {
-          try {
-            await fetchJson(`/api/transactions/${id}`, { method: 'DELETE' });
-          } catch {}
-        }),
-        ...incomeIds.map(async (id) => {
-          try {
-            await fetchJson(`/api/incomes/${id}`, { method: 'DELETE' });
-          } catch {}
-        }),
+        expenseIds.length > 0
+          ? fetchJson('/api/transactions/bulk', {
+              method: 'DELETE',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ ids: expenseIds }),
+            })
+          : Promise.resolve(),
+        incomeIds.length > 0
+          ? fetchJson('/api/incomes/bulk', {
+              method: 'DELETE',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ ids: incomeIds }),
+            })
+          : Promise.resolve(),
       ]);
     } catch (error) {
       console.warn('Backend bulk delete error (falling back to local deletion):', error);
@@ -535,17 +546,66 @@ export function useTransactions({
   const handleBulkUpdate = async (ids: string[], updates: Partial<Transaction>) => {
     try {
       const txsToUpdate = filteredTransactions.filter(t => ids.includes(t.id));
-      let successCount = 0;
+      const virtualItems = txsToUpdate.filter(t => t.originalDate && t.originalDate !== t.date);
+      const concreteExpenses = txsToUpdate.filter(t => (!t.originalDate || t.originalDate === t.date) && t.type !== 'income');
+      const concreteIncomes = txsToUpdate.filter(t => (!t.originalDate || t.originalDate === t.date) && t.type === 'income');
 
-      for (const tx of txsToUpdate) {
-        await handleUpdateTransaction({ ...tx, ...updates });
-        successCount++;
+      await Promise.all([
+        concreteExpenses.length > 0
+          ? fetchJson('/api/transactions/bulk', {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ ids: concreteExpenses.map(t => t.id), updates }),
+            })
+          : Promise.resolve(),
+        concreteIncomes.length > 0
+          ? fetchJson('/api/incomes/bulk', {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ ids: concreteIncomes.map(t => t.id), updates }),
+            })
+          : Promise.resolve(),
+      ]);
+
+      if (concreteExpenses.length > 0) {
+        const expIdSet = new Set(concreteExpenses.map(t => t.id));
+        setExpenses(prev => prev.map(tx => expIdSet.has(tx.id) ? { ...tx, ...updates } : tx));
       }
+      if (concreteIncomes.length > 0) {
+        const incIdSet = new Set(concreteIncomes.map(t => t.id));
+        setIncomes(prev => prev.map(tx => incIdSet.has(tx.id) ? { ...tx, ...updates } : tx));
+      }
+
+      for (const tx of virtualItems) {
+        await handleUpdateTransaction({ ...tx, ...updates });
+      }
+
       const allIncomes = txsToUpdate.length > 0 && txsToUpdate.every(t => t.type === 'income');
-      showToast(`${successCount} ${allIncomes ? 'receitas' : 'faturas'} atualizadas!`, 'success');
-    } catch (error) {
+      showToast(`${txsToUpdate.length} ${allIncomes ? 'receitas' : 'faturas'} atualizadas!`, 'success');
+    } catch {
       showToast('Falha ao atualizar itens selecionados.', 'error');
     }
+  };
+
+  const handleRenameFolder = async (oldName: string, newName: string) => {
+    const cleanOld = oldName.trim();
+    const cleanNew = newName.trim();
+    if (!cleanOld || !cleanNew || cleanOld === cleanNew) return;
+
+    await renameFolderOnServer(cleanOld, cleanNew);
+    setExpenses(prev => prev.map(tx => tx.group === cleanOld ? { ...tx, group: cleanNew } : tx));
+    setIncomes(prev => prev.map(tx => tx.group === cleanOld ? { ...tx, group: cleanNew } : tx));
+    showToast(`Pasta renomeada para "${cleanNew}"!`, 'success');
+  };
+
+  const handleDeleteFolder = async (name: string) => {
+    const clean = name.trim();
+    if (!clean) return;
+
+    await deleteFolderOnServer(clean);
+    setExpenses(prev => prev.map(tx => tx.group === clean ? { ...tx, group: undefined } : tx));
+    setIncomes(prev => prev.map(tx => tx.group === clean ? { ...tx, group: undefined } : tx));
+    showToast(`Pasta "${clean}" removida.`, 'success');
   };
 
   // Só soma uma receita quando ela "vencer" na data de vencimento (ou se já foi marcada como recebida)
@@ -641,6 +701,8 @@ export function useTransactions({
     handleDeleteTransaction,
     handleBulkDelete,
     handleBulkUpdate,
+    handleRenameFolder,
+    handleDeleteFolder,
     filteredTransactions,
     filteredExpenses,
     filteredIncomes,

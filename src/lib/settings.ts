@@ -3,6 +3,7 @@ import { categoryColors, categoryLabels, paymentMethodLabels, paymentMethodColor
 import { getStoredNotes, saveStoredNotes } from './notes';
 import { getStoredFuturePurchases, saveStoredFuturePurchases, fetchFuturePurchasesFromDatabase } from './futurePurchases';
 import { getStoredSavingsGoals, saveStoredSavingsGoals, fetchSavingsGoalsFromDatabase } from './savingsGoals';
+import { getStoredFolders, saveStoredFolders, syncFoldersFromDatabase } from './folders';
 
 export interface CustomCategory {
   id: string;
@@ -723,6 +724,7 @@ export async function syncAllFromDatabase(token?: string | null): Promise<boolea
       fetchPreferencesFromDatabase(authToken),
       fetchFuturePurchasesFromDatabase(),
       fetchSavingsGoalsFromDatabase(),
+      syncFoldersFromDatabase(authToken),
     ]);
 
     window.dispatchEvent(new Event('settings-updated'));
@@ -1013,6 +1015,7 @@ export function exportBackupData() {
     userId: getCurrentUserId(),
     transactions: parsedTransactions,
     incomes: parsedIncomes,
+    folders: getStoredFolders(),
     customCategories: getCategories(),
     customAccounts: getAccounts(),
     user_budgets: getBudgets(),
@@ -1036,12 +1039,52 @@ export function exportBackupData() {
 export async function importBackupData(jsonString: string): Promise<boolean> {
   try {
     const parsed = JSON.parse(jsonString);
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    const isAuthenticated = Boolean(token && token !== 'local-offline-mode');
+
+    const expenseList: any[] = [];
+    const incomeList: any[] = [];
+
     if (parsed.transactions && Array.isArray(parsed.transactions)) {
-      localStorage.setItem('transactions', JSON.stringify(parsed.transactions));
-      localStorage.setItem('cached_transactions', JSON.stringify(parsed.transactions));
+      parsed.transactions.forEach((item: any) => {
+        if (item?.type === 'income') incomeList.push(item);
+        else expenseList.push(item);
+      });
     }
     if (parsed.incomes && Array.isArray(parsed.incomes)) {
-      localStorage.setItem('cached_incomes', JSON.stringify(parsed.incomes));
+      parsed.incomes.forEach((item: any) => incomeList.push({ ...item, type: 'income' }));
+    }
+
+    if (expenseList.length > 0) {
+      localStorage.setItem('transactions', JSON.stringify(expenseList));
+      localStorage.setItem('cached_transactions', JSON.stringify(expenseList));
+    }
+    if (incomeList.length > 0) {
+      localStorage.setItem('cached_incomes', JSON.stringify(incomeList));
+    }
+
+    if (isAuthenticated && (expenseList.length > 0 || incomeList.length > 0)) {
+      await Promise.allSettled([
+        expenseList.length > 0
+          ? fetch('/api/transactions/bulk', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+              body: JSON.stringify({ items: expenseList }),
+            })
+          : Promise.resolve(),
+        incomeList.length > 0
+          ? fetch('/api/incomes/bulk', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+              body: JSON.stringify({ items: incomeList }),
+            })
+          : Promise.resolve(),
+      ]);
+      window.dispatchEvent(new Event('transactions-imported'));
+    }
+
+    if (parsed.folders && Array.isArray(parsed.folders)) {
+      saveStoredFolders(parsed.folders);
     }
     if (parsed.customCategories && Array.isArray(parsed.customCategories)) {
       saveCategories(parsed.customCategories);
@@ -1068,7 +1111,6 @@ export async function importBackupData(jsonString: string): Promise<boolean> {
     window.dispatchEvent(new Event('preferences-updated'));
 
     // Sincronização automática para o banco de dados MongoDB Atlas
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
     if (token) {
       await exportAllToDatabase(token).catch(() => {});
     }

@@ -1,9 +1,8 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { TransactionsTable } from './components/TransactionsTable';
-import { IncomesTable } from './components/IncomesTable';
 import { Auth } from './components/Auth';
 import { Header, type ViewMode, type AppTab } from './components/Header';
+import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { XIcon, CheckCircleIcon, AlertCircleIcon } from 'lucide-react';
 import { getLocalISODate } from './lib/utils';
 import { applyPreferences, usePreferences, syncAllFromDatabase, isSettingDirty, updateUserProfile, triggerThemeTransition } from './lib/settings';
@@ -13,6 +12,8 @@ import { initSession, clearSession, SessionLogoutReason } from './lib/session';
 import { useTransactions } from './hooks/useTransactions';
 
 const Dashboard = lazy(() => import('./components/Dashboard').then(m => ({ default: m.Dashboard })));
+const TransactionsTable = lazy(() => import('./components/TransactionsTable').then(m => ({ default: m.TransactionsTable })));
+const IncomesTable = lazy(() => import('./components/IncomesTable').then(m => ({ default: m.IncomesTable })));
 const FuturePurchases = lazy(() => import('./components/FuturePurchases').then(m => ({ default: m.FuturePurchases })));
 const SavingsGoals = lazy(() => import('./components/SavingsGoals').then(m => ({ default: m.SavingsGoals })));
 const Settings = lazy(() => import('./components/Settings').then(m => ({ default: m.Settings })));
@@ -28,11 +29,11 @@ const months = [
 export default function App() {
   const [currentTab, setCurrentTab] = useState<AppTab>('overview');
   const [settingsTab, setSettingsTab] = useState<any>('perfil');
-  const [tableFilter, setTableFilter] = useState<{ status?: string; category?: string }>({ status: 'all', category: '' });
+  const [tableFilter, setTableFilter] = useState<{ status?: string; category?: string; folder?: string }>({ status: 'all', category: '', folder: '' });
 
-  const handleNavigateToTransactions = useCallback((filters?: { status?: string; category?: string }) => {
+  const handleNavigateToTransactions = useCallback((filters?: { status?: string; category?: string; folder?: string }) => {
     if (filters) {
-      setTableFilter(filters);
+      setTableFilter({ status: 'all', category: '', folder: '', ...filters });
     }
     setCurrentTab('transactions');
   }, []);
@@ -116,6 +117,8 @@ export default function App() {
     handleDeleteTransaction,
     handleBulkDelete,
     handleBulkUpdate,
+    handleRenameFolder,
+    handleDeleteFolder,
     filteredTransactions,
     filteredExpenses,
     filteredIncomes,
@@ -335,79 +338,98 @@ export default function App() {
             className="dashboard-element flex-1 flex flex-col pb-6"
           >
             {currentTab === 'overview' && (
-              <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-slate-500">Carregando painel...</div>}>
-                <Dashboard 
-                  transactions={transactions}
-                  filteredTransactions={filteredTransactions}
-                  currentMonthIncome={currentMonthIncome}
-                  currentMonthExpense={currentMonthExpense}
-                  currentMonthBalance={currentMonthBalance}
-                  previousMonthsAverageExpense={previousMonthsAverageExpense}
-                  selectedMonth={selectedMonth}
-                  selectedYear={selectedYear}
-                  onNavigateToTransactions={handleNavigateToTransactions}
-                  onUpdateTransaction={handleUpdateTransaction}
-                  onOpenNewTransaction={handleOpenNewTransaction}
-                  onNavigateToPlanning={() => setCurrentTab('planning')}
-                />
-              </Suspense>
+              <ErrorBoundary fallbackTitle="Erro ao carregar o Painel Geral">
+                <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-slate-500">Carregando painel...</div>}>
+                  <Dashboard 
+                    transactions={transactions}
+                    filteredTransactions={filteredTransactions}
+                    currentMonthIncome={currentMonthIncome}
+                    currentMonthExpense={currentMonthExpense}
+                    currentMonthBalance={currentMonthBalance}
+                    previousMonthsAverageExpense={previousMonthsAverageExpense}
+                    selectedMonth={selectedMonth}
+                    selectedYear={selectedYear}
+                    onNavigateToTransactions={handleNavigateToTransactions}
+                    onNavigateToIncomes={() => setCurrentTab('incomes')}
+                    onUpdateTransaction={handleUpdateTransaction}
+                    onOpenNewTransaction={handleOpenNewTransaction}
+                    onNavigateToPlanning={() => setCurrentTab('planning')}
+                    onRenameFolder={handleRenameFolder}
+                    onDeleteFolder={handleDeleteFolder}
+                  />
+                </Suspense>
+              </ErrorBoundary>
             )}
 
             {currentTab === 'transactions' && (
-              <TransactionsTable 
-                transactions={filteredExpenses} 
-                onUpdate={handleUpdateTransaction} 
-                onDelete={handleDeleteTransaction}
-                onDuplicate={handleDuplicateTransaction}
-                onBulkDelete={handleBulkDelete}
-                onBulkUpdate={handleBulkUpdate}
-                initialFilter={tableFilter}
-              />
+              <ErrorBoundary fallbackTitle="Erro ao carregar a tela de Faturas">
+                <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-slate-500">Carregando faturas...</div>}>
+                  <TransactionsTable 
+                    transactions={filteredExpenses} 
+                    onUpdate={handleUpdateTransaction} 
+                    onDelete={handleDeleteTransaction}
+                    onDuplicate={handleDuplicateTransaction}
+                    onBulkDelete={handleBulkDelete}
+                    onBulkUpdate={handleBulkUpdate}
+                    initialFilter={tableFilter}
+                  />
+                </Suspense>
+              </ErrorBoundary>
             )}
 
             {currentTab === 'incomes' && (
-              <IncomesTable
-                incomes={filteredIncomes}
-                onUpdate={handleUpdateTransaction}
-                onDelete={handleDeleteTransaction}
-                onDuplicate={handleDuplicateTransaction}
-                onBulkDelete={handleBulkDelete}
-                onBulkUpdate={handleBulkUpdate}
-                onOpenNewIncome={() => handleOpenNewTransaction('income')}
-              />
+              <ErrorBoundary fallbackTitle="Erro ao carregar a tela de Receitas">
+                <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-slate-500">Carregando receitas...</div>}>
+                  <IncomesTable
+                    incomes={filteredIncomes}
+                    onUpdate={handleUpdateTransaction}
+                    onDelete={handleDeleteTransaction}
+                    onDuplicate={handleDuplicateTransaction}
+                    onBulkDelete={handleBulkDelete}
+                    onBulkUpdate={handleBulkUpdate}
+                    onOpenNewIncome={() => handleOpenNewTransaction('income')}
+                  />
+                </Suspense>
+              </ErrorBoundary>
             )}
 
             {currentTab === 'planning' && (
-              <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-slate-500">Carregando planejador de compras...</div>}>
-                <FuturePurchases
-                  transactions={transactions}
-                  currentMonthIncome={currentMonthIncome}
-                  currentMonthExpense={currentMonthExpense}
-                  selectedMonth={selectedMonth}
-                  selectedYear={selectedYear}
-                  onConvertToTransaction={handleSaveTransaction}
-                  showToast={showToast}
-                />
-              </Suspense>
+              <ErrorBoundary fallbackTitle="Erro ao carregar Compras Futuras">
+                <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-slate-500">Carregando planejador de compras...</div>}>
+                  <FuturePurchases
+                    transactions={transactions}
+                    currentMonthIncome={currentMonthIncome}
+                    currentMonthExpense={currentMonthExpense}
+                    selectedMonth={selectedMonth}
+                    selectedYear={selectedYear}
+                    onConvertToTransaction={handleSaveTransaction}
+                    showToast={showToast}
+                  />
+                </Suspense>
+              </ErrorBoundary>
             )}
 
             {currentTab === 'savings' && (
-              <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-slate-500">Carregando metas de economia...</div>}>
-                <SavingsGoals showToast={showToast} />
-              </Suspense>
+              <ErrorBoundary fallbackTitle="Erro ao carregar Metas de Economia">
+                <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-slate-500">Carregando metas de economia...</div>}>
+                  <SavingsGoals showToast={showToast} />
+                </Suspense>
+              </ErrorBoundary>
             )}
 
             {currentTab === 'settings' && (
-              <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-slate-500">Carregando configurações...</div>}>
-                <Settings 
-                  transactions={transactions} 
-                  filteredTransactions={filteredTransactions} 
-                  onLogout={() => handleLogout('manual')} 
-                  currentUser={user}
-                  onUpdateUser={setUser}
-                  initialTab={settingsTab}
-                />
-              </Suspense>
+              <ErrorBoundary fallbackTitle="Erro ao carregar Configurações">
+                <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-slate-500">Carregando configurações...</div>}>
+                  <Settings 
+                    transactions={transactions} 
+                    filteredTransactions={filteredTransactions} 
+                    onLogout={() => handleLogout('manual')} 
+                    currentUser={user}
+                    onUpdateUser={setUser}
+                    initialTab={settingsTab}
+                  />
+                </Suspense>
+              </ErrorBoundary>
             )}
           </motion.div>
         </AnimatePresence>
@@ -423,15 +445,17 @@ export default function App() {
       </footer>
       
       {isModalOpen && (
-        <Suspense fallback={null}>
-          <NewTransactionModal 
-            isOpen={isModalOpen} 
-            onClose={() => setIsModalOpen(false)} 
-            onSave={handleSaveTransaction} 
-            initialType={modalInitialType}
-            transactions={transactions}
-          />
-        </Suspense>
+        <ErrorBoundary fallbackTitle="Erro no formulário de lançamento">
+          <Suspense fallback={null}>
+            <NewTransactionModal 
+              isOpen={isModalOpen} 
+              onClose={() => setIsModalOpen(false)} 
+              onSave={handleSaveTransaction} 
+              initialType={modalInitialType}
+              transactions={transactions}
+            />
+          </Suspense>
+        </ErrorBoundary>
       )}
 
       {/* Inactivity Warning Modal */}
