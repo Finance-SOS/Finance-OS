@@ -1,6 +1,6 @@
 import React from 'react';
 import { exportBackupData } from '../../../lib/settings';
-import { Database, Download, Upload, RotateCcw, Info, Cpu, Layers, ShieldCheck, CheckCircle2, Sparkles, Cloud, CreditCard, Target, SlidersHorizontal } from 'lucide-react';
+import { Database, Download, Upload, RotateCcw, Info, Cpu, Layers, ShieldCheck, CheckCircle2, Sparkles, Cloud, CreditCard, Target, SlidersHorizontal, Receipt, TrendingUp } from 'lucide-react';
 import { APP_INFO } from '../../../lib/constants';
 
 interface DadosTabProps {
@@ -146,8 +146,28 @@ export const DadosTab: React.FC<DadosTabProps> = ({
           </div>
         </div>
 
-        {/* 4 Database Tables Status Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {/* Database Tables Status Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#0d1424] border border-slate-200/80 dark:border-slate-800/80 flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-rose-500/10 text-rose-500">
+              <Receipt className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[10px] font-mono font-black text-rose-500 uppercase tracking-wider">Tabela: transactions</div>
+              <div className="text-xs font-black text-slate-800 dark:text-zinc-200">Faturas & Despesas</div>
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#0d1424] border border-slate-200/80 dark:border-slate-800/80 flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-teal-500/10 text-teal-500">
+              <TrendingUp className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[10px] font-mono font-black text-teal-500 uppercase tracking-wider">Tabela: incomes</div>
+              <div className="text-xs font-black text-slate-800 dark:text-zinc-200">Receitas & Entradas</div>
+            </div>
+          </div>
+
           <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#0d1424] border border-slate-200/80 dark:border-slate-800/80 flex items-center gap-3">
             <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-500">
               <Layers className="w-4 h-4" />

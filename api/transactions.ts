@@ -32,7 +32,10 @@ export default async function handler(req: IncomingMessage & { method?: string; 
         return res.status(503).json({ error: 'Database not connected' });
       }
 
-      const transactions = await TransactionModel.find({ userId: userPayload.userId }).sort({ date: -1 });
+      const transactions = await TransactionModel.find({
+        userId: userPayload.userId,
+        type: { $ne: 'income' },
+      }).sort({ date: -1 });
       return res.status(200).json(transactions);
     }
 
@@ -42,8 +45,13 @@ export default async function handler(req: IncomingMessage & { method?: string; 
         return res.status(503).json({ error: 'Database not connected' });
       }
 
-      const payload = parseRequestBody(req.body);
-      const newTransaction = new TransactionModel({ ...payload, userId: userPayload.userId });
+      const payload: any = parseRequestBody(req.body);
+      const { _id, id, userId, ...rest } = payload;
+      const newTransaction = new TransactionModel({
+        ...rest,
+        userId: userPayload.userId,
+        type: 'expense',
+      });
       
       const savedTransaction = await newTransaction.save();
       return res.status(201).json(savedTransaction);

@@ -311,6 +311,103 @@ transactionSchema.set('toJSON', {
 
 const TransactionModel = (mongoose.models.Transaction as mongoose.Model<Transaction>) || mongoose.model<Transaction>('Transaction', transactionSchema);
 
+// Income Model (Tabela separada 'incomes' no Banco de Dados para Receitas / Entradas)
+interface IncomeDoc {
+  userId: string;
+  date: string;
+  description: string;
+  amount: number;
+  totalAmount?: number;
+  category: string;
+  type: 'income';
+  isFixed?: boolean;
+  isPaid?: boolean;
+  attachment?: string;
+  account?: string;
+  recurrence?: string;
+  group?: string;
+}
+
+const incomeSchema = new mongoose.Schema<IncomeDoc>({
+  userId: { type: String, required: true, index: true },
+  date: { type: String, required: true },
+  description: { type: String, required: true },
+  amount: { type: Number, required: true },
+  totalAmount: { type: Number },
+  category: { type: String, required: true, default: 'outros' },
+  type: { type: String, default: 'income' },
+  isFixed: { type: Boolean, default: false },
+  isPaid: { type: Boolean, default: false },
+  attachment: { type: String },
+  account: { type: String },
+  recurrence: { type: String },
+  group: { type: String, trim: true },
+}, { timestamps: true, collection: 'incomes' });
+
+incomeSchema.index({ userId: 1, date: -1 });
+incomeSchema.index({ userId: 1, group: 1 });
+incomeSchema.index({ recurrence: 1 });
+
+incomeSchema.set('toJSON', {
+  virtuals: true,
+  versionKey: false,
+  transform: (_doc: unknown, ret: any) => {
+    ret.id = ret._id;
+    ret.type = 'income';
+    delete ret._id;
+  }
+});
+
+const IncomeModel = (mongoose.models.Income as mongoose.Model<IncomeDoc>) || mongoose.model<IncomeDoc>('Income', incomeSchema);
+
+async function migrateLegacyIncomes(userId?: string) {
+  try {
+    const filter: Record<string, unknown> = { type: 'income' };
+    if (userId) filter.userId = userId;
+
+    const legacyIncomes = await TransactionModel.find(filter).lean();
+    if (!legacyIncomes || legacyIncomes.length === 0) return 0;
+
+    const ops = legacyIncomes.map((doc: any) => {
+      const { _id, __v, ...rest } = doc;
+      return {
+        updateOne: {
+          filter: { _id },
+          update: {
+            $setOnInsert: {
+              ...rest,
+              userId: String(doc.userId || userId || ''),
+              type: 'income',
+              totalAmount: rest.totalAmount ?? rest.amount,
+            }
+          },
+          upsert: true
+        }
+      };
+    });
+
+    if (ops.length > 0) {
+      await IncomeModel.collection.bulkWrite(ops, { ordered: false });
+      const migratedIds = legacyIncomes.map((d: any) => d._id);
+      await TransactionModel.deleteMany({ _id: { $in: migratedIds }, type: 'income' });
+      console.log(`✅ Migradas ${legacyIncomes.length} receita(s) da coleção 'transactions' para 'incomes'.`);
+    }
+    return legacyIncomes.length;
+  } catch (err) {
+    console.error("Erro ao migrar receitas legadas para coleção 'incomes':", err);
+    return 0;
+  }
+}
+
+// Executa migração de receitas legadas assim que o banco conectar no startup
+connectDB()
+  .then((conn) => {
+    if (conn && Number(mongoose.connection.readyState) === 1) {
+      migrateLegacyIncomes().catch(() => {});
+    }
+  })
+  .catch(() => {});
+
 // Category Model (Tabela de Categorias no Banco de Dados)
 interface Category {
   userId: string;
@@ -803,16 +900,20 @@ app.post("/api/auth/reset-password", async (req, res) => {
   }
 });
 
-// Transaction Routes (Protected)
+// Transaction Routes (Protected - Faturas / Despesas)
 app.get("/api/transactions", authenticateToken, async (req: any, res: any) => {
   try {
     await connectDB();
     if (!isConnected) {
       return res.status(503).json({ error: "Database not connected" });
     }
-    const transactions = await TransactionModel.find({ userId: req.user.userId }).sort({ date: -1 }).lean();
+    const transactions = await TransactionModel.find({
+      userId: req.user.userId,
+      type: { $ne: 'income' },
+    }).sort({ date: -1 }).lean();
     const mapped = transactions.map((t: any) => ({
       ...t,
+      type: 'expense',
       id: t.id || t._id?.toString(),
     }));
     res.json(mapped);
@@ -827,10 +928,12 @@ app.post("/api/transactions", authenticateToken, async (req: any, res: any) => {
     if (!isConnected) {
       return res.status(503).json({ error: "Database not connected" });
     }
-    const newTx = new TransactionModel({ ...req.body, userId: req.user.userId });
+    const { _id, id, userId, ...rest } = req.body || {};
+    const newTx = new TransactionModel({ ...rest, userId: req.user.userId, type: 'expense' });
     const savedTx = await newTx.save();
     const mapped = {
       ...savedTx.toObject(),
+      type: 'expense',
       id: savedTx._id.toString(),
     };
     res.status(201).json(mapped);
@@ -903,6 +1006,113 @@ app.delete("/api/transactions/:id", authenticateToken, async (req: any, res: any
   } catch (error) {
     console.error("DELETE /api/transactions/:id error:", error);
     return res.json({ message: "Transaction deleted successfully (fallback)" });
+  }
+});
+
+// Income Routes (Protected - Tabela separada 'incomes' para Receitas / Entradas)
+app.get("/api/incomes", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) {
+      return res.status(503).json({ error: "Database not connected" });
+    }
+    await migrateLegacyIncomes(req.user.userId);
+    const incomes = await IncomeModel.find({ userId: req.user.userId }).sort({ date: -1 }).lean();
+    const mapped = incomes.map((inc: any) => ({
+      ...inc,
+      type: 'income',
+      id: inc.id || inc._id?.toString(),
+    }));
+    res.json(mapped);
+  } catch (error) {
+    res.status(500).json({ error: "Failed to fetch incomes" });
+  }
+});
+
+app.post("/api/incomes", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) {
+      return res.status(503).json({ error: "Database not connected" });
+    }
+    const { _id, id, userId, ...rest } = req.body || {};
+    const newIncome = new IncomeModel({
+      ...rest,
+      userId: req.user.userId,
+      type: 'income',
+      totalAmount: rest.totalAmount ?? rest.amount,
+    });
+    const savedIncome = await newIncome.save();
+    const mapped = {
+      ...savedIncome.toObject(),
+      type: 'income',
+      id: savedIncome._id.toString(),
+    };
+    res.status(201).json(mapped);
+  } catch (error) {
+    res.status(500).json({ error: "Failed to add income" });
+  }
+});
+
+app.put("/api/incomes/:id", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected) {
+      return res.status(503).json({ error: "Database not connected" });
+    }
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: "ID de receita inválido" });
+    }
+    const { _id, userId, ...updateData } = req.body || {};
+    const updatedIncome = await IncomeModel.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user.userId },
+      { ...updateData, type: 'income' },
+      { returnDocument: 'after' }
+    );
+    if (!updatedIncome) {
+      return res.status(404).json({ error: "Income not found or unauthorized" });
+    }
+    const mapped = {
+      ...updatedIncome.toObject(),
+      type: 'income',
+      id: updatedIncome._id.toString(),
+    };
+    res.json(mapped);
+  } catch (error) {
+    res.status(500).json({ error: "Failed to update income" });
+  }
+});
+
+app.delete("/api/incomes/:id", authenticateToken, async (req: any, res: any) => {
+  try {
+    await connectDB();
+    if (!isConnected || !mongoose.isValidObjectId(req.params.id)) {
+      return res.json({ message: "Income deleted successfully (local)" });
+    }
+
+    const incomeToDelete = await IncomeModel.findOne({ _id: req.params.id, userId: req.user.userId });
+    if (!incomeToDelete) {
+      return res.json({ message: "Income already deleted" });
+    }
+
+    await IncomeModel.findOneAndDelete({ _id: req.params.id, userId: req.user.userId });
+
+    const rec = incomeToDelete.recurrence;
+    const isSeriesId = rec && !['mensal', 'semanal', 'anual'].includes(rec);
+
+    if (isSeriesId) {
+      await IncomeModel.deleteMany({ recurrence: rec, userId: req.user.userId });
+      if (mongoose.isValidObjectId(rec)) {
+        await IncomeModel.findOneAndDelete({ _id: rec, userId: req.user.userId });
+      }
+    } else {
+      await IncomeModel.deleteMany({ recurrence: req.params.id, userId: req.user.userId });
+    }
+
+    return res.json({ message: "Income and its series deleted successfully" });
+  } catch (error) {
+    console.error("DELETE /api/incomes/:id error:", error);
+    return res.json({ message: "Income deleted successfully (fallback)" });
   }
 });
 

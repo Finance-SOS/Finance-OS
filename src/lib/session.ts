@@ -71,6 +71,7 @@ export function clearSession(reason?: SessionLogoutReason): void {
   localStorage.removeItem(SESSION_KEYS.LAST_ACTIVITY);
   localStorage.removeItem(SESSION_KEYS.REMEMBER_ME);
   localStorage.removeItem('cached_transactions');
+  localStorage.removeItem('cached_incomes');
   localStorage.removeItem('db_online');
 
   // Invalida cache de configurações em memória ao deslogar

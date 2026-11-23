@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { TransactionsTable } from './components/TransactionsTable';
+import { IncomesTable } from './components/IncomesTable';
 import { Auth } from './components/Auth';
-import { Header, type ViewMode } from './components/Header';
+import { Header, type ViewMode, type AppTab } from './components/Header';
 import { XIcon, CheckCircleIcon, AlertCircleIcon } from 'lucide-react';
 import { getLocalISODate } from './lib/utils';
 import { applyPreferences, usePreferences, syncAllFromDatabase, isSettingDirty, updateUserProfile, triggerThemeTransition } from './lib/settings';
@@ -10,7 +11,6 @@ import { InactivityWarningModal } from './components/InactivityWarningModal';
 import { useSessionManager } from './lib/useSessionManager';
 import { initSession, clearSession, SessionLogoutReason } from './lib/session';
 import { useTransactions } from './hooks/useTransactions';
-import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 
 const Dashboard = lazy(() => import('./components/Dashboard').then(m => ({ default: m.Dashboard })));
 const FuturePurchases = lazy(() => import('./components/FuturePurchases').then(m => ({ default: m.FuturePurchases })));
@@ -26,7 +26,7 @@ const months = [
 ];
 
 export default function App() {
-  const [currentTab, setCurrentTab] = useState<'overview' | 'transactions' | 'planning' | 'savings' | 'settings'>('overview');
+  const [currentTab, setCurrentTab] = useState<AppTab>('overview');
   const [settingsTab, setSettingsTab] = useState<any>('perfil');
   const [tableFilter, setTableFilter] = useState<{ status?: string; category?: string }>({ status: 'all', category: '' });
 
@@ -117,6 +117,8 @@ export default function App() {
     handleBulkDelete,
     handleBulkUpdate,
     filteredTransactions,
+    filteredExpenses,
+    filteredIncomes,
     currentMonthIncome,
     currentMonthExpense,
     currentMonthBalance,
@@ -141,15 +143,6 @@ export default function App() {
              window.matchMedia('(prefers-color-scheme: dark)').matches;
     }
     return false;
-  });
-
-  // Global Keyboard Shortcuts (N = New Fatura, P = Privacy, D = Dark Mode, 1/2/3 = Tabs, O = Notes)
-  useKeyboardShortcuts({
-    onNewTransaction: () => setIsModalOpen(true),
-    onToggleDarkMode: () => setIsDark(prev => !prev),
-    onTogglePrivacy: () => updatePreferences({ privacyMode: !preferences.privacyMode }),
-    onSelectTab: (tab) => setCurrentTab(tab),
-    onToggleNotes: () => window.dispatchEvent(new CustomEvent('toggle-notes')),
   });
 
   useEffect(() => {
@@ -362,13 +355,25 @@ export default function App() {
 
             {currentTab === 'transactions' && (
               <TransactionsTable 
-                transactions={filteredTransactions} 
+                transactions={filteredExpenses} 
                 onUpdate={handleUpdateTransaction} 
                 onDelete={handleDeleteTransaction}
                 onDuplicate={handleDuplicateTransaction}
                 onBulkDelete={handleBulkDelete}
                 onBulkUpdate={handleBulkUpdate}
                 initialFilter={tableFilter}
+              />
+            )}
+
+            {currentTab === 'incomes' && (
+              <IncomesTable
+                incomes={filteredIncomes}
+                onUpdate={handleUpdateTransaction}
+                onDelete={handleDeleteTransaction}
+                onDuplicate={handleDuplicateTransaction}
+                onBulkDelete={handleBulkDelete}
+                onBulkUpdate={handleBulkUpdate}
+                onOpenNewIncome={() => handleOpenNewTransaction('income')}
               />
             )}
 
@@ -408,34 +413,12 @@ export default function App() {
         </AnimatePresence>
       </main>
 
-      {/* Desktop Productivity & Shortcuts Footer */}
+      {/* Desktop Footer */}
       <footer className="hidden lg:flex w-full max-w-350 mx-auto px-8 py-4 border-t border-zinc-200/80 dark:border-[#20232b] items-center justify-between text-[11px] font-medium text-zinc-400 dark:text-zinc-500 print:hidden">
         <div className="flex items-center gap-3">
           <span className="text-zinc-500 dark:text-zinc-400 font-medium">Finanças</span>
           <span>•</span>
           <span>Controle financeiro pessoal</span>
-        </div>
-        <div className="flex items-center gap-3.5">
-          <span className="flex items-center gap-1.5">
-            <kbd className="px-1.5 py-0.5 rounded bg-zinc-200/70 dark:bg-[#1a1d24] border border-zinc-300/60 dark:border-[#2a2d37] text-zinc-600 dark:text-zinc-300 font-mono text-[10px]">N</kbd>
-            Nova fatura
-          </span>
-          <span className="flex items-center gap-1.5">
-            <kbd className="px-1.5 py-0.5 rounded bg-zinc-200/70 dark:bg-[#1a1d24] border border-zinc-300/60 dark:border-[#2a2d37] text-zinc-600 dark:text-zinc-300 font-mono text-[10px]">1-5</kbd>
-            Abas
-          </span>
-          <span className="flex items-center gap-1.5">
-            <kbd className="px-1.5 py-0.5 rounded bg-zinc-200/70 dark:bg-[#1a1d24] border border-zinc-300/60 dark:border-[#2a2d37] text-zinc-600 dark:text-zinc-300 font-mono text-[10px]">O</kbd>
-            Notas
-          </span>
-          <span className="flex items-center gap-1.5">
-            <kbd className="px-1.5 py-0.5 rounded bg-zinc-200/70 dark:bg-[#1a1d24] border border-zinc-300/60 dark:border-[#2a2d37] text-zinc-600 dark:text-zinc-300 font-mono text-[10px]">P</kbd>
-            Privacidade
-          </span>
-          <span className="flex items-center gap-1.5">
-            <kbd className="px-1.5 py-0.5 rounded bg-zinc-200/70 dark:bg-[#1a1d24] border border-zinc-300/60 dark:border-[#2a2d37] text-zinc-600 dark:text-zinc-300 font-mono text-[10px]">D</kbd>
-            Tema
-          </span>
         </div>
       </footer>
       

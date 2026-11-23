@@ -998,11 +998,21 @@ export function exportBackupData() {
     parsedTransactions = [];
   }
 
+  const storedIncomesRaw = localStorage.getItem('cached_incomes') || '[]';
+  let parsedIncomes: unknown[] = [];
+  try {
+    const parsed = JSON.parse(storedIncomesRaw);
+    if (Array.isArray(parsed)) parsedIncomes = parsed;
+  } catch {
+    parsedIncomes = [];
+  }
+
   const backup = {
-    version: '2.5',
+    version: '2.6',
     exportDate: new Date().toISOString(),
     userId: getCurrentUserId(),
     transactions: parsedTransactions,
+    incomes: parsedIncomes,
     customCategories: getCategories(),
     customAccounts: getAccounts(),
     user_budgets: getBudgets(),
@@ -1029,6 +1039,9 @@ export async function importBackupData(jsonString: string): Promise<boolean> {
     if (parsed.transactions && Array.isArray(parsed.transactions)) {
       localStorage.setItem('transactions', JSON.stringify(parsed.transactions));
       localStorage.setItem('cached_transactions', JSON.stringify(parsed.transactions));
+    }
+    if (parsed.incomes && Array.isArray(parsed.incomes)) {
+      localStorage.setItem('cached_incomes', JSON.stringify(parsed.incomes));
     }
     if (parsed.customCategories && Array.isArray(parsed.customCategories)) {
       saveCategories(parsed.customCategories);

@@ -315,18 +315,6 @@ export function Settings({
     }
   };
 
-  // Shortcut Ctrl + S / Cmd + S to save
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-        e.preventDefault();
-        handleSave();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [editingCats, editingAccs, budgets, preferences, editingProfile]);
-
   const addCategory = () => {
     const id = `cat_${Math.random().toString(36).substring(2, 8)}`;
     const randomColor = PRESET_COLORS[Math.floor(Math.random() * PRESET_COLORS.length)];
@@ -574,7 +562,7 @@ export function Settings({
                 ? 'bg-emerald-600 text-white'
                 : 'bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-60'
             }`}
-            title="Salvar alterações (Ctrl + S)"
+            title="Salvar alterações"
           >
             {isSaving ? (
               <>

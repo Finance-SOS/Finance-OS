@@ -6,6 +6,10 @@
       "destination": "/api/transactions?id=:id"
     },
     {
+      "source": "/api/incomes/:id",
+      "destination": "/api/incomes?id=:id"
+    },
+    {
       "source": "/api/notes/:id",
       "destination": "/api/notes?id=:id"
     },

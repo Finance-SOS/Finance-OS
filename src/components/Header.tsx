@@ -19,16 +19,18 @@ import {
   ShoppingBag,
   PiggyBank,
   ArrowUpRight,
+  TrendingUp,
 } from 'lucide-react';
 import { AppPreferences } from '../lib/settings';
 import { ThemeSwitch } from './ThemeSwitch';
 import { CustomSelect } from './ui/CustomSelect';
 
 export type ViewMode = 'month' | '7days' | '30days' | 'custom';
+export type AppTab = 'overview' | 'transactions' | 'incomes' | 'planning' | 'savings' | 'settings';
 
 export interface HeaderProps {
-  currentTab: 'overview' | 'transactions' | 'planning' | 'savings' | 'settings';
-  setCurrentTab: (tab: 'overview' | 'transactions' | 'planning' | 'savings' | 'settings') => void;
+  currentTab: AppTab;
+  setCurrentTab: (tab: AppTab) => void;
 
   isDatabaseConnected: boolean;
   isLoading?: boolean;
@@ -120,11 +122,12 @@ export function Header({
   const userDisplayName = user?.name || user?.email?.split('@')[0] || 'Usuário';
 
   const navTabs = [
-    { id: 'overview' as const, label: 'Visão Geral', shortLabel: 'Painel', icon: LayoutDashboard, shortcut: '1' },
-    { id: 'transactions' as const, label: 'Lançamentos', compactLabel: 'Faturas', shortLabel: 'Faturas', icon: ListOrdered, shortcut: '2' },
-    { id: 'planning' as const, label: 'Compras Futuras', compactLabel: 'Compras', shortLabel: 'Compras', icon: ShoppingBag, shortcut: '3' },
-    { id: 'savings' as const, label: 'Metas', compactLabel: 'Metas', shortLabel: 'Metas', icon: PiggyBank, shortcut: '4' },
-    { id: 'settings' as const, label: 'Configurações', shortLabel: 'Ajustes', icon: SettingsIcon, shortcut: '5' },
+    { id: 'overview' as const, label: 'Visão Geral', shortLabel: 'Painel', icon: LayoutDashboard },
+    { id: 'transactions' as const, label: 'Faturas', compactLabel: 'Faturas', shortLabel: 'Faturas', icon: ListOrdered },
+    { id: 'incomes' as const, label: 'Receitas', compactLabel: 'Receitas', shortLabel: 'Receitas', icon: TrendingUp },
+    { id: 'planning' as const, label: 'Compras Futuras', compactLabel: 'Compras', shortLabel: 'Compras', icon: ShoppingBag },
+    { id: 'savings' as const, label: 'Metas', compactLabel: 'Metas', shortLabel: 'Metas', icon: PiggyBank },
+    { id: 'settings' as const, label: 'Configurações', shortLabel: 'Ajustes', icon: SettingsIcon },
   ];
 
   return (
@@ -178,7 +181,7 @@ export function Header({
                       ? 'text-zinc-900 dark:text-white bg-zinc-100 dark:bg-[#1c1f27]'
                       : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-zinc-100/60 dark:hover:bg-[#171a21]'
                   }`}
-                  title={`${tab.label} (${tab.shortcut})`}
+                  title={tab.label}
                 >
                   <Icon
                     className={`w-3.5 h-3.5 shrink-0 ${
@@ -211,7 +214,7 @@ export function Header({
               }}
               className="w-9 h-9 rounded-lg flex items-center justify-center bg-white dark:bg-[#181b21] border border-zinc-200 dark:border-[#2a2d37] text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-[#20242c] hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer relative shrink-0"
               aria-label="Abrir Bloco de Notas"
-              title="Notas (O)"
+              title="Notas"
             >
               <StickyNote className="w-4 h-4" />
               {notesCount !== undefined && notesCount > 0 && (
@@ -230,7 +233,7 @@ export function Header({
                   : 'bg-white dark:bg-[#181b21] border-zinc-200 dark:border-[#2a2d37] text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-[#20242c] hover:text-zinc-900 dark:hover:text-white'
               }`}
               aria-label="Alternar modo privacidade"
-              title={preferences.privacyMode ? 'Mostrar valores (P)' : 'Ocultar valores (P)'}
+              title={preferences.privacyMode ? 'Mostrar valores' : 'Ocultar valores'}
             >
               {preferences.privacyMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
@@ -346,14 +349,16 @@ export function Header({
           <div>
             <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
               {currentTab === 'overview' && 'Visão geral'}
-              {currentTab === 'transactions' && 'Lançamentos'}
+              {currentTab === 'transactions' && 'Faturas'}
+              {currentTab === 'incomes' && 'Receitas'}
               {currentTab === 'planning' && 'Compras futuras'}
               {currentTab === 'savings' && 'Metas de economia'}
               {currentTab === 'settings' && 'Configurações'}
             </h2>
             <p className="text-xs sm:text-[13px] text-zinc-500 dark:text-zinc-400 mt-0.5">
               {currentTab === 'overview' && 'Acompanhe receitas, despesas, vencimentos e limites do período.'}
-              {currentTab === 'transactions' && 'Gerencie despesas, receitas, parcelas e comprovantes.'}
+              {currentTab === 'transactions' && 'Gerencie despesas, faturas, parcelas, pastas e comprovantes.'}
+              {currentTab === 'incomes' && 'Controle salários, entradas, vencimentos e receitas recorrentes separadamente.'}
               {currentTab === 'planning' && 'Simule compras parceladas nos próximos meses antes de comprar.'}
               {currentTab === 'savings' && 'Escolha uma tabela de depósitos e marque cada valor guardado.'}
               {currentTab === 'settings' && 'Preferências de conta, aparência, categorias, contas e backup.'}
@@ -452,7 +457,7 @@ export function Header({
                 type="button"
                 onClick={() => onOpenNewTransaction('expense')}
                 className="flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white px-4 py-2 rounded-xl font-medium text-xs transition-all cursor-pointer shrink-0 whitespace-nowrap shadow-xs"
-                title="Novo lançamento (N)"
+                title="Novo lançamento"
               >
                 <PlusIcon className="w-3.5 h-3.5 stroke-[2.5]" />
                 <span>Nova fatura</span>
@@ -463,9 +468,9 @@ export function Header({
       </div>
 
       {/* 3. MOBILE FIXED BOTTOM NAVIGATION BAR */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0e1015]/95 backdrop-blur-md border-t border-zinc-200 dark:border-[#22252e] px-1.5 py-1.5">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0e1015]/95 backdrop-blur-md border-t border-zinc-200 dark:border-[#22252e] px-1 py-1.5">
         <div className="flex items-center justify-around max-w-lg mx-auto">
-          {navTabs.slice(0, 2).map((tab) => {
+          {navTabs.slice(0, 3).map((tab) => {
             const Icon = tab.icon;
             const isActive = currentTab === tab.id;
             return (
@@ -473,28 +478,32 @@ export function Header({
                 key={tab.id}
                 type="button"
                 onClick={() => setCurrentTab(tab.id)}
-                className={`flex flex-col items-center justify-center py-1 px-2 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                className={`flex flex-col items-center justify-center py-1 px-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                   isActive
-                    ? 'text-indigo-600 dark:text-indigo-400 font-semibold'
+                    ? tab.id === 'incomes'
+                      ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
+                      : 'text-indigo-600 dark:text-indigo-400 font-semibold'
                     : 'text-zinc-500 dark:text-zinc-400 font-medium'
                 }`}
               >
-                <Icon className="w-5 h-5" />
-                <span className="text-[10px] mt-0.5">{tab.shortLabel}</span>
+                <Icon className="w-4.5 h-4.5" />
+                <span className="text-[9.5px] mt-0.5">{tab.shortLabel}</span>
               </button>
             );
           })}
 
           <button
             type="button"
-            onClick={() => onOpenNewTransaction('expense')}
-            className="w-10 h-10 -mt-3 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm border-2 border-white dark:border-[#0e1015] active:scale-95 transition-transform cursor-pointer shrink-0"
-            aria-label="Nova fatura"
+            onClick={() => onOpenNewTransaction(currentTab === 'incomes' ? 'income' : 'expense')}
+            className={`w-10 h-10 -mt-3 rounded-xl text-white flex items-center justify-center shadow-sm border-2 border-white dark:border-[#0e1015] active:scale-95 transition-transform cursor-pointer shrink-0 ${
+              currentTab === 'incomes' ? 'bg-emerald-600' : 'bg-indigo-600'
+            }`}
+            aria-label={currentTab === 'incomes' ? 'Nova receita' : 'Nova fatura'}
           >
             <PlusIcon className="w-5 h-5 stroke-[2.5]" />
           </button>
 
-          {navTabs.slice(2).map((tab) => {
+          {navTabs.slice(3).map((tab) => {
             const Icon = tab.icon;
             const isActive = currentTab === tab.id;
             return (
@@ -502,14 +511,14 @@ export function Header({
                 key={tab.id}
                 type="button"
                 onClick={() => setCurrentTab(tab.id)}
-                className={`flex flex-col items-center justify-center py-1 px-2 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                className={`flex flex-col items-center justify-center py-1 px-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                   isActive
                     ? 'text-indigo-600 dark:text-indigo-400 font-semibold'
                     : 'text-zinc-500 dark:text-zinc-400 font-medium'
                 }`}
               >
-                <Icon className="w-5 h-5" />
-                <span className="text-[10px] mt-0.5">{tab.shortLabel}</span>
+                <Icon className="w-4.5 h-4.5" />
+                <span className="text-[9.5px] mt-0.5">{tab.shortLabel}</span>
               </button>
             );
           })}
