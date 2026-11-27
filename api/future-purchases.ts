@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { connectDB, parseRequestBody } from './_lib/db.js';
 import { FuturePurchaseModel } from './_lib/models.js';
 import { authenticateToken } from './_lib/auth.js';
+import { sanitizeFuturePurchasePayload } from './_lib/validators.js';
 
 type VercelLikeResponse = {
   status: (code: number) => VercelLikeResponse;
@@ -41,20 +42,14 @@ export default async function handler(
     }
 
     if (method === 'POST') {
-      const payload: any = parseRequestBody(req.body);
+      const payload = parseRequestBody(req.body);
+      const { data: sanitized, error: validationErr } = sanitizeFuturePurchasePayload(payload, { partial: false });
+      if (validationErr || !sanitized) {
+        return res.status(400).json({ error: validationErr || 'Invalid FuturePurchase payload' });
+      }
       const newItem = new FuturePurchaseModel({
         userId: userPayload.userId,
-        title: String(payload.title || 'Compra Planejada').trim(),
-        amount: Number(payload.amount) || 0,
-        installments: Math.max(1, Number(payload.installments) || 1),
-        targetDate: payload.targetDate || new Date().toISOString().split('T')[0],
-        category: payload.category || 'outros',
-        account: payload.account || 'cartao_credito',
-        priority: payload.priority || 'medium',
-        status: payload.status || 'planned',
-        includeInSimulation: payload.includeInSimulation !== undefined ? Boolean(payload.includeInSimulation) : true,
-        notes: payload.notes || '',
-        link: payload.link || '',
+        ...sanitized,
       });
       const saved = await newItem.save();
       return res.status(201).json({
@@ -72,11 +67,14 @@ export default async function handler(
         return res.status(400).json({ error: 'Invalid FuturePurchase id' });
       }
 
-      const payload: any = parseRequestBody(req.body);
-      const { _id, userId, ...updateData } = payload;
+      const payload = parseRequestBody(req.body);
+      const { data: updateData, error: validationErr } = sanitizeFuturePurchasePayload(payload, { partial: true });
+      if (validationErr || !updateData) {
+        return res.status(400).json({ error: validationErr || 'Invalid FuturePurchase payload' });
+      }
       const updated = await FuturePurchaseModel.findOneAndUpdate(
         { _id: id, userId: userPayload.userId },
-        updateData,
+        { $set: updateData },
         { returnDocument: 'after' }
       );
       if (!updated) {

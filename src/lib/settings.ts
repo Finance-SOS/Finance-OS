@@ -1110,9 +1110,81 @@ export async function importBackupData(jsonString: string): Promise<boolean> {
     window.dispatchEvent(new Event('settings-updated'));
     window.dispatchEvent(new Event('preferences-updated'));
 
-    // Sincronização automática para o banco de dados MongoDB Atlas
-    if (token) {
-      await exportAllToDatabase(token).catch(() => {});
+    // Sincronização automática de todas as coleções para o banco de dados MongoDB Atlas
+    if (isAuthenticated && token) {
+      const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+      const syncTasks: Promise<unknown>[] = [exportAllToDatabase(token).catch(() => {})];
+
+      if (parsed.folders && Array.isArray(parsed.folders)) {
+        for (const f of parsed.folders) {
+          const folderName = typeof f === 'string' ? f.trim() : String(f?.name || '').trim();
+          if (folderName) {
+            syncTasks.push(
+              fetch('/api/folders', {
+                method: 'POST',
+                headers: authHeaders,
+                body: JSON.stringify({ name: folderName }),
+              }).catch(() => {})
+            );
+          }
+        }
+      }
+
+      if (parsed.notes && Array.isArray(parsed.notes) && parsed.notes.length > 0) {
+        syncTasks.push(
+          (async () => {
+            const existingRes = await fetch('/api/notes', { headers: { Authorization: `Bearer ${token}` } });
+            const existing = existingRes.ok ? await existingRes.json() : [];
+            const existingKeys = new Set(
+              Array.isArray(existing) ? existing.map((n: any) => `${n.title || ''}|${n.content || ''}`) : []
+            );
+            for (const note of parsed.notes) {
+              const key = `${note?.title || ''}|${note?.content || ''}`;
+              if (!existingKeys.has(key)) {
+                await fetch('/api/notes', { method: 'POST', headers: authHeaders, body: JSON.stringify(note) }).catch(() => {});
+              }
+            }
+          })().catch(() => {})
+        );
+      }
+
+      if (parsed.futurePurchases && Array.isArray(parsed.futurePurchases) && parsed.futurePurchases.length > 0) {
+        syncTasks.push(
+          (async () => {
+            const existingRes = await fetch('/api/future-purchases', { headers: { Authorization: `Bearer ${token}` } });
+            const existing = existingRes.ok ? await existingRes.json() : [];
+            const existingKeys = new Set(
+              Array.isArray(existing) ? existing.map((p: any) => `${p.title || ''}|${p.targetDate || ''}|${p.amount || 0}`) : []
+            );
+            for (const fp of parsed.futurePurchases) {
+              const key = `${fp?.title || ''}|${fp?.targetDate || ''}|${fp?.amount || 0}`;
+              if (!existingKeys.has(key)) {
+                await fetch('/api/future-purchases', { method: 'POST', headers: authHeaders, body: JSON.stringify(fp) }).catch(() => {});
+              }
+            }
+          })().catch(() => {})
+        );
+      }
+
+      if (parsed.savingsGoals && Array.isArray(parsed.savingsGoals) && parsed.savingsGoals.length > 0) {
+        syncTasks.push(
+          (async () => {
+            const existingRes = await fetch('/api/savings-goals', { headers: { Authorization: `Bearer ${token}` } });
+            const existing = existingRes.ok ? await existingRes.json() : [];
+            const existingKeys = new Set(
+              Array.isArray(existing) ? existing.map((g: any) => `${g.title || ''}|${g.targetAmount || 0}`) : []
+            );
+            for (const sg of parsed.savingsGoals) {
+              const key = `${sg?.title || ''}|${sg?.targetAmount || 0}`;
+              if (!existingKeys.has(key)) {
+                await fetch('/api/savings-goals', { method: 'POST', headers: authHeaders, body: JSON.stringify(sg) }).catch(() => {});
+              }
+            }
+          })().catch(() => {})
+        );
+      }
+
+      await Promise.allSettled(syncTasks);
     }
 
     return true;

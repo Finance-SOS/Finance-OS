@@ -2,7 +2,8 @@ import React from 'react';
 import {
   Utensils, Car, Home, Film, HeartPulse, GraduationCap, CircleEllipsis,
   Shirt, PawPrint, Sofa, Landmark, TrendingUp, Laptop, Sparkles, Gift,
-  Briefcase, Coffee, Music, ShoppingBag, Plane, Gamepad2, Wrench, Scissors, Zap
+  Briefcase, Coffee, Music, ShoppingBag, Plane, Gamepad2, Wrench, Scissors, Zap,
+  Receipt, CircleDollarSign
 } from 'lucide-react';
 import { resolveCategoryKey } from './settings';
 import { formatDate } from './utils';
@@ -16,8 +17,11 @@ export const CATEGORY_ICON_MAP: Record<string, React.ElementType> = {
   GraduationCap,
   Shirt,
   PawPrint,
+  Dog: PawPrint,
   Sofa,
+  Armchair: Sofa,
   Landmark,
+  Receipt,
   TrendingUp,
   Laptop,
   Sparkles,
@@ -31,6 +35,7 @@ export const CATEGORY_ICON_MAP: Record<string, React.ElementType> = {
   Wrench,
   Scissors,
   Zap,
+  CircleDollarSign,
   CircleEllipsis,
 };
 

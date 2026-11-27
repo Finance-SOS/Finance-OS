@@ -141,3 +141,153 @@ export function sanitizeSavingsBlocks(rawBlocks: unknown): SanitizedSavingsBlock
     savedAt: b?.saved && b?.savedAt ? String(b.savedAt) : undefined,
   }));
 }
+
+const VALID_NOTE_COLORS = new Set(['amber', 'blue', 'emerald', 'rose', 'purple', 'slate', 'indigo', 'cyan']);
+const VALID_PRIORITIES = new Set(['high', 'medium', 'low']);
+const VALID_PURCHASE_STATUSES = new Set(['planned', 'postponed', 'purchased']);
+const VALID_CURRENCIES = new Set(['BRL', 'USD', 'EUR', 'GBP']);
+const VALID_ACCENT_THEMES = new Set(['indigo', 'emerald', 'cyan', 'rose', 'amber']);
+
+export function sanitizeNotePayload(
+  raw: Record<string, unknown>,
+  options: { partial?: boolean } = {}
+): Record<string, unknown> {
+  const { partial = false } = options;
+  const out: Record<string, unknown> = {};
+
+  if (!partial || raw.title !== undefined) {
+    out.title = typeof raw.title === 'string' ? raw.title.trim().slice(0, 200) : '';
+  }
+  if (!partial || raw.content !== undefined) {
+    out.content = typeof raw.content === 'string' ? raw.content.slice(0, 20000) : '';
+  }
+  if (!partial || raw.color !== undefined) {
+    const color = typeof raw.color === 'string' ? raw.color.trim().toLowerCase() : '';
+    out.color = VALID_NOTE_COLORS.has(color) ? color : 'amber';
+  }
+  if (!partial || raw.pinned !== undefined) {
+    out.pinned = Boolean(raw.pinned);
+  }
+  if (!partial || raw.category !== undefined) {
+    out.category = sanitizeString(raw.category, 80) || 'Geral';
+  }
+
+  return out;
+}
+
+export function sanitizeFuturePurchasePayload(
+  raw: Record<string, unknown>,
+  options: { partial?: boolean } = {}
+): SanitizedEntryResult {
+  const { partial = false } = options;
+  const out: Record<string, unknown> = {};
+
+  if (!partial || raw.title !== undefined) {
+    out.title = sanitizeString(raw.title, 200) || 'Compra Planejada';
+  }
+  if (!partial || raw.amount !== undefined) {
+    const amt = sanitizeAmount(raw.amount);
+    if (amt === null) {
+      return { error: 'Valor inválido para compra planejada.' };
+    }
+    out.amount = amt;
+  }
+  if (!partial || raw.installments !== undefined) {
+    out.installments = Math.max(1, Math.min(240, Math.round(Number(raw.installments) || 1)));
+  }
+  if (!partial || raw.targetDate !== undefined) {
+    if (raw.targetDate !== undefined && isValidIsoDate(raw.targetDate)) {
+      out.targetDate = raw.targetDate;
+    } else if (!partial) {
+      out.targetDate = new Date().toISOString().split('T')[0];
+    } else {
+      return { error: 'Data alvo inválida. Utilize o formato YYYY-MM-DD.' };
+    }
+  }
+  if (!partial || raw.category !== undefined) {
+    out.category = sanitizeString(raw.category, 80) || 'outros';
+  }
+  if (!partial || raw.account !== undefined) {
+    out.account = sanitizeString(raw.account, 80) || 'cartao_credito';
+  }
+  if (!partial || raw.priority !== undefined) {
+    const p = typeof raw.priority === 'string' ? raw.priority.trim().toLowerCase() : '';
+    out.priority = VALID_PRIORITIES.has(p) ? p : 'medium';
+  }
+  if (!partial || raw.status !== undefined) {
+    const s = typeof raw.status === 'string' ? raw.status.trim().toLowerCase() : '';
+    out.status = VALID_PURCHASE_STATUSES.has(s) ? s : 'planned';
+  }
+  if (!partial || raw.includeInSimulation !== undefined) {
+    out.includeInSimulation = raw.includeInSimulation !== undefined ? Boolean(raw.includeInSimulation) : true;
+  }
+  if (!partial || raw.notes !== undefined) {
+    out.notes = typeof raw.notes === 'string' ? raw.notes.trim().slice(0, 2000) : '';
+  }
+  if (!partial || raw.link !== undefined) {
+    out.link = typeof raw.link === 'string' ? raw.link.trim().slice(0, 1000) : '';
+  }
+
+  return { data: out };
+}
+
+export function sanitizePreferencesPayload(raw: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+
+  if (raw.currency !== undefined) {
+    const c = String(raw.currency).trim().toUpperCase();
+    if (VALID_CURRENCIES.has(c)) out.currency = c;
+  }
+  if (raw.privacyMode !== undefined) {
+    out.privacyMode = Boolean(raw.privacyMode);
+  }
+  if (raw.accentTheme !== undefined) {
+    const t = String(raw.accentTheme).trim().toLowerCase();
+    if (VALID_ACCENT_THEMES.has(t)) out.accentTheme = t;
+  }
+  if (raw.animatedBg !== undefined) {
+    out.animatedBg = Boolean(raw.animatedBg);
+  }
+  if (raw.reminderDays !== undefined && Number.isFinite(Number(raw.reminderDays))) {
+    out.reminderDays = Math.max(0, Math.min(60, Math.round(Number(raw.reminderDays))));
+  }
+  if (raw.sessionTimeoutMinutes !== undefined && Number.isFinite(Number(raw.sessionTimeoutMinutes))) {
+    out.sessionTimeoutMinutes = Math.max(0, Math.min(10080, Math.round(Number(raw.sessionTimeoutMinutes))));
+  }
+  if (raw.sessionWarningSeconds !== undefined && Number.isFinite(Number(raw.sessionWarningSeconds))) {
+    out.sessionWarningSeconds = Math.max(5, Math.min(600, Math.round(Number(raw.sessionWarningSeconds))));
+  }
+  if (raw.maxSessionHours !== undefined && Number.isFinite(Number(raw.maxSessionHours))) {
+    out.maxSessionHours = Math.max(0, Math.min(8760, Math.round(Number(raw.maxSessionHours))));
+  }
+
+  return out;
+}
+
+export function sanitizeProfilePayload(raw: Record<string, unknown>): SanitizedEntryResult {
+  const out: Record<string, unknown> = {};
+
+  if (raw.name !== undefined) {
+    out.name = typeof raw.name === 'string' ? raw.name.trim().slice(0, 120) : '';
+  }
+  if (raw.avatar !== undefined) {
+    if (typeof raw.avatar !== 'string') {
+      out.avatar = '';
+    } else if (raw.avatar.length > MAX_ATTACHMENT_LEN) {
+      return { error: 'A imagem de perfil excede o tamanho máximo permitido (2MB).' };
+    } else {
+      out.avatar = raw.avatar;
+    }
+  }
+  if (raw.phone !== undefined) {
+    out.phone = typeof raw.phone === 'string' ? raw.phone.trim().slice(0, 40) : '';
+  }
+  if (raw.bio !== undefined) {
+    out.bio = typeof raw.bio === 'string' ? raw.bio.trim().slice(0, 500) : '';
+  }
+  if (raw.occupation !== undefined) {
+    out.occupation = typeof raw.occupation === 'string' ? raw.occupation.trim().slice(0, 120) : '';
+  }
+
+  return { data: out };
+}

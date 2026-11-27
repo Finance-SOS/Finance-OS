@@ -106,6 +106,18 @@ export default async function handler(
       return res.status(201).json(saved);
     }
 
+    if (method === 'DELETE') {
+      const urlParts = (req.url || '').split('?')[0].split('/').filter(Boolean);
+      const lastPart = urlParts[urlParts.length - 1];
+      const rawId = (req as any).query?.accountId || (req as any).query?.id || (lastPart && lastPart !== 'accounts' ? decodeURIComponent(lastPart) : '');
+      const accountId = String(rawId || '').trim().toLowerCase();
+      if (!accountId) {
+        return res.status(400).json({ error: 'accountId is required' });
+      }
+      await AccountModel.findOneAndDelete({ userId: userPayload.userId, accountId });
+      return res.status(200).json({ message: 'Conta bancária excluída com sucesso do banco de dados' });
+    }
+
     return res.status(405).json({ error: 'Method not allowed' });
   } catch (error: any) {
     return res.status(500).json({ error: error?.message || 'Internal server error' });

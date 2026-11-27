@@ -117,6 +117,18 @@ export default async function handler(
       return res.status(201).json(saved);
     }
 
+    if (method === 'DELETE') {
+      const urlParts = (req.url || '').split('?')[0].split('/').filter(Boolean);
+      const lastPart = urlParts[urlParts.length - 1];
+      const rawId = (req as any).query?.categoryId || (req as any).query?.id || (lastPart && lastPart !== 'categories' ? decodeURIComponent(lastPart) : '');
+      const categoryId = String(rawId || '').trim().toLowerCase();
+      if (!categoryId) {
+        return res.status(400).json({ error: 'categoryId is required' });
+      }
+      await CategoryModel.findOneAndDelete({ userId: userPayload.userId, categoryId });
+      return res.status(200).json({ message: 'Category deleted from database successfully' });
+    }
+
     return res.status(405).json({ error: 'Method not allowed' });
   } catch (error: any) {
     console.error('[categories handler error]:', error);

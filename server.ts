@@ -49,12 +49,20 @@ app.use(cors({
     if (!origin) return callback(null, true);
     if (isDev) return callback(null, true);
 
-    const isAllowed =
-      origin.includes('localhost') ||
-      origin.includes('127.0.0.1') ||
-      origin.endsWith('.vercel.app') ||
-      (process.env.FRONTEND_URL && origin.startsWith(process.env.FRONTEND_URL)) ||
-      allowedOrigins.includes(origin);
+    let isAllowed = false;
+    try {
+      const parsedOrigin = new URL(origin);
+      const frontendOrigin = process.env.FRONTEND_URL ? new URL(process.env.FRONTEND_URL).origin : '';
+      isAllowed =
+        parsedOrigin.hostname === 'localhost' ||
+        parsedOrigin.hostname === '127.0.0.1' ||
+        parsedOrigin.hostname.endsWith('.vercel.app') ||
+        (Boolean(frontendOrigin) && parsedOrigin.origin === frontendOrigin) ||
+        allowedOrigins.includes(parsedOrigin.origin) ||
+        allowedOrigins.includes(origin);
+    } catch {
+      isAllowed = false;
+    }
 
     if (isAllowed) {
       return callback(null, true);
@@ -64,7 +72,7 @@ app.use(cors({
   credentials: true,
 }));
 
-// Disable browser caching in development
+// Disable browser caching and kill stale PWA service worker in development only
 if (isDev) {
   app.use((_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
@@ -72,40 +80,39 @@ if (isDev) {
     res.setHeader('Expires', '0');
     next();
   });
-}
 
-// Kill stale PWA service worker on localhost dev
-app.get('/sw.js', (_req, res) => {
-  res.setHeader('Content-Type', 'application/javascript');
-  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-  res.send(`
-    self.addEventListener('install', () => self.skipWaiting());
-    self.addEventListener('activate', (event) => {
-      event.waitUntil(
-        caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
-          .then(() => self.registration.unregister())
-          .then(() => self.clients.matchAll({ type: 'window' }))
-          .then((clients) => {
-            clients.forEach((client) => {
-              if (client.url && 'navigate' in client) client.navigate(client.url);
-            });
-          })
-      );
-    });
-  `);
-});
-
-app.get('/registerSW.js', (_req, res) => {
-  res.setHeader('Content-Type', 'application/javascript');
-  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-  res.send(`
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistrations().then((registrations) => {
-        for (const reg of registrations) reg.unregister();
+  app.get('/sw.js', (_req, res) => {
+    res.setHeader('Content-Type', 'application/javascript');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.send(`
+      self.addEventListener('install', () => self.skipWaiting());
+      self.addEventListener('activate', (event) => {
+        event.waitUntil(
+          caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+            .then(() => self.registration.unregister())
+            .then(() => self.clients.matchAll({ type: 'window' }))
+            .then((clients) => {
+              clients.forEach((client) => {
+                if (client.url && 'navigate' in client) client.navigate(client.url);
+              });
+            })
+        );
       });
-    }
-  `);
-});
+    `);
+  });
+
+  app.get('/registerSW.js', (_req, res) => {
+    res.setHeader('Content-Type', 'application/javascript');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.send(`
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then((registrations) => {
+          for (const reg of registrations) reg.unregister();
+        });
+      }
+    `);
+  });
+}
 
 app.use(express.json({ limit: '10mb' }));
 
@@ -151,6 +158,25 @@ app.use('/api', workspaceRoutes);
 // 404 JSON for unknown API routes
 app.all('/api/{*splat}', (_req, res) => {
   res.status(404).json({ error: 'API route not found' });
+});
+
+// Express JSON / CORS / Payload error handler so API always returns valid JSON
+app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (res.headersSent) return next(err);
+  if (err?.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Payload muito grande (limite de 10MB excedido).' });
+  }
+  if (err instanceof SyntaxError && 'body' in err) {
+    return res.status(400).json({ error: 'Formato JSON inválido na requisição.' });
+  }
+  if (typeof err?.message === 'string' && err.message.startsWith('CORS origin not allowed')) {
+    return res.status(403).json({ error: err.message });
+  }
+  if (req.path.startsWith('/api')) {
+    console.error('[API Error]:', err);
+    return res.status(500).json({ error: 'Erro interno no servidor.' });
+  }
+  next(err);
 });
 
 // Pre-warm MongoDB connection & run automatic legacy income migration

@@ -3,6 +3,7 @@ import { connectDB, parseRequestBody } from './_lib/db.js';
 import { PreferenceModel } from './_lib/models.js';
 import { authenticateToken } from './_lib/auth.js';
 import { seedInitialUserData } from './_lib/initialUserData.js';
+import { sanitizePreferencesPayload } from './_lib/validators.js';
 
 type VercelLikeResponse = {
   status: (code: number) => VercelLikeResponse;
@@ -39,31 +40,12 @@ export default async function handler(
     }
 
     if (method === 'PUT' || method === 'POST') {
-      const payload: any = parseRequestBody(req.body) || {};
-      const {
-        currency,
-        privacyMode,
-        accentTheme,
-        animatedBg,
-        reminderDays,
-        sessionTimeoutMinutes,
-        sessionWarningSeconds,
-        maxSessionHours,
-      } = payload;
-
-      const updateFields: Record<string, any> = { userId: userPayload.userId };
-      if (currency !== undefined) updateFields.currency = currency;
-      if (privacyMode !== undefined) updateFields.privacyMode = Boolean(privacyMode);
-      if (accentTheme !== undefined) updateFields.accentTheme = accentTheme;
-      if (animatedBg !== undefined) updateFields.animatedBg = Boolean(animatedBg);
-      if (reminderDays !== undefined) updateFields.reminderDays = Number(reminderDays);
-      if (sessionTimeoutMinutes !== undefined) updateFields.sessionTimeoutMinutes = Number(sessionTimeoutMinutes);
-      if (sessionWarningSeconds !== undefined) updateFields.sessionWarningSeconds = Number(sessionWarningSeconds);
-      if (maxSessionHours !== undefined) updateFields.maxSessionHours = Number(maxSessionHours);
+      const payload = parseRequestBody(req.body) || {};
+      const sanitizedPrefs = sanitizePreferencesPayload(payload);
 
       const updated = await PreferenceModel.findOneAndUpdate(
         { userId: userPayload.userId },
-        { $set: updateFields },
+        { $set: { userId: userPayload.userId, ...sanitizedPrefs } },
         { upsert: true, returnDocument: 'after' }
       );
       return res.status(200).json(updated);

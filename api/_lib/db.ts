@@ -74,17 +74,38 @@ export async function connectDB(): Promise<boolean> {
   }
 }
 
+export function stripMongoOperators(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(stripMongoOperators);
+  }
+  if (value && typeof value === 'object') {
+    const clean: Record<string, unknown> = {};
+    for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
+      if (key.startsWith('$') || key === '__proto__' || key === 'constructor' || key === 'prototype') {
+        continue;
+      }
+      clean[key] = stripMongoOperators(val);
+    }
+    return clean;
+  }
+  return value;
+}
+
 export function parseRequestBody(body: unknown): Record<string, unknown> {
   if (typeof body === 'string') {
     try {
       const parsed = JSON.parse(body);
-      return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? (stripMongoOperators(parsed) as Record<string, unknown>)
+        : Array.isArray(parsed)
+          ? (stripMongoOperators(parsed) as unknown as Record<string, unknown>)
+          : {};
     } catch {
       return {};
     }
   }
   if (body && typeof body === 'object') {
-    return body as Record<string, unknown>;
+    return stripMongoOperators(body) as Record<string, unknown>;
   }
   return {};
 }

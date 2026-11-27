@@ -10,14 +10,14 @@ export const DEFAULT_SYSTEM_CATEGORIES = [
   { categoryId: 'saude', label: 'Saúde', color: '#10b981', icon: 'HeartPulse', keywords: ['farmacia', 'medico', 'consulta', 'exame', 'dentista', 'hospital', 'convenio', 'unimed', 'remedio', 'drogaria', 'terapia', 'psicologo', 'academia', 'smartfit', 'suplemento', 'whey'], isDefault: true },
   { categoryId: 'educacao', label: 'Educação', color: '#f59e0b', icon: 'GraduationCap', keywords: ['escola', 'faculdade', 'curso', 'livro', 'material', 'mensalidade', 'ingles', 'idioma', 'udemy', 'alura', 'papelaria'], isDefault: true },
   { categoryId: 'vestuario', label: 'Vestuário', color: '#a855f7', icon: 'Shirt', keywords: ['roupa', 'sapato', 'camisa', 'shopping', 'tenis', 'renner', 'c&a', 'zara', 'calça', 'vestido', 'loja', 'acessorio', 'bolsa'], isDefault: true },
-  { categoryId: 'pet', label: 'Pet / Animal', color: '#14b8a6', icon: 'Dog', keywords: ['petshop', 'racao', 'ração', 'veterinario', 'cachorro', 'gato', 'cobasi', 'petz', 'vacina', 'banho', 'tosa'], isDefault: true },
-  { categoryId: 'casa', label: 'Casa / Decoração', color: '#6366f1', icon: 'Armchair', keywords: ['reforma', 'moveis', 'decoracao', 'limpeza', 'eletrodomestico', 'marcenaria', 'ferragem', 'tinta', 'leroy', 'tokstok'], isDefault: true },
-  { categoryId: 'impostos', label: 'Impostos / Taxas', color: '#ef4444', icon: 'Receipt', keywords: ['irpf', 'ipva', 'darf', 'imposto', 'taxa', 'multa', 'juros', 'cartorio', 'despachante'], isDefault: true },
+  { categoryId: 'pet', label: 'Pet / Animal', color: '#14b8a6', icon: 'PawPrint', keywords: ['petshop', 'racao', 'ração', 'veterinario', 'cachorro', 'gato', 'cobasi', 'petz', 'vacina', 'banho', 'tosa'], isDefault: true },
+  { categoryId: 'casa', label: 'Casa / Decoração', color: '#6366f1', icon: 'Sofa', keywords: ['reforma', 'moveis', 'decoracao', 'limpeza', 'eletrodomestico', 'marcenaria', 'ferragem', 'tinta', 'leroy', 'tokstok'], isDefault: true },
+  { categoryId: 'impostos', label: 'Impostos / Taxas', color: '#ef4444', icon: 'Landmark', keywords: ['irpf', 'ipva', 'darf', 'imposto', 'taxa', 'multa', 'juros', 'cartorio', 'despachante'], isDefault: true },
   { categoryId: 'investimentos', label: 'Investimentos', color: '#22c55e', icon: 'TrendingUp', keywords: ['corretora', 'selic', 'cdi', 'acoes', 'fiis', 'poupanca', 'investimento', 'nubank', 'rico', 'xp', 'tesouro', 'cripto', 'bitcoin', 'binance'], isDefault: true },
   { categoryId: 'tecnologia', label: 'Tecnologia', color: '#38bdf8', icon: 'Laptop', keywords: ['computador', 'celular', 'smartphone', 'software', 'app', 'aplicativo', 'fone', 'hardware', 'apple', 'samsung', 'kabum', 'pichau', 'terabyte', 'mouse', 'teclado', 'monitor'], isDefault: true },
   { categoryId: 'beleza', label: 'Beleza / Cuidados', color: '#f43f5e', icon: 'Sparkles', keywords: ['cabelo', 'salao', 'salão', 'maquiagem', 'unha', 'manicure', 'barbearia', 'barbeiro', 'natura', 'boticario', 'perfume', 'estetica', 'skincare'], isDefault: true },
   { categoryId: 'presentes', label: 'Presentes / Doações', color: '#fbbf24', icon: 'Gift', keywords: ['presente', 'flor', 'namorado', 'namorada', 'aniversario', 'casamento', 'doacao', 'doação', 'caridade'], isDefault: true },
-  { categoryId: 'outros', label: 'Outros', color: '#6b7280', icon: 'CircleDollarSign', keywords: [], isDefault: true },
+  { categoryId: 'outros', label: 'Outros', color: '#6b7280', icon: 'CircleEllipsis', keywords: [], isDefault: true },
 ];
 
 export const DEFAULT_SYSTEM_ACCOUNTS = [

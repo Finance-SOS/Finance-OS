@@ -4,6 +4,7 @@ import {
   setDayInDateString,
   getDayFromDateString,
   getOccurrences,
+  expandAndDeduplicateOccurrences,
 } from '../dateUtils';
 import type { Transaction } from '../../types';
 
@@ -92,6 +93,64 @@ describe('dateUtils', () => {
 
       const jan = getOccurrences(instTx, new Date(2027, 0, 1), new Date(2027, 0, 31));
       expect(jan).toHaveLength(0);
+    });
+
+    it('projeta recorrência anual apenas no mês correspondente de anos seguintes', () => {
+      const annualTx: Transaction = {
+        id: 'tx-annual',
+        date: '2026-03-15',
+        description: 'IPVA',
+        amount: 1800,
+        category: 'impostos',
+        type: 'expense',
+        isFixed: true,
+        recurrence: 'anual',
+        isPaid: true,
+      };
+      expect(getOccurrences(annualTx, new Date(2026, 3, 1), new Date(2026, 3, 30))).toHaveLength(0);
+      const nextYear = getOccurrences(annualTx, new Date(2027, 2, 1), new Date(2027, 2, 31));
+      expect(nextYear).toHaveLength(1);
+      expect(nextYear[0].date).toBe('2027-03-15');
+      expect(nextYear[0].isPaid).toBe(false);
+    });
+
+    it('projeta recorrência semanal a cada 7 dias e deduplica apenas a semana paga', () => {
+      const weeklyTx: Transaction = {
+        id: 'tx-weekly',
+        date: '2026-11-02',
+        description: 'Feira Semanal',
+        amount: 150,
+        category: 'alimentacao',
+        type: 'expense',
+        isFixed: true,
+        recurrence: 'semanal',
+        isPaid: true,
+      };
+      const paidSecondWeek: Transaction = {
+        id: 'tx-weekly-concrete-1',
+        date: '2026-11-09',
+        description: 'Feira Semanal',
+        amount: 165,
+        category: 'alimentacao',
+        type: 'expense',
+        isFixed: false,
+        recurrence: 'tx-weekly',
+        isPaid: true,
+      };
+
+      const occs = expandAndDeduplicateOccurrences(
+        [weeklyTx, paidSecondWeek],
+        new Date(2026, 10, 1),
+        new Date(2026, 10, 30)
+      );
+      // 2026-11-02, 2026-11-09 (concrete override), 2026-11-16, 2026-11-23, 2026-11-30 -> 5 ocorrências
+      expect(occs).toHaveLength(5);
+      const nov9 = occs.find((o) => o.date === '2026-11-09');
+      expect(nov9?.id).toBe('tx-weekly-concrete-1');
+      expect(nov9?.amount).toBe(165);
+      expect(nov9?.isPaid).toBe(true);
+      const nov16 = occs.find((o) => o.date === '2026-11-16');
+      expect(nov16?.isPaid).toBe(false);
     });
   });
 });

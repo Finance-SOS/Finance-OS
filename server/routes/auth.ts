@@ -7,6 +7,7 @@ import { UserModel } from '../../api/_lib/models.js';
 import { seedInitialUserData } from '../../api/_lib/initialUserData.js';
 import { getJwtSecret } from '../../api/_lib/auth.js';
 import { sendPasswordResetEmail } from '../../api/_lib/emailService.js';
+import { sanitizeProfilePayload } from '../../api/_lib/validators.js';
 import { authenticateToken } from '../middleware/auth.js';
 
 const router = Router();
@@ -85,14 +86,10 @@ const handleProfileUpdate = async (req: any, res: any) => {
     const connected = await connectDB();
     if (!connected) return res.status(503).json({ error: 'Banco de dados desconectado' });
 
-    const { name, avatar, phone, bio, occupation } = req.body;
-    const updateData: any = {};
-
-    if (name !== undefined) updateData.name = typeof name === 'string' ? name.trim() : '';
-    if (avatar !== undefined) updateData.avatar = typeof avatar === 'string' ? avatar : '';
-    if (phone !== undefined) updateData.phone = typeof phone === 'string' ? phone.trim() : '';
-    if (bio !== undefined) updateData.bio = typeof bio === 'string' ? bio.trim() : '';
-    if (occupation !== undefined) updateData.occupation = typeof occupation === 'string' ? occupation.trim() : '';
+    const { data: updateData, error: validationErr } = sanitizeProfilePayload(req.body || {});
+    if (validationErr || !updateData) {
+      return res.status(400).json({ error: validationErr || 'Dados de perfil inválidos' });
+    }
 
     const targetUserId = req.user?.userId || req.user?.id || req.user?._id;
     if (!targetUserId) return res.status(401).json({ error: 'Identificador de usuário ausente no token' });

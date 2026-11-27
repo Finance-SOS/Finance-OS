@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { connectDB, parseRequestBody } from './_lib/db.js';
 import { NoteModel } from './_lib/models.js';
 import { authenticateToken } from './_lib/auth.js';
+import { sanitizeNotePayload } from './_lib/validators.js';
 
 type VercelLikeResponse = {
   status: (code: number) => VercelLikeResponse;
@@ -39,14 +40,11 @@ export default async function handler(
     }
 
     if (method === 'POST') {
-      const payload: any = parseRequestBody(req.body);
+      const payload = parseRequestBody(req.body);
+      const sanitized = sanitizeNotePayload(payload, { partial: false });
       const newNote = new NoteModel({
         userId: userPayload.userId,
-        title: payload.title || '',
-        content: payload.content || '',
-        color: payload.color || 'amber',
-        pinned: Boolean(payload.pinned),
-        category: payload.category || 'Geral',
+        ...sanitized,
       });
       const saved = await newNote.save();
       return res.status(201).json({
@@ -64,11 +62,11 @@ export default async function handler(
         return res.status(400).json({ error: 'Invalid note id' });
       }
 
-      const payload: any = parseRequestBody(req.body);
-      const { _id, userId, ...updateData } = payload;
+      const payload = parseRequestBody(req.body);
+      const updateData = sanitizeNotePayload(payload, { partial: true });
       const updated = await NoteModel.findOneAndUpdate(
         { _id: id, userId: userPayload.userId },
-        updateData,
+        { $set: updateData },
         { returnDocument: 'after' }
       );
       if (!updated) {

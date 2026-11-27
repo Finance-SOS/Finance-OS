@@ -9,7 +9,18 @@ export interface SendEmailResult {
   provider?: 'resend' | 'smtp' | 'ethereal';
 }
 
+function escapeHtml(str: string): string {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function buildPasswordResetHtml(toEmail: string, resetCode: string): string {
+  const safeEmail = escapeHtml(toEmail);
+  const safeCode = escapeHtml(resetCode);
   return `
   <!DOCTYPE html>
   <html lang="pt-BR">
@@ -39,7 +50,7 @@ function buildPasswordResetHtml(toEmail: string, resetCode: string): string {
               <td style="padding: 35px;">
                 <h2 style="margin: 0 0 14px 0; font-size: 18px; font-weight: 700; color: #ffffff;">Olá!</h2>
                 <p style="margin: 0 0 24px 0; font-size: 14px; line-height: 1.6; color: #d4d4d8;">
-                  Recebemos uma solicitação para redefinir a senha da sua conta vinculada ao e-mail <strong style="color: #ffffff;">${toEmail}</strong>.
+                  Recebemos uma solicitação para redefinir a senha da sua conta vinculada ao e-mail <strong style="color: #ffffff;">${safeEmail}</strong>.
                 </p>
                 <p style="margin: 0 0 16px 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: #818cf8; text-align: center;">
                   Seu código de verificação de 6 dígitos:
@@ -48,7 +59,7 @@ function buildPasswordResetHtml(toEmail: string, resetCode: string): string {
                 <!-- Verification Code Box -->
                 <div style="background: rgba(79, 70, 229, 0.15); border: 2px dashed #6366f1; border-radius: 16px; padding: 22px; text-align: center; margin-bottom: 25px;">
                   <span style="font-family: 'Courier New', Courier, monospace; font-size: 34px; font-weight: 800; letter-spacing: 10px; color: #ffffff;">
-                    ${resetCode}
+                    ${safeCode}
                   </span>
                 </div>
 
@@ -86,7 +97,9 @@ export async function sendPasswordResetEmail(toEmail: string, resetCode: string)
   const textContent = `Seu código de verificação para redefinir a senha no Finanças Pro é: ${resetCode}. Ele expira em 15 minutos.\n\nSe você não solicitou, ignore este e-mail.`;
   const htmlContent = buildPasswordResetHtml(toEmail, resetCode);
 
-  console.log(`🔑 [CÓDIGO DE RECUPERAÇÃO] Código gerado para ${toEmail}: ${resetCode}`);
+  if (process.env.NODE_ENV !== 'production') {
+    console.log(`🔑 [CÓDIGO DE RECUPERAÇÃO - DEV] Código gerado para ${toEmail}: ${resetCode}`);
+  }
 
   // 1. Prioridade: Integração Oficial com Resend API (RESEND_API_KEY)
   if (resendApiKey) {
@@ -217,8 +230,11 @@ export async function sendPasswordResetEmail(toEmail: string, resetCode: string)
         },
       });
     } catch {
-      console.log(`📧 [NOREPLY FALLBACK] Ethereal indisponível. Código no console para ${toEmail}: ${resetCode}`);
-      return { success: true, previewUrl: false, isTestAccount: true, provider: 'ethereal' };
+      if (process.env.NODE_ENV !== 'production') {
+        console.log(`📧 [NOREPLY FALLBACK - DEV] Ethereal indisponível. Código para ${toEmail}: ${resetCode}`);
+        return { success: true, previewUrl: false, isTestAccount: true, provider: 'ethereal' };
+      }
+      return { success: false, error: 'Serviço de e-mail não configurado no servidor', isTestAccount: false, provider: 'smtp' };
     }
   }
 

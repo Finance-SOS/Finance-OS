@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'motion/react';
 import { Transaction } from '../types';
 import { getLocalISODate } from '../lib/utils';
+import { expandAndDeduplicateOccurrences, isIncomeDue } from '../lib/dateUtils';
 import { 
   useSettings, 
   usePreferences,
@@ -262,47 +263,26 @@ export const Dashboard = React.memo(function Dashboard({
   // 6-Month Dual Bar Chart: Receitas x Faturas
   const barData = useMemo(() => {
     const data = [];
+    const todayIso = getLocalISODate();
     for (let i = 5; i >= 0; i--) {
-      let d = new Date(selectedYear, selectedMonth - i, 1);
-      let y = d.getFullYear();
-      let m = d.getMonth();
-      
+      const mStart = new Date(selectedYear, selectedMonth - i, 1, 0, 0, 0, 0);
+      const mEnd = new Date(selectedYear, selectedMonth - i + 1, 0, 23, 59, 59, 999);
+      const y = mStart.getFullYear();
+      const m = mStart.getMonth();
+
+      const monthOccurrences = expandAndDeduplicateOccurrences(transactions, mStart, mEnd);
       let totalExpense = 0;
       let totalIncome = 0;
 
-      transactions.forEach(tx => {
-        const isConcreteSibling = tx.recurrence && tx.recurrence !== tx.id && !['mensal', 'semanal', 'anual'].includes(tx.recurrence);
-        if (!tx || !tx.date || typeof tx.date !== 'string' || isConcreteSibling) return;
-
-        const parts = tx.date.split('-');
-        if (parts.length >= 2) {
-          const txYear = parseInt(parts[0], 10);
-          const txMonth = parseInt(parts[1], 10) - 1;
-          const monthDiff = (y - txYear) * 12 + (m - txMonth);
-          
-          let amt = 0;
-          if (tx.isFixed && monthDiff >= 0) amt = tx.amount || 0;
-          else if (tx.totalInstallments && tx.totalInstallments > 1) {
-            const inst = (tx.currentInstallment || 1) + monthDiff;
-            if (inst >= 1 && inst <= tx.totalInstallments) amt = tx.amount || 0;
-          } else if (monthDiff === 0) {
-            amt = tx.amount || 0;
+      for (const occ of monthOccurrences) {
+        if (occ.type === 'income') {
+          if (isIncomeDue(occ, todayIso)) {
+            totalIncome += occ.amount || 0;
           }
-
-          if (tx.type === 'income') {
-            const safeDay = Math.min(parseInt(parts[2], 10) || 1, new Date(y, m + 1, 0).getDate());
-            const occDate = `${y}-${String(m + 1).padStart(2, '0')}-${String(safeDay).padStart(2, '0')}`;
-            const isFutureProjection = monthDiff > 0;
-            const isPaidForMonth = isFutureProjection ? false : Boolean(tx.isPaid);
-            const isDue = isPaidForMonth || occDate <= getLocalISODate();
-            if (isDue) {
-              totalIncome += amt;
-            }
-          } else {
-            totalExpense += amt;
-          }
+        } else {
+          totalExpense += occ.amount || 0;
         }
-      });
+      }
 
       data.push({ 
         name: `${months[m]}/${y.toString().slice(-2)}`, 

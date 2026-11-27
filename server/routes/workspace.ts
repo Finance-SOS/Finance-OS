@@ -2,7 +2,7 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import { connectDB } from '../../api/_lib/db.js';
 import { NoteModel, FuturePurchaseModel, SavingsGoalModel } from '../../api/_lib/models.js';
-import { sanitizeSavingsBlocks } from '../../api/_lib/validators.js';
+import { sanitizeSavingsBlocks, sanitizeNotePayload, sanitizeFuturePurchasePayload } from '../../api/_lib/validators.js';
 import { authenticateToken } from '../middleware/auth.js';
 
 const router = Router();
@@ -26,14 +26,10 @@ router.post('/notes', async (req: any, res: any) => {
     const connected = await connectDB();
     if (!connected) return res.status(503).json({ error: 'Database not connected' });
 
-    const { title, content, color, pinned, category } = req.body;
+    const sanitized = sanitizeNotePayload(req.body || {}, { partial: false });
     const newNote = new NoteModel({
       userId: req.user.userId,
-      title: title || '',
-      content: content || '',
-      color: color || 'amber',
-      pinned: Boolean(pinned),
-      category: category || 'Geral',
+      ...sanitized,
     });
     const savedNote = await newNote.save();
     res.status(201).json({ ...savedNote.toObject(), id: savedNote._id.toString() });
@@ -48,10 +44,10 @@ router.put('/notes/:id', async (req: any, res: any) => {
     if (!connected) return res.status(503).json({ error: 'Database not connected' });
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'ID de nota inválido' });
 
-    const { _id, userId, ...updateData } = req.body;
+    const updateData = sanitizeNotePayload(req.body || {}, { partial: true });
     const updatedNote = await NoteModel.findOneAndUpdate(
       { _id: req.params.id, userId: req.user.userId },
-      updateData,
+      { $set: updateData },
       { returnDocument: 'after' }
     );
     if (!updatedNote) return res.status(404).json({ error: 'Nota não encontrada' });
@@ -94,20 +90,13 @@ router.post('/future-purchases', async (req: any, res: any) => {
     const connected = await connectDB();
     if (!connected) return res.status(503).json({ error: 'Database not connected' });
 
-    const { title, amount, installments, targetDate, category, account, priority, status, includeInSimulation, notes, link } = req.body;
+    const { data: sanitized, error: validationErr } = sanitizeFuturePurchasePayload(req.body || {}, { partial: false });
+    if (validationErr || !sanitized) {
+      return res.status(400).json({ error: validationErr || 'Dados inválidos' });
+    }
     const newItem = new FuturePurchaseModel({
       userId: req.user.userId,
-      title: String(title || 'Compra Planejada').trim(),
-      amount: Number(amount) || 0,
-      installments: Math.max(1, Number(installments) || 1),
-      targetDate: targetDate || new Date().toISOString().split('T')[0],
-      category: category || 'outros',
-      account: account || 'cartao_credito',
-      priority: priority || 'medium',
-      status: status || 'planned',
-      includeInSimulation: includeInSimulation !== undefined ? Boolean(includeInSimulation) : true,
-      notes: notes || '',
-      link: link || '',
+      ...sanitized,
     });
     const saved = await newItem.save();
     res.status(201).json({ ...saved.toObject(), id: saved._id.toString() });
@@ -122,10 +111,13 @@ router.put('/future-purchases/:id', async (req: any, res: any) => {
     if (!connected) return res.status(503).json({ error: 'Database not connected' });
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'ID inválido' });
 
-    const { _id, userId, ...updateData } = req.body;
+    const { data: updateData, error: validationErr } = sanitizeFuturePurchasePayload(req.body || {}, { partial: true });
+    if (validationErr || !updateData) {
+      return res.status(400).json({ error: validationErr || 'Dados inválidos' });
+    }
     const updated = await FuturePurchaseModel.findOneAndUpdate(
       { _id: req.params.id, userId: req.user.userId },
-      updateData,
+      { $set: updateData },
       { returnDocument: 'after' }
     );
     if (!updated) return res.status(404).json({ error: 'Item não encontrado' });

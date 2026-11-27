@@ -24,20 +24,22 @@
     />
     <title>Finanças</title>
     <script>
-      // Desativa Service Workers e limpa caches no localhost para garantir que as alterações sejam sempre exibidas
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.getRegistrations().then(function (regs) {
-          for (var i = 0; i < regs.length; i++) {
-            regs[i].unregister();
-          }
-        });
-      }
-      if ("caches" in window) {
-        caches.keys().then(function (keys) {
-          for (var i = 0; i < keys.length; i++) {
-            caches.delete(keys[i]);
-          }
-        });
+      // Desativa Service Workers e limpa caches apenas no localhost para garantir que alterações de dev sejam exibidas
+      if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.getRegistrations().then(function (regs) {
+            for (var i = 0; i < regs.length; i++) {
+              regs[i].unregister();
+            }
+          });
+        }
+        if ("caches" in window) {
+          caches.keys().then(function (keys) {
+            for (var i = 0; i < keys.length; i++) {
+              caches.delete(keys[i]);
+            }
+          });
+        }
       }
 
       // Aplica o tema claro/escuro e a cor de acento salvos antes da renderização do React para evitar FOUC
@@ -82,12 +84,12 @@
         } catch (e) {}
       })();
     </script>
-    <script type="module" crossorigin src="/assets/index-DaEIqC_i.js"></script>
+    <script type="module" crossorigin src="/assets/index-BaHlxvGQ.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-XKyaHtl9.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-charts-SabbdKvf.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-Dt0i5UKN.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-WkmlNdOb.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-icons-DNx3bDyN.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-icons-CpLK9h0q.js">
     <link rel="stylesheet" crossorigin href="/assets/index-swTPsBVi.css">
   <link rel="manifest" href="/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script></head>
   <body>

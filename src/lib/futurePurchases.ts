@@ -1,5 +1,5 @@
 import { FuturePurchase, PurchasePriority, PurchaseStatus, Transaction } from '../types';
-import { getOccurrences } from './dateUtils';
+import { expandAndDeduplicateOccurrences } from './dateUtils';
 
 export const PRIORITY_CONFIG: Record<
   PurchasePriority,
@@ -250,20 +250,7 @@ export function buildMonthlyForecast({
     const monthEnd = new Date(y, m + 1, 0, 23, 59, 59);
     const monthKey = `${y}-${String(m + 1).padStart(2, '0')}`;
 
-    let monthOccurrences: Transaction[] = [];
-    transactions.forEach(tx => {
-      const occs = getOccurrences(tx, monthStart, monthEnd);
-      monthOccurrences.push(...occs);
-    });
-
-    // Deduplicate virtual occurrences when concrete sibling exists
-    monthOccurrences = monthOccurrences.filter(tx => {
-      if (!tx.originalDate) return true;
-      const hasConcrete = monthOccurrences.some(
-        c => !c.originalDate && c.recurrence === tx.id && c.date.substring(0, 7) === tx.date.substring(0, 7)
-      );
-      return !hasConcrete;
-    });
+    const monthOccurrences = expandAndDeduplicateOccurrences(transactions, monthStart, monthEnd);
 
     const recordedIncome = monthOccurrences
       .filter(tx => tx.type === 'income')

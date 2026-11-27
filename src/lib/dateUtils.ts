@@ -37,19 +37,26 @@ export function getDayFromDateString(dateStr: string): number {
 
 export function getOccurrences(tx: Transaction, start: Date, end: Date): Transaction[] {
   if (!tx || !tx.date || typeof tx.date !== 'string') return [];
+  if (isNaN(start.getTime()) || isNaN(end.getTime())) return [];
+
+  const startMidnight = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  const endMidnight = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+  if (startMidnight > endMidnight) return [];
+
   const parts = tx.date.split('-');
   if (parts.length < 3) return [];
   
   const txYear = parseInt(parts[0], 10);
   const txMonth = parseInt(parts[1], 10) - 1; // 0-indexed
-  let txDay = parseInt(parts[2], 10);
+  const txDay = parseInt(parts[2], 10);
+  if (isNaN(txYear) || isNaN(txMonth) || isNaN(txDay)) return [];
 
   const occurrences: Transaction[] = [];
 
-  const startYear = start.getFullYear();
-  const startMonth = start.getMonth();
-  const endYear = end.getFullYear();
-  const endMonth = end.getMonth();
+  const startYear = startMidnight.getFullYear();
+  const startMonth = startMidnight.getMonth();
+  const endYear = endMidnight.getFullYear();
+  const endMonth = endMidnight.getMonth();
 
   // Helper to safely format date considering month max days
   const getSafeDate = (y: number, m: number, d: number) => {
@@ -62,31 +69,88 @@ export function getOccurrences(tx: Transaction, start: Date, end: Date): Transac
 
   if (isConcreteSibling) {
     const dateObj = new Date(tx.date + 'T00:00:00');
-    if (dateObj >= start && dateObj <= end) {
+    if (dateObj >= startMidnight && dateObj <= endMidnight) {
       occurrences.push(tx);
     }
   } else if (tx.isFixed) {
-    // Generate occurrence for every month between start and end that is >= tx start date
-    const startM = Math.max(startYear * 12 + startMonth, txYear * 12 + txMonth);
-    const endM = endYear * 12 + endMonth;
-    
-    for (let m = startM; m <= endM; m++) {
-      const y = Math.floor(m / 12);
-      const mo = m % 12;
-      const dateStr = getSafeDate(y, mo, txDay);
-      const dateObj = new Date(dateStr + 'T00:00:00'); // local midnight
-      if (dateObj >= start && dateObj <= end) {
-        const isFutureMonth = (y > txYear) || (y === txYear && mo > txMonth);
+    if (tx.recurrence === 'semanal') {
+      const cursor = new Date(txYear, txMonth, txDay, 12, 0, 0);
+      const startNoon = new Date(startYear, startMonth, startMidnight.getDate(), 12, 0, 0);
+      const endNoon = new Date(endYear, endMonth, endMidnight.getDate(), 12, 0, 0);
+
+      if (cursor < startNoon) {
+        const diffDays = Math.floor((startNoon.getTime() - cursor.getTime()) / (1000 * 60 * 60 * 24));
+        const weeksToSkip = Math.floor(diffDays / 7);
+        if (weeksToSkip > 0) {
+          cursor.setDate(cursor.getDate() + weeksToSkip * 7);
+        }
+        while (cursor < startNoon) {
+          cursor.setDate(cursor.getDate() + 7);
+        }
+      }
+
+      while (cursor <= endNoon) {
+        const y = cursor.getFullYear();
+        const mo = cursor.getMonth();
+        const d = cursor.getDate();
+        const dateStr = `${y}-${String(mo + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
         if (dateStr === tx.date) {
           occurrences.push(tx);
         } else {
-          occurrences.push({ 
-            ...tx, 
-            originalDate: tx.date, 
+          const isFuture = dateStr > tx.date;
+          occurrences.push({
+            ...tx,
+            originalDate: tx.date,
             date: dateStr,
             isFixed: true,
-            isPaid: isFutureMonth ? false : (tx.isPaid ?? false)
+            isPaid: isFuture ? false : (tx.isPaid ?? false),
           });
+        }
+        cursor.setDate(cursor.getDate() + 7);
+      }
+    } else if (tx.recurrence === 'anual') {
+      const firstYear = Math.max(startYear, txYear);
+      for (let y = firstYear; y <= endYear; y++) {
+        const dateStr = getSafeDate(y, txMonth, txDay);
+        const dateObj = new Date(dateStr + 'T00:00:00');
+        if (dateObj >= startMidnight && dateObj <= endMidnight) {
+          const isFutureYear = y > txYear;
+          if (dateStr === tx.date) {
+            occurrences.push(tx);
+          } else {
+            occurrences.push({
+              ...tx,
+              originalDate: tx.date,
+              date: dateStr,
+              isFixed: true,
+              isPaid: isFutureYear ? false : (tx.isPaid ?? false),
+            });
+          }
+        }
+      }
+    } else {
+      // Default: monthly ('mensal')
+      const startM = Math.max(startYear * 12 + startMonth, txYear * 12 + txMonth);
+      const endM = endYear * 12 + endMonth;
+      
+      for (let m = startM; m <= endM; m++) {
+        const y = Math.floor(m / 12);
+        const mo = m % 12;
+        const dateStr = getSafeDate(y, mo, txDay);
+        const dateObj = new Date(dateStr + 'T00:00:00'); // local midnight
+        if (dateObj >= startMidnight && dateObj <= endMidnight) {
+          const isFutureMonth = (y > txYear) || (y === txYear && mo > txMonth);
+          if (dateStr === tx.date) {
+            occurrences.push(tx);
+          } else {
+            occurrences.push({ 
+              ...tx, 
+              originalDate: tx.date, 
+              date: dateStr,
+              isFixed: true,
+              isPaid: isFutureMonth ? false : (tx.isPaid ?? false)
+            });
+          }
         }
       }
     }
@@ -104,7 +168,7 @@ export function getOccurrences(tx: Transaction, start: Date, end: Date): Transac
       if (inst >= 1 && inst <= tx.totalInstallments) {
         const dateStr = getSafeDate(y, mo, txDay);
         const dateObj = new Date(dateStr + 'T00:00:00');
-        if (dateObj >= start && dateObj <= end) {
+        if (dateObj >= startMidnight && dateObj <= endMidnight) {
           const isFutureMonth = (y > txYear) || (y === txYear && mo > txMonth);
           if (dateStr === tx.date) {
             occurrences.push(tx);
@@ -121,18 +185,44 @@ export function getOccurrences(tx: Transaction, start: Date, end: Date): Transac
         }
       }
     }
-  } else if (tx.recurrence) {
-    const dateObj = new Date(tx.date + 'T00:00:00');
-    if (dateObj >= start && dateObj <= end) {
-      occurrences.push(tx);
-    }
   } else {
     // Single occurrence
     const dateObj = new Date(tx.date + 'T00:00:00');
-    if (dateObj >= start && dateObj <= end) {
+    if (dateObj >= startMidnight && dateObj <= endMidnight) {
       occurrences.push(tx);
     }
   }
 
   return occurrences;
+}
+
+/**
+ * Expande ocorrências no intervalo [start, end] e remove projeções virtuais
+ * caso já exista um lançamento concreto vinculado à mesma série (recurrence === tx.id).
+ */
+export function expandAndDeduplicateOccurrences(
+  items: Transaction[],
+  start: Date,
+  end: Date
+): Transaction[] {
+  const result: Transaction[] = [];
+  for (const tx of items) {
+    result.push(...getOccurrences(tx, start, end));
+  }
+
+  return result.filter((tx) => {
+    if (!tx.originalDate) return true;
+
+    const isWeekly = tx.recurrence === 'semanal';
+    const hasConcrete = result.some(
+      (concrete) =>
+        !concrete.originalDate &&
+        concrete.recurrence === tx.id &&
+        (isWeekly
+          ? concrete.date === tx.date
+          : concrete.date.substring(0, 7) === tx.date.substring(0, 7))
+    );
+
+    return !hasConcrete;
+  });
 }

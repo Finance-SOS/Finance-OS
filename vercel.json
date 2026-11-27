@@ -38,8 +38,16 @@
       "destination": "/api/categories"
     },
     {
+      "source": "/api/categories/:categoryId",
+      "destination": "/api/categories?categoryId=:categoryId"
+    },
+    {
       "source": "/api/accounts/sync",
       "destination": "/api/accounts"
+    },
+    {
+      "source": "/api/accounts/:accountId",
+      "destination": "/api/accounts?accountId=:accountId"
     },
     {
       "source": "/api/budgets/sync",

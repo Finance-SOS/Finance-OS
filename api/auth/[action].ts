@@ -3,16 +3,15 @@ import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { connectDB, parseRequestBody } from '../_lib/transactions.js';
-import { UserModel, authenticateToken } from '../_lib/auth.js';
+import { UserModel, authenticateToken, getJwtSecret } from '../_lib/auth.js';
 import { sendPasswordResetEmail } from '../_lib/emailService.js';
 import { seedInitialUserData } from '../_lib/initialUserData.js';
+import { sanitizeProfilePayload } from '../_lib/validators.js';
 
 type VercelLikeResponse = {
   status: (code: number) => VercelLikeResponse;
   json: (data: unknown) => void;
 };
-
-const JWT_SECRET = process.env.JWT_SECRET || 'fallback_default_secret_key_change_me';
 
 function extractAction(req: IncomingMessage & { query?: Record<string, string | string[]> }): string {
   const queryAction = req.query?.action;
@@ -73,7 +72,7 @@ export default async function handler(
       }
 
       const expiresIn = rememberMe === false ? '12h' : '30d';
-      const token = jwt.sign({ userId: user._id, email: user.email }, JWT_SECRET, { expiresIn });
+      const token = jwt.sign({ userId: user._id, email: user.email }, getJwtSecret(), { expiresIn });
       return res.status(200).json({ token, user: user.toJSON() });
     }
 
@@ -109,9 +108,9 @@ export default async function handler(
       const newUser = new UserModel({ email, password: hashedPassword });
       await newUser.save();
 
-      await seedInitialUserData(newUser._id.toString());
+      await seedInitialUserData(newUser._id.toString(), true);
 
-      const token = jwt.sign({ userId: newUser._id, email: newUser.email }, JWT_SECRET, { expiresIn: '7d' });
+      const token = jwt.sign({ userId: newUser._id, email: newUser.email }, getJwtSecret(), { expiresIn: '7d' });
       return res.status(201).json({ token, user: newUser.toJSON() });
     }
 
@@ -150,14 +149,10 @@ export default async function handler(
 
       if (method === 'PUT' || method === 'PATCH') {
         const body: any = parseRequestBody(req.body);
-        const { name, avatar, phone, bio, occupation } = body || {};
-        const updateData: any = {};
-
-        if (name !== undefined) updateData.name = typeof name === 'string' ? name.trim() : '';
-        if (avatar !== undefined) updateData.avatar = typeof avatar === 'string' ? avatar : '';
-        if (phone !== undefined) updateData.phone = typeof phone === 'string' ? phone.trim() : '';
-        if (bio !== undefined) updateData.bio = typeof bio === 'string' ? bio.trim() : '';
-        if (occupation !== undefined) updateData.occupation = typeof occupation === 'string' ? occupation.trim() : '';
+        const { data: updateData, error: validationErr } = sanitizeProfilePayload(body || {});
+        if (validationErr || !updateData) {
+          return res.status(400).json({ error: validationErr || 'Dados de perfil inválidos' });
+        }
 
         const user = await UserModel.findByIdAndUpdate(
           userPayload.userId,
@@ -258,7 +253,7 @@ export default async function handler(
       user.resetCodeExpires = undefined;
       await user.save();
 
-      const token = jwt.sign({ userId: user._id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
+      const token = jwt.sign({ userId: user._id, email: user.email }, getJwtSecret(), { expiresIn: '7d' });
       return res.status(200).json({
         message: 'Senha redefinida com sucesso!',
         token,

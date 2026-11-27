@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Transaction } from '../types';
-import { getOccurrences, setDayInDateString, getDayFromDateString, isIncomeDue } from '../lib/dateUtils';
+import { expandAndDeduplicateOccurrences, setDayInDateString, getDayFromDateString, isIncomeDue } from '../lib/dateUtils';
 import { renameFolderOnServer, deleteFolderOnServer } from '../lib/folders';
 import { ViewMode } from '../components/Header';
 
@@ -27,41 +27,31 @@ function buildFilteredOccurrences(
   let end: Date;
 
   if (viewMode === 'month') {
-    start = new Date(selectedYear, selectedMonth, 1);
-    end = new Date(selectedYear, selectedMonth + 1, 0);
+    start = new Date(selectedYear, selectedMonth, 1, 0, 0, 0, 0);
+    end = new Date(selectedYear, selectedMonth + 1, 0, 23, 59, 59, 999);
   } else if (viewMode === '7days') {
     end = new Date();
+    end.setHours(23, 59, 59, 999);
     start = new Date();
     start.setDate(start.getDate() - 7);
+    start.setHours(0, 0, 0, 0);
   } else if (viewMode === '30days') {
     end = new Date();
+    end.setHours(23, 59, 59, 999);
     start = new Date();
     start.setDate(start.getDate() - 30);
+    start.setHours(0, 0, 0, 0);
   } else {
     start = new Date(customStartDate + 'T00:00:00');
     end = new Date(customEndDate + 'T23:59:59');
+    if (start > end) {
+      const tmp = start;
+      start = end;
+      end = tmp;
+    }
   }
 
-  let result: Transaction[] = [];
-
-  items.forEach(tx => {
-    const occurrences = getOccurrences(tx, start, end);
-    result.push(...occurrences);
-  });
-
-  // Remove virtual projections if a concrete item with the same recurrence ID exists for that month
-  result = result.filter(tx => {
-    if (!tx.originalDate) return true;
-
-    const hasConcrete = result.some(concrete =>
-      !concrete.originalDate &&
-      concrete.recurrence === tx.id &&
-      concrete.date.substring(0, 7) === tx.date.substring(0, 7)
-    );
-
-    return !hasConcrete;
-  });
-
+  const result = expandAndDeduplicateOccurrences(items, start, end);
   return result.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 }
 
@@ -351,11 +341,18 @@ export function useTransactions({
         const dayChanged = origDay !== newDay;
 
         if (!dayChanged) {
+          const parentSeriesId =
+            updatedTx.recurrence && !['mensal', 'semanal', 'anual'].includes(updatedTx.recurrence)
+              ? updatedTx.recurrence
+              : updatedTx.id;
+
           const concreteTx: Transaction = {
             ...updatedTx,
             type: isIncome ? 'income' : 'expense',
             id: Math.random().toString(36).substring(2, 9),
-            recurrence: updatedTx.recurrence || updatedTx.id,
+            isFixed: false,
+            totalInstallments: undefined,
+            recurrence: parentSeriesId,
           };
           delete (concreteTx as any).originalDate;
           delete (concreteTx as any).originalCurrentInstallment;
@@ -385,10 +382,13 @@ export function useTransactions({
           return;
         }
 
+        const baseList = isIncome ? incomes : expenses;
+        const baseTx = baseList.find(t => t.id === txId || (t as any)._id === txId);
         updatedTx = {
           ...updatedTx,
           date: setDayInDateString(updatedTx.originalDate, newDay),
           currentInstallment: updatedTx.originalCurrentInstallment || updatedTx.currentInstallment,
+          isPaid: baseTx ? baseTx.isPaid : updatedTx.isPaid,
         };
         delete (updatedTx as any).originalDate;
         delete (updatedTx as any).originalCurrentInstallment;
@@ -633,38 +633,10 @@ export function useTransactions({
     const monthsToCheck = 3;
 
     for (let i = 1; i <= monthsToCheck; i++) {
-      const checkMonthDate = new Date(selectedYear, selectedMonth - i, 1);
-      const checkYear = checkMonthDate.getFullYear();
-      const checkMonth = checkMonthDate.getMonth();
-
-      let monthTotal = 0;
-      expenses.forEach(tx => {
-        const isConcreteSibling = tx.recurrence && tx.recurrence !== tx.id && !['mensal', 'semanal', 'anual'].includes(tx.recurrence);
-        if (isConcreteSibling) return;
-        const parts = tx.date.split('-');
-        if (parts.length >= 2) {
-          const txYear = parseInt(parts[0], 10);
-          const txMonth = parseInt(parts[1], 10) - 1;
-
-          const monthDiff = (checkYear - txYear) * 12 + (checkMonth - txMonth);
-
-          if (tx.isFixed) {
-            if (monthDiff >= 0) {
-              monthTotal += tx.amount || 0;
-            }
-          } else if (tx.totalInstallments && tx.totalInstallments > 1) {
-            const baseInstallment = tx.currentInstallment || 1;
-            const currentInstallmentForPrevMonth = baseInstallment + monthDiff;
-            if (currentInstallmentForPrevMonth >= 1 && currentInstallmentForPrevMonth <= tx.totalInstallments) {
-              monthTotal += tx.amount || 0;
-            }
-          } else {
-            if (monthDiff === 0) {
-              monthTotal += tx.amount || 0;
-            }
-          }
-        }
-      });
+      const mStart = new Date(selectedYear, selectedMonth - i, 1, 0, 0, 0, 0);
+      const mEnd = new Date(selectedYear, selectedMonth - i + 1, 0, 23, 59, 59, 999);
+      const monthOccurrences = expandAndDeduplicateOccurrences(expenses, mStart, mEnd);
+      const monthTotal = monthOccurrences.reduce((sum, tx) => sum + (tx.amount || 0), 0);
       totalPrevious += monthTotal;
     }
 

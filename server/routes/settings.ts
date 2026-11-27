@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { connectDB } from '../../api/_lib/db.js';
 import { CategoryModel, BudgetModel, AccountModel, PreferenceModel } from '../../api/_lib/models.js';
 import { seedInitialUserData } from '../../api/_lib/initialUserData.js';
+import { sanitizePreferencesPayload } from '../../api/_lib/validators.js';
 import { authenticateToken } from '../middleware/auth.js';
 
 const router = Router();
@@ -332,30 +333,14 @@ const handlePreferencesUpdate = async (req: any, res: any) => {
     const connected = await connectDB();
     if (!connected) return res.status(503).json({ error: 'Database not connected' });
 
-    const {
-      currency,
-      privacyMode,
-      accentTheme,
-      animatedBg,
-      reminderDays,
-      sessionTimeoutMinutes,
-      sessionWarningSeconds,
-      maxSessionHours,
-    } = req.body;
+    const sanitizedPrefs = sanitizePreferencesPayload(req.body || {});
 
     const updated = await PreferenceModel.findOneAndUpdate(
       { userId: req.user.userId },
       {
         $set: {
           userId: req.user.userId,
-          ...(currency !== undefined && { currency }),
-          ...(privacyMode !== undefined && { privacyMode: Boolean(privacyMode) }),
-          ...(accentTheme !== undefined && { accentTheme }),
-          ...(animatedBg !== undefined && { animatedBg: Boolean(animatedBg) }),
-          ...(reminderDays !== undefined && { reminderDays: Number(reminderDays) }),
-          ...(sessionTimeoutMinutes !== undefined && { sessionTimeoutMinutes: Number(sessionTimeoutMinutes) }),
-          ...(sessionWarningSeconds !== undefined && { sessionWarningSeconds: Number(sessionWarningSeconds) }),
-          ...(maxSessionHours !== undefined && { maxSessionHours: Number(maxSessionHours) }),
+          ...sanitizedPrefs,
         },
       },
       { upsert: true, returnDocument: 'after' }

@@ -5,7 +5,12 @@ import {
   sanitizeFinancialEntry,
   sanitizeFolderName,
   sanitizeSavingsBlocks,
+  sanitizeNotePayload,
+  sanitizeFuturePurchasePayload,
+  sanitizePreferencesPayload,
+  sanitizeProfilePayload,
 } from '../validators';
+import { parseRequestBody, stripMongoOperators } from '../db';
 
 describe('API validators', () => {
   it('valida datas ISO reais e rejeita datas inválidas', () => {
@@ -59,5 +64,62 @@ describe('API validators', () => {
     ]);
     expect(blocks[0]).toEqual({ index: 1, amount: 0, saved: true, savedAt: '2026-11-23' });
     expect(blocks[1]).toEqual({ index: 2, amount: 100, saved: false, savedAt: undefined });
+  });
+
+  it('remove operadores NoSQL ($unset, $gt, __proto__) no parseRequestBody', () => {
+    const raw = JSON.stringify({
+      title: 'Nota Segura',
+      $unset: { password: 1 },
+      nested: { $gt: 0, ok: 'sim' },
+    });
+    const parsed = parseRequestBody(raw);
+    expect(parsed).toEqual({
+      title: 'Nota Segura',
+      nested: { ok: 'sim' },
+    });
+    expect(stripMongoOperators([{ $ne: null, a: 1 }])).toEqual([{ a: 1 }]);
+  });
+
+  it('sanitiza notas, compras futuras, preferências e perfil com whitelist', () => {
+    const note = sanitizeNotePayload({ title: '  Teste ', color: 'invalid', pinned: 1, $set: { x: 1 } });
+    expect(note).toEqual({
+      title: 'Teste',
+      content: '',
+      color: 'amber',
+      pinned: true,
+      category: 'Geral',
+    });
+
+    const fp = sanitizeFuturePurchasePayload({
+      title: 'TV OLED',
+      amount: '4500,90',
+      installments: 10,
+      targetDate: '2026-12-01',
+      priority: 'HIGH',
+      status: 'PLANNED',
+    });
+    expect(fp.error).toBeUndefined();
+    expect(fp.data?.amount).toBe(4500.9);
+    expect(fp.data?.priority).toBe('high');
+    expect(fp.data?.status).toBe('planned');
+
+    const prefs = sanitizePreferencesPayload({
+      currency: 'usd',
+      accentTheme: 'emerald',
+      reminderDays: 999,
+      unknownKey: 'hack',
+    });
+    expect(prefs).toEqual({
+      currency: 'USD',
+      accentTheme: 'emerald',
+      reminderDays: 60,
+    });
+
+    const oversizedAvatar = 'a'.repeat(2 * 1024 * 1024 + 10);
+    expect(sanitizeProfilePayload({ avatar: oversizedAvatar }).error).toBeDefined();
+    expect(sanitizeProfilePayload({ name: '  Rafael  ', bio: 'Dev' }).data).toEqual({
+      name: 'Rafael',
+      bio: 'Dev',
+    });
   });
 });
