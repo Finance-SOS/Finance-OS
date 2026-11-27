@@ -20,13 +20,13 @@ export const TopExpensesCard: React.FC<TopExpensesCardProps> = ({
   if (topExpenses.length === 0) return null;
 
   return (
-    <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl shadow-2xs p-5 sm:p-6 space-y-4">
-      <div className="flex items-center justify-between pb-3.5 border-b border-zinc-100 dark:border-[#20232b]">
+    <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl shadow-2xs p-4 sm:p-6 space-y-3.5 sm:space-y-4">
+      <div className="flex items-center justify-between gap-2 pb-3 sm:pb-3.5 border-b border-zinc-100 dark:border-[#20232b]">
         <div>
           <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
             Maiores faturas do período
           </h3>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+          <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
             Principais despesas ordenadas por valor
           </p>
         </div>
@@ -34,13 +34,13 @@ export const TopExpensesCard: React.FC<TopExpensesCardProps> = ({
         <button
           type="button"
           onClick={onNavigateToAll}
-          className="text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white inline-flex items-center gap-0.5 transition-colors cursor-pointer"
+          className="text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white inline-flex items-center gap-0.5 transition-colors cursor-pointer shrink-0"
         >
           Ver todas <ChevronRight className="w-3.5 h-3.5" />
         </button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3 overflow-x-auto sm:overflow-visible no-scrollbar snap-x snap-mandatory -mx-1 px-1 pb-0.5">
         {topExpenses.map((tx, idx) => {
           const catLabel = getCategoryLabel(tx.category || 'outros');
           const catColor = getCategoryColor(tx.category || 'outros');
@@ -49,7 +49,7 @@ export const TopExpensesCard: React.FC<TopExpensesCardProps> = ({
             <div
               key={tx.id || idx}
               onClick={() => onNavigateToCategory?.(tx.category)}
-              className="card-hover-fx bg-zinc-50/70 dark:bg-[#181b21] p-4 rounded-xl flex flex-col justify-between border border-zinc-200/80 dark:border-[#272a34] cursor-pointer"
+              className="w-60 sm:w-auto shrink-0 snap-start card-hover-fx bg-zinc-50/70 dark:bg-[#181b21] p-3.5 sm:p-4 rounded-xl flex flex-col justify-between border border-zinc-200/80 dark:border-[#272a34] cursor-pointer"
               title="Filtrar esta categoria"
             >
               <div>

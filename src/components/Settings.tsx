@@ -519,21 +519,21 @@ export function Settings({
   const selectedCategoryForIcon = editingCats.find(c => c.id === iconPickerCatId) || null;
 
   return (
-    <div className="flex flex-col gap-6 w-full max-w-6xl mx-auto pb-16 animate-in fade-in slide-in-from-bottom-2 relative antialiased">
+    <div className="flex flex-col gap-4 sm:gap-6 w-full max-w-6xl mx-auto pb-8 sm:pb-16 animate-in fade-in slide-in-from-bottom-2 relative antialiased">
       
       {/* Toast Notification */}
       {savedSuccess && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 bg-emerald-600 text-white font-black text-xs px-5 py-3.5 rounded-2xl shadow-2xl animate-in slide-in-from-bottom-4 border-t border-white/40 backdrop-blur-xl">
-          <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
+        <div className="fixed bottom-20 lg:bottom-6 left-3 right-3 sm:left-auto sm:right-6 z-50 flex items-center justify-center gap-2.5 bg-emerald-600 text-white font-black text-xs px-5 py-3.5 rounded-2xl shadow-2xl animate-in slide-in-from-bottom-4 border-t border-white/40 backdrop-blur-xl">
+          <CheckCircle2 className="w-4 h-4 stroke-[2.5] shrink-0" />
           <span>Configurações salvas com sucesso!</span>
         </div>
       )}
 
       {/* Top Banner Header */}
-      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-4 sm:p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+            <h1 className="text-base sm:text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
               Preferências da conta
             </h1>
             <span className="text-[11px] px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-[#1e212a] text-zinc-500 dark:text-zinc-400 font-mono">
@@ -545,7 +545,7 @@ export function Settings({
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 w-full sm:w-auto">
           {hasUnsavedChanges && (
             <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-xs font-medium">
               <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
@@ -557,7 +557,7 @@ export function Settings({
             type="button"
             onClick={handleSave}
             disabled={isSaving}
-            className={`flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-medium text-xs transition-colors cursor-pointer self-start sm:self-auto shrink-0 ${
+            className={`w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 rounded-xl font-medium text-xs transition-colors cursor-pointer shrink-0 ${
               savedSuccess 
                 ? 'bg-emerald-600 text-white'
                 : 'bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-60'
@@ -584,11 +584,47 @@ export function Settings({
         </div>
       </div>
 
+      {/* MOBILE / TABLET HORIZONTAL PILL NAVIGATION (< lg) */}
+      <div className="lg:hidden bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-1.5 shadow-2xs">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          {NAV_SECTIONS.flatMap(s => s.items).map(item => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  isActive
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-[#1c1f27]'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span>{item.label}</span>
+                {typeof item.badge === 'number' && (
+                  <span
+                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                      isActive
+                        ? 'bg-white/20 text-white'
+                        : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400'
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Main Two-Column Layout (Sidebar + Content) */}
       <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-6 items-start">
         
-        {/* SIDEBAR NAVIGATION */}
-        <aside className="lg:sticky lg:top-6 space-y-4">
+        {/* SIDEBAR NAVIGATION (Desktop lg+) */}
+        <aside className="hidden lg:block lg:sticky lg:top-6 space-y-4">
           <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-3xl p-3.5 shadow-sm space-y-5">
             {NAV_SECTIONS.map((section, idx) => (
               <div key={idx} className="space-y-1">

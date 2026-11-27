@@ -53,7 +53,7 @@ export const FoldersSummaryCard: React.FC<FoldersSummaryCardProps> = ({
   };
 
   return (
-    <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-3xl p-5 sm:p-6 shadow-2xs">
+    <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-2xs">
       <div className="flex items-center justify-between gap-3 pb-4 border-b border-zinc-100 dark:border-[#20232b]">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center border border-violet-500/20">

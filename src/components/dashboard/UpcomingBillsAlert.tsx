@@ -33,7 +33,7 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
   if (upcomingInvoices.length === 0) return null;
 
   return (
-    <div className="bg-white dark:bg-[#13151a] border border-amber-200 dark:border-amber-900/50 rounded-2xl p-5 shadow-2xs">
+    <div className="bg-white dark:bg-[#13151a] border border-amber-200 dark:border-amber-900/50 rounded-2xl p-4 sm:p-5 shadow-2xs">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-zinc-100 dark:border-[#20232b]">
         <div className="flex items-center gap-3">
           <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />

@@ -19,8 +19,8 @@ export const ColorPickerModal: React.FC<ColorPickerModalProps> = ({
   const SelectedIcon = ICON_OPTIONS.find(opt => opt.name === (category.icon || 'CircleEllipsis'))?.icon || CircleEllipsis;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in">
-      <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-in zoom-in-95">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in">
+      <div className="bg-white dark:bg-[#111726] border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl space-y-4 animate-in zoom-in-95 max-h-[88dvh] flex flex-col">
         
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-200/50 dark:border-white/10">
@@ -93,7 +93,7 @@ export const ColorPickerModal: React.FC<ColorPickerModalProps> = ({
               <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500">
                 {group.group}
               </span>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {group.colors.map(col => {
                   const isSelected = category.color.toLowerCase() === col.hex.toLowerCase();
                   return (

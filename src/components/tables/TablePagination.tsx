@@ -22,9 +22,9 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
   if (totalItems === 0) return null;
 
   return (
-    <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-bold text-slate-600 dark:text-zinc-400 print:hidden shadow-xs">
-      <div className="flex items-center gap-2 flex-wrap">
-        <span>Mostrar:</span>
+    <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-row flex-wrap items-center justify-between gap-2.5 text-xs font-bold text-slate-600 dark:text-zinc-400 print:hidden shadow-xs">
+      <div className="flex items-center gap-1.5 sm:gap-2">
+        <span className="text-[11px] sm:text-xs">Mostrar:</span>
         <CustomSelect
           value={pageSize}
           onChange={(val) => {
@@ -32,12 +32,12 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
             onPageChange(1);
           }}
           size="xs"
-          menuMinWidth={165}
+          menuMinWidth={150}
           options={[
-            { value: 15, label: '15 por página' },
-            { value: 25, label: '25 por página' },
-            { value: 50, label: '50 por página' },
-            { value: 100, label: '100 por página' },
+            { value: 15, label: '15 / pág.' },
+            { value: 25, label: '25 / pág.' },
+            { value: 50, label: '50 / pág.' },
+            { value: 100, label: '100 / pág.' },
             { value: -1, label: `Todas (${totalItems})` },
           ]}
         />

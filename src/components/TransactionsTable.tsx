@@ -11,7 +11,7 @@ import { DeleteConfirmModal } from './tables/DeleteConfirmModal';
 import { FolderAssignModal } from './tables/FolderAssignModal';
 import { 
   ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2,
-  Check, X, Search, Filter, Download, Printer, Minus, Plus, Copy, CheckCircle2, 
+  Check, X, Search, Filter, SlidersHorizontal, Download, Printer, Minus, Plus, Copy, CheckCircle2, 
   Receipt, Clock, CreditCard, RotateCcw, Paperclip, ExternalLink,
   Folder, FolderPlus, Calendar
 } from 'lucide-react';
@@ -48,6 +48,7 @@ export function TransactionsTable({
   const [categoryFilter, setCategoryFilter] = useState(initialFilter?.category || '');
   const [statusFilter, setStatusFilter] = useState(initialFilter?.status || 'all');
   const [folderFilter, setFolderFilter] = useState(initialFilter?.folder || '');
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   // Garante que apenas faturas/despesas apareçam nesta tela (receitas ficam na tela dedicada de Receitas)
   const expenseTransactions = useMemo(
@@ -376,30 +377,30 @@ export function TransactionsTable({
       </div>
 
       {/* Quick Summary Cards (Interactive Filters - Faturas) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 print:hidden">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5 print:hidden">
         {/* Card 1: Total Faturas */}
         <div
           onClick={() => setStatusFilter('all')}
-          className={`card-hover-fx bg-white dark:bg-[#13151a] border rounded-2xl p-5 flex flex-col justify-between group cursor-pointer shadow-2xs ${
+          className={`col-span-2 sm:col-span-1 card-hover-fx bg-white dark:bg-[#13151a] border rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between group cursor-pointer shadow-2xs ${
             statusFilter === 'all'
               ? 'border-indigo-500 ring-2 ring-indigo-500/15'
               : 'border-zinc-200 dark:border-[#242730]'
           }`}
           title="Exibir todas as faturas"
         >
-          <div>
-            <div className="flex items-center justify-between gap-2 mb-2">
+          <div className="flex sm:block items-baseline justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 sm:mb-2">
               <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Total em faturas</p>
-              <span className="text-[11px] font-medium text-zinc-400 dark:text-zinc-500 font-mono-numbers">
+              <span className="hidden sm:inline text-[11px] font-medium text-zinc-400 dark:text-zinc-500 font-mono-numbers">
                 {summaryMetrics.totalCount}
               </span>
             </div>
-            <p className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100 font-mono-numbers tracking-tight">
+            <p className="text-xl sm:text-2xl font-semibold text-zinc-900 dark:text-zinc-100 font-mono-numbers tracking-tight">
               {formatCurrency(summaryMetrics.total)}
             </p>
           </div>
-          <div className="mt-3.5 pt-2.5 border-t border-zinc-100 dark:border-[#20232b] flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-            <span>Despesas do período</span>
+          <div className="mt-2 sm:mt-3.5 pt-2 sm:pt-2.5 border-t border-zinc-100 dark:border-[#20232b] flex items-center justify-between text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400">
+            <span>{summaryMetrics.totalCount} despesas no período</span>
             <span className={`font-medium ${statusFilter === 'all' ? 'text-indigo-600 dark:text-indigo-400' : 'text-zinc-600 dark:text-zinc-300'}`}>
               {statusFilter === 'all' ? 'Ativo' : 'Mostrar todas'}
             </span>
@@ -409,7 +410,7 @@ export function TransactionsTable({
         {/* Card 2: Pagas */}
         <div
           onClick={() => setStatusFilter(statusFilter === 'paid' ? 'all' : 'paid')}
-          className={`card-hover-fx bg-white dark:bg-[#13151a] border rounded-2xl p-5 flex flex-col justify-between group cursor-pointer shadow-2xs ${
+          className={`card-hover-fx bg-white dark:bg-[#13151a] border rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between group cursor-pointer shadow-2xs ${
             statusFilter === 'paid'
               ? 'border-emerald-500 ring-2 ring-emerald-500/15'
               : 'border-zinc-200 dark:border-[#242730]'
@@ -417,26 +418,26 @@ export function TransactionsTable({
           title="Filtrar faturas pagas"
         >
           <div>
-            <div className="flex items-center justify-between gap-2 mb-2">
+            <div className="flex items-center justify-between gap-1.5 mb-1.5 sm:mb-2">
               <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Pagas</p>
-              <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 font-mono-numbers">
+              <span className="text-[10px] sm:text-[11px] font-medium text-emerald-700 dark:text-emerald-400 font-mono-numbers">
                 {summaryMetrics.paidCount} ({summaryMetrics.paidPercentage.toFixed(0)}%)
               </span>
             </div>
-            <p className="text-2xl font-semibold text-emerald-600 dark:text-emerald-400 font-mono-numbers tracking-tight">
+            <p className="text-base sm:text-2xl font-semibold text-emerald-600 dark:text-emerald-400 font-mono-numbers tracking-tight truncate">
               {formatCurrency(summaryMetrics.paid)}
             </p>
           </div>
-          <div className="mt-3.5 pt-2.5 border-t border-zinc-100 dark:border-[#20232b] space-y-2">
+          <div className="mt-2.5 sm:mt-3.5 pt-2 sm:pt-2.5 border-t border-zinc-100 dark:border-[#20232b] space-y-1.5 sm:space-y-2">
             <div className="w-full h-1.5 bg-zinc-100 dark:bg-[#22252e] rounded-full overflow-hidden">
               <div
                 className="h-full bg-emerald-500 rounded-full transition-all duration-500"
                 style={{ width: `${Math.min(100, summaryMetrics.paidPercentage)}%` }}
               />
             </div>
-            <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-              <span>{summaryMetrics.paidPercentage.toFixed(0)}% quitado</span>
-              <span className={`font-medium ${statusFilter === 'paid' ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-600 dark:text-zinc-300'}`}>
+            <div className="flex items-center justify-between text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400">
+              <span className="truncate">{summaryMetrics.paidPercentage.toFixed(0)}% quitado</span>
+              <span className={`font-medium shrink-0 ml-1 ${statusFilter === 'paid' ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-600 dark:text-zinc-300'}`}>
                 {statusFilter === 'paid' ? 'Ativo' : 'Filtrar'}
               </span>
             </div>
@@ -446,7 +447,7 @@ export function TransactionsTable({
         {/* Card 3: Pendentes */}
         <div
           onClick={() => setStatusFilter(statusFilter === 'pending' ? 'all' : 'pending')}
-          className={`card-hover-fx bg-white dark:bg-[#13151a] border rounded-2xl p-5 flex flex-col justify-between group cursor-pointer shadow-2xs ${
+          className={`card-hover-fx bg-white dark:bg-[#13151a] border rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between group cursor-pointer shadow-2xs ${
             statusFilter === 'pending'
               ? 'border-amber-500 ring-2 ring-amber-500/15'
               : 'border-zinc-200 dark:border-[#242730]'
@@ -454,26 +455,26 @@ export function TransactionsTable({
           title="Filtrar faturas pendentes"
         >
           <div>
-            <div className="flex items-center justify-between gap-2 mb-2">
+            <div className="flex items-center justify-between gap-1.5 mb-1.5 sm:mb-2">
               <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Pendentes</p>
-              <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400 font-mono-numbers">
+              <span className="text-[10px] sm:text-[11px] font-medium text-amber-700 dark:text-amber-400 font-mono-numbers">
                 {summaryMetrics.pendingCount}
               </span>
             </div>
-            <p className="text-2xl font-semibold text-amber-600 dark:text-amber-400 font-mono-numbers tracking-tight">
+            <p className="text-base sm:text-2xl font-semibold text-amber-600 dark:text-amber-400 font-mono-numbers tracking-tight truncate">
               {formatCurrency(summaryMetrics.pending)}
             </p>
           </div>
-          <div className="mt-3.5 pt-2.5 border-t border-zinc-100 dark:border-[#20232b] space-y-2">
+          <div className="mt-2.5 sm:mt-3.5 pt-2 sm:pt-2.5 border-t border-zinc-100 dark:border-[#20232b] space-y-1.5 sm:space-y-2">
             <div className="w-full h-1.5 bg-zinc-100 dark:bg-[#22252e] rounded-full overflow-hidden">
               <div
                 className="h-full bg-amber-500 rounded-full transition-all duration-500"
                 style={{ width: `${Math.min(100, summaryMetrics.pendingPercentage)}%` }}
               />
             </div>
-            <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-              <span>{summaryMetrics.pendingPercentage.toFixed(0)}% em aberto</span>
-              <span className={`font-medium ${statusFilter === 'pending' ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-600 dark:text-zinc-300'}`}>
+            <div className="flex items-center justify-between text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400">
+              <span className="truncate">{summaryMetrics.pendingPercentage.toFixed(0)}% aberto</span>
+              <span className={`font-medium shrink-0 ml-1 ${statusFilter === 'pending' ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-600 dark:text-zinc-300'}`}>
                 {statusFilter === 'pending' ? 'Ativo' : 'Filtrar'}
               </span>
             </div>
@@ -482,89 +483,140 @@ export function TransactionsTable({
       </div>
 
       {/* Modern Toolbar (Filters, Search, Bulk Actions & Export) */}
-      <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col gap-3 print:hidden shadow-xs">
-        <div className="flex flex-col lg:flex-row gap-3 justify-between items-stretch lg:items-center">
-          {/* Search & Filters */}
+      <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-col gap-2.5 sm:gap-3 print:hidden shadow-xs">
+        <div className="flex flex-col lg:flex-row gap-2.5 sm:gap-3 justify-between items-stretch lg:items-center">
+          {/* Top Search Row on Mobile + Inline Filters on Desktop */}
           <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 flex-1">
-            <div className="relative flex-1 min-w-50 sm:max-w-72">
-              <Search className="absolute left-3.5 top-3 w-4 h-4 text-slate-400 dark:text-zinc-500 pointer-events-none" />
-              <input 
-                type="text" 
-                placeholder="Buscar descrição, nota, comprovante..." 
-                className="w-full bg-slate-50 dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700/80 rounded-xl pl-9.5 pr-8 py-2 text-xs font-bold text-slate-800 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 outline-none transition-all shadow-xs"
-                value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-              />
-              {searchTerm && (
-                <button 
-                  onClick={() => setSearchTerm('')} 
-                  className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-0.5 cursor-pointer"
-                  title="Limpar busca"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
+            <div className="flex items-center gap-2 flex-1 sm:max-w-72">
+              <div className="relative flex-1 min-w-0">
+                <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400 dark:text-zinc-500 pointer-events-none" />
+                <input 
+                  type="text" 
+                  placeholder="Buscar fatura, pasta..." 
+                  className="w-full bg-slate-50 dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700/80 rounded-xl pl-9 pr-8 py-2 text-xs font-bold text-slate-800 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 outline-none transition-all shadow-xs"
+                  value={searchTerm}
+                  onChange={e => setSearchTerm(e.target.value)}
+                />
+                {searchTerm && (
+                  <button 
+                    onClick={() => setSearchTerm('')} 
+                    className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-0.5 cursor-pointer"
+                    title="Limpar busca"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {/* Mobile Filter Toggle Button */}
+              <button
+                type="button"
+                onClick={() => setShowMobileFilters(prev => !prev)}
+                className={`sm:hidden flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-black transition-all cursor-pointer shrink-0 ${
+                  showMobileFilters || categoryFilter || statusFilter !== 'all' || folderFilter
+                    ? 'bg-indigo-600 text-white border-indigo-500 shadow-xs'
+                    : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-zinc-200'
+                }`}
+                aria-label="Filtros e ordenação"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>Filtros</span>
+              </button>
+
+              {/* Compact Mobile CSV Export */}
+              <button 
+                onClick={handleExportCSV} 
+                className="sm:hidden p-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-zinc-200 rounded-xl cursor-pointer shrink-0"
+                title="Exportar CSV"
+              >
+                <Download className="w-4 h-4" />
+              </button>
             </div>
 
-            <div className="sm:w-52">
-              <CustomSelect
-                value={categoryFilter}
-                onChange={val => setCategoryFilter(val)}
-                icon={<Filter className="w-3.5 h-3.5 text-indigo-500" />}
-                size="sm"
-                className="w-full"
-                menuMinWidth={210}
-                options={[
-                  { value: '', label: 'Todas as categorias', dotColor: '#94a3b8' },
-                  ...customCats.map(cat => ({
-                    value: cat.id,
-                    label: cat.label,
-                    dotColor: cat.color,
-                  })),
-                ]}
-              />
-            </div>
-
-            <div className="sm:w-42">
-              <CustomSelect
-                value={statusFilter}
-                onChange={val => setStatusFilter(val)}
-                size="sm"
-                className="w-full"
-                menuMinWidth={175}
-                options={[
-                  { value: 'all', label: 'Status: Todos', dotColor: '#94a3b8' },
-                  { value: 'paid', label: 'Status: Pagos', dotColor: '#10b981' },
-                  { value: 'pending', label: 'Status: Pendentes', dotColor: '#f59e0b' },
-                ]}
-              />
-            </div>
-
-            {existingGroups.length > 0 && (
-              <div className="sm:w-46">
+            {/* Filter Selects: Collapsible on Mobile, Always Visible on sm+ */}
+            <div className={`${showMobileFilters ? 'grid grid-cols-2 gap-2' : 'hidden'} sm:flex sm:flex-wrap sm:items-center sm:gap-2.5`}>
+              <div className="col-span-2 sm:col-span-1 sm:w-52">
                 <CustomSelect
-                  value={folderFilter}
-                  onChange={val => setFolderFilter(val)}
-                  icon={<Folder className="w-3.5 h-3.5 text-violet-500" />}
+                  value={categoryFilter}
+                  onChange={val => setCategoryFilter(val)}
+                  icon={<Filter className="w-3.5 h-3.5 text-indigo-500" />}
                   size="sm"
                   className="w-full"
-                  menuMinWidth={200}
+                  menuMinWidth={210}
                   options={[
-                    { value: '', label: 'Todas as pastas', dotColor: '#8b5cf6' },
-                    { value: '__none__', label: 'Sem pasta (avulsas)', dotColor: '#94a3b8' },
-                    ...existingGroups.map(grp => ({
-                      value: grp,
-                      label: `📁 ${grp}`,
-                      dotColor: '#a855f7',
+                    { value: '', label: 'Todas as categorias', dotColor: '#94a3b8' },
+                    ...customCats.map(cat => ({
+                      value: cat.id,
+                      label: cat.label,
+                      dotColor: cat.color,
                     })),
                   ]}
                 />
               </div>
-            )}
+
+              <div className="sm:w-42">
+                <CustomSelect
+                  value={statusFilter}
+                  onChange={val => setStatusFilter(val)}
+                  size="sm"
+                  className="w-full"
+                  menuMinWidth={175}
+                  options={[
+                    { value: 'all', label: 'Status: Todos', dotColor: '#94a3b8' },
+                    { value: 'paid', label: 'Status: Pagos', dotColor: '#10b981' },
+                    { value: 'pending', label: 'Status: Pendentes', dotColor: '#f59e0b' },
+                  ]}
+                />
+              </div>
+
+              {/* Mobile Sort Control (since table headers are hidden on mobile) */}
+              <div className="md:hidden sm:w-44">
+                <CustomSelect
+                  value={sortConfig ? `${sortConfig.key}:${sortConfig.direction}` : 'date:desc'}
+                  onChange={val => {
+                    const [key, direction] = val.split(':') as [keyof Transaction, 'asc' | 'desc'];
+                    setSortConfig({ key, direction });
+                  }}
+                  icon={<ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />}
+                  size="sm"
+                  className="w-full"
+                  menuMinWidth={185}
+                  options={[
+                    { value: 'date:desc', label: 'Data (recentes)' },
+                    { value: 'date:asc', label: 'Data (antigas)' },
+                    { value: 'amount:desc', label: 'Maior valor' },
+                    { value: 'amount:asc', label: 'Menor valor' },
+                    { value: 'description:asc', label: 'Nome (A-Z)' },
+                  ]}
+                />
+              </div>
+
+              {existingGroups.length > 0 && (
+                <div className="col-span-2 sm:col-span-1 sm:w-46">
+                  <CustomSelect
+                    value={folderFilter}
+                    onChange={val => setFolderFilter(val)}
+                    icon={<Folder className="w-3.5 h-3.5 text-violet-500" />}
+                    size="sm"
+                    className="w-full"
+                    menuMinWidth={200}
+                    options={[
+                      { value: '', label: 'Todas as pastas', dotColor: '#8b5cf6' },
+                      { value: '__none__', label: 'Sem pasta (avulsas)', dotColor: '#94a3b8' },
+                      ...existingGroups.map(grp => ({
+                        value: grp,
+                        label: `📁 ${grp}`,
+                        dotColor: '#a855f7',
+                      })),
+                    ]}
+                  />
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* Action Tools & Export */}
-          <div className="flex items-center gap-2 flex-wrap justify-end">
+          {/* Action Tools & Export (Tablet/Desktop) */}
+          <div className="hidden sm:flex items-center gap-2 flex-wrap justify-end">
             <button 
               onClick={handleExportCSV} 
               className="flex items-center justify-center gap-1.5 px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700/80 text-slate-700 dark:text-zinc-200 rounded-xl text-xs font-black cursor-pointer shadow-xs transition-all"
@@ -716,8 +768,422 @@ export function TransactionsTable({
         )}
       </div>
 
-      {/* Main Table Container */}
-      <div className="w-full bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden print:shadow-none print:border-none print:rounded-none">
+      {/* MOBILE COMPACT CARD LIST (< md) */}
+      <div className="md:hidden print:hidden flex flex-col gap-2.5">
+        {sortedTransactions.length > 0 && (
+          <div className="flex items-center justify-between px-1 py-0.5 text-xs">
+            <label className="inline-flex items-center gap-2 cursor-pointer select-none text-zinc-600 dark:text-zinc-400 font-semibold">
+              <input
+                type="checkbox"
+                className="sr-only peer"
+                checked={sortedTransactions.length > 0 && selectedIds.size === sortedTransactions.length}
+                onChange={handleSelectAll}
+              />
+              <div className="w-4.5 h-4.5 bg-white dark:bg-zinc-900 border-2 border-slate-300 dark:border-zinc-700 rounded-md peer-checked:bg-indigo-600 peer-checked:border-indigo-600 flex items-center justify-center transition-colors">
+                {sortedTransactions.length > 0 && selectedIds.size === sortedTransactions.length && (
+                  <Check className="w-3 h-3 text-white stroke-3" />
+                )}
+              </div>
+              <span>Selecionar todas ({sortedTransactions.length})</span>
+            </label>
+            <span className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400 font-mono-numbers">
+              {formatCurrency(displayTotalInstallment)}
+            </span>
+          </div>
+        )}
+
+        {sortedTransactions.length === 0 ? (
+          <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl py-12 px-5 text-center">
+            <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800/80 flex items-center justify-center text-slate-400 dark:text-zinc-500 mx-auto mb-3 border border-slate-200 dark:border-slate-700">
+              <Search className="w-5 h-5 stroke-2" />
+            </div>
+            <h4 className="text-sm font-black text-slate-800 dark:text-zinc-200 mb-1">
+              Nenhuma fatura encontrada
+            </h4>
+            <p className="text-xs text-slate-500 dark:text-zinc-400 mb-4 font-medium">
+              Nenhum lançamento corresponde aos filtros ativos.
+            </p>
+            <button
+              onClick={clearAllFilters}
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> Limpar Filtros
+            </button>
+          </div>
+        ) : (
+          paginatedTransactions.map((tx) => {
+            const isEditing = editingId === tx.id;
+            const isSelected = selectedIds.has(tx.id);
+
+            return (
+              <div
+                key={tx.id}
+                className={`rounded-2xl border transition-all overflow-hidden ${
+                  isSelected
+                    ? 'bg-indigo-50/70 dark:bg-indigo-950/25 border-indigo-400 dark:border-indigo-500/50'
+                    : 'bg-white dark:bg-[#13151a] border-zinc-200 dark:border-[#242730]'
+                } ${
+                  tx.isFixed
+                    ? 'border-l-4 border-l-purple-500'
+                    : tx.totalInstallments && tx.totalInstallments > 1
+                      ? 'border-l-4 border-l-blue-500'
+                      : ''
+                }`}
+              >
+                {isEditing ? (
+                  <div className="p-4 space-y-3 bg-indigo-50/30 dark:bg-indigo-950/15">
+                    <div className="flex flex-col gap-1">
+                      <span className="font-extrabold text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">Descrição</span>
+                      <input
+                        type="text"
+                        className="w-full h-10 bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-3 text-xs font-bold outline-none focus:border-indigo-600"
+                        value={editDescription}
+                        onChange={e => setEditDescription(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div className="flex flex-col gap-1">
+                        <span className="font-extrabold text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">Valor Parcela</span>
+                        <input
+                          type="number"
+                          step="0.01"
+                          className="w-full h-10 bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-3 text-xs font-extrabold text-indigo-600 dark:text-indigo-400 outline-none focus:border-indigo-600"
+                          value={editAmount}
+                          onChange={e => {
+                            const val = e.target.value;
+                            setEditAmount(val);
+                            const amt = parseFloat(val);
+                            const inst = parseInt(editTotalInst) || 1;
+                            if (!isNaN(amt)) setEditTotalAmount((amt * inst).toFixed(2));
+                          }}
+                        />
+                      </div>
+
+                      <div className="flex flex-col gap-1">
+                        <span className="font-extrabold text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">Vencimento</span>
+                        <input
+                          type="date"
+                          className="w-full h-10 bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 text-xs font-bold outline-none focus:border-indigo-600"
+                          value={editDate}
+                          onChange={e => setEditDate(e.target.value)}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div className="flex flex-col gap-1">
+                        <span className="font-extrabold text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">Categoria</span>
+                        <CustomSelect
+                          value={editCategory}
+                          onChange={val => setEditCategory(val)}
+                          size="sm"
+                          className="w-full"
+                          triggerClassName="h-9.5 rounded-xl"
+                          options={customCats.map(cat => ({
+                            value: cat.id,
+                            label: cat.label,
+                            dotColor: cat.color,
+                          }))}
+                        />
+                      </div>
+
+                      <div className="flex flex-col gap-1">
+                        <span className="font-extrabold text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">Conta</span>
+                        <CustomSelect
+                          value={editAccount}
+                          onChange={val => setEditAccount(val)}
+                          size="sm"
+                          className="w-full"
+                          triggerClassName="h-9.5 rounded-xl"
+                          options={[
+                            { value: '', label: 'Não informado', dotColor: '#94a3b8' },
+                            ...customAccs.map(acc => ({
+                              value: acc.id,
+                              label: acc.label,
+                              dotColor: acc.color,
+                            })),
+                          ]}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div className="flex flex-col gap-1">
+                        <span className="font-extrabold text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">Pasta</span>
+                        <input
+                          type="text"
+                          className="w-full h-9.5 bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-3 text-xs font-bold outline-none focus:border-indigo-600"
+                          value={editGroup}
+                          onChange={e => setEditGroup(e.target.value)}
+                          placeholder="Opcional"
+                        />
+                      </div>
+
+                      <div className="flex flex-col gap-1">
+                        <span className="font-extrabold text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">Status</span>
+                        <div className="flex bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 p-0.5 rounded-xl h-9.5">
+                          <button
+                            type="button"
+                            onClick={() => setEditIsPaid(true)}
+                            className={`flex-1 rounded-lg text-[11px] font-black cursor-pointer ${
+                              editIsPaid ? 'bg-emerald-500 text-white' : 'text-slate-500'
+                            }`}
+                          >
+                            Pago
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditIsPaid(false)}
+                            className={`flex-1 rounded-lg text-[11px] font-black cursor-pointer ${
+                              !editIsPaid ? 'bg-amber-500 text-white' : 'text-slate-500'
+                            }`}
+                          >
+                            Pendente
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-200/60 dark:border-white/10 gap-2">
+                      <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 dark:text-zinc-300">
+                        <input
+                          type="checkbox"
+                          checked={editIsFixed}
+                          onChange={e => {
+                            setEditIsFixed(e.target.checked);
+                            if (e.target.checked) {
+                              setEditTotalInst('1');
+                              setEditCurrentInst('1');
+                              setEditTotalAmount(editAmount);
+                            }
+                          }}
+                          className="w-4 h-4 rounded text-purple-600"
+                        />
+                        <span>Fixo mensal</span>
+                      </label>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingId(null)}
+                          className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-zinc-300 cursor-pointer"
+                        >
+                          Cancelar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleSave(tx)}
+                          className="px-4 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold cursor-pointer"
+                        >
+                          Salvar
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-3.5">
+                    {/* Row 1: Checkbox + Category Icon + Title/Meta + Amount */}
+                    <div className="flex items-start gap-2.5">
+                      <label className="pt-1 inline-flex items-center cursor-pointer shrink-0">
+                        <input
+                          type="checkbox"
+                          className="sr-only peer"
+                          checked={isSelected}
+                          onChange={() => handleToggleSelection(tx.id)}
+                        />
+                        <div className="w-4.5 h-4.5 bg-white dark:bg-zinc-900 border-2 border-slate-300 dark:border-zinc-700 rounded-md peer-checked:bg-indigo-600 peer-checked:border-indigo-600 flex items-center justify-center transition-colors">
+                          {isSelected && <Check className="w-3 h-3 text-white stroke-3" />}
+                        </div>
+                      </label>
+
+                      <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 flex items-center justify-center shrink-0">
+                        {getCategoryIcon(tx.category, customCats)}
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <h4 className="font-bold text-[13px] text-zinc-900 dark:text-zinc-100 leading-snug truncate">
+                            {tx.description}
+                          </h4>
+                          <span className="font-black font-mono-numbers text-sm text-zinc-900 dark:text-zinc-100 shrink-0">
+                            {formatCurrency(tx.amount)}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 mt-0.5">
+                          <div className="flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400 min-w-0 flex-wrap">
+                            <span className="font-medium truncate max-w-26 capitalize">
+                              {getCategoryLabel(tx.category)}
+                            </span>
+                            <span>•</span>
+                            {quickDueDayTxId === tx.id ? (
+                              <CustomSelect
+                                autoOpen
+                                value={getDayFromDateString(tx.date)}
+                                onChange={val => {
+                                  onUpdate({
+                                    ...tx,
+                                    date: setDayInDateString(tx.date, Number(val)),
+                                  });
+                                  setQuickDueDayTxId(null);
+                                }}
+                                onClose={() => setQuickDueDayTxId(null)}
+                                variant="indigo"
+                                size="xs"
+                                menuMinWidth={125}
+                                options={Array.from({ length: 31 }, (_, i) => i + 1).map(d => ({
+                                  value: d,
+                                  label: `Dia ${String(d).padStart(2, '0')}`,
+                                }))}
+                              />
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setQuickDueDayTxId(tx.id)}
+                                className="inline-flex items-center gap-1 font-semibold font-mono-numbers text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 cursor-pointer"
+                              >
+                                <Calendar className="w-3 h-3 text-zinc-400 shrink-0" />
+                                <span>{formatFullDate(tx.date)}</span>
+                              </button>
+                            )}
+                          </div>
+
+                          {tx.totalInstallments && tx.totalInstallments > 1 ? (
+                            <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 font-mono-numbers shrink-0">
+                              {tx.currentInstallment || 1}/{tx.totalInstallments} ({formatCurrency(tx.totalAmount || tx.amount)})
+                            </span>
+                          ) : tx.isFixed ? (
+                            <span className="text-[10px] font-bold text-purple-600 dark:text-purple-400 shrink-0">
+                              Fixo
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Optional Tags Row (Account, Folder, Attachment) */}
+                    {(tx.account || tx.group || tx.attachment) && (
+                      <div className="flex flex-wrap items-center gap-1.5 mt-2 pl-7">
+                        {tx.account && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800/80 text-[10px] font-semibold text-slate-600 dark:text-zinc-300">
+                            <CreditCard className="w-2.5 h-2.5 text-slate-400" />
+                            {getAccountLabel(tx.account)}
+                          </span>
+                        )}
+                        {tx.group && (
+                          <button
+                            type="button"
+                            onClick={() => setFolderFilter(tx.group === folderFilter ? '' : tx.group || '')}
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border cursor-pointer ${
+                              folderFilter === tx.group
+                                ? 'bg-violet-600 text-white border-violet-600'
+                                : 'bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/25'
+                            }`}
+                          >
+                            <Folder className="w-2.5 h-2.5" />
+                            <span>{tx.group}</span>
+                          </button>
+                        )}
+                        {tx.attachment && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold max-w-44 truncate">
+                            {tx.attachment.startsWith('data:image') ? (
+                              <a
+                                href={tx.attachment}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  const w = window.open('');
+                                  if (w) w.document.write(`<img src="${tx.attachment}" style="max-width: 100%;" />`);
+                                }}
+                              >
+                                <Paperclip className="w-2.5 h-2.5" /> Comprovante
+                              </a>
+                            ) : tx.attachment.startsWith('http') ? (
+                              <a
+                                href={tx.attachment}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400"
+                              >
+                                <ExternalLink className="w-2.5 h-2.5" /> Anexo
+                              </a>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-slate-500 dark:text-zinc-400 truncate">
+                                <Paperclip className="w-2.5 h-2.5 shrink-0" /> {tx.attachment}
+                              </span>
+                            )}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Bottom Action Bar: 1-Tap Status Pill + Compact Icon Actions */}
+                    <div className="mt-2.5 pt-2 border-t border-zinc-100 dark:border-[#20232b] flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onUpdate({ ...tx, isPaid: !tx.isPaid })}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-extrabold border active:scale-95 transition-all cursor-pointer ${
+                          tx.isPaid
+                            ? 'text-emerald-700 bg-emerald-500/12 dark:text-emerald-300 dark:bg-emerald-500/20 border-emerald-500/25'
+                            : 'text-amber-700 bg-amber-500/12 dark:text-amber-300 dark:bg-amber-500/20 border-amber-500/25'
+                        }`}
+                      >
+                        {tx.isPaid ? (
+                          <>
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                            <span>Pago</span>
+                          </>
+                        ) : (
+                          <>
+                            <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                            <span>Pendente • Pagar</span>
+                          </>
+                        )}
+                      </button>
+
+                      <div className="flex items-center gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => handleEditClick(tx)}
+                          className="p-2 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-indigo-600 active:bg-indigo-500/15 cursor-pointer"
+                          title="Editar"
+                          aria-label="Editar fatura"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDuplicate(tx)}
+                          className="p-2 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-emerald-600 active:bg-emerald-500/15 cursor-pointer"
+                          title="Duplicar"
+                          aria-label="Duplicar fatura"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTx(tx)}
+                          className="p-2 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-rose-600 active:bg-rose-500/15 cursor-pointer"
+                          title="Excluir"
+                          aria-label="Excluir fatura"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Main Desktop Table Container (md+ & print) */}
+      <div className="hidden md:block print:block w-full bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden print:shadow-none print:border-none print:rounded-none">
         <div className="w-full overflow-x-auto print:overflow-visible">
           <table className="w-full text-left text-sm md:text-base border-collapse">
             <thead className="hidden md:table-header-group bg-slate-100/90 dark:bg-[#0c1222]/90 border-b border-slate-200/80 dark:border-white/10 print:bg-transparent print:border-b-2 print:border-zinc-900 print:text-zinc-900 backdrop-blur-md sticky top-0 z-20">
@@ -1144,7 +1610,7 @@ export function TransactionsTable({
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      setFolderFilter(tx.group === folderFilter ? 'ALL' : tx.group || 'ALL');
+                                      setFolderFilter(tx.group === folderFilter ? '' : tx.group || '');
                                     }}
                                     className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border transition-all cursor-pointer backdrop-blur-md ${
                                       folderFilter === tx.group 

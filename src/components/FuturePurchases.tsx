@@ -442,57 +442,56 @@ export function FuturePurchases({
   }, [amount, installments, targetDate, forecastPoints]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* 1. TOP KPIs & VIABILITY BANNER */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         {/* Card 1: Total Planejado */}
-        <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+        <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 shadow-2xs flex flex-col justify-between min-w-0">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="text-[11px] sm:text-xs font-medium text-zinc-500 dark:text-zinc-400 truncate">
               Compras simuladas
             </span>
-            <ShoppingBag className="w-4 h-4 text-zinc-400" />
+            <ShoppingBag className="w-4 h-4 text-zinc-400 shrink-0" />
           </div>
-          <div className="mt-2.5">
-            <div className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight font-mono-numbers">
+          <div className="mt-2">
+            <div className="text-base sm:text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight font-mono-numbers truncate">
               {formatCurrency(kpis.totalSimulatedValue)}
             </div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-              {kpis.simulatedCount} de {kpis.plannedCount} ativas no simulador
+            <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 mt-1 truncate">
+              {kpis.simulatedCount} de {kpis.plannedCount} ativas
             </p>
           </div>
         </div>
 
         {/* Card 2: Impacto Mensal Máximo */}
-        <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-              Pico mensal simulado
+        <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 shadow-2xs flex flex-col justify-between min-w-0">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="text-[11px] sm:text-xs font-medium text-zinc-500 dark:text-zinc-400 truncate">
+              Pico mensal
             </span>
-            <Layers className="w-4 h-4 text-zinc-400" />
+            <Layers className="w-4 h-4 text-zinc-400 shrink-0" />
           </div>
-          <div className="mt-2.5">
-            <div className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight font-mono-numbers">
+          <div className="mt-2">
+            <div className="text-base sm:text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight font-mono-numbers truncate">
               +{formatCurrency(kpis.maxMonthlySimulatedImpact)}
-              <span className="text-xs font-normal text-zinc-400 ml-1">/mês</span>
             </div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-              Maior acréscimo nos próximos {horizonMonths} meses
+            <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 mt-1 truncate">
+              Maior parcela ({horizonMonths}m)
             </p>
           </div>
         </div>
 
         {/* Card 3: Folga Orçamentária Média */}
-        <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 shadow-2xs flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-              Saldo livre médio ({horizonMonths}m)
+        <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 shadow-2xs flex flex-col justify-between min-w-0">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="text-[11px] sm:text-xs font-medium text-zinc-500 dark:text-zinc-400 truncate">
+              Saldo livre ({horizonMonths}m)
             </span>
-            <TrendingUp className="w-4 h-4 text-zinc-400" />
+            <TrendingUp className="w-4 h-4 text-zinc-400 shrink-0" />
           </div>
-          <div className="mt-2.5">
+          <div className="mt-2">
             <div
-              className={`text-2xl font-semibold tracking-tight font-mono-numbers ${
+              className={`text-base sm:text-2xl font-semibold tracking-tight font-mono-numbers truncate ${
                 kpis.avgFreeBalanceAfter >= 0
                   ? 'text-emerald-600 dark:text-emerald-400'
                   : 'text-rose-600 dark:text-rose-400'
@@ -500,15 +499,15 @@ export function FuturePurchases({
             >
               {formatCurrency(kpis.avgFreeBalanceAfter)}
             </div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-              Receita menos fixas, parcelas e compras
+            <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 mt-1 truncate">
+              Média mensal livre
             </p>
           </div>
         </div>
 
         {/* Card 4: Diagnóstico */}
         <div
-          className={`rounded-2xl p-5 border shadow-2xs flex flex-col justify-between ${
+          className={`rounded-2xl p-3.5 sm:p-5 border shadow-2xs flex flex-col justify-between min-w-0 ${
             kpis.viability === 'comfortable'
               ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/50'
               : kpis.viability === 'tight'
@@ -518,39 +517,39 @@ export function FuturePurchases({
               : 'bg-white dark:bg-[#13151a] border-zinc-200 dark:border-[#242730]'
           }`}
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="text-[11px] sm:text-xs font-medium text-zinc-500 dark:text-zinc-400 truncate">
               Viabilidade
             </span>
-            {kpis.viability === 'comfortable' && <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />}
-            {kpis.viability === 'tight' && <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />}
-            {kpis.viability === 'exceeded' && <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400" />}
-            {kpis.viability === 'no_income' && <DollarSign className="w-4 h-4 text-zinc-400" />}
+            {kpis.viability === 'comfortable' && <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />}
+            {kpis.viability === 'tight' && <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />}
+            {kpis.viability === 'exceeded' && <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />}
+            {kpis.viability === 'no_income' && <DollarSign className="w-4 h-4 text-zinc-400 shrink-0" />}
           </div>
-          <div className="mt-2.5">
-            <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+          <div className="mt-2">
+            <div className="text-xs sm:text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate">
               {kpis.viability === 'comfortable' && 'Cabe no orçamento'}
               {kpis.viability === 'tight' && 'Margem apertada'}
-              {kpis.viability === 'exceeded' && `Orçamento excedido (${kpis.negativeMonths.length}m)`}
-              {kpis.viability === 'no_income' && 'Defina a renda base'}
+              {kpis.viability === 'exceeded' && `Excedido (${kpis.negativeMonths.length}m)`}
+              {kpis.viability === 'no_income' && 'Defina renda base'}
             </div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+            <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 mt-1 line-clamp-2">
               {kpis.viability === 'comfortable' &&
-                'As compras respeitam a receita projetada dos próximos meses.'}
+                'As compras respeitam a receita projetada.'}
               {kpis.viability === 'tight' &&
-                `Comprometimento acima de 85% em ${kpis.tightMonths.map(m => m.label).join(', ')}.`}
+                `Acima de 85% em ${kpis.tightMonths.map(m => m.label).join(', ')}.`}
               {kpis.viability === 'exceeded' &&
-                `Saldo negativo em ${kpis.negativeMonths.map(m => m.label).join(', ')}. Tente parcelar ou adiar.`}
+                `Saldo negativo em ${kpis.negativeMonths.map(m => m.label).join(', ')}.`}
               {kpis.viability === 'no_income' &&
-                'Informe sua receita mensal estimada abaixo para simular.'}
+                'Informe sua receita estimada abaixo.'}
             </p>
           </div>
         </div>
       </div>
 
       {/* 2. FORECAST CHART & SCENARIO CONTROLS */}
-      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 sm:p-6 shadow-2xs">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-zinc-100 dark:border-[#20232b]">
+      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-4 sm:p-6 shadow-2xs">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4 pb-4 sm:pb-5 border-b border-zinc-100 dark:border-[#20232b]">
           <div>
             <h3 className="text-sm sm:text-base font-semibold text-zinc-900 dark:text-zinc-100">
               Projeção dos próximos meses
@@ -560,9 +559,9 @@ export function FuturePurchases({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             {/* Base Monthly Income Input */}
-            <div className="flex items-center gap-2 bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#272a34] rounded-xl px-3 py-1.5">
+            <div className="flex-1 sm:flex-initial flex items-center justify-between gap-2 bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#272a34] rounded-xl px-3 py-1.5">
               <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400 whitespace-nowrap">
                 Renda base:
               </span>
@@ -573,7 +572,7 @@ export function FuturePurchases({
                 placeholder={fallbackMonthlyIncome > 0 ? String(Math.round(fallbackMonthlyIncome)) : 'Ex: 5000'}
                 value={customBaseIncome}
                 onChange={e => handleBaseIncomeChange(e.target.value)}
-                className="w-24 bg-transparent text-xs font-semibold font-mono-numbers text-zinc-900 dark:text-zinc-100 outline-none"
+                className="w-20 sm:w-24 text-right sm:text-left bg-transparent text-xs font-semibold font-mono-numbers text-zinc-900 dark:text-zinc-100 outline-none"
                 title="Receita mensal usada como referência nos meses futuros sem receita cadastrada"
               />
             </div>
@@ -583,24 +582,24 @@ export function FuturePurchases({
               <button
                 type="button"
                 onClick={() => setHorizonMonths(6)}
-                className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                className={`px-2.5 sm:px-3 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                   horizonMonths === 6
                     ? 'bg-white dark:bg-[#242730] text-zinc-900 dark:text-white shadow-2xs'
                     : 'text-zinc-500 dark:text-zinc-400'
                 }`}
               >
-                6 meses
+                6m
               </button>
               <button
                 type="button"
                 onClick={() => setHorizonMonths(12)}
-                className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                className={`px-2.5 sm:px-3 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                   horizonMonths === 12
                     ? 'bg-white dark:bg-[#242730] text-zinc-900 dark:text-white shadow-2xs'
                     : 'text-zinc-500 dark:text-zinc-400'
                 }`}
               >
-                12 meses
+                12m
               </button>
             </div>
 
@@ -608,7 +607,7 @@ export function FuturePurchases({
             <button
               type="button"
               onClick={openNewForm}
-              className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-medium cursor-pointer transition-colors"
+              className="w-full sm:w-auto flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-medium cursor-pointer transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Nova compra</span>
@@ -617,7 +616,7 @@ export function FuturePurchases({
         </div>
 
         {/* Stacked Bar Chart */}
-        <div className="h-72 w-full mt-5">
+        <div className="h-56 sm:h-72 w-full mt-4 sm:mt-5">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={forecastPoints} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.15)" />
@@ -787,57 +786,61 @@ export function FuturePurchases({
       </div>
 
       {/* 3. PLANNED PURCHASES LIST & FILTERS */}
-      <div className="bg-white dark:bg-[#111726] border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 sm:p-6 shadow-xs">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-100 dark:border-slate-800/80">
+      <div className="bg-white dark:bg-[#111726] border border-slate-200/80 dark:border-slate-800/80 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xs">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-4 pb-4 sm:pb-5 border-b border-slate-100 dark:border-slate-800/80">
           <div>
             <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight">
               Lista de Compras Futuras & Desejos
             </h3>
             <p className="text-xs font-semibold text-slate-500 dark:text-zinc-400 mt-0.5">
-              Ative ou desative itens na simulação para testar cenários ou converta em fatura real quando realizar a compra
+              Ative ou desative itens na simulação para testar cenários ou converta em fatura real
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full md:w-auto">
             {/* Search */}
-            <div className="relative">
+            <div className="relative w-full sm:w-52">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Buscar compra..."
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="pl-8 pr-3 py-2 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-800 dark:text-zinc-200 outline-none focus:border-indigo-500 w-44 sm:w-52"
+                className="w-full pl-8 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-800 dark:text-zinc-200 outline-none focus:border-indigo-500"
               />
             </div>
 
-            {/* Status Filter */}
-            <CustomSelect
-              value={statusFilter}
-              onChange={val => setStatusFilter(val as any)}
-              size="md"
-              menuMinWidth={185}
-              options={[
-                { value: 'planned', label: 'Planejadas', dotColor: '#6366f1' },
-                { value: 'postponed', label: 'Adiadas', dotColor: '#f59e0b' },
-                { value: 'purchased', label: 'Já Compradas', dotColor: '#10b981' },
-                { value: 'all', label: 'Todos os Status', dotColor: '#94a3b8' },
-              ]}
-            />
+            <div className="grid grid-cols-2 sm:flex items-center gap-2">
+              {/* Status Filter */}
+              <CustomSelect
+                value={statusFilter}
+                onChange={val => setStatusFilter(val as any)}
+                size="md"
+                className="w-full sm:w-auto"
+                menuMinWidth={185}
+                options={[
+                  { value: 'planned', label: 'Planejadas', dotColor: '#6366f1' },
+                  { value: 'postponed', label: 'Adiadas', dotColor: '#f59e0b' },
+                  { value: 'purchased', label: 'Compradas', dotColor: '#10b981' },
+                  { value: 'all', label: 'Todos Status', dotColor: '#94a3b8' },
+                ]}
+              />
 
-            {/* Priority Filter */}
-            <CustomSelect
-              value={priorityFilter}
-              onChange={val => setPriorityFilter(val as any)}
-              size="md"
-              menuMinWidth={195}
-              options={[
-                { value: 'all', label: 'Todas Prioridades', dotColor: '#94a3b8' },
-                { value: 'high', label: 'Alta Prioridade', dotColor: '#f43f5e' },
-                { value: 'medium', label: 'Média / Importante', dotColor: '#f59e0b' },
-                { value: 'low', label: 'Desejo / Opcional', dotColor: '#10b981' },
-              ]}
-            />
+              {/* Priority Filter */}
+              <CustomSelect
+                value={priorityFilter}
+                onChange={val => setPriorityFilter(val as any)}
+                size="md"
+                className="w-full sm:w-auto"
+                menuMinWidth={195}
+                options={[
+                  { value: 'all', label: 'Prioridades', dotColor: '#94a3b8' },
+                  { value: 'high', label: 'Alta Prioridade', dotColor: '#f43f5e' },
+                  { value: 'medium', label: 'Média', dotColor: '#f59e0b' },
+                  { value: 'low', label: 'Desejo', dotColor: '#10b981' },
+                ]}
+              />
+            </div>
           </div>
         </div>
 
@@ -1043,8 +1046,8 @@ export function FuturePurchases({
 
       {/* 4. MODAL DE CADASTRO / EDIÇÃO DE COMPRA FUTURA */}
       {isFormOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in">
+          <div className="bg-white dark:bg-[#111726] border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-4 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl space-y-4 sm:space-y-5 max-h-[92dvh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
               <div className="flex items-center gap-2.5">
                 <div className="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">

@@ -41,8 +41,8 @@ export const BudgetMonitoringWidget: React.FC<BudgetMonitoringWidgetProps> = ({
     : budgetMetrics.categoryAlerts.slice(0, 4);
 
   return (
-    <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl shadow-2xs p-5 sm:p-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-zinc-100 dark:border-[#20232b]">
+    <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl shadow-2xs p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 sm:pb-4 border-b border-zinc-100 dark:border-[#20232b]">
         <div>
           <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
             <span>Orçamento mensal</span>
@@ -60,23 +60,23 @@ export const BudgetMonitoringWidget: React.FC<BudgetMonitoringWidgetProps> = ({
               </span>
             )}
           </h3>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+          <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
             {budgetMetrics.hasBudgets
               ? 'Limites definidos por categoria no período'
               : 'Nenhum limite configurado para as categorias'}
           </p>
         </div>
 
-        <span className="text-xs font-medium text-zinc-400 dark:text-zinc-500 self-start sm:self-auto">
+        <span className="text-xs font-medium text-zinc-400 dark:text-zinc-500">
           {monthName} {year}
         </span>
       </div>
 
       {budgetMetrics.hasBudgets ? (
-        <div className="pt-4 space-y-4">
+        <div className="pt-3.5 sm:pt-4 space-y-3.5 sm:space-y-4">
           {/* Macro Budget Progress Bar */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
               <span className="text-zinc-500 dark:text-zinc-400">
                 Gasto:{' '}
                 <strong className="font-semibold font-mono-numbers text-zinc-900 dark:text-zinc-100">
@@ -116,23 +116,23 @@ export const BudgetMonitoringWidget: React.FC<BudgetMonitoringWidgetProps> = ({
 
           {/* Category Budget Cards */}
           <div className="space-y-2.5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 pt-1">
               {displayedAlerts.map((cat) => (
                 <div
                   key={cat.catKey}
                   onClick={() => onNavigateToCategory?.(cat.catKey)}
-                  className="p-3.5 rounded-xl bg-zinc-50/70 dark:bg-[#181b21] border border-zinc-200/80 dark:border-[#272a34] hover:border-zinc-300 dark:hover:border-[#363a47] transition-colors cursor-pointer"
+                  className="p-3 sm:p-3.5 rounded-xl bg-zinc-50/70 dark:bg-[#181b21] border border-zinc-200/80 dark:border-[#272a34] hover:border-zinc-300 dark:hover:border-[#363a47] transition-colors cursor-pointer min-w-0"
                   title="Filtrar transações desta categoria"
                 >
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <div className="flex items-center gap-1.5 truncate">
+                  <div className="flex items-center justify-between gap-1.5 mb-1.5">
+                    <div className="flex items-center gap-1.5 min-w-0 truncate">
                       <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: cat.catColor }} />
-                      <span className="text-xs font-medium text-zinc-800 dark:text-zinc-200 truncate">
+                      <span className="text-[11px] sm:text-xs font-medium text-zinc-800 dark:text-zinc-200 truncate">
                         {cat.catLabel}
                       </span>
                     </div>
                     <span
-                      className={`text-[11px] font-medium font-mono-numbers ${
+                      className={`text-[10px] sm:text-[11px] font-medium font-mono-numbers shrink-0 ${
                         cat.isOver
                           ? 'text-rose-600 dark:text-rose-400'
                           : 'text-zinc-500 dark:text-zinc-400'
@@ -142,11 +142,11 @@ export const BudgetMonitoringWidget: React.FC<BudgetMonitoringWidgetProps> = ({
                     </span>
                   </div>
 
-                  <div className="flex items-baseline justify-between text-xs text-zinc-500 dark:text-zinc-400">
-                    <span className="font-semibold font-mono-numbers text-zinc-900 dark:text-zinc-100">
+                  <div className="flex flex-col sm:flex-row sm:items-baseline justify-between text-xs text-zinc-500 dark:text-zinc-400">
+                    <span className="font-semibold font-mono-numbers text-zinc-900 dark:text-zinc-100 truncate">
                       {formatCurrency(cat.spent)}
                     </span>
-                    <span className="font-mono-numbers text-[11px]">
+                    <span className="font-mono-numbers text-[10px] sm:text-[11px] truncate">
                       / {formatCurrency(cat.limit)}
                     </span>
                   </div>

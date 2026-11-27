@@ -296,7 +296,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f6f7f9] dark:bg-[#0b0c0f] text-zinc-900 dark:text-zinc-100 relative overflow-x-hidden antialiased flex flex-col">
+    <div className="min-h-screen min-h-[100dvh] bg-[#f6f7f9] dark:bg-[#0b0c0f] text-zinc-900 dark:text-zinc-100 relative overflow-x-hidden antialiased flex flex-col">
       {/* Top Header Component */}
       <Header
         currentTab={currentTab}
@@ -324,10 +324,11 @@ export default function App() {
         onOpenNewTransaction={handleOpenNewTransaction}
         onLogout={() => handleLogout('manual')}
         onToggleNotes={() => window.dispatchEvent(new CustomEvent('toggle-notes'))}
+        onToggleCalculator={() => window.dispatchEvent(new CustomEvent('toggle-calculator'))}
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 w-full max-w-350 mx-auto px-4 sm:px-6 lg:px-8 pb-24 lg:pb-10 flex flex-col gap-6 relative z-10">
+      <main className="flex-1 w-full max-w-350 mx-auto px-3.5 sm:px-6 lg:px-8 pb-24 lg:pb-10 flex flex-col gap-4 sm:gap-6 relative z-10">
         <AnimatePresence mode="wait">
           <motion.div 
             key={currentTab}
@@ -475,16 +476,16 @@ export default function App() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.94 }}
             transition={{ type: 'spring', stiffness: 400, damping: 28 }}
-            className={`fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-50 flex flex-col overflow-hidden rounded-2xl shadow-2xl border bg-white/95 dark:bg-[#111726]/95 backdrop-blur-xl ${
+            className={`fixed bottom-20 lg:bottom-6 left-3 right-3 sm:left-auto sm:right-6 sm:max-w-md z-50 flex flex-col overflow-hidden rounded-2xl shadow-2xl border bg-white/95 dark:bg-[#111726]/95 backdrop-blur-xl ${
               toast.type === 'success' 
                 ? 'border-emerald-500/40 text-emerald-950 dark:text-emerald-200' 
                 : 'border-rose-500/40 text-rose-950 dark:text-rose-200'
             }`}
           >
-            <div className="flex items-center gap-3 px-5 py-4">
+            <div className="flex items-center gap-3 px-4 py-3.5 sm:px-5 sm:py-4">
               {toast.type === 'success' ? <CheckCircleIcon className="w-5 h-5 text-emerald-500 shrink-0" /> : <AlertCircleIcon className="w-5 h-5 text-rose-500 shrink-0" />}
-              <p className="text-xs font-bold truncate pr-2 tracking-wide">{toast.message}</p>
-              <button onClick={() => setToast(null)} className="ml-2 opacity-70 hover:opacity-100 transition-opacity bg-slate-100 dark:bg-slate-800 rounded-full p-1 cursor-pointer">
+              <p className="text-xs font-bold flex-1 min-w-0 break-words sm:truncate pr-1 tracking-wide">{toast.message}</p>
+              <button onClick={() => setToast(null)} className="ml-1 opacity-70 hover:opacity-100 transition-opacity bg-slate-100 dark:bg-slate-800 rounded-full p-1 cursor-pointer shrink-0">
                 <XIcon className="w-4 h-4 text-slate-500" />
               </button>
             </div>

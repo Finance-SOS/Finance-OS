@@ -326,7 +326,7 @@ export const Dashboard = React.memo(function Dashboard({
         hidden: { opacity: 0 },
         visible: { opacity: 1, transition: { staggerChildren: 0.06 } },
       }}
-      className="flex flex-col gap-6 w-full pb-8"
+      className="flex flex-col gap-4 sm:gap-6 w-full pb-4 sm:pb-8"
     >
 
       {/* Cash Flow Hero Banner */}

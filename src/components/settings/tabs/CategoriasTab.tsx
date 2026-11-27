@@ -27,7 +27,7 @@ export const CategoriasTab: React.FC<CategoriasTabProps> = ({
   onOpenIconPicker,
 }) => {
   return (
-    <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-5 animate-in fade-in">
+    <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-sm space-y-4 sm:space-y-5 animate-in fade-in">
       
       {/* Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200/50 dark:border-white/10">
@@ -44,16 +44,16 @@ export const CategoriasTab: React.FC<CategoriasTabProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           {/* Search Bar */}
-          <div className="relative">
+          <div className="relative flex-1 sm:flex-initial">
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={search}
               onChange={e => onSearchChange(e.target.value)}
               placeholder="Buscar categoria..."
-              className="pl-8 pr-3 py-2 text-xs bg-slate-50 dark:bg-[#0a0f1d] border border-slate-200 dark:border-slate-700 rounded-xl outline-none font-bold text-slate-800 dark:text-zinc-100 w-40 sm:w-48 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+              className="pl-8 pr-7 py-2 text-xs bg-slate-50 dark:bg-[#0a0f1d] border border-slate-200 dark:border-slate-700 rounded-xl outline-none font-bold text-slate-800 dark:text-zinc-100 w-full sm:w-48 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
             />
             {search && (
               <button

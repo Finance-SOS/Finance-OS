@@ -239,8 +239,8 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
 
   return (
     <>
-      {/* Floating Action Button (Stacked above the calculator) */}
-      <div className="fixed bottom-33 lg:bottom-20 right-4 sm:right-6 z-40">
+      {/* Floating Action Button (Desktop only — on mobile it lives in the top Header) */}
+      <div className="hidden lg:block fixed bottom-20 right-6 z-40">
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
@@ -263,25 +263,25 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
         </button>
       </div>
 
-      {/* Slide-over / Floating Window Modal */}
+      {/* Slide-over / Bottom Sheet Modal */}
       <AnimatePresence>
         {isOpen && (
-          <div className="fixed inset-0 z-50 pointer-events-none flex items-end sm:items-center justify-end sm:p-6 p-3 pb-20 lg:pb-6">
+          <div className="fixed inset-0 z-50 pointer-events-none flex items-end sm:items-center justify-end sm:p-6 p-0">
             {/* Backdrop on mobile for focus */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsOpen(false)}
-              className="absolute inset-0 bg-slate-900/30 dark:bg-black/60 backdrop-blur-xs pointer-events-auto sm:hidden"
+              className="absolute inset-0 bg-slate-900/40 dark:bg-black/65 backdrop-blur-xs pointer-events-auto sm:hidden"
             />
 
             <motion.div
-              initial={{ opacity: 0, y: 30, scale: 0.96 }}
+              initial={{ opacity: 0, y: 30, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 30, scale: 0.96 }}
+              exit={{ opacity: 0, y: 30, scale: 0.98 }}
               transition={{ type: 'spring', damping: 28, stiffness: 350 }}
-              className="pointer-events-auto w-full sm:w-115 md:w-130 max-h-[88vh] bg-white dark:bg-[#111728] border border-slate-200/90 dark:border-slate-800 shadow-2xl rounded-3xl overflow-hidden flex flex-col z-50 backdrop-blur-xl"
+              className="pointer-events-auto w-full sm:w-115 md:w-130 max-h-[88dvh] bg-white dark:bg-[#111728] border-t sm:border border-slate-200/90 dark:border-slate-800 shadow-2xl rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col z-50 backdrop-blur-xl pb-safe"
             >
               {/* Header */}
               <div className="p-4 sm:p-5 pb-3.5 bg-slate-50/90 dark:bg-[#0b101d]/90 border-b border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between shrink-0">
