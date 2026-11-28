@@ -76,7 +76,7 @@ router.patch('/bulk', async (req: any, res: any) => {
 router.delete('/bulk', async (req: any, res: any) => {
   try {
     const connected = await connectDB();
-    if (!connected) return res.json({ deletedCount: 0 });
+    if (!connected) return res.status(503).json({ error: 'Database not connected' });
 
     const ids: string[] = Array.isArray(req.body?.ids) ? req.body.ids : [];
     const validIds = ids.filter((id) => mongoose.isValidObjectId(id));
@@ -160,8 +160,11 @@ router.put('/:id', async (req: any, res: any) => {
 router.delete('/:id', async (req: any, res: any) => {
   try {
     const connected = await connectDB();
-    if (!connected || !mongoose.isValidObjectId(req.params.id)) {
-      return res.json({ message: 'Transaction deleted successfully (local)' });
+    if (!connected) {
+      return res.status(503).json({ error: 'Database not connected' });
+    }
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: 'ID de transação inválido' });
     }
 
     const txToDelete = await TransactionModel.findOne({ _id: req.params.id, userId: req.user.userId });
@@ -186,7 +189,7 @@ router.delete('/:id', async (req: any, res: any) => {
     return res.json({ message: 'Transaction and its series deleted successfully' });
   } catch (error) {
     console.error('DELETE /api/transactions/:id error:', error);
-    return res.json({ message: 'Transaction deleted successfully (fallback)' });
+    return res.status(500).json({ error: 'Failed to delete transaction' });
   }
 });
 

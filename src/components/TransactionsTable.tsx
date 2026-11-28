@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Transaction, TransactionType } from '../types';
 import { formatCurrency } from '../lib/utils';
+import { isSafeRasterDataImage, getSafeExternalUrl, openSafeImagePreview, downloadCsv } from '../lib/safeLinks';
 import { setDayInDateString, getDayFromDateString } from '../lib/dateUtils';
 import { useSettings, getCategoryLabel, getAccountLabel, resolveCategoryKey } from '../lib/settings';
 import { getCategoryIcon, formatFullDate } from '../lib/categoryIcons';
@@ -23,6 +24,7 @@ interface TransactionsTableProps {
   onDuplicate: (tx: Transaction) => void;
   onBulkDelete?: (ids: string[]) => void;
   onBulkUpdate?: (ids: string[], updates: Partial<Transaction>) => void;
+  onBulkChangeDueDay?: (ids: string[], targetDay: number) => void;
   initialFilter?: { status?: string; category?: string; folder?: string };
 }
 
@@ -33,12 +35,14 @@ export function TransactionsTable({
   onDuplicate, 
   onBulkDelete, 
   onBulkUpdate,
+  onBulkChangeDueDay,
   initialFilter 
 }: TransactionsTableProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [quickDueDayTxId, setQuickDueDayTxId] = useState<string | null>(null);
   const [sortConfig, setSortConfig] = useState<{ key: keyof Transaction, direction: 'asc' | 'desc' } | null>(null);
   const [deleteTx, setDeleteTx] = useState<Transaction | null>(null);
+  const [bulkDeleteIds, setBulkDeleteIds] = useState<string[] | null>(null);
   
   // Settings
   const { categories: customCats, accounts: customAccs } = useSettings();
@@ -115,12 +119,26 @@ export function TransactionsTable({
   };
 
   const handleSave = (tx: Transaction) => {
-    const updatedAmount = parseFloat(editAmount);
-    const updatedTotalAmount = parseFloat(editTotalAmount);
-    const updatedCurrentInst = parseInt(editCurrentInst);
-    const updatedTotalInst = parseInt(editTotalInst);
+    const updatedAmount = parseFloat(editAmount.replace(',', '.'));
+    const updatedTotalAmount = parseFloat(editTotalAmount.replace(',', '.'));
+    const updatedCurrentInst = parseInt(editCurrentInst, 10);
+    const updatedTotalInst = parseInt(editTotalInst, 10);
 
-    if (isNaN(updatedAmount) || isNaN(updatedTotalAmount) || !editDescription.trim() || !editDate) return;
+    if (
+      isNaN(updatedAmount) ||
+      updatedAmount <= 0 ||
+      isNaN(updatedTotalAmount) ||
+      updatedTotalAmount <= 0 ||
+      !editDescription.trim() ||
+      !editDate
+    ) {
+      return;
+    }
+
+    const safeTotalInst = isNaN(updatedTotalInst) ? 1 : Math.max(1, Math.min(240, updatedTotalInst));
+    const safeCurrentInst = isNaN(updatedCurrentInst)
+      ? 1
+      : Math.max(1, Math.min(safeTotalInst, updatedCurrentInst));
 
     const payload = {
       ...tx,
@@ -128,10 +146,10 @@ export function TransactionsTable({
       description: editDescription.trim(),
       category: editCategory as any,
       type: editType,
-      amount: updatedAmount,
-      totalAmount: updatedTotalAmount,
-      currentInstallment: isNaN(updatedCurrentInst) ? 1 : updatedCurrentInst,
-      totalInstallments: isNaN(updatedTotalInst) ? 1 : updatedTotalInst,
+      amount: Number(updatedAmount.toFixed(2)),
+      totalAmount: Number(updatedTotalAmount.toFixed(2)),
+      currentInstallment: safeCurrentInst,
+      totalInstallments: safeTotalInst,
       isFixed: editIsFixed,
       account: editAccount || undefined,
       attachment: editAttachment.trim() || undefined,
@@ -166,19 +184,14 @@ export function TransactionsTable({
     const headers = ['Data', 'Descrição', 'Categoria', 'Parcela', 'Valor Parcela', 'Valor Total', 'Status'];
     const rows = sortedTransactions.map(tx => [
       formatFullDate(tx.date),
-      `"${tx.description.replace(/"/g, '""')}"`,
+      tx.description,
       getCategoryLabel(tx.category),
       tx.totalInstallments && tx.totalInstallments > 1 ? `${tx.currentInstallment}/${tx.totalInstallments}` : 'À vista',
-      `"${tx.amount.toFixed(2).replace('.', ',')}"`,
-      `"${(tx.totalAmount || tx.amount).toFixed(2).replace('.', ',')}"`,
-      tx.isPaid ? 'Pago' : 'Pendente'
+      tx.amount.toFixed(2).replace('.', ','),
+      (tx.totalAmount || tx.amount).toFixed(2).replace('.', ','),
+      tx.isPaid ? 'Pago' : 'Pendente',
     ]);
-    const csvContent = '\uFEFF' + [headers.join(';'), ...rows.map(e => e.join(';'))].join('\r\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `faturas_${new Date().getTime()}.csv`;
-    link.click();
+    downloadCsv(`faturas_${new Date().getTime()}.csv`, headers, rows);
   };
 
   const handlePrint = () => {
@@ -697,13 +710,18 @@ export function TransactionsTable({
                 onChange={(val) => {
                   const chosenDay = Number(val);
                   if (!chosenDay) return;
-                  const txsToChange = sortedTransactions.filter(t => selectedIds.has(t.id));
-                  txsToChange.forEach(t => {
-                    onUpdate({
-                      ...t,
-                      date: setDayInDateString(t.date, chosenDay),
+                  const ids = Array.from(selectedIds);
+                  if (onBulkChangeDueDay) {
+                    onBulkChangeDueDay(ids, chosenDay);
+                  } else {
+                    const txsToChange = sortedTransactions.filter(t => selectedIds.has(t.id));
+                    txsToChange.forEach(t => {
+                      onUpdate({
+                        ...t,
+                        date: setDayInDateString(t.date, chosenDay),
+                      });
                     });
-                  });
+                  }
                   setSelectedIds(new Set());
                 }}
                 options={Array.from({ length: 31 }, (_, i) => i + 1).map(d => ({
@@ -747,10 +765,7 @@ export function TransactionsTable({
               </button>
               <button 
                 onClick={() => {
-                  if (confirm(`Tem certeza que deseja excluir ${selectedIds.size} faturas?`)) {
-                    onBulkDelete?.(Array.from(selectedIds));
-                    setSelectedIds(new Set());
-                  }
+                  setBulkDeleteIds(Array.from(selectedIds));
                 }} 
                 className="flex items-center gap-1.5 px-3 py-1.5 min-h-8.5 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-black shadow-xs transition-all cursor-pointer whitespace-nowrap"
               >
@@ -1085,38 +1100,36 @@ export function TransactionsTable({
                             <span>{tx.group}</span>
                           </button>
                         )}
-                        {tx.attachment && (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold max-w-44 truncate">
-                            {tx.attachment.startsWith('data:image') ? (
-                              <a
-                                href={tx.attachment}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400"
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  const w = window.open('');
-                                  if (w) w.document.write(`<img src="${tx.attachment}" style="max-width: 100%;" />`);
-                                }}
-                              >
-                                <Paperclip className="w-2.5 h-2.5" /> Comprovante
-                              </a>
-                            ) : tx.attachment.startsWith('http') ? (
-                              <a
-                                href={tx.attachment}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400"
-                              >
-                                <ExternalLink className="w-2.5 h-2.5" /> Anexo
-                              </a>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 text-slate-500 dark:text-zinc-400 truncate">
-                                <Paperclip className="w-2.5 h-2.5 shrink-0" /> {tx.attachment}
-                              </span>
-                            )}
-                          </span>
-                        )}
+                        {tx.attachment && (() => {
+                          const isSafeImg = isSafeRasterDataImage(tx.attachment);
+                          const safeUrl = !isSafeImg ? getSafeExternalUrl(tx.attachment) : null;
+                          return (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold max-w-44 truncate">
+                              {isSafeImg ? (
+                                <button
+                                  type="button"
+                                  className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                                  onClick={() => openSafeImagePreview(tx.attachment!)}
+                                >
+                                  <Paperclip className="w-2.5 h-2.5" /> Comprovante
+                                </button>
+                              ) : safeUrl ? (
+                                <a
+                                  href={safeUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400"
+                                >
+                                  <ExternalLink className="w-2.5 h-2.5" /> Anexo
+                                </a>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 text-slate-500 dark:text-zinc-400 truncate">
+                                  <Paperclip className="w-2.5 h-2.5 shrink-0" /> {tx.attachment}
+                                </span>
+                              )}
+                            </span>
+                          );
+                        })()}
                       </div>
                     )}
 
@@ -1632,27 +1645,31 @@ export function TransactionsTable({
                                       {getAccountLabel(tx.account)}
                                     </span>
                                   )}
-                                  {tx.attachment && (
-                                    <span className="truncate max-w-35 md:max-w-50 text-[10px] font-bold" title="Anexo / Comprovante">
-                                      {tx.attachment.startsWith('data:image') ? (
-                                        <a href={tx.attachment} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 hover:underline" onClick={(e) => {
-                                          e.preventDefault();
-                                          const w = window.open("");
-                                          if (w) w.document.write(`<img src="${tx.attachment}" style="max-width: 100%;" />`);
-                                        }}>
-                                          <Paperclip className="w-3 h-3" /> Ver Comprovante
-                                        </a>
-                                      ) : tx.attachment.startsWith('http') ? (
-                                        <a href={tx.attachment} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 hover:underline">
-                                          <ExternalLink className="w-3 h-3" /> Link Anexo
-                                        </a>
-                                      ) : (
-                                        <span className="inline-flex items-center gap-1 text-slate-500 dark:text-zinc-400">
-                                          <Paperclip className="w-3 h-3" /> {tx.attachment}
-                                        </span>
-                                      )}
-                                    </span>
-                                  )}
+                                  {tx.attachment && (() => {
+                                    const isSafeImg = isSafeRasterDataImage(tx.attachment);
+                                    const safeUrl = !isSafeImg ? getSafeExternalUrl(tx.attachment) : null;
+                                    return (
+                                      <span className="truncate max-w-35 md:max-w-50 text-[10px] font-bold" title="Anexo / Comprovante">
+                                        {isSafeImg ? (
+                                          <button
+                                            type="button"
+                                            className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                                            onClick={() => openSafeImagePreview(tx.attachment!)}
+                                          >
+                                            <Paperclip className="w-3 h-3" /> Ver Comprovante
+                                          </button>
+                                        ) : safeUrl ? (
+                                          <a href={safeUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 hover:underline">
+                                            <ExternalLink className="w-3 h-3" /> Link Anexo
+                                          </a>
+                                        ) : (
+                                          <span className="inline-flex items-center gap-1 text-slate-500 dark:text-zinc-400">
+                                            <Paperclip className="w-3 h-3" /> {tx.attachment}
+                                          </span>
+                                        )}
+                                      </span>
+                                    );
+                                  })()}
                                 </div>
                               )}
                             </div>
@@ -1837,13 +1854,23 @@ export function TransactionsTable({
       </div>
       
       <DeleteConfirmModal
-        isOpen={Boolean(deleteTx)}
+        isOpen={Boolean(deleteTx) || Boolean(bulkDeleteIds && bulkDeleteIds.length > 0)}
         entityLabel="fatura"
         itemDescription={deleteTx?.description || ''}
-        onCancel={() => setDeleteTx(null)}
-        onConfirm={() => {
-          if (deleteTx) onDelete(deleteTx.id);
+        count={bulkDeleteIds ? bulkDeleteIds.length : undefined}
+        onCancel={() => {
           setDeleteTx(null);
+          setBulkDeleteIds(null);
+        }}
+        onConfirm={() => {
+          if (bulkDeleteIds && bulkDeleteIds.length > 0) {
+            onBulkDelete?.(bulkDeleteIds);
+            setSelectedIds(new Set());
+            setBulkDeleteIds(null);
+          } else if (deleteTx) {
+            onDelete(deleteTx.id);
+            setDeleteTx(null);
+          }
         }}
       />
 

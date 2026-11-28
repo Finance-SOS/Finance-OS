@@ -2,9 +2,11 @@ import { describe, it, expect } from 'vitest';
 import {
   isValidIsoDate,
   sanitizeAmount,
+  sanitizeAttachment,
   sanitizeFinancialEntry,
   sanitizeFolderName,
   sanitizeSavingsBlocks,
+  sanitizeSavingsGoalPayload,
   sanitizeNotePayload,
   sanitizeFuturePurchasePayload,
   sanitizePreferencesPayload,
@@ -117,9 +119,38 @@ describe('API validators', () => {
 
     const oversizedAvatar = 'a'.repeat(2 * 1024 * 1024 + 10);
     expect(sanitizeProfilePayload({ avatar: oversizedAvatar }).error).toBeDefined();
+    expect(sanitizeProfilePayload({ avatar: 'javascript:alert(1)' }).error).toBeDefined();
+    expect(sanitizeProfilePayload({ avatar: 'data:image/svg+xml;base64,PHN2Zz4=' }).error).toBeDefined();
     expect(sanitizeProfilePayload({ name: '  Rafael  ', bio: 'Dev' }).data).toEqual({
       name: 'Rafael',
       bio: 'Dev',
     });
+  });
+
+  it('bloqueia esquemas perigosos em anexos e links e limita metas de economia', () => {
+    expect(sanitizeAttachment('javascript:alert(1)')).toBeUndefined();
+    expect(sanitizeAttachment('data:image/svg+xml;base64,PHN2Zz4=')).toBeUndefined();
+    expect(sanitizeAttachment('data:image/png;base64,iVBORw0KGgo=')).toBe('data:image/png;base64,iVBORw0KGgo=');
+    expect(sanitizeAttachment('https://recibos.exemplo.com/123')).toBe('https://recibos.exemplo.com/123');
+
+    const fpWithXss = sanitizeFuturePurchasePayload({
+      title: 'Item',
+      amount: 100,
+      targetDate: '2026-12-01',
+      link: 'javascript:alert(1)',
+    });
+    expect(fpWithXss.data?.link).toBe('');
+
+    const goal = sanitizeSavingsGoalPayload({
+      title: '  Viagem  ',
+      color: 'invalid-color',
+      blocks: [
+        { index: 1, amount: 50.129, saved: true },
+        { index: 2, amount: 100, saved: false },
+      ],
+    });
+    expect(goal.title).toBe('Viagem');
+    expect(goal.color).toBe('#10b981');
+    expect(goal.targetAmount).toBe(150.13);
   });
 });

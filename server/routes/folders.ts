@@ -92,7 +92,7 @@ router.put('/', async (req: any, res: any) => {
 router.delete('/:name', async (req: any, res: any) => {
   try {
     const connected = await connectDB();
-    if (!connected) return res.json({ message: 'Pasta removida (local)' });
+    if (!connected) return res.status(503).json({ error: 'Database not connected' });
 
     const name = sanitizeFolderName(decodeURIComponent(req.params.name || ''));
     if (!name) return res.status(400).json({ error: 'Nome da pasta obrigatório' });

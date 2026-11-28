@@ -976,28 +976,30 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
           </div>
 
           {/* Real-time Live Summary Card */}
-          <div className="bg-slate-900 dark:bg-[#0b101c] border border-slate-800 text-white p-4 sm:p-4.5 rounded-2xl shadow-xl space-y-2">
-            <div className="flex items-center justify-between text-[11px] text-slate-400 uppercase tracking-widest font-extrabold border-b border-white/10 pb-2">
-              <span className="flex items-center gap-1.5 text-indigo-400">
-                <Receipt className="w-3.5 h-3.5" /> Prévia do Lançamento
+          <div className="bg-zinc-900 dark:bg-[#0f1115] border border-zinc-800 dark:border-[#242730] text-white p-4 rounded-xl space-y-2">
+            <div className="flex items-center justify-between text-[11px] text-zinc-400 uppercase tracking-wider font-semibold border-b border-white/10 pb-2">
+              <span className="flex items-center gap-1.5 text-zinc-300">
+                <Receipt className="w-3.5 h-3.5 text-indigo-400" /> Prévia do lançamento
               </span>
-              <span>{isPaid ? (isIncome ? '✓ Recebido' : '✓ Pago') : (isIncome ? '⏳ A Receber' : '⏳ Pendente')}</span>
+              <span className={isPaid ? 'text-emerald-400' : 'text-amber-400'}>
+                {isPaid ? (isIncome ? 'Recebido' : 'Pago') : (isIncome ? 'A receber' : 'Pendente')}
+              </span>
             </div>
 
             <div className="flex items-center justify-between gap-2 pt-1">
               <div className="min-w-0">
-                <p className="font-black text-sm text-white truncate max-w-44 sm:max-w-60">
+                <p className="font-semibold text-sm text-white truncate max-w-44 sm:max-w-60">
                   {description.trim() || (isIncome ? 'Descrição da receita' : 'Descrição da fatura')}
                 </p>
                 <div className="flex items-center gap-2 mt-1 flex-wrap">
                   <span 
-                    className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full text-white shadow-xs"
+                    className="text-[10px] font-semibold px-2 py-0.5 rounded-md text-white"
                     style={{ backgroundColor: selectedCatObj.color }}
                   >
                     {selectedCatObj.label}
                   </span>
                   {selectedAccObj && (
-                    <span className="text-[10px] text-slate-400 font-bold truncate">
+                    <span className="text-[11px] text-zinc-400 font-medium truncate">
                       via {selectedAccObj.label}
                     </span>
                   )}
@@ -1005,11 +1007,11 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
               </div>
 
               <div className="text-right shrink-0">
-                <p className={`text-base sm:text-lg font-black font-mono-numbers ${isIncome ? 'text-emerald-400' : 'text-rose-400'}`}>
+                <p className={`text-base sm:text-lg font-semibold font-mono-numbers ${isIncome ? 'text-emerald-400' : 'text-rose-400'}`}>
                   {isIncome ? '+' : '-'}{formatCurrency(installmentValue)}
                 </p>
                 {isInstallment && !isIncome && instCountNum > 1 && (
-                  <p className="text-[10px] text-slate-400 font-bold">
+                  <p className="text-[10px] text-zinc-400 font-medium">
                     {currentInstNum}/{instCountNum} ({formatCurrency(amountNum)})
                   </p>
                 )}
@@ -1020,11 +1022,11 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
         </form>
 
         {/* Footer Actions */}
-        <div className="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-6 bg-slate-50 dark:bg-[#0b101c] border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2.5 sm:gap-3 shrink-0">
+        <div className="p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-5 bg-zinc-50 dark:bg-[#0f1115] border-t border-zinc-200 dark:border-[#242730] flex items-center justify-end gap-2.5 shrink-0">
           <button 
             type="button"
             onClick={onClose}
-            className="flex-1 sm:flex-initial px-4 sm:px-5 py-3 rounded-2xl text-xs font-extrabold uppercase tracking-wider bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer shadow-xs text-center"
+            className="flex-1 sm:flex-initial px-4 py-2.5 rounded-lg text-xs font-medium bg-white dark:bg-[#1a1d24] border border-zinc-200 dark:border-[#2a2e38] text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer text-center"
           >
             Cancelar
           </button>
@@ -1033,15 +1035,15 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
             id="new-fatura-submit-btn"
             type="submit"
             form="new-fatura-form"
-            className={`flex-[1.5] sm:flex-initial flex items-center justify-center gap-2 px-5 sm:px-6 py-3 active:scale-[0.98] text-white rounded-2xl text-xs font-black uppercase tracking-wider transition-all shadow-lg border-t border-white/40 cursor-pointer ${
+            className={`flex-[1.5] sm:flex-initial flex items-center justify-center gap-2 px-5 py-2.5 active:scale-[0.98] text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
               isIncome
-                ? 'bg-linear-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-emerald-500/30'
-                : 'bg-linear-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 shadow-indigo-500/30'
+                ? 'bg-emerald-600 hover:bg-emerald-700'
+                : 'bg-indigo-600 hover:bg-indigo-700'
             }`}
           >
-            <Check className="w-4 h-4 stroke-3" />
-            {isIncome ? 'Salvar Receita' : 'Salvar Fatura'}
-            <kbd className="hidden sm:inline-block ml-1 px-1.5 py-0.5 text-[10px] bg-white/20 text-white rounded-md font-mono font-normal">
+            <Check className="w-4 h-4 stroke-[2.5]" />
+            {isIncome ? 'Salvar receita' : 'Salvar fatura'}
+            <kbd className="hidden sm:inline-block ml-1 px-1.5 py-0.5 text-[10px] bg-white/15 text-white rounded font-mono font-normal">
               Ctrl + ↵
             </kbd>
           </button>

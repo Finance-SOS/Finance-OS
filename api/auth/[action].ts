@@ -240,7 +240,15 @@ export default async function handler(
         return res.status(404).json({ error: 'Usuário não encontrado' });
       }
 
-      if (!user.resetCode || user.resetCode !== code) {
+      const storedCode = user.resetCode || '';
+      const storedBuf = Buffer.from(storedCode, 'utf8');
+      const providedBuf = Buffer.from(code, 'utf8');
+      const codesMatch =
+        storedBuf.length > 0 &&
+        storedBuf.length === providedBuf.length &&
+        crypto.timingSafeEqual(storedBuf, providedBuf);
+
+      if (!codesMatch) {
         return res.status(400).json({ error: 'Código de recuperação inválido ou incorreto' });
       }
 

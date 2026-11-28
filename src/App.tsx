@@ -117,6 +117,7 @@ export default function App() {
     handleDeleteTransaction,
     handleBulkDelete,
     handleBulkUpdate,
+    handleBulkChangeDueDay,
     handleRenameFolder,
     handleDeleteFolder,
     filteredTransactions,
@@ -372,6 +373,7 @@ export default function App() {
                     onDuplicate={handleDuplicateTransaction}
                     onBulkDelete={handleBulkDelete}
                     onBulkUpdate={handleBulkUpdate}
+                    onBulkChangeDueDay={handleBulkChangeDueDay}
                     initialFilter={tableFilter}
                   />
                 </Suspense>

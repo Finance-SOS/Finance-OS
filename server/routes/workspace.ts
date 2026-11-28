@@ -2,7 +2,7 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import { connectDB } from '../../api/_lib/db.js';
 import { NoteModel, FuturePurchaseModel, SavingsGoalModel } from '../../api/_lib/models.js';
-import { sanitizeSavingsBlocks, sanitizeNotePayload, sanitizeFuturePurchasePayload } from '../../api/_lib/validators.js';
+import { sanitizeSavingsGoalPayload, sanitizeNotePayload, sanitizeFuturePurchasePayload } from '../../api/_lib/validators.js';
 import { authenticateToken } from '../middleware/auth.js';
 
 const router = Router();
@@ -60,7 +60,7 @@ router.put('/notes/:id', async (req: any, res: any) => {
 router.delete('/notes/:id', async (req: any, res: any) => {
   try {
     const connected = await connectDB();
-    if (!connected) return res.json({ message: 'Nota deletada (local)' });
+    if (!connected) return res.status(503).json({ error: 'Database not connected' });
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'ID de nota inválido' });
 
     await NoteModel.findOneAndDelete({ _id: req.params.id, userId: req.user.userId });
@@ -130,7 +130,7 @@ router.put('/future-purchases/:id', async (req: any, res: any) => {
 router.delete('/future-purchases/:id', async (req: any, res: any) => {
   try {
     const connected = await connectDB();
-    if (!connected) return res.json({ message: 'Item deletado (local)' });
+    if (!connected) return res.status(503).json({ error: 'Database not connected' });
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'ID inválido' });
 
     await FuturePurchaseModel.findOneAndDelete({ _id: req.params.id, userId: req.user.userId });
@@ -158,19 +158,10 @@ router.post('/savings-goals', async (req: any, res: any) => {
     const connected = await connectDB();
     if (!connected) return res.status(503).json({ error: 'Database not connected' });
 
-    const { title, description, templateId, color, icon, targetAmount, blocks } = req.body;
-    const cleanBlocks = sanitizeSavingsBlocks(blocks);
-    const computedTarget = cleanBlocks.reduce((sum, b) => sum + b.amount, 0);
-
+    const sanitized = sanitizeSavingsGoalPayload(req.body || {}, { partial: false });
     const newGoal = new SavingsGoalModel({
       userId: req.user.userId,
-      title: String(title || 'Meta de Economia').trim(),
-      description: String(description || '').trim(),
-      templateId: String(templateId || 'custom'),
-      color: String(color || '#10b981'),
-      icon: String(icon || 'PiggyBank'),
-      targetAmount: Number(targetAmount) || Number(computedTarget.toFixed(2)),
-      blocks: cleanBlocks,
+      ...sanitized,
     });
     const saved = await newGoal.save();
     res.status(201).json({ ...saved.toObject(), id: saved._id.toString() });
@@ -185,26 +176,7 @@ router.put('/savings-goals/:id', async (req: any, res: any) => {
     if (!connected) return res.status(503).json({ error: 'Database not connected' });
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'ID de meta inválido' });
 
-    const { title, description, templateId, color, icon, targetAmount, blocks } = req.body;
-    const updateData: Record<string, unknown> = {};
-
-    if (title !== undefined) updateData.title = String(title).trim();
-    if (description !== undefined) updateData.description = String(description).trim();
-    if (templateId !== undefined) updateData.templateId = String(templateId);
-    if (color !== undefined) updateData.color = String(color);
-    if (icon !== undefined) updateData.icon = String(icon);
-    if (blocks !== undefined) {
-      const cleanBlocks = sanitizeSavingsBlocks(blocks);
-      updateData.blocks = cleanBlocks;
-      updateData.targetAmount = Number(
-        (targetAmount !== undefined
-          ? Number(targetAmount)
-          : cleanBlocks.reduce((sum, b) => sum + b.amount, 0)
-        ).toFixed(2)
-      );
-    } else if (targetAmount !== undefined) {
-      updateData.targetAmount = Number(targetAmount) || 0;
-    }
+    const updateData = sanitizeSavingsGoalPayload(req.body || {}, { partial: true });
 
     const updated = await SavingsGoalModel.findOneAndUpdate(
       { _id: req.params.id, userId: req.user.userId },
@@ -221,7 +193,7 @@ router.put('/savings-goals/:id', async (req: any, res: any) => {
 router.delete('/savings-goals/:id', async (req: any, res: any) => {
   try {
     const connected = await connectDB();
-    if (!connected) return res.json({ message: 'Meta excluída (local)' });
+    if (!connected) return res.status(503).json({ error: 'Database not connected' });
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'ID de meta inválido' });
 
     await SavingsGoalModel.findOneAndDelete({ _id: req.params.id, userId: req.user.userId });

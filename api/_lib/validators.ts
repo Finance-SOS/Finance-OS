@@ -1,5 +1,9 @@
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_ATTACHMENT_LEN = 2 * 1024 * 1024; // 2MB max for base64 receipts or URLs
+const MAX_SAVINGS_BLOCKS = 500;
+const SAFE_RASTER_DATA_IMAGE_RE = /^data:image\/(png|jpe?g|webp|gif|avif);base64,[A-Za-z0-9+/=\s]+$/i;
+const DANGEROUS_URI_RE = /^\s*(javascript|vbscript|data:text\/html|data:image\/svg\+xml)/i;
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{3,8}$/;
 
 export function isValidIsoDate(val: unknown): val is string {
   if (typeof val !== 'string' || !ISO_DATE_RE.test(val)) return false;
@@ -27,6 +31,12 @@ export function sanitizeAttachment(val: unknown): string | undefined {
   const s = String(val).trim();
   if (!s) return undefined;
   if (s.length > MAX_ATTACHMENT_LEN) {
+    return undefined;
+  }
+  if (DANGEROUS_URI_RE.test(s)) {
+    return undefined;
+  }
+  if (s.toLowerCase().startsWith('data:') && !SAFE_RASTER_DATA_IMAGE_RE.test(s)) {
     return undefined;
   }
   return s;
@@ -134,12 +144,51 @@ export interface SanitizedSavingsBlock {
 
 export function sanitizeSavingsBlocks(rawBlocks: unknown): SanitizedSavingsBlock[] {
   if (!Array.isArray(rawBlocks)) return [];
-  return rawBlocks.map((b: any, i: number) => ({
-    index: Number.isFinite(Number(b?.index)) ? Number(b.index) : i + 1,
-    amount: Math.max(0, Number(b?.amount) || 0),
+  return rawBlocks.slice(0, MAX_SAVINGS_BLOCKS).map((b: any, i: number) => ({
+    index: Number.isFinite(Number(b?.index)) ? Math.max(1, Math.round(Number(b.index))) : i + 1,
+    amount: Number(Math.max(0, Number(b?.amount) || 0).toFixed(2)),
     saved: Boolean(b?.saved),
-    savedAt: b?.saved && b?.savedAt ? String(b.savedAt) : undefined,
+    savedAt: b?.saved && b?.savedAt ? String(b.savedAt).slice(0, 40) : undefined,
   }));
+}
+
+export function sanitizeSavingsGoalPayload(
+  raw: Record<string, unknown>,
+  options: { partial?: boolean } = {}
+): Record<string, unknown> {
+  const { partial = false } = options;
+  const out: Record<string, unknown> = {};
+
+  if (!partial || raw.title !== undefined) {
+    out.title = sanitizeString(raw.title, 120) || 'Meta de Economia';
+  }
+  if (!partial || raw.description !== undefined) {
+    out.description = typeof raw.description === 'string' ? raw.description.trim().slice(0, 500) : '';
+  }
+  if (!partial || raw.templateId !== undefined) {
+    out.templateId = sanitizeString(raw.templateId, 80) || 'custom';
+  }
+  if (!partial || raw.color !== undefined) {
+    const c = typeof raw.color === 'string' ? raw.color.trim() : '';
+    out.color = HEX_COLOR_RE.test(c) ? c : '#10b981';
+  }
+  if (!partial || raw.icon !== undefined) {
+    out.icon = sanitizeString(raw.icon, 50) || 'PiggyBank';
+  }
+  if (!partial || raw.blocks !== undefined) {
+    const cleanBlocks = sanitizeSavingsBlocks(raw.blocks);
+    out.blocks = cleanBlocks;
+    const computedTarget = Number(cleanBlocks.reduce((sum, b) => sum + b.amount, 0).toFixed(2));
+    const parsedTarget = raw.targetAmount !== undefined ? sanitizeAmount(raw.targetAmount) : null;
+    out.targetAmount = parsedTarget !== null && parsedTarget > 0 ? parsedTarget : computedTarget;
+  } else if (raw.targetAmount !== undefined) {
+    const parsedTarget = sanitizeAmount(raw.targetAmount);
+    if (parsedTarget !== null) {
+      out.targetAmount = parsedTarget;
+    }
+  }
+
+  return out;
 }
 
 const VALID_NOTE_COLORS = new Set(['amber', 'blue', 'emerald', 'rose', 'purple', 'slate', 'indigo', 'cyan']);
@@ -225,7 +274,8 @@ export function sanitizeFuturePurchasePayload(
     out.notes = typeof raw.notes === 'string' ? raw.notes.trim().slice(0, 2000) : '';
   }
   if (!partial || raw.link !== undefined) {
-    out.link = typeof raw.link === 'string' ? raw.link.trim().slice(0, 1000) : '';
+    const rawLink = typeof raw.link === 'string' ? raw.link.trim().slice(0, 1000) : '';
+    out.link = DANGEROUS_URI_RE.test(rawLink) || /^\s*data:/i.test(rawLink) ? '' : rawLink;
   }
 
   return { data: out };
@@ -276,7 +326,15 @@ export function sanitizeProfilePayload(raw: Record<string, unknown>): SanitizedE
     } else if (raw.avatar.length > MAX_ATTACHMENT_LEN) {
       return { error: 'A imagem de perfil excede o tamanho máximo permitido (2MB).' };
     } else {
-      out.avatar = raw.avatar;
+      const trimmedAvatar = raw.avatar.trim();
+      if (
+        trimmedAvatar &&
+        !SAFE_RASTER_DATA_IMAGE_RE.test(trimmedAvatar) &&
+        !/^https?:\/\//i.test(trimmedAvatar)
+      ) {
+        return { error: 'Formato de imagem de perfil inválido.' };
+      }
+      out.avatar = trimmedAvatar;
     }
   }
   if (raw.phone !== undefined) {

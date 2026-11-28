@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Transaction } from '../types';
 import { formatCurrency } from '../lib/utils';
+import { isSafeRasterDataImage, getSafeExternalUrl, openSafeImagePreview, downloadCsv } from '../lib/safeLinks';
 import { setDayInDateString, getDayFromDateString, isIncomeDue } from '../lib/dateUtils';
 import { useSettings, getCategoryLabel, getAccountLabel, resolveCategoryKey } from '../lib/settings';
 import { getCategoryIcon, formatFullDate } from '../lib/categoryIcons';
@@ -39,6 +40,7 @@ export function IncomesTable({
   const [quickDueDayTxId, setQuickDueDayTxId] = useState<string | null>(null);
   const [sortConfig, setSortConfig] = useState<{ key: keyof Transaction; direction: 'asc' | 'desc' } | null>(null);
   const [deleteTx, setDeleteTx] = useState<Transaction | null>(null);
+  const [bulkDeleteIds, setBulkDeleteIds] = useState<string[] | null>(null);
 
   const { categories: customCats, accounts: customAccs } = useSettings();
 
@@ -208,20 +210,15 @@ export function IncomesTable({
       const statusText = tx.isPaid ? 'Recebido' : due ? 'Vencida / A Receber' : 'A Vencer';
       return [
         formatFullDate(tx.date),
-        `"${tx.description.replace(/"/g, '""')}"`,
+        tx.description,
         getCategoryLabel(tx.category),
         tx.account ? getAccountLabel(tx.account) : '-',
-        tx.group ? `"${tx.group.replace(/"/g, '""')}"` : '-',
-        `"${tx.amount.toFixed(2).replace('.', ',')}"`,
+        tx.group || '-',
+        tx.amount.toFixed(2).replace('.', ','),
         statusText,
       ];
     });
-    const csvContent = '\uFEFF' + [headers.join(';'), ...rows.map(e => e.join(';'))].join('\r\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `receitas_${new Date().getTime()}.csv`;
-    link.click();
+    downloadCsv(`receitas_${new Date().getTime()}.csv`, headers, rows);
   };
 
   const requestSort = (key: keyof Transaction) => {
@@ -701,8 +698,7 @@ export function IncomesTable({
               <button
                 type="button"
                 onClick={() => {
-                  onBulkDelete?.(Array.from(selectedIds));
-                  setSelectedIds(new Set());
+                  setBulkDeleteIds(Array.from(selectedIds));
                 }}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-500/30 text-xs font-bold transition-all cursor-pointer"
               >
@@ -974,24 +970,36 @@ export function IncomesTable({
                             <span>{tx.group}</span>
                           </button>
                         )}
-                        {tx.attachment && (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold max-w-44 truncate">
-                            {tx.attachment.startsWith('http') || tx.attachment.startsWith('data:image') ? (
-                              <a
-                                href={tx.attachment}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400"
-                              >
-                                <Paperclip className="w-2.5 h-2.5" /> Anexo
-                              </a>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 text-slate-500 dark:text-zinc-400 truncate">
-                                <Paperclip className="w-2.5 h-2.5 shrink-0" /> {tx.attachment}
-                              </span>
-                            )}
-                          </span>
-                        )}
+                        {tx.attachment && (() => {
+                          const isSafeImg = isSafeRasterDataImage(tx.attachment);
+                          const safeUrl = !isSafeImg ? getSafeExternalUrl(tx.attachment) : null;
+                          return (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold max-w-44 truncate">
+                              {isSafeImg ? (
+                                <button
+                                  type="button"
+                                  onClick={() => openSafeImagePreview(tx.attachment!)}
+                                  className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                                >
+                                  <Paperclip className="w-2.5 h-2.5" /> Comprovante
+                                </button>
+                              ) : safeUrl ? (
+                                <a
+                                  href={safeUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400"
+                                >
+                                  <ExternalLink className="w-2.5 h-2.5" /> Anexo
+                                </a>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 text-slate-500 dark:text-zinc-400 truncate">
+                                  <Paperclip className="w-2.5 h-2.5 shrink-0" /> {tx.attachment}
+                                </span>
+                              )}
+                            </span>
+                          );
+                        })()}
                       </div>
                     )}
 
@@ -1333,14 +1341,26 @@ export function IncomesTable({
                                       <span>{tx.group}</span>
                                     </button>
                                   )}
-                                  {tx.attachment && (
-                                    tx.attachment.startsWith('http') || tx.attachment.startsWith('data:image') ? (
+                                  {tx.attachment && (() => {
+                                    const isSafeImg = isSafeRasterDataImage(tx.attachment);
+                                    const safeUrl = !isSafeImg ? getSafeExternalUrl(tx.attachment) : null;
+                                    return isSafeImg ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => openSafeImagePreview(tx.attachment!)}
+                                        className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                                        title="Ver comprovante"
+                                      >
+                                        <Paperclip className="w-3 h-3" />
+                                        <ExternalLink className="w-2.5 h-2.5" />
+                                      </button>
+                                    ) : safeUrl ? (
                                       <a
-                                        href={tx.attachment}
+                                        href={safeUrl}
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
-                                        title="Ver comprovante"
+                                        title="Abrir anexo"
                                       >
                                         <Paperclip className="w-3 h-3" />
                                         <ExternalLink className="w-2.5 h-2.5" />
@@ -1350,8 +1370,8 @@ export function IncomesTable({
                                         <Paperclip className="w-3 h-3" />
                                         {tx.attachment}
                                       </span>
-                                    )
-                                  )}
+                                    );
+                                  })()}
                                 </div>
                               </div>
                             </td>
@@ -1538,13 +1558,23 @@ export function IncomesTable({
       </div>
 
       <DeleteConfirmModal
-        isOpen={Boolean(deleteTx)}
+        isOpen={Boolean(deleteTx) || Boolean(bulkDeleteIds && bulkDeleteIds.length > 0)}
         entityLabel="receita"
         itemDescription={deleteTx?.description || ''}
-        onCancel={() => setDeleteTx(null)}
-        onConfirm={() => {
-          if (deleteTx) onDelete(deleteTx.id);
+        count={bulkDeleteIds ? bulkDeleteIds.length : undefined}
+        onCancel={() => {
           setDeleteTx(null);
+          setBulkDeleteIds(null);
+        }}
+        onConfirm={() => {
+          if (bulkDeleteIds && bulkDeleteIds.length > 0) {
+            onBulkDelete?.(bulkDeleteIds);
+            setSelectedIds(new Set());
+            setBulkDeleteIds(null);
+          } else if (deleteTx) {
+            onDelete(deleteTx.id);
+            setDeleteTx(null);
+          }
         }}
       />
 

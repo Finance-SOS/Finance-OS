@@ -52,6 +52,7 @@ import {
 } from '../lib/settings';
 import { categoryKeywords } from '../lib/constants';
 import { formatCurrency, getLocalISODate } from '../lib/utils';
+import { getSafeExternalUrl } from '../lib/safeLinks';
 
 interface FuturePurchasesProps {
   transactions: Transaction[];
@@ -961,22 +962,26 @@ export function FuturePurchases({
                     </div>
 
                     {/* Notes / Link */}
-                    {(item.notes || item.link) && (
-                      <div className="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/70 flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-zinc-400">
-                        {item.notes && <p className="truncate font-medium">{item.notes}</p>}
-                        {item.link && (
-                          <a
-                            href={item.link.startsWith('http') ? item.link : `https://${item.link}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-bold hover:underline shrink-0"
-                          >
-                            <span>Ver Loja</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                        )}
-                      </div>
-                    )}
+                    {(item.notes || item.link) && (() => {
+                      const safeStoreUrl = item.link ? getSafeExternalUrl(item.link, { autoHttps: true }) : null;
+                      if (!item.notes && !safeStoreUrl) return null;
+                      return (
+                        <div className="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/70 flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-zinc-400">
+                          {item.notes && <p className="truncate font-medium">{item.notes}</p>}
+                          {safeStoreUrl && (
+                            <a
+                              href={safeStoreUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-bold hover:underline shrink-0"
+                            >
+                              <span>Ver Loja</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   {/* Action Bar */}

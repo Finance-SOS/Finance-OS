@@ -326,7 +326,11 @@ export function useTransactions({
     }
   };
 
-  const handleUpdateTransaction = async (updatedTx: Transaction) => {
+  const handleUpdateTransaction = async (
+    updatedTx: Transaction,
+    options: { silent?: boolean } = {}
+  ): Promise<boolean> => {
+    const { silent = false } = options;
     const txId = updatedTx.id || (updatedTx as any)._id?.toString();
     const existsInIncomes = incomes.some(i => i.id === txId || (i as any)._id === txId);
     const isIncome = updatedTx.type === 'income' || existsInIncomes;
@@ -374,12 +378,13 @@ export function useTransactions({
             } else {
               setExpenses(prev => [savedTx, ...prev].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
             }
-            showToast(`${entityLabel} atualizada com sucesso!`, 'success');
+            if (!silent) showToast(`${entityLabel} atualizada com sucesso!`, 'success');
+            return true;
           } else {
             const serverSnippet = bodyText.slice(0, 180).replace(/\s+/g, ' ').trim();
-            showToast(`Falha ao salvar: ${serverSnippet}`, 'error');
+            if (!silent) showToast(`Falha ao salvar: ${serverSnippet}`, 'error');
+            return false;
           }
-          return;
         }
 
         const baseList = isIncome ? incomes : expenses;
@@ -411,23 +416,26 @@ export function useTransactions({
         } else {
           setExpenses(prev => prev.map(tx => (tx.id === txId || (tx as any)._id === txId) ? savedTx : tx));
         }
-        showToast(`${entityLabel} atualizada com sucesso!`, 'success');
+        if (!silent) showToast(`${entityLabel} atualizada com sucesso!`, 'success');
+        return true;
       } else {
         const serverSnippet = bodyText.slice(0, 180).replace(/\s+/g, ' ').trim();
         console.error(`PUT ${baseEndpoint} failed:`, response.status, response.statusText, serverSnippet);
         if (response.status === 401 || response.status === 403) {
-          showToast('Acesso negado. Faça login novamente.', 'error');
-          return;
+          if (!silent) showToast('Acesso negado. Faça login novamente.', 'error');
+          return false;
         }
         if (response.status === 503) {
-          showToast(`A API respondeu 503 e não conectou ao MongoDB. ${serverSnippet}`, 'error');
-          return;
+          if (!silent) showToast(`A API respondeu 503 e não conectou ao MongoDB. ${serverSnippet}`, 'error');
+          return false;
         }
-        showToast(`Falha ao atualizar: HTTP ${response.status} ${response.statusText}. ${serverSnippet}`, 'error');
+        if (!silent) showToast(`Falha ao atualizar: HTTP ${response.status} ${response.statusText}. ${serverSnippet}`, 'error');
+        return false;
       }
     } catch (error) {
       console.error(`Failed to update ${entityLabel.toLowerCase()}:`, error);
-      showToast(`Falha de rede ao atualizar: ${error instanceof Error ? error.message : String(error)}`, 'error');
+      if (!silent) showToast(`Falha de rede ao atualizar: ${error instanceof Error ? error.message : String(error)}`, 'error');
+      return false;
     }
   };
 
@@ -444,11 +452,19 @@ export function useTransactions({
     const entityLabel = isIncome ? 'Receita' : 'Fatura';
 
     try {
-      await fetchJson(`${baseEndpoint}/${id}`, {
+      const { response } = await fetchJson(`${baseEndpoint}/${id}`, {
         method: 'DELETE',
       });
+      if (!response.ok) {
+        if (response.status !== 401 && response.status !== 403) {
+          showToast(`Não foi possível excluir a ${entityLabel.toLowerCase()} no servidor.`, 'error');
+        }
+        return;
+      }
     } catch (error) {
-      console.warn('Backend delete network error (falling back to local deletion):', error);
+      console.error('Backend delete network error:', error);
+      showToast(`Falha de rede ao excluir ${entityLabel.toLowerCase()}.`, 'error');
+      return;
     }
 
     const removeItem = (prev: Transaction[]) => {
@@ -475,24 +491,36 @@ export function useTransactions({
     const expenseIds = ids.filter(id => !incomeIds.includes(id));
 
     try {
-      await Promise.all([
+      const [expRes, incRes] = await Promise.all([
         expenseIds.length > 0
           ? fetchJson('/api/transactions/bulk', {
               method: 'DELETE',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ ids: expenseIds }),
             })
-          : Promise.resolve(),
+          : Promise.resolve(null),
         incomeIds.length > 0
           ? fetchJson('/api/incomes/bulk', {
               method: 'DELETE',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ ids: incomeIds }),
             })
-          : Promise.resolve(),
+          : Promise.resolve(null),
       ]);
+
+      const expFailed = expRes && !expRes.response.ok;
+      const incFailed = incRes && !incRes.response.ok;
+      if (expFailed || incFailed) {
+        const status = expFailed ? expRes.response.status : incRes?.response.status;
+        if (status !== 401 && status !== 403) {
+          showToast('Falha ao excluir itens selecionados no servidor.', 'error');
+        }
+        return;
+      }
     } catch (error) {
-      console.warn('Backend bulk delete error (falling back to local deletion):', error);
+      console.error('Backend bulk delete error:', error);
+      showToast('Falha de rede ao excluir itens selecionados.', 'error');
+      return;
     }
 
     const filterBatch = (prev: Transaction[], batchIds: string[]) => {
@@ -550,40 +578,85 @@ export function useTransactions({
       const concreteExpenses = txsToUpdate.filter(t => (!t.originalDate || t.originalDate === t.date) && t.type !== 'income');
       const concreteIncomes = txsToUpdate.filter(t => (!t.originalDate || t.originalDate === t.date) && t.type === 'income');
 
-      await Promise.all([
+      const [expRes, incRes] = await Promise.all([
         concreteExpenses.length > 0
           ? fetchJson('/api/transactions/bulk', {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ ids: concreteExpenses.map(t => t.id), updates }),
             })
-          : Promise.resolve(),
+          : Promise.resolve(null),
         concreteIncomes.length > 0
           ? fetchJson('/api/incomes/bulk', {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ ids: concreteIncomes.map(t => t.id), updates }),
             })
-          : Promise.resolve(),
+          : Promise.resolve(null),
       ]);
 
+      let failedCount = 0;
+
       if (concreteExpenses.length > 0) {
-        const expIdSet = new Set(concreteExpenses.map(t => t.id));
-        setExpenses(prev => prev.map(tx => expIdSet.has(tx.id) ? { ...tx, ...updates } : tx));
+        if (expRes && expRes.response.ok) {
+          const expIdSet = new Set(concreteExpenses.map(t => t.id));
+          setExpenses(prev => prev.map(tx => expIdSet.has(tx.id) ? { ...tx, ...updates } : tx));
+        } else {
+          failedCount += concreteExpenses.length;
+        }
       }
       if (concreteIncomes.length > 0) {
-        const incIdSet = new Set(concreteIncomes.map(t => t.id));
-        setIncomes(prev => prev.map(tx => incIdSet.has(tx.id) ? { ...tx, ...updates } : tx));
+        if (incRes && incRes.response.ok) {
+          const incIdSet = new Set(concreteIncomes.map(t => t.id));
+          setIncomes(prev => prev.map(tx => incIdSet.has(tx.id) ? { ...tx, ...updates } : tx));
+        } else {
+          failedCount += concreteIncomes.length;
+        }
       }
 
       for (const tx of virtualItems) {
-        await handleUpdateTransaction({ ...tx, ...updates });
+        const ok = await handleUpdateTransaction({ ...tx, ...updates }, { silent: true });
+        if (!ok) failedCount++;
       }
 
+      const updatedCount = txsToUpdate.length - failedCount;
       const allIncomes = txsToUpdate.length > 0 && txsToUpdate.every(t => t.type === 'income');
-      showToast(`${txsToUpdate.length} ${allIncomes ? 'receitas' : 'faturas'} atualizadas!`, 'success');
+      const entityPlural = allIncomes ? 'receitas' : 'faturas';
+
+      if (failedCount === 0) {
+        showToast(`${updatedCount} ${entityPlural} atualizadas!`, 'success');
+      } else if (updatedCount > 0) {
+        showToast(`${updatedCount} ${entityPlural} atualizadas (${failedCount} falharam).`, 'error');
+      } else {
+        showToast('Falha ao atualizar itens selecionados.', 'error');
+      }
     } catch {
       showToast('Falha ao atualizar itens selecionados.', 'error');
+    }
+  };
+
+  const handleBulkChangeDueDay = async (ids: string[], targetDay: number) => {
+    const txsToChange = filteredTransactions.filter(t => ids.includes(t.id));
+    if (txsToChange.length === 0) return;
+
+    let successCount = 0;
+    for (const tx of txsToChange) {
+      const ok = await handleUpdateTransaction(
+        { ...tx, date: setDayInDateString(tx.date, targetDay) },
+        { silent: true }
+      );
+      if (ok) successCount++;
+    }
+
+    const dayLabel = String(targetDay).padStart(2, '0');
+    const allIncomes = txsToChange.every(t => t.type === 'income');
+    const entityPlural = allIncomes ? 'receitas' : 'faturas';
+    if (successCount === txsToChange.length) {
+      showToast(`Vencimento alterado para o dia ${dayLabel} em ${successCount} ${entityPlural}!`, 'success');
+    } else if (successCount > 0) {
+      showToast(`Vencimento atualizado em ${successCount} de ${txsToChange.length} ${entityPlural}.`, 'error');
+    } else {
+      showToast('Não foi possível alterar o vencimento dos itens selecionados.', 'error');
     }
   };
 
@@ -673,6 +746,7 @@ export function useTransactions({
     handleDeleteTransaction,
     handleBulkDelete,
     handleBulkUpdate,
+    handleBulkChangeDueDay,
     handleRenameFolder,
     handleDeleteFolder,
     filteredTransactions,
