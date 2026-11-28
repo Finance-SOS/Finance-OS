@@ -1,439 +1,338 @@
 <div align="center">
+  <img src="./public/favicon.svg" width="80" height="80" alt="Finanças Logo" />
 
-  <img src="./public/favicon.svg" width="96" height="96" alt="Finanças Pessoal Logo" />
+  # Finanças
 
-  # 💰 Finanças Pessoal & Gestão Financeira
+  **Plataforma fullstack de controle financeiro pessoal: faturas, receitas, compras futuras e metas de economia.**
 
-  **Plataforma Fullstack para Gestão Financeira, Faturas, Receitas, Compras Futuras e Metas de Economia**
-
-  <p align="center">
-    <a href="#-principais-recursos">Recursos</a> •
-    <a href="#-arquitetura-do-sistema">Arquitetura</a> •
-    <a href="#%EF%B8%8F-banco-de-dados-mongodb">Banco de Dados</a> •
-    <a href="#-como-executar-o-projeto">Como Executar</a> •
-    <a href="#-credenciais-da-conta-teste">Conta Teste</a> •
-    <a href="#-referência-da-api-rest">API REST</a> •
-    <a href="#-testes-automatizados">Testes</a> •
-    <a href="#-configuração-de-e-mail-resend--smtp">E-mails</a>
+  <p>
+    <a href="#funcionalidades">Funcionalidades</a> ·
+    <a href="#arquitetura">Arquitetura</a> ·
+    <a href="#banco-de-dados">Banco de Dados</a> ·
+    <a href="#como-executar">Como Executar</a> ·
+    <a href="#referência-da-api">API REST</a> ·
+    <a href="#testes-automatizados">Testes</a> ·
+    <a href="#deploy-em-produção">Deploy</a>
   </p>
 
-  <p align="center">
-    <img src="https://img.shields.io/badge/Versão-2.6.0-6366f1?style=for-the-badge&logo=rocket" alt="Versão 2.6.0" />
-    <img src="https://img.shields.io/badge/React-19.3-61dafb?style=for-the-badge&logo=react&logoColor=black" alt="React 19" />
-    <img src="https://img.shields.io/badge/TypeScript-7.0-3178c6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
-    <img src="https://img.shields.io/badge/Vite-8.3-646cff?style=for-the-badge&logo=vite&logoColor=white" alt="Vite" />
-    <img src="https://img.shields.io/badge/TailwindCSS-v4-38bdf8?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="TailwindCSS v4" />
-    <img src="https://img.shields.io/badge/Express-5.3-000000?style=for-the-badge&logo=express&logoColor=white" alt="Express 5" />
-    <img src="https://img.shields.io/badge/MongoDB-Mongoose_9-47a248?style=for-the-badge&logo=mongodb&logoColor=white" alt="MongoDB" />
-    <img src="https://img.shields.io/badge/Vitest-5.1-6e9f18?style=for-the-badge&logo=vitest&logoColor=white" alt="Vitest" />
-    <img src="https://img.shields.io/badge/Licença-MIT-10b981?style=for-the-badge" alt="Licença MIT" />
+  <p>
+    <img src="https://img.shields.io/badge/versão-2.6.0-4f46e5?style=flat-square" alt="Versão 2.6.0" />
+    <img src="https://img.shields.io/badge/React-19.3-0ea5e9?style=flat-square&logo=react&logoColor=white" alt="React 19" />
+    <img src="https://img.shields.io/badge/TypeScript-7.0-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
+    <img src="https://img.shields.io/badge/Tailwind_CSS-v4-38bdf8?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
+    <img src="https://img.shields.io/badge/Express-5.3-18181b?style=flat-square&logo=express&logoColor=white" alt="Express 5" />
+    <img src="https://img.shields.io/badge/MongoDB-Mongoose_9-16a34a?style=flat-square&logo=mongodb&logoColor=white" alt="MongoDB" />
+    <img src="https://img.shields.io/badge/Vitest-5.1-65a30d?style=flat-square&logo=vitest&logoColor=white" alt="Vitest" />
+    <img src="https://img.shields.io/badge/licença-MIT-10b981?style=flat-square" alt="Licença MIT" />
   </p>
-
 </div>
 
 ---
 
-## 📖 Visão Geral
+## Visão Geral
 
-O **Finanças Pessoal** é uma plataforma web fullstack projetada para gerenciar patrimônio, faturas, receitas, planejamento de compras futuras e metas de economia em um só lugar.
+O **Finanças** é uma aplicação web fullstack (PWA) construída para centralizar o acompanhamento de despesas, receitas, planejamento de compras futuras e metas de poupança em uma interface limpa e responsiva.
 
-Construída com **React 19**, **TypeScript**, **Tailwind CSS v4**, **Express 5** e **MongoDB (Mongoose 9)** — com suporte tanto a servidor Express local/VPS quanto a funções serverless na **Vercel** — a aplicação combina um painel analítico executivo, separação completa entre **Faturas** e **Receitas** (no frontend e no banco de dados), organização por pastas sincronizadas na nuvem, simulador de compras futuras, tabelas interativas de metas de economia e segurança corporativa de sessão.
+O backend compartilha modelos, conexão MongoDB e camada de validação entre um **servidor Express 5** (para desenvolvimento local e hospedagem Node.js) e **funções serverless na Vercel** (`api/*.ts`), garantindo paridade entre os dois ambientes.
 
-> [!TIP]
-> **Performance & Resiliência:** As telas pesadas são carregadas sob demanda (`React.lazy`) e protegidas por `ErrorBoundary`. Projeções de lançamentos fixos e parcelados são calculadas virtualmente, operações em lote usam endpoints `bulk` em uma única requisição, comprovantes são comprimidos client-side e há sincronização híbrida com cache local isolado por usuário.
-
----
-
-## ✨ Principais Recursos
-
-### 📊 1. Painel Executivo (Dashboard & BI)
-- **Fluxo de Caixa Consolidado (Hero Banner):** Acompanhamento em tempo real de Receitas Vencidas/Recebidas, Faturas do Mês, Saldo Líquido (Superávit/Déficit) e Taxa de Poupança com barra de progresso animada.
-- **KPIs Executivos Inteligentes:**
-  - **Total em Faturas:** Comparativo percentual frente à média histórica dos últimos 3 meses.
-  - **Faturas Pendentes vs. Liquidadas:** Indicadores de volume e percentual de quitação mensal.
-  - **Drill-down Interativo:** Clique em qualquer card de KPI, categoria ou pasta para navegar diretamente com o filtro aplicado.
-- **Alertas de Vencimento de Faturas (`UpcomingBillsAlert`):** Destaque para contas atrasadas, que vencem hoje ou nos próximos dias (antecedência configurável em *Configurações*), com quitação em 1 clique.
-- **Alerta de Receitas Vencidas (`UpcomingIncomesAlert`):** Lista receitas que já atingiram a data de vencimento e aguardam confirmação, com botão **Recebi** em 1 clique.
-- **Gráficos Interativos (Recharts):**
-  - **Rosca por Categoria:** Distribuição percentual com totalizadores centrais e filtros clicáveis.
-  - **Evolução Semestral:** Gráfico de barras duplas comparando Receitas realizadas vs. Faturas dos últimos 6 meses.
-- **Tetos e Orçamentos (`BudgetMonitoringWidget`):** Monitoramento de limites mensais por categoria com alertas visuais de estouro.
-- **Top 5 Maiores Despesas (`TopExpensesCard`):** Visão rápida dos maiores compromissos do período.
-- **Movimentação & Saldo por Conta (`AccountsBalanceCard`):** Consolida entradas vencidas, saídas e saldo líquido por conta/método (Pix, Cartão de Crédito, Dinheiro, etc.).
-- **Resumo & Gestão por Pasta (`FoldersSummaryCard`):** Exibe totais de faturas e receitas por pasta/projeto, com ações para filtrar, renomear (em cascata no banco) ou excluir pastas.
+> [!NOTE]
+> **Performance e resiliência:** as telas principais são carregadas sob demanda (`React.lazy`) e isoladas por `ErrorBoundary`; recorrências e parcelas são projetadas virtualmente sem duplicar registros no banco; operações em lote usam endpoints `/bulk`; e o cache local é isolado por usuário autenticado.
 
 ---
 
-### 💳 2. Gestão de Faturas / Despesas (Tela Dedicada)
-- **Controle Exclusivo de Despesas:** Tela dedicada exclusivamente às faturas (`TransactionsTable`), com 3 cards interativos (**Total em faturas**, **Pagas** e **Pendentes**).
-- **Lançamentos à Vista, Fixos ou Parcelados:** Projeções virtuais automáticas nos meses seguintes sem duplicar documentos no banco até edição ou quitação.
-- **Ajuste Rápido de Vencimento:** Altere o dia de vencimento diretamente na tabela ou em massa para múltiplas faturas.
-- **Pastas & Grupos no Cadastro e em Lote:** Atribua uma fatura a uma pasta existente ou crie uma nova pasta na hora do cadastro (`NewTransactionModal`), ou agrupe vários itens em massa (`FolderAssignModal`).
-- **Ações em Massa via Bulk API:** Marcar como paga/pendente, mover para pasta ou excluir múltiplos itens em uma única requisição HTTP (`PATCH`/`DELETE /api/transactions/bulk`).
-- **Comprovantes, Filtros & Exportação:** Upload de recibos com compressão JPEG client-side, busca em tempo real, filtros por categoria/status/pasta/período, duplicação rápida, exportação CSV e impressão/PDF.
+## Funcionalidades
+
+### 1. Painel Geral (Dashboard)
+- **Fluxo de caixa consolidado (`CashFlowHero`):** acompanha receitas vencidas/recebidas, faturas do mês, saldo líquido e taxa de poupança.
+- **Indicadores e drill-down (`DashboardKPIs`):** comparativo percentual das faturas frente à média dos últimos 3 meses, volume pago vs. pendente e navegação direta com filtros aplicados.
+- **Alertas acionáveis:**
+  - `UpcomingBillsAlert`: destaca contas atrasadas, vencendo hoje ou nos próximos dias (antecedência configurável), com quitação em 1 clique.
+  - `UpcomingIncomesAlert`: lista receitas já vencidas aguardando confirmação de recebimento.
+- **Visualizações analíticas (`DashboardCharts`):** gráfico de rosca por categoria com filtro clicável e evolução semestral comparando receitas e despesas (Recharts).
+- **Orçamentos, contas e pastas:** monitoramento de tetos mensais por categoria (`BudgetMonitoringWidget`), top 5 maiores despesas (`TopExpensesCard`), saldo líquido por conta (`AccountsBalanceCard`) e gestão de pastas com renomeação em cascata (`FoldersSummaryCard`).
+
+### 2. Gestão de Faturas / Despesas
+- **Tela dedicada (`TransactionsTable`):** controle exclusivo de despesas com visão em tabela (desktop) e cartões compactos (mobile).
+- **Lançamentos flexíveis:** suporte a gastos à vista, fixos (mensal, semanal ou anual) e parcelados (até 240x) com projeção virtual nos meses seguintes.
+- **Ações em lote:** alteração coordenada do dia de vencimento, agrupamento em pastas (`FolderAssignModal`), marcação como pago/pendente e exclusão com modal de confirmação (`DeleteConfirmModal`).
+- **Comprovantes e exportação:** upload com compressão JPEG client-side, visualização segura via `Blob` URL, filtros avançados, impressão/PDF e exportação CSV protegida contra *CSV Formula Injection*.
+
+### 3. Gestão de Receitas / Entradas
+- **Coleção dedicada (`incomes`):** separação completa entre faturas e receitas no frontend (`IncomesTable`) e no MongoDB, com migração automática de dados legados.
+- **Regra de vencimento (`isIncomeDue`):** receitas futuras só entram no saldo consolidado quando atingem a data prevista ou quando marcadas manualmente como recebidas.
+- **Controles completos:** status diferenciados (*Recebido*, *A Receber*, *A Vencer*), edição inline, alteração rápida de data, pastas, ações em lote (`/api/incomes/bulk`) e exportação CSV segura.
+
+### 4. Compras Futuras & Simulador de Impacto
+- **Planejamento de aquisições (`FuturePurchases`):** cadastro de compras planejadas com valor, parcelamento, data alvo, categoria, conta, prioridade (*Alta*, *Média*, *Baixa*), link externo validado e observações.
+- **Simulador de 6 ou 12 meses:** projeta despesas comprometidas junto às parcelas simuladas, calcula saldo livre médio e sinaliza meses com comprometimento acima de 85% da renda ou saldo negativo.
+- **Conversão direta:** adie uma compra em `+1 mês`, ligue/desligue da simulação ou converta em fatura real em 1 clique.
+
+### 5. Metas de Economia
+- **6 modelos prontos (`SavingsGoals`):** Meta R$ 1.000 Rápida, Desafio das 52 Semanas, Reserva de R$ 5.000, Desafio dos 100 Envelopes, Meta R$ 10.000 e Desafio dos 200 Depósitos.
+- **Criador personalizado:** gere tabelas de 2 a 365 blocos nos modos *Dividir Meta*, *Valor Fixo* ou *Progressivo*.
+- **Interação persistida na nuvem:** cada bloco clicado registra automaticamente o depósito e a data na coleção `savingsgoals`, com filtros, ordenação e sorteio do próximo depósito.
+
+### 6. Experiência, Acessibilidade & Utilitários
+- **Interface limpa e responsiva:** tipografia `Inter` + `JetBrains Mono` para números tabulares, modo claro/escuro sem FOUC, 5 esquemas de cor de acento e suporte a zoom nativo em dispositivos móveis.
+- **Multimoeda e privacidade:** suporte a `BRL`, `USD`, `EUR` e `GBP`, além de botão rápido no cabeçalho para ocultar valores (`R$ •••••`).
+- **Perfil e utilitários:** foto de perfil ou avatares SVG, calculadora flutuante arrastável e bloco de notas sincronizado na nuvem (`notes`).
+
+### 7. Segurança, Sessão & Backup
+- **Autenticação e recuperação:** senhas com `bcryptjs` (salt 12), JWT com obrigatoriedade de `JWT_SECRET` em produção, códigos OTP gerados via `crypto.randomInt` e verificados em tempo constante (`crypto.timingSafeEqual`).
+- **Proteções de API e frontend:** `Helmet`, CORS com allowlist em produção, `express-mongo-sanitize`, `express-rate-limit`, whitelist estrita de payloads em [`api/_lib/validators.ts`](api/_lib/validators.ts), bloqueio de esquemas perigosos (`javascript:`, `vbscript:`, `data:image/svg+xml`, `data:text/html`) e visualização segura de comprovantes sem `document.write`.
+- **Controle de sessão e backup:** monitoramento de inatividade com modal regressivo (`InactivityWarningModal`) e backup/restauração completa em JSON sincronizado com o MongoDB.
 
 ---
 
-### 📈 3. Gestão de Receitas / Entradas (Tela & Tabela Separadas)
-- **Separação Total:** Tela dedicada (**Receitas**, `IncomesTable`) alimentada pela coleção própria `incomes` no MongoDB (com migração automática e transparente de receitas legadas).
-- **Regra de Vencimento de Receitas (`isIncomeDue`):** Receitas agendadas para datas futuras **só são somadas ao total de receitas e ao saldo líquido quando atingem a data de vencimento** (ou caso sejam marcadas manualmente como **Recebidas**).
-- **Indicadores Claros:** 3 cards interativos (**Receitas recebidas / vencidas**, **A vencer (agendadas)** e **Total previsto no período**), além de status diferenciados na tabela (**Recebido**, **A Receber** e **A Vencer**).
-- **Organização Completa:** Pastas/projetos, recorrência fixa, edição inline, alteração rápida do dia de recebimento, ações em lote (`/api/incomes/bulk`) e exportação CSV.
-
----
-
-### 🛍️ 4. Compras Futuras & Simulador de Impacto
-- **Planejamento de Aquisições:** Cadastre compras planejadas com valor, parcelamento, data alvo, categoria, conta, prioridade (*Alta*, *Média*, *Baixa*), link e observações.
-- **Simulador de Fluxo de Caixa (6 ou 12 meses):** Gráfico empilhado comparando despesas comprometidas (fixas + parcelas ativas) com o impacto mensal das compras simuladas.
-- **Diagnóstico "Cabe no Bolso?":** Calcula saldo livre médio, pico mensal e alerta quando algum mês ultrapassa 85% da renda ou fica negativo.
-- **Ações Rápidas:** Ative/desative itens da simulação, adie em +1 mês ou converta uma compra planejada diretamente em fatura real.
-
----
-
-### 🐷 5. Metas de Economia (Tabelas Interativas de Depósitos)
-- **6 Pré-Tabelas Prontas:** Meta R$ 1.000 Rápida, Desafio das 52 Semanas, Reserva de R$ 5.000, Desafio dos 100 Envelopes, Meta R$ 10.000 e Desafio dos 200 Depósitos.
-- **Criador Personalizado:** Monte tabelas com 2 a 365 blocos nos modos *Dividir Meta*, *Valor Fixo* ou *Progressivo*, com cor e ícone personalizados.
-- **Persistência na Nuvem:** Cada bloco marcado registra automaticamente a data do depósito na coleção `savingsgoals`, com filtros, ordenação e botão **Sortear Próximo**.
-
----
-
-### 🎨 6. Experiência Visual, Perfil & Utilitários
-- **Perfil do Usuário:** Upload de foto com recorte e compressão ou escolha entre 6 avatares vetoriais SVG, além de nome, telefone, ocupação e biografia.
-- **5 Esquemas de Acento & Tema Claro/Escuro:** Índigo Real, Esmeralda, Ciano Neón, Rosa Elétrico e Âmbar Dourado, com alternador animado de tema (`ThemeSwitch`).
-- **Modo Privacidade:** Oculta instantaneamente todos os valores monetários (`R$ •••••`) pelo botão no cabeçalho.
-- **Multimoeda:** Suporte a **Real (`BRL`)**, **Dólar (`USD`)**, **Euro (`EUR`)** e **Libra (`GBP`)**.
-- **Calculadora & Bloco de Notas:** Widgets flutuantes (calculadora arrastável e notas estilo post-it sincronizadas na coleção `notes`).
-
----
-
-### 🛡️ 7. Segurança, Sessão & Backup
-- **Autenticação & Criptografia:** Senhas com hash `bcryptjs` (salt 12), tokens JWT assinados e obrigatoriedade de `JWT_SECRET` em produção.
-- **Proteção HTTP & Banco:** `Helmet`, `CORS` com allowlist em produção (`FRONTEND_URL` / `ALLOWED_ORIGINS`), `express-mongo-sanitize`, `express-rate-limit` e validação/whitelist estrita de payloads (`api/_lib/validators.ts`).
-- **Telemetria de Inatividade:** Monitoramento de sessão com modal de aviso regressivo antes do logout automático.
-- **Recuperação de Senha via OTP:** Código numérico de 6 dígitos (`crypto.randomInt`) enviado via **Resend API**, **SMTP** ou fallback **Ethereal**.
-- **Backup & Restauração Completa (JSON):** Exportação e importação em arquivo JSON único que restaura faturas, receitas, pastas, categorias, contas, orçamentos, preferências, notas, compras futuras e metas diretamente de volta ao MongoDB.
-
----
-
-## 🏗️ Arquitetura do Sistema
+## Arquitetura
 
 ```mermaid
 flowchart TB
-    subgraph Frontend["🌐 Frontend (SPA React 19 + Vite 8)"]
-        App["App.tsx + ErrorBoundary + React.lazy"]
-        Views["Dashboard • Faturas • Receitas • Compras • Metas • Ajustes"]
-        Hooks["useTransactions (Expenses + Incomes + Bulk + Folders)"]
-        LocalCache[("Cache LocalStorage\n(Escopado por userId)")]
+    subgraph Frontend["Frontend (React 19 + TypeScript + Vite 8)"]
+        App["App.tsx (React.lazy + ErrorBoundary)"]
+        Views["Dashboard · Faturas · Receitas · Compras · Metas · Configurações"]
+        Hooks["useTransactions (Expenses · Incomes · Bulk · Folders)"]
+        Safe["safeLinks.ts (Blob Preview · URL Validation · Safe CSV)"]
+        Cache[("LocalStorage\n(escopado por userId)")]
         App --> Views
         Views --> Hooks
-        Hooks <--> LocalCache
+        Views --> Safe
+        Hooks <--> Cache
     end
 
-    subgraph Backend["⚙️ Backend Modular (Express 5 + Vercel Serverless)"]
+    subgraph Backend["Backend (Express 5 + Vercel Serverless)"]
         Express["server.ts + server/routes/*"]
         Vercel["api/*.ts (Serverless Functions)"]
-        SharedLib["api/_lib/ (db.ts • models.ts • validators.ts • auth.ts • emailService.ts)"]
-        Express --> SharedLib
-        Vercel --> SharedLib
+        Shared["api/_lib/ (db · models · validators · auth · emailService)"]
+        Express --> Shared
+        Vercel --> Shared
     end
 
-    subgraph Database["🗄️ Persistência de Dados"]
+    subgraph Database["Persistência"]
         Mongo[("MongoDB / Atlas\n11 Coleções + Índices Compostos")]
     end
 
     Hooks -- "REST API (JSON + JWT Bearer)" --> Express
     Hooks -- "REST API (Produção Vercel)" --> Vercel
-    SharedLib <--> Mongo
+    Shared <--> Mongo
 ```
 
 ---
 
-## 🗄️ Banco de Dados (MongoDB)
+## Banco de Dados
 
-Todos os schemas são centralizados em [`api/_lib/models.ts`](file:///c:/Users/rafael.PLENABENEF/Downloads/Financas/api/_lib/models.ts) com índices compostos otimizados (sem índices simples redundantes em `userId`):
+Todos os schemas e índices compostos estão centralizados em [`api/_lib/models.ts`](api/_lib/models.ts):
 
 | Coleção | Finalidade | Índices Principais |
 | :--- | :--- | :--- |
-| `users` | Contas de usuário, perfil e código OTP de redefinição | `email` (único) |
+| `users` | Usuários, perfil e código OTP de redefinição | `email` (único) |
 | `transactions` | Faturas e despesas (à vista, fixas e parceladas) | `userId+date`, `userId+isPaid+date`, `userId+group`, `userId+recurrence` |
 | `incomes` | Receitas e entradas (separadas das faturas) | `userId+date`, `userId+isPaid+date`, `userId+group`, `userId+recurrence` |
-| `folders` | Pastas / projetos sincronizados para agrupar lançamentos | `userId+name` (único) |
-| `categories` | Categorias personalizadas com cor, ícone e palavras-chave | `userId+categoryId` (único) |
+| `folders` | Pastas/projetos sincronizados | `userId+name` (único) |
+| `categories` | Categorias personalizadas (cor, ícone e palavras-chave) | `userId+categoryId` (único) |
 | `accounts` | Contas bancárias, cartões e meios de pagamento | `userId+accountId` (único) |
-| `budgets` | Tetos de gastos mensais por categoria | `userId+categoryKey+period` (único) |
-| `preferences` | Moeda, tema, privacidade, alertas e timeouts de sessão | `userId` (único) |
-| `notes` | Bloco de notas e lembretes financeiros | `userId+pinned+updatedAt` |
-| `futurepurchases` | Compras futuras e parâmetros de simulação | `userId+targetDate+priority` |
-| `savingsgoals` | Tabelas de metas de economia e blocos depositados | `userId+createdAt` |
+| `budgets` | Tetos mensais por categoria | `userId+categoryKey+period` (único) |
+| `preferences` | Moeda, tema, privacidade, alertas e timeouts | `userId` (único) |
+| `notes` | Bloco de notas financeiras | `userId+pinned+updatedAt` |
+| `futurepurchases` | Compras planejadas e simulação | `userId+targetDate+priority` |
+| `savingsgoals` | Tabelas de metas de economia e blocos marcados | `userId+createdAt` |
 
 ---
 
-## 📁 Estrutura de Diretórios
+## Estrutura de Diretórios
 
-```
-Planilha-de-Financas/
-├── api/                                # Funções serverless (Vercel) e núcleo compartilhado de banco
+```text
+Financas/
+├── api/                                 # Funções serverless (Vercel) e núcleo compartilhado
 │   ├── _lib/
-│   │   ├── __tests__/validators.test.ts # Testes unitários de sanitização e validação
-│   │   ├── auth.ts                     # Verificação JWT e validação de JWT_SECRET
-│   │   ├── categories.ts               # Re-export do CategoryModel
-│   │   ├── db.ts                       # Conexão MongoDB unificada com pool e cache
-│   │   ├── emailService.ts             # Envio de e-mails OTP (Resend / SMTP / Ethereal)
-│   │   ├── incomes.ts                  # Model de receitas e migração automática de legados
-│   │   ├── initialUserData.ts          # Seed de categorias, contas, tetos e preferências
-│   │   ├── models.ts                   # Fonte única dos 11 modelos Mongoose e índices
-│   │   ├── transactions.ts             # Re-exports de DB e TransactionModel
-│   │   └── validators.ts               # Whitelist e validação de lançamentos, pastas e blocos
-│   ├── auth/[action].ts                # Endpoints de autenticação, perfil e OTP
-│   ├── accounts.ts                     # CRUD e sync de contas bancárias
-│   ├── budgets.ts                      # CRUD e sync de tetos orçamentários
-│   ├── categories.ts                   # CRUD e sync de categorias
-│   ├── folders.ts                      # CRUD e renomeação em cascata de pastas
-│   ├── future-purchases.ts             # CRUD de compras futuras
-│   ├── incomes.ts                      # CRUD + /bulk de receitas
-│   ├── notes.ts                        # CRUD de notas financeiras
-│   ├── preferences.ts                  # CRUD de preferências
-│   ├── savings-goals.ts                # CRUD de metas de economia
-│   └── transactions.ts                 # CRUD + /bulk de faturas/despesas
-├── server/                             # Módulos do servidor Express local/produção
-│   ├── middleware/auth.ts              # Middleware Express de autenticação JWT
-│   └── routes/
-│       ├── auth.ts                     # Rotas /api/auth/*
-│       ├── folders.ts                  # Rotas /api/folders*
-│       ├── incomes.ts                  # Rotas /api/incomes* (incluindo /bulk)
-│       ├── settings.ts                 # Rotas /api/categories, /accounts, /budgets, /preferences
-│       ├── transactions.ts             # Rotas /api/transactions* (incluindo /bulk)
-│       └── workspace.ts                # Rotas /api/notes, /future-purchases, /savings-goals
-├── scripts/                            # Scripts utilitários (seed, usuário teste, exportações)
-├── src/                                # Código-fonte do frontend
+│   │   ├── __tests__/validators.test.ts # Testes dos validadores e sanitização NoSQL/XSS
+│   │   ├── auth.ts                      # Verificação JWT e validação de JWT_SECRET
+│   │   ├── categories.ts                # Re-export do CategoryModel
+│   │   ├── db.ts                        # Conexão MongoDB com pool, cache e stripMongoOperators
+│   │   ├── emailService.ts              # Envio de OTP (Resend / SMTP / Ethereal)
+│   │   ├── incomes.ts                   # Model de receitas e migração de legados
+│   │   ├── initialUserData.ts           # Seed inicial de categorias, contas e preferências
+│   │   ├── models.ts                    # Definição das 11 coleções Mongoose
+│   │   ├── transactions.ts              # Re-exports de DB e TransactionModel
+│   │   └── validators.ts                # Whitelist e sanitização de payloads
+│   ├── auth/[action].ts                 # Login, registro, verificação, perfil e OTP
+│   ├── accounts.ts                      # CRUD e sync de contas
+│   ├── budgets.ts                       # CRUD e sync de orçamentos
+│   ├── categories.ts                    # CRUD e sync de categorias
+│   ├── folders.ts                       # CRUD e renomeação em cascata de pastas
+│   ├── future-purchases.ts              # CRUD de compras futuras
+│   ├── incomes.ts                       # CRUD + /bulk de receitas
+│   ├── notes.ts                         # CRUD de notas
+│   ├── preferences.ts                   # CRUD de preferências
+│   ├── savings-goals.ts                 # CRUD de metas de economia
+│   └── transactions.ts                  # CRUD + /bulk de faturas
+├── server/                              # Rotas e middlewares do servidor Express 5
+│   ├── middleware/auth.ts
+│   └── routes/                          # auth, folders, incomes, settings, transactions, workspace
+├── scripts/                             # Utilitários CLI (user:test, seed:mock, exportações)
+├── src/
 │   ├── components/
-│   │   ├── dashboard/                  # Widgets do Dashboard
-│   │   │   ├── AccountsBalanceCard.tsx # Movimentação e saldo líquido por conta
-│   │   │   ├── BudgetMonitoringWidget.tsx
-│   │   │   ├── CashFlowHero.tsx
-│   │   │   ├── DashboardCharts.tsx
-│   │   │   ├── DashboardKPIs.tsx
-│   │   │   ├── DashboardTooltip.tsx
-│   │   │   ├── FoldersSummaryCard.tsx  # Resumo e gestão (renomear/excluir) de pastas
-│   │   │   ├── TopExpensesCard.tsx
-│   │   │   ├── UpcomingBillsAlert.tsx
-│   │   │   └── UpcomingIncomesAlert.tsx # Alerta de receitas vencidas a confirmar
-│   │   ├── settings/                   # Abas e modais de Configurações
-│   │   ├── tables/                     # Componentes compartilhados entre Faturas e Receitas
-│   │   │   ├── DeleteConfirmModal.tsx
-│   │   │   ├── FolderAssignModal.tsx
-│   │   │   └── TablePagination.tsx
-│   │   ├── ui/
-│   │   │   ├── CustomSelect.tsx
-│   │   │   └── ErrorBoundary.tsx       # Recuperação de erros por aba/modal
-│   │   ├── Auth.tsx
-│   │   ├── Calculator.tsx
-│   │   ├── Dashboard.tsx
-│   │   ├── FuturePurchases.tsx
-│   │   ├── Header.tsx
-│   │   ├── InactivityWarningModal.tsx
-│   │   ├── IncomesTable.tsx            # Tela dedicada de Receitas
-│   │   ├── NewTransactionModal.tsx
-│   │   ├── NotesWidget.tsx
-│   │   ├── SavingsGoals.tsx
-│   │   ├── Settings.tsx
-│   │   ├── ThemeSwitch.tsx
-│   │   └── TransactionsTable.tsx       # Tela dedicada de Faturas/Despesas
+│   │   ├── dashboard/                   # Widgets do Painel Geral
+│   │   ├── settings/                    # Abas e modais de Configurações
+│   │   ├── tables/                      # DeleteConfirmModal, FolderAssignModal, TablePagination
+│   │   ├── ui/                          # CustomSelect, ErrorBoundary
+│   │   └── *.tsx                        # Auth, Dashboard, TransactionsTable, IncomesTable, etc.
 │   ├── hooks/
-│   │   └── useTransactions.ts          # Estado separado de expenses/incomes, bulk e pastas
+│   │   └── useTransactions.ts           # Estado de despesas/receitas, bulk e pastas
 │   ├── lib/
-│   │   ├── __tests__/                  # Testes unitários (dateUtils e futurePurchases)
-│   │   ├── categoryIcons.tsx           # Ícones de categoria e formatação compartilhados
-│   │   ├── constants.ts
-│   │   ├── dateUtils.ts                # getOccurrences, isIncomeDue e ajuste de dia
-│   │   ├── folders.ts                  # Cliente API e cache escopado de pastas
-│   │   ├── futurePurchases.ts
-│   │   ├── imageUtils.ts
-│   │   ├── notes.ts
-│   │   ├── savingsGoals.ts
-│   │   ├── session.ts
-│   │   ├── settings.ts                 # Configurações, sincronização e backup JSON
-│   │   ├── useSessionManager.ts
-│   │   └── utils.ts
-│   ├── types.ts
-│   └── App.tsx
-├── server.ts                           # Entrada enxuta do servidor Express + Vite
-├── vercel.json                         # Rewrites das APIs serverless na Vercel
-├── vite.config.ts                      # Configuração Vite, Tailwind v4 e PWA
+│   │   ├── __tests__/                   # dateUtils.test.ts, futurePurchases.test.ts, safeLinks.test.ts
+│   │   ├── dateUtils.ts                 # Projeção de ocorrências, isIncomeDue e ajuste de datas
+│   │   ├── safeLinks.ts                 # Validação de URLs/imagens, Blob preview e CSV seguro
+│   │   ├── settings.ts                  # Preferências, sincronização e backup JSON
+│   │   └── *.ts                         # folders, futurePurchases, imageUtils, notes, savingsGoals, session
+│   ├── App.tsx
+│   └── types.ts
+├── server.ts                            # Ponto de entrada do servidor Express + Vite
+├── vercel.json                          # Rewrites das APIs serverless na Vercel
+├── vite.config.ts                       # Vite 8, Tailwind v4 e vite-plugin-pwa
 └── package.json
 ```
 
 ---
 
-## 🚀 Como Executar o Projeto
+## Como Executar
 
 ### Pré-requisitos
-- [Node.js](https://nodejs.org/) (versão 18 ou superior)
-- [MongoDB](https://www.mongodb.com/) (instância local ou [MongoDB Atlas](https://www.mongodb.com/cloud/atlas))
+- **Node.js** 18 ou superior
+- **MongoDB** local ou [MongoDB Atlas](https://www.mongodb.com/cloud/atlas)
 
-### Execução Local
-1. **Clone o repositório e acesse a pasta:**
+### Passo a passo
+1. **Clone o repositório e instale as dependências:**
    ```bash
    git clone https://github.com/rafaelmm16/Planilha-de-Financas.git
    cd Planilha-de-Financas
-   ```
-
-2. **Instale as dependências:**
-   ```bash
    npm install
    ```
 
-3. **Configure as variáveis de ambiente:**
+2. **Crie o arquivo `.env` a partir do modelo:**
    ```bash
+   # Linux / macOS / Git Bash
    cp .env.example .env
+
+   # PowerShell (Windows)
+   Copy-Item .env.example .env
    ```
-   Preencha no `.env`:
-   ```env
-   PORT=3000
-   JWT_SECRET=coloque_uma_chave_secreta_super_segura_aqui
-   MONGODB_URI=mongodb://localhost:27017/planilha_financas
-   # Opcional em produção para CORS:
-   FRONTEND_URL=https://seu-dominio.vercel.app
-   ALLOWED_ORIGINS=https://seu-dominio.com
-   ```
+
+3. **Configure as variáveis de ambiente essenciais no `.env`:**
+
+   | Variável | Obrigatória | Descrição |
+   | :--- | :---: | :--- |
+   | `PORT` | Não | Porta HTTP do servidor Express (padrão: `3000`). |
+   | `JWT_SECRET` | Sim (produção) | Chave secreta usada para assinar e verificar tokens JWT. |
+   | `MONGODB_URI` | Sim | String de conexão do MongoDB local ou Atlas. |
+   | `FRONTEND_URL` | Produção | Origem principal permitida pelo CORS. |
+   | `ALLOWED_ORIGINS` | Opcional | Lista separada por vírgula de origens extras permitidas no CORS. |
+   | `RESEND_API_KEY` | Opcional | Chave da API Resend para envio de e-mails de recuperação (recomendado). |
+   | `RESEND_FROM` | Opcional | Remetente configurado no Resend (ex.: `"Finanças <noreply@seudominio.com>"`). |
+   | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Opcional | Alternativa via servidor SMTP tradicional (ex.: Gmail com senha de aplicativo). |
+
+   > Sem `RESEND_API_KEY` nem `SMTP_*`, o sistema cria automaticamente uma caixa temporária no **Ethereal Mail** em desenvolvimento e imprime o link de visualização no console do servidor.
 
 4. **Crie a conta de teste (opcional):**
    ```bash
    npm run user:test
    ```
+   Credenciais padrão: **`teste@teste.com`** / **`teste123`** (para customizar: `npx tsx scripts/createTestUser.ts --email=seu@email.com --password=suasenha`).
 
-5. **Inicie o ambiente de desenvolvimento:**
+5. **Inicie o servidor de desenvolvimento:**
    ```bash
    npm run dev
    ```
-   Acesse em **`http://localhost:3000`**.
+   Acesse **`http://localhost:3000`**.
 
 ---
 
-## 👤 Credenciais da Conta Teste
+## Referência da API
 
-```bash
-npm run user:test
-```
-
-| Campo | Valor Padrão |
-| :--- | :--- |
-| **E-mail** | `teste@teste.com` |
-| **Senha** | `teste123` |
-| **Conteúdo Inicial** | Categorias, contas, tetos orçamentários e lançamentos demonstrativos |
-
-*(Para customizar: `npx tsx scripts/createTestUser.ts --email=seu@email.com --password=suasenha`)*
-
----
-
-## 📡 Referência da API REST
+Todas as rotas protegidas exigem o cabeçalho `Authorization: Bearer <token>`.
 
 ### Autenticação & Perfil (`/api/auth`)
-| Método | Endpoint | Protegido | Descrição |
+| Método | Endpoint | Auth | Descrição |
 | :--- | :--- | :---: | :--- |
-| `POST` | `/api/auth/register` | ❌ | Cadastra um novo usuário com dados iniciais |
-| `POST` | `/api/auth/login` | ❌ | Autentica o usuário e retorna o token JWT |
-| `GET` | `/api/auth/verify` | ✅ | Valida a autenticidade e expiração do token |
-| `PUT` / `PATCH` | `/api/auth/profile` | ✅ | Atualiza dados cadastrais, cargo, bio e avatar |
-| `POST` | `/api/auth/forgot-password` | ❌ | Gera e envia código OTP de recuperação por e-mail |
-| `POST` | `/api/auth/reset-password` | ❌ | Valida o código OTP e redefine a senha |
+| `POST` | `/api/auth/register` | Não | Cadastra usuário e inicializa dados padrão |
+| `POST` | `/api/auth/login` | Não | Autentica e retorna JWT + dados do usuário |
+| `GET` | `/api/auth/verify` | Sim | Valida o token atual e retorna o usuário |
+| `PUT` / `PATCH` | `/api/auth/profile` | Sim | Atualiza nome, cargo, telefone, bio e avatar |
+| `POST` | `/api/auth/forgot-password` | Não | Gera e envia código OTP de 6 dígitos |
+| `POST` | `/api/auth/reset-password` | Não | Valida o código OTP e redefine a senha |
 
-### Faturas / Despesas (`/api/transactions`)
-| Método | Endpoint | Protegido | Descrição |
+### Faturas (`/api/transactions`) e Receitas (`/api/incomes`)
+| Método | Endpoint | Auth | Descrição |
 | :--- | :--- | :---: | :--- |
-| `GET` | `/api/transactions` | ✅ | Lista todas as faturas/despesas do usuário |
-| `POST` | `/api/transactions` | ✅ | Cria uma nova fatura (à vista, fixa ou parcelada) |
-| `PUT` | `/api/transactions/:id` | ✅ | Atualiza uma fatura específica (com validação de campos) |
-| `DELETE` | `/api/transactions/:id` | ✅ | Remove uma fatura e sua série recorrente associada |
-| `POST` / `PATCH` / `DELETE` | `/api/transactions/bulk` | ✅ | Importação de backup, atualização ou exclusão em lote |
+| `GET` | `/api/transactions` · `/api/incomes` | Sim | Lista registros do usuário (com migração automática em `/api/incomes`) |
+| `POST` | `/api/transactions` · `/api/incomes` | Sim | Cria um novo lançamento validado por whitelist |
+| `PUT` | `/api/transactions/:id` · `/api/incomes/:id` | Sim | Atualiza um registro específico |
+| `DELETE` | `/api/transactions/:id` · `/api/incomes/:id` | Sim | Remove o registro e sua série recorrente associada |
+| `POST` / `PATCH` / `DELETE` | `/api/transactions/bulk` · `/api/incomes/bulk` | Sim | Importação, atualização ou exclusão em lote |
 
-### Receitas / Entradas (`/api/incomes`)
-| Método | Endpoint | Protegido | Descrição |
+### Pastas, Planejamento, Metas, Notas & Configurações
+| Método | Endpoint | Auth | Descrição |
 | :--- | :--- | :---: | :--- |
-| `GET` | `/api/incomes` | ✅ | Lista todas as receitas (e migra receitas legadas automaticamente) |
-| `POST` | `/api/incomes` | ✅ | Cadastra uma nova receita na coleção `incomes` |
-| `PUT` | `/api/incomes/:id` | ✅ | Atualiza uma receita específica |
-| `DELETE` | `/api/incomes/:id` | ✅ | Remove uma receita e sua série recorrente |
-| `POST` / `PATCH` / `DELETE` | `/api/incomes/bulk` | ✅ | Importação de backup, atualização ou exclusão em lote |
-
-### Pastas & Projetos (`/api/folders`)
-| Método | Endpoint | Protegido | Descrição |
-| :--- | :--- | :---: | :--- |
-| `GET` | `/api/folders` | ✅ | Lista todas as pastas salvas e usadas em faturas/receitas |
-| `POST` | `/api/folders` | ✅ | Cria ou atualiza uma pasta |
-| `PUT` | `/api/folders` | ✅ | Renomeia uma pasta propagando em `transactions` e `incomes` |
-| `DELETE` | `/api/folders/:name` | ✅ | Exclui a pasta e desvincula dos lançamentos |
-
-### Compras Futuras, Metas, Notas & Configurações (`/api/*`)
-| Método | Endpoint | Protegido | Descrição |
-| :--- | :--- | :---: | :--- |
-| `GET` / `POST` / `PUT` / `DELETE` | `/api/future-purchases` e `/:id` | ✅ | Gestão de compras planejadas e simulações |
-| `GET` / `POST` / `PUT` / `DELETE` | `/api/savings-goals` e `/:id` | ✅ | Gestão de tabelas de metas de economia |
-| `GET` / `POST` / `PUT` / `DELETE` | `/api/notes` e `/:id` | ✅ | Gestão do bloco de notas financeiras |
-| `GET` / `POST` | `/api/categories` e `/api/categories/sync` | ✅ | Consulta e sincronização das categorias |
-| `GET` / `POST` | `/api/accounts` e `/api/accounts/sync` | ✅ | Consulta e sincronização das contas/cartões |
-| `GET` / `POST` | `/api/budgets` e `/api/budgets/sync` | ✅ | Consulta e sincronização dos tetos orçamentários |
-| `GET` / `PUT` / `POST` | `/api/preferences` | ✅ | Sincronização de preferências visuais, moeda e sessão |
+| `GET` / `POST` / `PUT` / `DELETE` | `/api/folders` e `/api/folders/:name` | Sim | Lista, cria, renomeia em cascata ou exclui pastas |
+| `GET` / `POST` / `PUT` / `DELETE` | `/api/future-purchases` e `/:id` | Sim | CRUD de compras planejadas e simulação |
+| `GET` / `POST` / `PUT` / `DELETE` | `/api/savings-goals` e `/:id` | Sim | CRUD de metas de economia e depósitos por bloco |
+| `GET` / `POST` / `PUT` / `DELETE` | `/api/notes` e `/:id` | Sim | CRUD do bloco de notas financeiras |
+| `GET` / `POST` / `DELETE` | `/api/categories`, `/sync`, `/:categoryId` | Sim | Gestão e sincronização de categorias |
+| `GET` / `POST` / `DELETE` | `/api/accounts`, `/sync`, `/:accountId` | Sim | Gestão e sincronização de contas/cartões |
+| `GET` / `POST` | `/api/budgets` e `/api/budgets/sync` | Sim | Gestão e sincronização de tetos orçamentários |
+| `GET` / `PUT` / `POST` | `/api/preferences` | Sim | Sincronização de preferências visuais, moeda e sessão |
 
 ---
 
-## 🧪 Testes Automatizados
+## Testes Automatizados
 
-O projeto conta com suíte de testes unitários em **Vitest** cobrindo regras financeiras críticas e validadores da API:
+A suíte utiliza **Vitest** e cobre atualmente **4 arquivos (23 testes)**:
 
 ```bash
 npm test
 ```
 
-- [`src/lib/__tests__/dateUtils.test.ts`](file:///c:/Users/rafael.PLENABENEF/Downloads/Financas/src/lib/__tests__/dateUtils.test.ts): validação de `isIncomeDue`, projeções de recorrências/parcelas (`getOccurrences`) e ajuste de dias em meses curtos/bissextos.
-- [`src/lib/__tests__/futurePurchases.test.ts`](file:///c:/Users/rafael.PLENABENEF/Downloads/Financas/src/lib/__tests__/futurePurchases.test.ts): projeção mensal de saldo livre antes e depois de compras parceladas simuladas.
-- [`api/_lib/__tests__/validators.test.ts`](file:///c:/Users/rafael.PLENABENEF/Downloads/Financas/api/_lib/__tests__/validators.test.ts): sanitização de payloads, datas ISO, valores monetários, nomes de pastas e blocos de metas.
+- [`src/lib/__tests__/dateUtils.test.ts`](src/lib/__tests__/dateUtils.test.ts): regra `isIncomeDue`, projeções fixas/parceladas/semanais/anuais (`getOccurrences`), deduplicação e ajuste de dias em meses curtos/bissextos.
+- [`src/lib/__tests__/futurePurchases.test.ts`](src/lib/__tests__/futurePurchases.test.ts): projeção mensal de saldo livre antes e após compras parceladas simuladas.
+- [`src/lib/__tests__/safeLinks.test.ts`](src/lib/__tests__/safeLinks.test.ts): bloqueio de SVG/HTML/XSS em imagens base64, validação de URLs externas e escape contra *CSV Formula Injection*.
+- [`api/_lib/__tests__/validators.test.ts`](api/_lib/__tests__/validators.test.ts): sanitização de lançamentos, notas, compras futuras, preferências, perfil, metas de economia e remoção de operadores NoSQL.
 
 ---
 
-## 📧 Configuração de E-mail (Resend & SMTP)
+## Deploy em Produção
 
-### Opção 1: Resend API (Recomendado)
-```env
-RESEND_API_KEY=re_sua_chave_api_do_resend_aqui
-RESEND_FROM="Finanças Pro <onboarding@resend.dev>"
-```
-
-### Opção 2: Servidor SMTP Tradicional
-```env
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=seu.email@gmail.com
-SMTP_PASS=sua_senha_de_aplicativo_de_16_digitos
-SMTP_FROM="Finanças Pessoal" <seu.email@gmail.com>
-```
-
-> 🧪 **Fallback de Desenvolvimento:** Sem `RESEND_API_KEY` ou `SMTP_*` configurados, o sistema gera automaticamente uma conta temporária no **Ethereal Mail** e imprime o link de visualização no console do servidor.
-
----
-
-## 📜 Scripts do Projeto
-
+### Servidor Node.js (VPS / Render / Railway / Fly.io)
 ```bash
-npm run dev                  # Desenvolvimento com Hot-Reload (Vite + Express)
-npm test                     # Executa a suíte de testes unitários (Vitest)
-npm run lint                 # Validação estática de tipos (tsc --noEmit)
-npm run build                # Build otimizado de produção (Vite + esbuild server)
-npm run start                # Executa o bundle compilado (dist/server.cjs)
-npm run user:test            # Cria usuário de teste com dados simulados
-npm run seed:mock            # Popula dados demonstrativos
-npm run db:export-categories # Exporta categorias padrão para o banco
-npm run db:export-all        # Exportação integral de dados para o MongoDB
-npm run clean                # Limpa artefatos de build
+npm ci
+npm run build
+NODE_ENV=production npm start
 ```
+O comando `npm run build` gera o frontend PWA em `dist/` e o bundle do servidor Express em `dist/server.cjs`.
+
+### Vercel (Frontend estático + Serverless Functions)
+1. Importe o repositório na Vercel.
+2. Configure as variáveis de ambiente (`MONGODB_URI`, `JWT_SECRET`, `FRONTEND_URL` e opcionalmente `RESEND_API_KEY`).
+3. O roteamento das APIs em `api/*.ts` já está configurado em [`vercel.json`](vercel.json).
 
 ---
 
-## 📄 Licença
+## Scripts Disponíveis
 
-Este projeto é distribuído sob a licença **MIT**. Você é livre para utilizar, modificar e distribuir este software para fins pessoais, educacionais ou comerciais.
+| Script | Comando | Finalidade |
+| :--- | :--- | :--- |
+| `npm run dev` | `tsx watch server.ts` | Desenvolvimento fullstack com hot-reload |
+| `npm run lint` | `tsc --noEmit` | Verificação estática de tipos TypeScript |
+| `npm test` | `vitest run` | Executa todos os testes unitários |
+| `npm run build` | `vite build && esbuild ...` | Build de produção (frontend PWA + `dist/server.cjs`) |
+| `npm start` | `node dist/server.cjs` | Inicia o servidor compilado |
+| `npm run user:test` | `tsx scripts/createTestUser.ts` | Cria usuário de teste com dados demonstrativos |
+| `npm run seed:mock` | `tsx scripts/seedMockData.ts` | Popula dados simulados |
+| `npm run db:export-categories` | `tsx scripts/exportCategoriesToDB.ts` | Exporta categorias padrão para o MongoDB |
+| `npm run db:export-all` | `tsx scripts/exportAllToDB.ts` | Exportação completa para o MongoDB |
+| `npm run clean` | `rm -rf dist server.js` | Remove artefatos de build |
 
-<div align="center">
-  <sub>Construído com React 19, TypeScript, Tailwind CSS v4, Express 5 e MongoDB.</sub>
-</div>
+---
+
+## Licença
+
+Distribuído sob a licença **MIT**.
