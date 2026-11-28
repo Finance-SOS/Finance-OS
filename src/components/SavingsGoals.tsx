@@ -561,8 +561,8 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                   }}
                   className={`shrink-0 min-w-52 max-w-68 text-left p-3 rounded-2xl border transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-slate-50 dark:bg-slate-800/90 border-2 shadow-sm'
-                      : 'bg-slate-50/50 dark:bg-[#0d1424] border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                      ? 'bg-zinc-50 dark:bg-zinc-800/90 border-2 shadow-sm'
+                      : 'bg-zinc-50/50 dark:bg-[#181b21] border-zinc-200/80 dark:border-[#242730] hover:border-zinc-300 dark:hover:border-zinc-700'
                   }`}
                   style={isSelected ? { borderColor: goal.color } : undefined}
                 >
@@ -572,12 +572,12 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                         className="w-2.5 h-2.5 rounded-full shrink-0"
                         style={{ backgroundColor: goal.color }}
                       />
-                      <span className="text-xs font-black text-slate-900 dark:text-white truncate">
+                      <span className="text-xs font-semibold text-zinc-900 dark:text-white truncate">
                         {goal.title}
                       </span>
                     </div>
                     <span
-                      className="text-[10px] font-black font-mono-numbers px-1.5 py-0.5 rounded-md shrink-0"
+                      className="text-[10px] font-bold font-mono-numbers px-1.5 py-0.5 rounded-md shrink-0"
                       style={{
                         backgroundColor: `${goal.color}20`,
                         color: goal.color,
@@ -586,11 +586,11 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                       {st.percentage.toFixed(0)}%
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-zinc-400 font-mono-numbers mb-1.5">
+                  <div className="flex items-center justify-between text-[10px] font-bold text-zinc-500 dark:text-zinc-400 font-mono-numbers mb-1.5">
                     <span>{formatCurrency(st.savedAmount)}</span>
                     <span>de {formatCurrency(st.targetAmount)}</span>
                   </div>
-                  <div className="w-full h-1.5 rounded-full bg-slate-200/80 dark:bg-slate-700/70 overflow-hidden">
+                  <div className="w-full h-1.5 rounded-full bg-zinc-200/80 dark:bg-zinc-700/70 overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all duration-300"
                       style={{
@@ -608,15 +608,15 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
 
       {/* 3. EMPTY STATE: INLINE PRE-BUILT TEMPLATES GALLERY */}
       {!activeGoal ? (
-        <div className="bg-white dark:bg-[#111726] border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6">
+        <div className="bg-white dark:bg-[#13151a] border border-zinc-200/80 dark:border-[#242730] rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
           <div className="text-center max-w-xl mx-auto space-y-2">
             <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shadow-xs">
               <PiggyBank className="w-7 h-7 stroke-[2]" />
             </div>
-            <h3 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
+            <h3 className="text-xl font-bold text-zinc-900 dark:text-white tracking-tight">
               Escolha uma Pré-Tabela para Começar a Guardar!
             </h3>
-            <p className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-zinc-400">
+            <p className="text-xs sm:text-sm font-semibold text-zinc-500 dark:text-zinc-400">
               Cada bloco representa um valor para depositar. Sempre que você guardar o dinheiro, clique no bloco correspondente para marcar e acompanhar seu progresso salvo no banco de dados.
             </p>
           </div>
@@ -625,12 +625,12 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
             {SAVINGS_TEMPLATES.map(tpl => (
               <div
                 key={tpl.id}
-                className="card-hover-fx bg-slate-50/80 dark:bg-[#0d1424] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-indigo-400/50 transition-all"
+                className="card-hover-fx bg-zinc-50/80 dark:bg-[#181b21] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-indigo-400/50 transition-all"
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full"
+                      className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full"
                       style={{
                         backgroundColor: `${tpl.color}18`,
                         color: tpl.color,
@@ -638,32 +638,32 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                     >
                       {tpl.badge}
                     </span>
-                    <span className="text-[11px] font-extrabold text-slate-400 dark:text-zinc-500 font-mono-numbers">
+                    <span className="text-[11px] font-semibold text-zinc-400 dark:text-zinc-500 font-mono-numbers">
                       {tpl.blockCount} blocos
                     </span>
                   </div>
 
                   <div>
-                    <h4 className="text-base font-black text-slate-900 dark:text-white">
+                    <h4 className="text-base font-semibold text-zinc-900 dark:text-white">
                       {tpl.title}
                     </h4>
-                    <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 mt-0.5">
+                    <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400 mt-0.5">
                       {tpl.subtitle}
                     </p>
                   </div>
 
-                  <p className="text-xs font-medium text-slate-600 dark:text-zinc-400 leading-relaxed">
+                  <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400 leading-relaxed">
                     {tpl.description}
                   </p>
                 </div>
 
-                <div className="pt-3 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-3">
+                <div className="pt-3 border-t border-zinc-200/70 dark:border-[#242730] flex items-center justify-between gap-3">
                   <div>
-                    <span className="text-[10px] font-bold uppercase text-slate-400 block">
+                    <span className="text-[10px] font-bold uppercase text-zinc-400 block">
                       Total da Meta
                     </span>
                     <span
-                      className="text-base font-black font-mono-numbers"
+                      className="text-base font-bold font-mono-numbers"
                       style={{ color: tpl.color }}
                     >
                       {formatCurrency(tpl.targetAmount)}
@@ -673,7 +673,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                   <button
                     type="button"
                     onClick={() => handleCreateFromTemplate(tpl)}
-                    className="px-4 py-2 rounded-xl text-white text-xs font-black shadow-sm hover:opacity-90 active:scale-95 transition-all cursor-pointer"
+                    className="px-4 py-2 rounded-xl text-white text-xs font-semibold shadow-sm hover:opacity-90 active:scale-95 transition-all cursor-pointer"
                     style={{ backgroundColor: tpl.color }}
                   >
                     Usar Tabela
@@ -685,26 +685,26 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
         </div>
       ) : (
         /* 4. ACTIVE GOAL INTERACTIVE DEPOSIT BLOCK TABLE */
-        <div className="bg-white dark:bg-[#111726] border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 sm:p-6 shadow-xs space-y-5">
+        <div className="bg-white dark:bg-[#13151a] border border-zinc-200/80 dark:border-[#242730] rounded-2xl p-5 sm:p-6 shadow-xs space-y-5">
           {/* Goal Header & Management Actions */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800/80">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-zinc-100 dark:border-[#242730]">
             <div className="space-y-1">
               <div className="flex items-center gap-2.5 flex-wrap">
                 <span
                   className="w-3.5 h-3.5 rounded-full shrink-0 shadow-xs"
                   style={{ backgroundColor: activeGoal.color }}
                 />
-                <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight">
+                <h3 className="text-lg sm:text-xl font-bold text-zinc-900 dark:text-white tracking-tight">
                   {activeGoal.title}
                 </h3>
                 {activeStats?.isCompleted && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                     <Trophy className="w-3 h-3" /> Meta Batida!
                   </span>
                 )}
               </div>
               {activeGoal.description && (
-                <p className="text-xs font-semibold text-slate-500 dark:text-zinc-400">
+                <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
                   {activeGoal.description}
                 </p>
               )}
@@ -716,7 +716,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                 type="button"
                 onClick={handlePickRandomBlock}
                 disabled={activeStats?.remainingBlocks === 0}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 disabled:opacity-40 text-amber-700 dark:text-amber-300 border border-amber-500/25 text-xs font-black transition-all cursor-pointer"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 disabled:opacity-40 text-amber-700 dark:text-amber-300 border border-amber-500/25 text-xs font-semibold transition-all cursor-pointer"
                 title="Sortear aleatoriamente um bloco pendente para guardar hoje"
               >
                 <Dices className="w-3.5 h-3.5" />
@@ -726,7 +726,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
               <button
                 type="button"
                 onClick={() => openEditGoalModal(activeGoal)}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-zinc-200 text-xs font-black transition-all cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-100 dark:bg-[#1c2028] hover:bg-zinc-200 dark:hover:bg-[#262a35] text-zinc-700 dark:text-zinc-200 text-xs font-semibold transition-all cursor-pointer"
                 title="Editar nome, descrição ou cor"
               >
                 <Edit2 className="w-3.5 h-3.5" />
@@ -739,14 +739,14 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                   <button
                     type="button"
                     onClick={() => handleResetGoalProgress(activeGoal)}
-                    className="px-2 py-1 rounded-lg bg-amber-600 text-white text-[11px] font-black cursor-pointer"
+                    className="px-2 py-1 rounded-lg bg-amber-600 text-white text-[11px] font-semibold cursor-pointer"
                   >
                     Sim
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmResetId(null)}
-                    className="px-2 py-1 rounded-lg text-slate-500 text-[11px] font-bold cursor-pointer"
+                    className="px-2 py-1 rounded-lg text-zinc-500 text-[11px] font-bold cursor-pointer"
                   >
                     Não
                   </button>
@@ -758,7 +758,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                     setConfirmResetId(activeGoal.id);
                     setConfirmDeleteId(null);
                   }}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/15 hover:text-amber-700 dark:hover:text-amber-300 text-slate-600 dark:text-zinc-300 text-xs font-black transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-100 dark:bg-[#1c2028] hover:bg-amber-500/15 hover:text-amber-700 dark:hover:text-amber-300 text-zinc-600 dark:text-zinc-300 text-xs font-semibold transition-all cursor-pointer"
                   title="Desmarcar todos os blocos desta tabela"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
@@ -772,14 +772,14 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                   <button
                     type="button"
                     onClick={() => handleDeleteGoal(activeGoal)}
-                    className="px-2 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-black cursor-pointer"
+                    className="px-2 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-semibold cursor-pointer"
                   >
                     Sim
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmDeleteId(null)}
-                    className="px-2 py-1 rounded-lg text-slate-500 text-[11px] font-bold cursor-pointer"
+                    className="px-2 py-1 rounded-lg text-zinc-500 text-[11px] font-bold cursor-pointer"
                   >
                     Não
                   </button>
@@ -791,7 +791,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                     setConfirmDeleteId(activeGoal.id);
                     setConfirmResetId(null);
                   }}
-                  className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/15 text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 transition-all cursor-pointer"
+                  className="p-2 rounded-xl bg-zinc-100 dark:bg-[#1c2028] hover:bg-rose-500/15 text-zinc-500 hover:text-rose-600 dark:hover:text-rose-400 transition-all cursor-pointer"
                   title="Excluir tabela"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -806,10 +806,10 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
               <button
                 type="button"
                 onClick={() => setBlockFilter('all')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                   blockFilter === 'all'
-                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-zinc-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 shadow-xs'
+                    : 'bg-zinc-100 dark:bg-zinc-800/80 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-[#262a35]'
                 }`}
               >
                 Todos ({activeStats?.totalBlocks || 0})
@@ -817,10 +817,10 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
               <button
                 type="button"
                 onClick={() => setBlockFilter('pending')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                   blockFilter === 'pending'
                     ? 'bg-amber-500 text-white shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-zinc-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    : 'bg-zinc-100 dark:bg-zinc-800/80 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-[#262a35]'
                 }`}
               >
                 Faltam ({activeStats?.remainingBlocks || 0})
@@ -828,10 +828,10 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
               <button
                 type="button"
                 onClick={() => setBlockFilter('saved')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                   blockFilter === 'saved'
                     ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-zinc-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    : 'bg-zinc-100 dark:bg-zinc-800/80 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-[#262a35]'
                 }`}
               >
                 Guardados ({activeStats?.savedBlocks || 0})
@@ -839,8 +839,8 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
             </div>
 
             <div className="flex items-center gap-1.5">
-              <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <div className="flex items-center bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-0.5">
+              <ArrowUpDown className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+              <div className="flex items-center bg-zinc-100 dark:bg-[#13151a] border border-zinc-200/80 dark:border-[#242730] rounded-xl p-0.5">
                 {[
                   { id: 'index' as BlockSort, label: 'Ordem' },
                   { id: 'asc' as BlockSort, label: 'Menor' },
@@ -850,10 +850,10 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                     key={opt.id}
                     type="button"
                     onClick={() => setBlockSort(opt.id)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition-all cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
                       blockSort === opt.id
-                        ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-white shadow-2xs'
-                        : 'text-slate-500 dark:text-zinc-400'
+                        ? 'bg-white dark:bg-[#1c2028] text-indigo-600 dark:text-white shadow-2xs'
+                        : 'text-zinc-500 dark:text-zinc-400'
                     }`}
                   >
                     {opt.label}
@@ -865,9 +865,9 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
 
           {/* INTERACTIVE BLOCKS TABLE GRID */}
           {displayedBlocks.length === 0 ? (
-            <div className="py-12 text-center space-y-2 rounded-2xl bg-slate-50/70 dark:bg-[#0d1424] border border-dashed border-slate-200 dark:border-slate-800">
+            <div className="py-12 text-center space-y-2 rounded-2xl bg-zinc-50/70 dark:bg-[#181b21] border border-dashed border-zinc-200 dark:border-[#242730]">
               <CheckCircle2 className="w-9 h-9 mx-auto text-emerald-500" />
-              <p className="text-sm font-black text-slate-800 dark:text-zinc-200">
+              <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
                 {blockFilter === 'pending'
                   ? 'Nenhum bloco pendente! Você completou todos os depósitos.'
                   : 'Nenhum bloco guardado ainda. Clique nos blocos em "Todos" para começar!'}
@@ -904,7 +904,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                         ? 'text-white shadow-md border-transparent'
                         : isHighlighted
                         ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 ring-2 ring-amber-400/60 shadow-lg animate-pulse'
-                        : 'bg-slate-50/90 dark:bg-[#0d1424] border-slate-200/90 dark:border-slate-800 hover:border-indigo-400/70 dark:hover:border-indigo-500/60 hover:bg-white dark:hover:bg-slate-800/80 hover:-translate-y-0.5 hover:shadow-sm'
+                        : 'bg-zinc-50/90 dark:bg-[#181b21] border-zinc-200/90 dark:border-[#242730] hover:border-indigo-400/70 dark:hover:border-indigo-500/60 hover:bg-white dark:hover:bg-[#1f232c]/80 hover:-translate-y-0.5 hover:shadow-sm'
                     }`}
                     style={
                       block.saved
@@ -917,8 +917,8 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                   >
                     <div className="flex items-center justify-between gap-1 w-full">
                       <span
-                        className={`text-[10px] font-black font-mono-numbers ${
-                          block.saved ? 'text-white/80' : 'text-slate-400 dark:text-zinc-500'
+                        className={`text-[10px] font-semibold font-mono-numbers ${
+                          block.saved ? 'text-white/80' : 'text-zinc-400 dark:text-zinc-500'
                         }`}
                       >
                         #{block.index}
@@ -928,14 +928,14 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                           <Check className="w-2.5 h-2.5 stroke-3 text-white" />
                         </span>
                       ) : (
-                        <span className="w-3.5 h-3.5 rounded-full border border-slate-300 dark:border-slate-700 group-hover:border-indigo-400 transition-colors" />
+                        <span className="w-3.5 h-3.5 rounded-full border border-zinc-300 dark:border-[#2f333e] group-hover:border-indigo-400 transition-colors" />
                       )}
                     </div>
 
                     <div className="mt-1.5">
                       <div
-                        className={`text-xs sm:text-[13px] font-black font-mono-numbers tracking-tight leading-tight truncate ${
-                          block.saved ? 'text-white' : 'text-slate-900 dark:text-zinc-100'
+                        className={`text-xs sm:text-[13px] font-semibold font-mono-numbers tracking-tight leading-tight truncate ${
+                          block.saved ? 'text-white' : 'text-zinc-900 dark:text-zinc-100'
                         }`}
                       >
                         {formatCurrency(block.amount)}
@@ -953,10 +953,10 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
           )}
 
           {/* Legend Footer */}
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] font-bold text-slate-500 dark:text-zinc-400">
+          <div className="pt-3 border-t border-zinc-100 dark:border-[#242730] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
             <div className="flex items-center gap-4 flex-wrap">
               <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+                <span className="w-3 h-3 rounded bg-zinc-200 dark:bg-[#1c2028] border border-zinc-300 dark:border-[#2f333e]" />
                 A guardar
               </span>
               <span className="flex items-center gap-1.5">
@@ -967,7 +967,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                 Guardado (clique novamente para desfazer)
               </span>
             </div>
-            <span className="font-mono-numbers text-slate-600 dark:text-zinc-300">
+            <span className="font-mono-numbers text-zinc-600 dark:text-zinc-300">
               {formatCurrency(activeStats?.savedAmount || 0)} / {formatCurrency(activeStats?.targetAmount || 0)}
             </span>
           </div>
@@ -977,24 +977,24 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
       {/* MODAL 1: PRE-BUILT TEMPLATES GALLERY */}
       <AnimatePresence>
         {isTemplatesModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/70 backdrop-blur-xs overflow-y-auto">
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-xs overflow-y-auto">
             <motion.div
               initial={{ opacity: 0, scale: 0.98, y: 24 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.98, y: 24 }}
               transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-              className="w-full max-w-4xl bg-white dark:bg-[#111726] border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden sm:my-auto max-h-[92dvh] sm:max-h-[90vh] flex flex-col pb-safe"
+              className="w-full max-w-4xl bg-white dark:bg-[#13151a] border-t sm:border border-zinc-200 dark:border-[#242730] rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden sm:my-auto max-h-[92dvh] sm:max-h-[90vh] flex flex-col pb-safe"
             >
-              <div className="px-6 py-5 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-3">
+              <div className="px-6 py-5 border-b border-zinc-200/70 dark:border-[#242730] flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                     <Sparkles className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                    <h3 className="text-base sm:text-lg font-bold text-zinc-900 dark:text-white">
                       Pré-Tabelas Prontas de Economia
                     </h3>
-                    <p className="text-xs font-semibold text-slate-500 dark:text-zinc-400">
+                    <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
                       Selecione um modelo pronto para adicionar à sua conta em 1 clique
                     </p>
                   </div>
@@ -1002,7 +1002,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                 <button
                   type="button"
                   onClick={() => setIsTemplatesModalOpen(false)}
-                  className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  className="p-2 rounded-xl text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-[#1f232c] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1012,12 +1012,12 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                 {SAVINGS_TEMPLATES.map(tpl => (
                   <div
                     key={tpl.id}
-                    className="bg-slate-50/80 dark:bg-[#0d1424] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-indigo-400/50 transition-all"
+                    className="bg-zinc-50/80 dark:bg-[#181b21] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-indigo-400/50 transition-all"
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
                         <span
-                          className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full"
+                          className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full"
                           style={{
                             backgroundColor: `${tpl.color}18`,
                             color: tpl.color,
@@ -1025,26 +1025,26 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                         >
                           {tpl.badge}
                         </span>
-                        <span className="text-[11px] font-black text-slate-400 font-mono-numbers">
+                        <span className="text-[11px] font-bold text-zinc-400 font-mono-numbers">
                           {tpl.blockCount} blocos • {formatCurrency(tpl.minBlock)} a {formatCurrency(tpl.maxBlock)}
                         </span>
                       </div>
 
-                      <h4 className="text-base font-black text-slate-900 dark:text-white">
+                      <h4 className="text-base font-semibold text-zinc-900 dark:text-white">
                         {tpl.title}
                       </h4>
-                      <p className="text-xs font-medium text-slate-600 dark:text-zinc-400 leading-relaxed">
+                      <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400 leading-relaxed">
                         {tpl.description}
                       </p>
                     </div>
 
-                    <div className="pt-3 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-3">
+                    <div className="pt-3 border-t border-zinc-200/70 dark:border-[#242730] flex items-center justify-between gap-3">
                       <div>
-                        <span className="text-[10px] font-bold uppercase text-slate-400 block">
+                        <span className="text-[10px] font-bold uppercase text-zinc-400 block">
                           Meta Final
                         </span>
                         <span
-                          className="text-base font-black font-mono-numbers"
+                          className="text-base font-bold font-mono-numbers"
                           style={{ color: tpl.color }}
                         >
                           {formatCurrency(tpl.targetAmount)}
@@ -1053,7 +1053,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                       <button
                         type="button"
                         onClick={() => handleCreateFromTemplate(tpl)}
-                        className="px-4 py-2 rounded-xl text-white text-xs font-black shadow-sm hover:opacity-90 active:scale-95 transition-all cursor-pointer"
+                        className="px-4 py-2 rounded-xl text-white text-xs font-semibold shadow-sm hover:opacity-90 active:scale-95 transition-all cursor-pointer"
                         style={{ backgroundColor: tpl.color }}
                       >
                         Criar com esta Tabela
@@ -1070,15 +1070,15 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
       {/* MODAL 2: CREATE CUSTOM TABLE / EDIT GOAL */}
       <AnimatePresence>
         {isCustomModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/70 backdrop-blur-xs overflow-y-auto">
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-xs overflow-y-auto">
             <motion.div
               initial={{ opacity: 0, scale: 0.98, y: 24 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.98, y: 24 }}
               transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-              className="w-full max-w-xl bg-white dark:bg-[#111726] border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden sm:my-auto max-h-[92dvh] sm:max-h-[90vh] flex flex-col pb-safe"
+              className="w-full max-w-xl bg-white dark:bg-[#13151a] border-t sm:border border-zinc-200 dark:border-[#242730] rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden sm:my-auto max-h-[92dvh] sm:max-h-[90vh] flex flex-col pb-safe"
             >
-              <div className="px-6 py-5 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
+              <div className="px-6 py-5 border-b border-zinc-200/70 dark:border-[#242730] flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div
                     className="w-10 h-10 rounded-2xl flex items-center justify-center text-white shadow-sm"
@@ -1087,10 +1087,10 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                     <PiggyBank className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-base font-black text-slate-900 dark:text-white">
+                    <h3 className="text-base font-semibold text-zinc-900 dark:text-white">
                       {editingGoal ? 'Editar Meta de Economia' : 'Criar Tabela Personalizada'}
                     </h3>
-                    <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">
+                    <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
                       {editingGoal
                         ? 'Altere título, descrição ou cor de destaque'
                         : 'Defina quantidade de blocos e valores para sua meta'}
@@ -1103,7 +1103,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                     setIsCustomModalOpen(false);
                     setEditingGoal(null);
                   }}
-                  className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  className="p-2 rounded-xl text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-[#1f232c] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1111,7 +1111,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
 
               <form onSubmit={handleSubmitCustomOrEdit} className="p-6 overflow-y-auto space-y-4">
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
                     Nome da Meta
                   </label>
                   <input
@@ -1120,12 +1120,12 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                     value={formTitle}
                     onChange={e => setFormTitle(e.target.value)}
                     placeholder="Ex: Viagem de Férias, Reserva de Emergência, Notebook Novo..."
-                    className="w-full rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                    className="w-full rounded-2xl bg-zinc-50 dark:bg-[#13151a] border border-zinc-200 dark:border-[#2f333e] px-3.5 py-2.5 text-xs font-bold text-zinc-900 dark:text-white outline-none focus:border-indigo-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
                     Descrição / Motivação (Opcional)
                   </label>
                   <input
@@ -1133,13 +1133,13 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                     value={formDescription}
                     onChange={e => setFormDescription(e.target.value)}
                     placeholder="Ex: Guardar toda semana até dezembro"
-                    className="w-full rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                    className="w-full rounded-2xl bg-zinc-50 dark:bg-[#13151a] border border-zinc-200 dark:border-[#2f333e] px-3.5 py-2.5 text-xs font-bold text-zinc-900 dark:text-white outline-none focus:border-indigo-500"
                   />
                 </div>
 
                 {/* Color selector */}
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-2">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2">
                     Cor da Tabela
                   </label>
                   <div className="flex flex-wrap gap-2">
@@ -1150,7 +1150,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                         onClick={() => setFormColor(c.id)}
                         title={c.label}
                         className={`w-8 h-8 rounded-xl flex items-center justify-center transition-transform cursor-pointer ${
-                          formColor === c.id ? 'scale-110 ring-2 ring-offset-2 ring-slate-900 dark:ring-white dark:ring-offset-[#111726]' : 'hover:scale-105'
+                          formColor === c.id ? 'scale-110 ring-2 ring-offset-2 ring-zinc-900 dark:ring-white dark:ring-offset-[#111726]' : 'hover:scale-105'
                         }`}
                         style={{ backgroundColor: c.id }}
                       >
@@ -1164,7 +1164,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                 {!editingGoal && (
                   <>
                     <div>
-                      <label className="block text-xs font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-2">
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2">
                         Formato dos Blocos
                       </label>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -1180,11 +1180,11 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                             className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
                               formMode === opt.id
                                 ? 'bg-indigo-600 text-white border-indigo-500 shadow-sm'
-                                : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-zinc-300'
+                                : 'bg-zinc-50 dark:bg-[#13151a] border-zinc-200 dark:border-[#2f333e] text-zinc-700 dark:text-zinc-300'
                             }`}
                           >
-                            <div className="text-xs font-black">{opt.label}</div>
-                            <div className={`text-[10px] font-semibold mt-0.5 ${formMode === opt.id ? 'text-indigo-100' : 'text-slate-400'}`}>
+                            <div className="text-xs font-semibold">{opt.label}</div>
+                            <div className={`text-[10px] font-semibold mt-0.5 ${formMode === opt.id ? 'text-indigo-100' : 'text-zinc-400'}`}>
                               {opt.desc}
                             </div>
                           </button>
@@ -1194,7 +1194,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                       <div>
-                        <label className="block text-xs font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1.5">
+                        <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
                           Quantidade de Blocos (2 a 365)
                         </label>
                         <input
@@ -1204,13 +1204,13 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                           required
                           value={formBlockCount}
                           onChange={e => setFormBlockCount(e.target.value)}
-                          className="w-full rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-xs font-black text-slate-900 dark:text-white outline-none focus:border-indigo-500 font-mono-numbers"
+                          className="w-full rounded-2xl bg-zinc-50 dark:bg-[#13151a] border border-zinc-200 dark:border-[#2f333e] px-3.5 py-2.5 text-xs font-bold text-zinc-900 dark:text-white outline-none focus:border-indigo-500 font-mono-numbers"
                         />
                       </div>
 
                       {formMode === 'equal' && (
                         <div>
-                          <label className="block text-xs font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1.5">
+                          <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
                             Valor Total da Meta (R$)
                           </label>
                           <input
@@ -1220,14 +1220,14 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                             required
                             value={formTargetAmount}
                             onChange={e => setFormTargetAmount(e.target.value)}
-                            className="w-full rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-xs font-black text-slate-900 dark:text-white outline-none focus:border-indigo-500 font-mono-numbers"
+                            className="w-full rounded-2xl bg-zinc-50 dark:bg-[#13151a] border border-zinc-200 dark:border-[#2f333e] px-3.5 py-2.5 text-xs font-bold text-zinc-900 dark:text-white outline-none focus:border-indigo-500 font-mono-numbers"
                           />
                         </div>
                       )}
 
                       {formMode === 'fixed_value' && (
                         <div>
-                          <label className="block text-xs font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1.5">
+                          <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
                             Valor de Cada Bloco (R$)
                           </label>
                           <input
@@ -1237,14 +1237,14 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                             required
                             value={formFixedAmount}
                             onChange={e => setFormFixedAmount(e.target.value)}
-                            className="w-full rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-xs font-black text-slate-900 dark:text-white outline-none focus:border-indigo-500 font-mono-numbers"
+                            className="w-full rounded-2xl bg-zinc-50 dark:bg-[#13151a] border border-zinc-200 dark:border-[#2f333e] px-3.5 py-2.5 text-xs font-bold text-zinc-900 dark:text-white outline-none focus:border-indigo-500 font-mono-numbers"
                           />
                         </div>
                       )}
 
                       {formMode === 'progressive' && (
                         <div>
-                          <label className="block text-xs font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1.5">
+                          <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
                             Incremento por Bloco (R$)
                           </label>
                           <input
@@ -1254,20 +1254,20 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                             required
                             value={formStepAmount}
                             onChange={e => setFormStepAmount(e.target.value)}
-                            className="w-full rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-xs font-black text-slate-900 dark:text-white outline-none focus:border-indigo-500 font-mono-numbers"
+                            className="w-full rounded-2xl bg-zinc-50 dark:bg-[#13151a] border border-zinc-200 dark:border-[#2f333e] px-3.5 py-2.5 text-xs font-bold text-zinc-900 dark:text-white outline-none focus:border-indigo-500 font-mono-numbers"
                           />
                         </div>
                       )}
                     </div>
 
                     {/* Live Preview Box */}
-                    <div className="rounded-2xl p-4 bg-slate-50 dark:bg-[#0d1424] border border-slate-200 dark:border-slate-800 space-y-2.5">
+                    <div className="rounded-2xl p-4 bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#242730] space-y-2.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
                           Prévia da Tabela Gerada
                         </span>
                         <span
-                          className="text-sm font-black font-mono-numbers"
+                          className="text-sm font-bold font-mono-numbers"
                           style={{ color: formColor }}
                         >
                           Total: {formatCurrency(customPreview.total)}
@@ -1277,13 +1277,13 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                         {customPreview.blocks.slice(0, 8).map(b => (
                           <span
                             key={b.index}
-                            className="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px] font-black font-mono-numbers text-slate-700 dark:text-zinc-200"
+                            className="px-2 py-1 rounded-lg bg-white dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-[10px] font-bold font-mono-numbers text-zinc-700 dark:text-zinc-200"
                           >
                             #{b.index} {formatCurrency(b.amount)}
                           </span>
                         ))}
                         {customPreview.blocks.length > 8 && (
-                          <span className="px-2 py-1 text-[10px] font-bold text-slate-400">
+                          <span className="px-2 py-1 text-[10px] font-bold text-zinc-400">
                             +{customPreview.blocks.length - 8} blocos...
                           </span>
                         )}
@@ -1299,13 +1299,13 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                       setIsCustomModalOpen(false);
                       setEditingGoal(null);
                     }}
-                    className="px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-zinc-300 text-xs font-black cursor-pointer"
+                    className="px-4 py-2.5 rounded-2xl bg-zinc-100 dark:bg-[#1c2028] text-zinc-600 dark:text-zinc-300 text-xs font-semibold cursor-pointer"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2.5 rounded-2xl text-white text-xs font-black uppercase tracking-wider shadow-md hover:opacity-95 cursor-pointer"
+                    className="px-5 py-2.5 rounded-2xl text-white text-xs font-semibold uppercase tracking-wider shadow-md hover:opacity-95 cursor-pointer"
                     style={{ backgroundColor: formColor }}
                   >
                     {editingGoal ? 'Salvar Alterações' : 'Criar Tabela'}

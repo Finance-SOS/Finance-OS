@@ -35,11 +35,11 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   render() {
     if (this.state.hasError) {
       return (
-        <div className="w-full max-w-lg mx-auto my-10 bg-white dark:bg-[#13151a] border border-rose-200 dark:border-rose-900/50 rounded-3xl p-6 text-center shadow-sm">
+        <div className="w-full max-w-lg mx-auto my-10 bg-white dark:bg-[#13151a] border border-rose-200 dark:border-rose-900/50 rounded-2xl p-6 text-center shadow-sm">
           <div className="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-4 border border-rose-500/20">
             <AlertTriangle className="w-6 h-6" />
           </div>
-          <h3 className="text-base font-black text-zinc-900 dark:text-zinc-100">
+          <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
             {this.props.fallbackTitle || 'Algo deu errado nesta tela'}
           </h3>
           <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mt-1.5 wrap-break-word">

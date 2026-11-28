@@ -297,7 +297,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen min-h-[100dvh] bg-[#f6f7f9] dark:bg-[#0b0c0f] text-zinc-900 dark:text-zinc-100 relative overflow-x-hidden antialiased flex flex-col">
+    <div className="min-h-screen min-h-[100dvh] bg-[#f7f8fa] dark:bg-[#0b0c0f] text-zinc-900 dark:text-zinc-100 relative overflow-x-hidden antialiased flex flex-col">
       {/* Top Header Component */}
       <Header
         currentTab={currentTab}
@@ -341,7 +341,7 @@ export default function App() {
           >
             {currentTab === 'overview' && (
               <ErrorBoundary fallbackTitle="Erro ao carregar o Painel Geral">
-                <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-slate-500">Carregando painel...</div>}>
+                <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-zinc-500">Carregando painel...</div>}>
                   <Dashboard 
                     transactions={transactions}
                     filteredTransactions={filteredTransactions}
@@ -365,7 +365,7 @@ export default function App() {
 
             {currentTab === 'transactions' && (
               <ErrorBoundary fallbackTitle="Erro ao carregar a tela de Faturas">
-                <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-slate-500">Carregando faturas...</div>}>
+                <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-zinc-500">Carregando faturas...</div>}>
                   <TransactionsTable 
                     transactions={filteredExpenses} 
                     onUpdate={handleUpdateTransaction} 
@@ -382,7 +382,7 @@ export default function App() {
 
             {currentTab === 'incomes' && (
               <ErrorBoundary fallbackTitle="Erro ao carregar a tela de Receitas">
-                <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-slate-500">Carregando receitas...</div>}>
+                <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-zinc-500">Carregando receitas...</div>}>
                   <IncomesTable
                     incomes={filteredIncomes}
                     onUpdate={handleUpdateTransaction}
@@ -398,7 +398,7 @@ export default function App() {
 
             {currentTab === 'planning' && (
               <ErrorBoundary fallbackTitle="Erro ao carregar Compras Futuras">
-                <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-slate-500">Carregando planejador de compras...</div>}>
+                <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-zinc-500">Carregando planejador de compras...</div>}>
                   <FuturePurchases
                     transactions={transactions}
                     currentMonthIncome={currentMonthIncome}
@@ -414,7 +414,7 @@ export default function App() {
 
             {currentTab === 'savings' && (
               <ErrorBoundary fallbackTitle="Erro ao carregar Metas de Economia">
-                <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-slate-500">Carregando metas de economia...</div>}>
+                <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-zinc-500">Carregando metas de economia...</div>}>
                   <SavingsGoals showToast={showToast} />
                 </Suspense>
               </ErrorBoundary>
@@ -422,7 +422,7 @@ export default function App() {
 
             {currentTab === 'settings' && (
               <ErrorBoundary fallbackTitle="Erro ao carregar Configurações">
-                <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-slate-500">Carregando configurações...</div>}>
+                <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-zinc-500">Carregando configurações...</div>}>
                   <Settings 
                     transactions={transactions} 
                     filteredTransactions={filteredTransactions} 
@@ -474,24 +474,24 @@ export default function App() {
       <AnimatePresence>
         {toast && (
           <motion.div
-            initial={{ opacity: 0, y: 24, scale: 0.94 }}
+            initial={{ opacity: 0, y: 20, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 16, scale: 0.94 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 28 }}
-            className={`fixed bottom-20 lg:bottom-6 left-3 right-3 sm:left-auto sm:right-6 sm:max-w-md z-50 flex flex-col overflow-hidden rounded-2xl shadow-2xl border bg-white/95 dark:bg-[#111726]/95 backdrop-blur-xl ${
+            exit={{ opacity: 0, y: 12, scale: 0.96 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className={`fixed bottom-20 lg:bottom-6 left-3 right-3 sm:left-auto sm:right-6 sm:max-w-md z-50 flex flex-col overflow-hidden rounded-xl shadow-lg border bg-white dark:bg-[#13151a] ${
               toast.type === 'success' 
-                ? 'border-emerald-500/40 text-emerald-950 dark:text-emerald-200' 
-                : 'border-rose-500/40 text-rose-950 dark:text-rose-200'
+                ? 'border-emerald-500/35 text-emerald-950 dark:text-emerald-200' 
+                : 'border-rose-500/35 text-rose-950 dark:text-rose-200'
             }`}
           >
-            <div className="flex items-center gap-3 px-4 py-3.5 sm:px-5 sm:py-4">
-              {toast.type === 'success' ? <CheckCircleIcon className="w-5 h-5 text-emerald-500 shrink-0" /> : <AlertCircleIcon className="w-5 h-5 text-rose-500 shrink-0" />}
-              <p className="text-xs font-bold flex-1 min-w-0 break-words sm:truncate pr-1 tracking-wide">{toast.message}</p>
-              <button onClick={() => setToast(null)} className="ml-1 opacity-70 hover:opacity-100 transition-opacity bg-slate-100 dark:bg-slate-800 rounded-full p-1 cursor-pointer shrink-0">
-                <XIcon className="w-4 h-4 text-slate-500" />
+            <div className="flex items-center gap-3 px-4 py-3">
+              {toast.type === 'success' ? <CheckCircleIcon className="w-4.5 h-4.5 text-emerald-500 shrink-0" /> : <AlertCircleIcon className="w-4.5 h-4.5 text-rose-500 shrink-0" />}
+              <p className="text-xs font-medium flex-1 min-w-0 break-words sm:truncate pr-1">{toast.message}</p>
+              <button onClick={() => setToast(null)} className="ml-1 opacity-70 hover:opacity-100 transition-opacity bg-zinc-100 dark:bg-[#1c2028] rounded-md p-1 cursor-pointer shrink-0">
+                <XIcon className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
               </button>
             </div>
-            <div className="h-1 w-full bg-slate-100 dark:bg-slate-800">
+            <div className="h-0.5 w-full bg-zinc-100 dark:bg-[#1f232c]">
               <div className={`h-full ${toast.type === 'success' ? 'bg-emerald-500' : 'bg-rose-500'}`} style={{ animation: 'progress 3s linear forwards' }} />
             </div>
           </motion.div>

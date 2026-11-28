@@ -18,29 +18,29 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
     <div className="space-y-6 animate-in fade-in">
       
       {/* Header da Seção */}
-      <div className="flex items-center justify-between pb-2 border-b border-slate-200/60 dark:border-slate-800">
+      <div className="flex items-center justify-between pb-2 border-b border-zinc-200/60 dark:border-[#242730]">
         <div>
-          <h2 className="text-lg font-black text-slate-900 dark:text-zinc-100 flex items-center gap-2">
+          <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
             <Palette className="w-5 h-5 text-indigo-500" />
             Aparência & Preferências Visuais
           </h2>
-          <p className="text-xs font-bold text-slate-500 dark:text-zinc-400">
+          <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400">
             Ajuste o esquema de cores de destaque, moeda padrão e visibilidade de valores.
           </p>
         </div>
       </div>
 
       {/* Card 1: Tema de Cor de Acento */}
-      <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-4">
-        <div className="flex items-center gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
+      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-6 shadow-sm space-y-4">
+        <div className="flex items-center gap-3 pb-3 border-b border-zinc-200/50 dark:border-white/10">
           <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
             <Sparkles className="w-5 h-5 stroke-[2.5]" />
           </div>
           <div>
-            <h3 className="text-sm font-black text-slate-900 dark:text-zinc-100">
+            <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
               Cor de Acento do Sistema
             </h3>
-            <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">
+            <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
               Define a tonalidade principal aplicada em botões, destaques e iluminações
             </p>
           </div>
@@ -66,8 +66,8 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
                 }}
                 className={`relative p-3.5 rounded-2xl text-center flex flex-col items-center gap-2 transition-all duration-300 cursor-pointer border overflow-hidden group ${
                   isSelected
-                    ? 'bg-slate-50 dark:bg-slate-800/90 border-2 shadow-md -translate-y-0.5'
-                    : 'bg-slate-50/80 dark:bg-[#0d1424] border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:-translate-y-0.5'
+                    ? 'bg-zinc-50 dark:bg-zinc-800/90 border-2 shadow-md -translate-y-0.5'
+                    : 'bg-zinc-50/80 dark:bg-[#181b21] border border-zinc-200 dark:border-[#242730] hover:border-zinc-300 dark:hover:border-zinc-700 hover:-translate-y-0.5'
                 }`}
                 style={isSelected ? { borderColor: t.color, boxShadow: `0 8px 20px -6px ${t.color}40` } : {}}
               >
@@ -86,8 +86,8 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
                   {isSelected && <Check className="w-4 h-4 text-white stroke-3 animate-in zoom-in-50 duration-200" />}
                 </div>
                 <div className="relative z-10">
-                  <span className="text-xs font-black block text-slate-900 dark:text-zinc-100">{t.label}</span>
-                  <span className="text-[10px] font-bold text-slate-500 dark:text-zinc-400 block mt-0.5">{t.desc}</span>
+                  <span className="text-xs font-semibold block text-zinc-900 dark:text-zinc-100">{t.label}</span>
+                  <span className="text-[10px] font-bold text-zinc-500 dark:text-zinc-400 block mt-0.5">{t.desc}</span>
                 </div>
               </button>
             );
@@ -96,16 +96,16 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
       </div>
 
       {/* Card 2: Moeda Principal */}
-      <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-4">
-        <div className="flex items-center gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
+      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-6 shadow-sm space-y-4">
+        <div className="flex items-center gap-3 pb-3 border-b border-zinc-200/50 dark:border-white/10">
           <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
             <Globe className="w-5 h-5 stroke-[2.5]" />
           </div>
           <div>
-            <h3 className="text-sm font-black text-slate-900 dark:text-zinc-100">
+            <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
               Moeda Principal do Sistema
             </h3>
-            <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">
+            <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
               Formatação monetária exibida nos cards, faturas e relatórios
             </p>
           </div>
@@ -129,15 +129,15 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
                 }}
                 className={`p-4 text-center rounded-2xl transition-all cursor-pointer border ${
                   isSelected
-                    ? 'bg-indigo-600 text-white shadow-md border-t border-white/40 ring-2 ring-indigo-500/20'
-                    : 'bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-zinc-300 hover:bg-white dark:hover:bg-slate-700'
+                    ? 'bg-indigo-600 text-white shadow-md ring-2 ring-indigo-500/20'
+                    : 'bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-[#2f333e] text-zinc-700 dark:text-zinc-300 hover:bg-white dark:hover:bg-[#262a35]'
                 }`}
               >
-                <span className={`text-base font-black block font-mono-numbers ${isSelected ? 'text-white' : 'text-indigo-600 dark:text-indigo-400'}`}>
+                <span className={`text-base font-semibold block font-mono-numbers ${isSelected ? 'text-white' : 'text-indigo-600 dark:text-indigo-400'}`}>
                   {c.symbol}
                 </span>
-                <span className="text-xs font-black block mt-1">{c.label}</span>
-                <span className={`text-[10px] font-bold block mt-0.5 ${isSelected ? 'text-indigo-100' : 'text-slate-400'}`}>
+                <span className="text-xs font-semibold block mt-1">{c.label}</span>
+                <span className={`text-[10px] font-bold block mt-0.5 ${isSelected ? 'text-indigo-100' : 'text-zinc-400'}`}>
                   Ex: {c.example}
                 </span>
               </button>
@@ -150,28 +150,28 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         
         {/* Modo Privacidade */}
-        <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm flex flex-col justify-between gap-4">
+        <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-6 shadow-sm flex flex-col justify-between gap-4">
           <div className="space-y-2">
-            <div className="flex items-center gap-3 pb-2 border-b border-slate-200/50 dark:border-white/10">
+            <div className="flex items-center gap-3 pb-2 border-b border-zinc-200/50 dark:border-white/10">
               <div className="p-2 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
                 {preferences.privacyMode ? <EyeOff className="w-5 h-5 text-rose-500" /> : <Eye className="w-5 h-5 text-indigo-500" />}
               </div>
               <div>
-                <h3 className="text-sm font-black text-slate-900 dark:text-zinc-100">
+                <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                   Modo Privacidade
                 </h3>
-                <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">
+                <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
                   Oculta valores na tela
                 </p>
               </div>
             </div>
-            <p className="text-xs text-slate-600 dark:text-zinc-400 font-medium">
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 font-medium">
               Substitui todos os saldos e lançamentos por <code className="text-indigo-600 dark:text-indigo-400 font-mono font-bold bg-indigo-500/10 px-1 py-0.5 rounded">R$ •••••••</code>, ideal para usar em locais públicos.
             </p>
           </div>
 
           <div className="pt-2 flex items-center justify-between">
-            <span className="text-xs font-black text-slate-700 dark:text-zinc-300">
+            <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
               {preferences.privacyMode ? 'Modo Privacidade Ativado' : 'Modo Privacidade Desativado'}
             </span>
             <button
@@ -181,7 +181,7 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
                 setHasUnsavedChanges(true);
               }}
               className={`w-14 h-7 rounded-full transition-all relative p-1 cursor-pointer shrink-0 ${
-                preferences.privacyMode ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-zinc-700'
+                preferences.privacyMode ? 'bg-indigo-600' : 'bg-zinc-300 dark:bg-zinc-700'
               }`}
             >
               <div className={`w-5 h-5 rounded-full bg-white shadow-md transition-all ${preferences.privacyMode ? 'translate-x-7' : 'translate-x-0'}`} />
@@ -190,27 +190,27 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
         </div>
 
         {/* Alerta de Vencimento */}
-        <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm flex flex-col justify-between gap-4">
+        <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-6 shadow-sm flex flex-col justify-between gap-4">
           <div className="space-y-2">
-            <div className="flex items-center gap-3 pb-2 border-b border-slate-200/50 dark:border-white/10">
+            <div className="flex items-center gap-3 pb-2 border-b border-zinc-200/50 dark:border-white/10">
               <div className="p-2 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
                 <Bell className="w-5 h-5 stroke-[2.5]" />
               </div>
               <div>
-                <h3 className="text-sm font-black text-slate-900 dark:text-zinc-100">
+                <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                   Alerta de Vencimento
                 </h3>
-                <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">
+                <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
                   Aviso prévio para faturas pendentes
                 </p>
               </div>
             </div>
-            <p className="text-xs text-slate-600 dark:text-zinc-400 font-medium">
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 font-medium">
               Quantidade de dias de antecedência para destacar faturas prestes a vencer em amarelo na lista.
             </p>
           </div>
 
-          <div className="grid grid-cols-4 gap-1.5 bg-slate-100 dark:bg-[#0a0f1d] p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800">
+          <div className="grid grid-cols-4 gap-1.5 bg-zinc-100 dark:bg-[#181b21] p-1.5 rounded-2xl border border-zinc-200 dark:border-[#242730]">
             {[3, 5, 7, 10].map(days => (
               <button
                 key={days}
@@ -219,10 +219,10 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
                   updatePreferences({ reminderDays: days });
                   setHasUnsavedChanges(true);
                 }}
-                className={`py-2 px-2 text-xs font-black rounded-xl transition-all cursor-pointer whitespace-nowrap text-center ${
+                className={`py-2 px-2 text-xs font-semibold rounded-xl transition-all cursor-pointer whitespace-nowrap text-center ${
                   preferences.reminderDays === days
-                    ? 'bg-indigo-600 text-white shadow-xs border-t border-white/40'
-                    : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
                 }`}
               >
                 {days} dias

@@ -53,14 +53,14 @@ export const FoldersSummaryCard: React.FC<FoldersSummaryCardProps> = ({
   };
 
   return (
-    <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-2xs">
+    <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl sm:rounded-2xl p-4 sm:p-6 shadow-2xs">
       <div className="flex items-center justify-between gap-3 pb-4 border-b border-zinc-100 dark:border-[#20232b]">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center border border-violet-500/20">
             <Folder className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-sm sm:text-base font-black text-zinc-900 dark:text-zinc-100">
+            <h3 className="text-sm sm:text-base font-semibold text-zinc-900 dark:text-zinc-100">
               Resumo por Pasta / Projeto
             </h3>
             <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
@@ -95,7 +95,7 @@ export const FoldersSummaryCard: React.FC<FoldersSummaryCardProps> = ({
                         if (e.key === 'Enter') commitRename(folder.name);
                         if (e.key === 'Escape') setRenamingFolder(null);
                       }}
-                      className="flex-1 min-w-0 bg-white dark:bg-[#0a0f1d] border border-violet-500/50 rounded-lg px-2 py-1 text-xs font-bold text-zinc-900 dark:text-white outline-none"
+                      className="flex-1 min-w-0 bg-white dark:bg-[#181b21] border border-violet-500/50 rounded-lg px-2 py-1 text-xs font-bold text-zinc-900 dark:text-white outline-none"
                     />
                     <button
                       type="button"
@@ -118,7 +118,7 @@ export const FoldersSummaryCard: React.FC<FoldersSummaryCardProps> = ({
                   <>
                     <div className="flex items-center gap-2 min-w-0">
                       <Folder className="w-4 h-4 text-violet-500 shrink-0" />
-                      <span className="text-xs font-black text-zinc-900 dark:text-zinc-100 truncate">
+                      <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
                         {folder.name}
                       </span>
                     </div>
@@ -157,7 +157,7 @@ export const FoldersSummaryCard: React.FC<FoldersSummaryCardProps> = ({
                     <span className="text-zinc-500 dark:text-zinc-400 font-semibold">
                       Faturas ({folder.expenseCount})
                     </span>
-                    <span className="font-mono-numbers font-black text-rose-600 dark:text-rose-400">
+                    <span className="font-mono-numbers font-bold text-rose-600 dark:text-rose-400">
                       -{formatCurrency(folder.expense)}
                     </span>
                   </div>
@@ -167,7 +167,7 @@ export const FoldersSummaryCard: React.FC<FoldersSummaryCardProps> = ({
                     <span className="text-zinc-500 dark:text-zinc-400 font-semibold">
                       Receitas ({folder.incomeCount})
                     </span>
-                    <span className="font-mono-numbers font-black text-emerald-600 dark:text-emerald-400">
+                    <span className="font-mono-numbers font-bold text-emerald-600 dark:text-emerald-400">
                       +{formatCurrency(folder.income)}
                     </span>
                   </div>
@@ -182,7 +182,7 @@ export const FoldersSummaryCard: React.FC<FoldersSummaryCardProps> = ({
                   <button
                     type="button"
                     onClick={() => onFilterByFolder(folder.name)}
-                    className="inline-flex items-center gap-1 font-extrabold text-violet-600 dark:text-violet-400 hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 font-semibold text-violet-600 dark:text-violet-400 hover:underline cursor-pointer"
                   >
                     <span>Ver faturas</span>
                     <ArrowRight className="w-3 h-3" />

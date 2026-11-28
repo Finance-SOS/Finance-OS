@@ -42,14 +42,14 @@ export const AccountsBalanceCard: React.FC<AccountsBalanceCardProps> = ({ filter
   if (accountStats.length === 0) return null;
 
   return (
-    <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-2xs">
+    <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl sm:rounded-2xl p-4 sm:p-6 shadow-2xs">
       <div className="flex items-center justify-between gap-3 pb-4 border-b border-zinc-100 dark:border-[#20232b]">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-500/20">
             <CreditCard className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-sm sm:text-base font-black text-zinc-900 dark:text-zinc-100">
+            <h3 className="text-sm sm:text-base font-semibold text-zinc-900 dark:text-zinc-100">
               Movimentação & Saldo por Conta
             </h3>
             <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
@@ -74,7 +74,7 @@ export const AccountsBalanceCard: React.FC<AccountsBalanceCardProps> = ({ filter
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: acc.color }} />
-                  <span className="text-xs font-extrabold text-zinc-900 dark:text-zinc-100 truncate">
+                  <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
                     {acc.label}
                   </span>
                 </div>
@@ -84,11 +84,11 @@ export const AccountsBalanceCard: React.FC<AccountsBalanceCardProps> = ({ filter
               </div>
 
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-[10px] font-black uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                   Saldo líquido
                 </span>
                 <span
-                  className={`text-base font-black font-mono-numbers ${
+                  className={`text-base font-semibold font-mono-numbers ${
                     isPositive ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
                   }`}
                 >

@@ -35,7 +35,7 @@ export const STATUS_CONFIG: Record<
   },
   postponed: {
     label: 'Adiada',
-    badgeClass: 'bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30',
+    badgeClass: 'bg-zinc-500/15 text-zinc-700 dark:text-zinc-300 border-zinc-500/30',
   },
   purchased: {
     label: 'Comprada / Lançada',

@@ -124,6 +124,12 @@
   --font-app-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-app-display: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-app-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --surface-canvas: #f7f8fa;
+  --surface-card: #ffffff;
+  --surface-subtle: #f4f4f5;
+  --surface-elevated: #ffffff;
+  --border-hairline: #e4e4e7;
+  --border-strong: #d4d4d8;
   --chart-grid: rgba(228, 228, 231, 0.8);
   --chart-text: #71717a;
   --tooltip-bg: #ffffff;
@@ -133,6 +139,12 @@
 }
 
 .dark {
+  --surface-canvas: #0b0c0f;
+  --surface-card: #13151a;
+  --surface-subtle: #181b21;
+  --surface-elevated: #1c2028;
+  --border-hairline: #242730;
+  --border-strong: #2f333e;
   --chart-grid: rgba(39, 39, 42, 0.85);
   --chart-text: #a1a1aa;
   --tooltip-bg: #14161b;
@@ -152,7 +164,7 @@ html.theme-transitioning *:not(.no-theme-transition) {
 
 body {
   font-family: var(--font-app-sans);
-  background-color: #f6f7f9;
+  background-color: var(--surface-canvas);
   color: #09090b;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-tap-highlight-color: transparent;
@@ -161,40 +173,8 @@ body {
 }
 
 .dark body {
-  background-color: #0b0c0f;
+  background-color: var(--surface-canvas);
   color: #f4f4f5;
-}
-
-/* Harmonize legacy dark navy utility classes to crisp neutral obsidian surfaces */
-.dark .dark\:bg-\[\#090d16\] {
-  background-color: #0b0c0f;
-}
-
-.dark .dark\:bg-\[\#111726\],
-.dark .dark\:bg-\[\#111728\] {
-  background-color: #13151a;
-}
-
-.dark .dark\:bg-\[\#0d1424\],
-.dark .dark\:bg-\[\#0b101c\],
-.dark .dark\:bg-\[\#0b101d\],
-.dark .dark\:bg-\[\#0a0f1d\],
-.dark .dark\:bg-\[\#0c1220\],
-.dark .dark\:bg-\[\#0f1523\],
-.dark .dark\:bg-\[\#0f172a\] {
-  background-color: #181b21;
-}
-
-.dark .dark\:border-slate-800,
-.dark .dark\:border-slate-800\/80,
-.dark .dark\:border-slate-800\/60 {
-  border-color: #242730;
-}
-
-.dark .dark\:border-slate-700,
-.dark .dark\:border-slate-700\/80,
-.dark .dark\:border-slate-700\/85 {
-  border-color: #2f333e;
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -209,17 +189,20 @@ h1, h2, h3, h4, h5, h6 {
   letter-spacing: -0.015em;
 }
 
-/* Clean Card Surface Utility */
+/* Clean Mercury/Linear Card Surface Utilities */
 @utility surface-card {
-  background-color: #ffffff;
-  border: 1px solid #e4e4e7;
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-hairline);
   box-shadow: 0 1px 2px rgba(9, 9, 11, 0.03);
 }
 
 .dark .surface-card {
-  background-color: #13151a;
-  border-color: #242730;
   box-shadow: none;
+}
+
+@utility surface-subtle {
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
 }
 
 input[type="number"]::-webkit-outer-spin-button,

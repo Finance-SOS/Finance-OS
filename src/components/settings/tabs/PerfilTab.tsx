@@ -186,20 +186,20 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
     <div className="space-y-6 animate-in fade-in">
       
       {/* Header da Seção */}
-      <div className="flex items-center justify-between pb-2 border-b border-slate-200/60 dark:border-slate-800">
+      <div className="flex items-center justify-between pb-2 border-b border-zinc-200/60 dark:border-[#242730]">
         <div>
-          <h2 className="text-lg font-black text-slate-900 dark:text-zinc-100 flex items-center gap-2">
+          <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
             <User className="w-5 h-5 text-indigo-500" />
             Personalização do Perfil
           </h2>
-          <p className="text-xs font-bold text-slate-500 dark:text-zinc-400">
+          <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400">
             Configure seu nome de exibição, foto ou avatar ilustrado e informações de contato salvos diretamente no banco de dados.
           </p>
         </div>
 
         {/* Feedback Rápido */}
         {saveSuccess && (
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-black animate-in fade-in">
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold animate-in fade-in">
             <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
             <span>Salvo no Banco!</span>
           </div>
@@ -219,16 +219,16 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
         <div className="lg:col-span-7 space-y-6">
           
           {/* Card: Foto de Perfil & Avatares */}
-          <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-5">
-            <div className="flex items-center gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
+          <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-6 shadow-sm space-y-5">
+            <div className="flex items-center gap-3 pb-3 border-b border-zinc-200/50 dark:border-white/10">
               <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
                 <Camera className="w-5 h-5 stroke-[2.5]" />
               </div>
               <div>
-                <h3 className="text-sm font-black text-slate-900 dark:text-zinc-100">
+                <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                   Foto de Exibição & Avatar
                 </h3>
-                <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">
+                <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
                   Faça upload de uma foto pessoal ou escolha um avatar estilizado
                 </p>
               </div>
@@ -239,7 +239,7 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
               
               {/* Foto Circular / Quadrada Arredondada */}
               <div className="relative group shrink-0">
-                <div className="w-24 h-24 rounded-3xl overflow-hidden bg-linear-to-tr from-indigo-600 via-indigo-500 to-violet-600 flex items-center justify-center text-white text-3xl font-black shadow-lg shadow-indigo-500/20 border-2 border-white dark:border-slate-800">
+                <div className="w-24 h-24 rounded-2xl overflow-hidden bg-linear-to-tr from-indigo-600 via-indigo-500 to-violet-600 flex items-center justify-center text-white text-3xl font-bold shadow-lg border-2 border-white dark:border-[#242730]">
                   {avatar ? (
                     <img 
                       src={avatar} 
@@ -255,7 +255,7 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="absolute inset-0 rounded-3xl bg-black/50 text-white flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer backdrop-blur-2xs"
+                  className="absolute inset-0 rounded-2xl bg-black/50 text-white flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer backdrop-blur-2xs"
                   title="Alterar foto"
                 >
                   <Camera className="w-6 h-6 mb-1" />
@@ -274,10 +274,10 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
               {/* Controles de Foto */}
               <div className="flex-1 space-y-3 text-center sm:text-left">
                 <div>
-                  <h4 className="text-xs font-black text-slate-900 dark:text-zinc-100">
+                  <h4 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                     Sua Imagem Atual
                   </h4>
-                  <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
                     Formatos aceitos: JPG, PNG ou WebP. Cortada e otimizada automaticamente.
                   </p>
                 </div>
@@ -286,7 +286,7 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-sm transition-all cursor-pointer active:scale-95"
+                    className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-all cursor-pointer active:scale-95"
                   >
                     <UploadCloud className="w-3.5 h-3.5 stroke-[2.5]" />
                     <span>Upload de Foto</span>
@@ -296,7 +296,7 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                     <button
                       type="button"
                       onClick={handleRemoveAvatar}
-                      className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-600 dark:text-zinc-300 hover:text-rose-600 dark:hover:text-rose-400 text-xs font-bold transition-all cursor-pointer border border-slate-200 dark:border-slate-700"
+                      className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-100 dark:bg-[#1c2028] hover:bg-rose-50 dark:hover:bg-rose-950/40 text-zinc-600 dark:text-zinc-300 hover:text-rose-600 dark:hover:text-rose-400 text-xs font-bold transition-all cursor-pointer border border-zinc-200 dark:border-[#2f333e]"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Remover Foto</span>
@@ -307,8 +307,8 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
             </div>
 
             {/* Galeria de Avatares Predefinidos */}
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
-              <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400 block mb-2.5">
+            <div className="pt-3 border-t border-zinc-100 dark:border-[#242730]">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 block mb-2.5">
                 Ou selecione um avatar predefinido
               </span>
 
@@ -323,7 +323,7 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                       className={`relative flex flex-col items-center p-2 rounded-2xl border transition-all cursor-pointer group ${
                         isSelected 
                           ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 ring-2 ring-indigo-500/30' 
-                          : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50'
+                          : 'border-zinc-200 dark:border-[#242730] hover:border-zinc-300 dark:hover:border-zinc-700 bg-zinc-50/50 dark:bg-[#13151a]/50'
                       }`}
                       title={p.label}
                     >
@@ -332,7 +332,7 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                         alt={p.label} 
                         className="w-10 h-10 rounded-xl shadow-xs group-hover:scale-105 transition-transform" 
                       />
-                      <span className="text-[10px] font-bold text-slate-600 dark:text-zinc-300 mt-1 truncate max-w-full">
+                      <span className="text-[10px] font-bold text-zinc-600 dark:text-zinc-300 mt-1 truncate max-w-full">
                         {p.label.split(' ')[0]}
                       </span>
                       {isSelected && (
@@ -348,16 +348,16 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
           </div>
 
           {/* Card: Dados Textuais do Perfil */}
-          <form onSubmit={handleSaveProfile} className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-4">
-            <div className="flex items-center gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
+          <form onSubmit={handleSaveProfile} className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-6 shadow-sm space-y-4">
+            <div className="flex items-center gap-3 pb-3 border-b border-zinc-200/50 dark:border-white/10">
               <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
                 <Sparkles className="w-5 h-5 stroke-[2.5]" />
               </div>
               <div>
-                <h3 className="text-sm font-black text-slate-900 dark:text-zinc-100">
+                <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                   Dados Pessoais & Apresentação
                 </h3>
-                <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">
+                <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
                   Informações que identificam seu perfil e aparecem no topo do painel
                 </p>
               </div>
@@ -367,7 +367,7 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
               
               {/* Nome Completo */}
               <div className="space-y-1.5 sm:col-span-2">
-                <label className="text-xs font-black text-slate-700 dark:text-zinc-200 flex items-center gap-1.5">
+                <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-200 flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5 text-indigo-500" />
                   Nome de Exibição
                 </label>
@@ -376,15 +376,15 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                   value={name}
                   onChange={(e) => handleFieldChange('name', e.target.value)}
                   placeholder="Ex: Rafael Moura"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-slate-900 dark:text-zinc-100 text-xs font-bold focus:outline-hidden focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all placeholder:text-slate-400"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-[#2f333e] bg-zinc-50 dark:bg-[#13151a]/60 text-zinc-900 dark:text-zinc-100 text-xs font-bold focus:outline-hidden focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all placeholder:text-zinc-400"
                 />
               </div>
 
               {/* E-mail (Fixo/Verificado) */}
               <div className="space-y-1.5">
-                <label className="text-xs font-black text-slate-700 dark:text-zinc-200 flex items-center justify-between">
+                <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-200 flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
-                    <Mail className="w-3.5 h-3.5 text-slate-400" />
+                    <Mail className="w-3.5 h-3.5 text-zinc-400" />
                     E-mail da Conta
                   </span>
                   <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5">
@@ -396,14 +396,14 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                   value={email}
                   disabled
                   readOnly
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-800/50 text-slate-500 dark:text-zinc-400 text-xs font-medium cursor-not-allowed"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200/80 dark:border-[#242730] bg-zinc-100/80 dark:bg-zinc-800/50 text-zinc-500 dark:text-zinc-400 text-xs font-medium cursor-not-allowed"
                   title="O e-mail da conta é vinculado ao login de acesso"
                 />
               </div>
 
               {/* Telefone / WhatsApp */}
               <div className="space-y-1.5">
-                <label className="text-xs font-black text-slate-700 dark:text-zinc-200 flex items-center gap-1.5">
+                <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-200 flex items-center gap-1.5">
                   <Phone className="w-3.5 h-3.5 text-indigo-500" />
                   Telefone / WhatsApp
                 </label>
@@ -412,13 +412,13 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                   value={phone}
                   onChange={(e) => handleFieldChange('phone', e.target.value)}
                   placeholder="Ex: (11) 98765-4321"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-slate-900 dark:text-zinc-100 text-xs font-bold focus:outline-hidden focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all placeholder:text-slate-400"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-[#2f333e] bg-zinc-50 dark:bg-[#13151a]/60 text-zinc-900 dark:text-zinc-100 text-xs font-bold focus:outline-hidden focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all placeholder:text-zinc-400"
                 />
               </div>
 
               {/* Ocupação / Cargo */}
               <div className="space-y-1.5 sm:col-span-2">
-                <label className="text-xs font-black text-slate-700 dark:text-zinc-200 flex items-center gap-1.5">
+                <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-200 flex items-center gap-1.5">
                   <Briefcase className="w-3.5 h-3.5 text-indigo-500" />
                   Profissão / Ocupação Principal
                 </label>
@@ -427,13 +427,13 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                   value={occupation}
                   onChange={(e) => handleFieldChange('occupation', e.target.value)}
                   placeholder="Ex: Engenheiro de Software, Consultor Financeiro, Empreendedor..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-slate-900 dark:text-zinc-100 text-xs font-bold focus:outline-hidden focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all placeholder:text-slate-400"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-[#2f333e] bg-zinc-50 dark:bg-[#13151a]/60 text-zinc-900 dark:text-zinc-100 text-xs font-bold focus:outline-hidden focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all placeholder:text-zinc-400"
                 />
               </div>
 
               {/* Biografia / Lema Financeiro */}
               <div className="space-y-1.5 sm:col-span-2">
-                <label className="text-xs font-black text-slate-700 dark:text-zinc-200 flex items-center gap-1.5">
+                <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-200 flex items-center gap-1.5">
                   <Quote className="w-3.5 h-3.5 text-indigo-500" />
                   Biografia / Objetivo Financeiro
                 </label>
@@ -442,17 +442,17 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                   value={bio}
                   onChange={(e) => handleFieldChange('bio', e.target.value)}
                   placeholder="Ex: Foco no controle de gastos recorrentes, construção de reserva de emergência e investimentos de longo prazo."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-slate-900 dark:text-zinc-100 text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all placeholder:text-slate-400 resize-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-[#2f333e] bg-zinc-50 dark:bg-[#13151a]/60 text-zinc-900 dark:text-zinc-100 text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all placeholder:text-zinc-400 resize-none"
                 />
               </div>
             </div>
 
             {/* Botão de Salvar Alterações */}
-            <div className="pt-4 flex items-center justify-end gap-3 border-t border-slate-100 dark:border-slate-800">
+            <div className="pt-4 flex items-center justify-end gap-3 border-t border-zinc-100 dark:border-[#242730]">
               <button
                 type="submit"
                 disabled={isSaving}
-                className="flex items-center gap-2 px-6 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-black shadow-md shadow-indigo-500/25 transition-all cursor-pointer active:scale-95"
+                className="flex items-center gap-2 px-6 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-semibold shadow-md transition-all cursor-pointer active:scale-95"
               >
                 {isSaving ? (
                   <>
@@ -478,17 +478,17 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
         {/* Coluna 2: Live Card Preview / Identidade Financeira (5 colunas) */}
         <div className="lg:col-span-5 space-y-4 sticky top-6">
           <div className="flex items-center justify-between px-1">
-            <span className="text-xs font-black text-slate-700 dark:text-zinc-300 uppercase tracking-wider flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 uppercase tracking-wider flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-amber-500" />
               Pré-visualização do Perfil
             </span>
-            <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500">
+            <span className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500">
               Tempo Real
             </span>
           </div>
 
           {/* Cartão de Membro Moderno (Fintech Badge) */}
-          <div className="relative rounded-3xl overflow-hidden p-6 bg-linear-to-br from-slate-900 via-indigo-950 to-slate-900 text-white shadow-2xl border border-white/10 space-y-5">
+          <div className="relative rounded-2xl overflow-hidden p-6 bg-linear-to-br from-zinc-900 via-indigo-950 to-zinc-900 text-white shadow-2xl border border-white/10 space-y-5">
             {/* Efeito Glow de Fundo */}
             <div className="absolute top-0 right-0 w-48 h-48 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
             <div className="absolute bottom-0 left-0 w-48 h-48 bg-violet-500/20 rounded-full blur-3xl pointer-events-none"></div>
@@ -496,11 +496,11 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
             {/* Topo do Cartão: Brand & Chip Pro */}
             <div className="relative z-10 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-linear-to-tr from-indigo-500 to-violet-500 flex items-center justify-center text-white text-xs font-black shadow-xs">
+                <div className="w-7 h-7 rounded-lg bg-linear-to-tr from-indigo-500 to-violet-500 flex items-center justify-center text-white text-xs font-semibold shadow-xs">
                   FP
                 </div>
                 <div>
-                  <h4 className="text-xs font-black tracking-tight leading-none text-white">
+                  <h4 className="text-xs font-semibold tracking-tight leading-none text-white">
                     Finanças Pro
                   </h4>
                   <p className="text-[9px] text-indigo-300 font-semibold tracking-wider uppercase mt-0.5">
@@ -509,7 +509,7 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                 </div>
               </div>
 
-              <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
+              <span className="px-2 py-0.5 rounded-full text-[9px] font-semibold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                 Ativo
               </span>
@@ -517,7 +517,7 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
 
             {/* Meio: Foto de Perfil & Dados Principais */}
             <div className="relative z-10 flex items-center gap-4 pt-1">
-              <div className="w-16 h-16 rounded-2xl overflow-hidden bg-linear-to-tr from-indigo-600 via-indigo-500 to-violet-600 flex items-center justify-center text-white text-2xl font-black shadow-md border-2 border-white/20 shrink-0">
+              <div className="w-16 h-16 rounded-2xl overflow-hidden bg-linear-to-tr from-indigo-600 via-indigo-500 to-violet-600 flex items-center justify-center text-white text-2xl font-bold shadow-md border-2 border-white/20 shrink-0">
                 {avatar ? (
                   <img src={avatar} alt={displayName} className="w-full h-full object-cover" />
                 ) : (
@@ -526,13 +526,13 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
               </div>
 
               <div className="min-w-0 flex-1">
-                <h3 className="text-base font-black text-white truncate leading-tight">
+                <h3 className="text-base font-semibold text-white truncate leading-tight">
                   {displayName}
                 </h3>
                 <p className="text-xs text-indigo-200/90 font-medium truncate mt-0.5">
                   {occupation || 'Membro da Plataforma'}
                 </p>
-                <p className="text-[11px] text-slate-400 font-mono truncate mt-0.5">
+                <p className="text-[11px] text-zinc-400 font-mono truncate mt-0.5">
                   {email || 'usuario@financas.local'}
                 </p>
               </div>
@@ -540,18 +540,18 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
 
             {/* Biografia / Citação */}
             {bio && (
-              <div className="relative z-10 p-3 rounded-2xl bg-white/5 border border-white/10 text-[11px] text-slate-200 leading-relaxed italic">
+              <div className="relative z-10 p-3 rounded-2xl bg-white/5 border border-white/10 text-[11px] text-zinc-200 leading-relaxed italic">
                 "{bio}"
               </div>
             )}
 
             {/* Rodapé do Cartão */}
-            <div className="relative z-10 pt-3 border-t border-white/10 flex items-center justify-between text-[10px] text-slate-400 font-semibold">
+            <div className="relative z-10 pt-3 border-t border-white/10 flex items-center justify-between text-[10px] text-zinc-400 font-semibold">
               <div className="flex items-center gap-1 text-emerald-400">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span>Conta Autenticada</span>
               </div>
-              <span className="font-mono text-slate-400">
+              <span className="font-mono text-zinc-400">
                 {phone || 'Sem telefone'}
               </span>
             </div>

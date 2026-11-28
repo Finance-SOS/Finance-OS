@@ -639,10 +639,10 @@ export function FuturePurchases({
                   if (!active || !payload || !payload.length) return null;
                   const point: MonthlyForecastPoint = payload[0].payload;
                   return (
-                    <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-700 rounded-2xl p-3.5 shadow-xl text-xs space-y-2 min-w-56">
-                      <div className="font-black text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-1.5 flex items-center justify-between">
+                    <div className="bg-white/95 dark:bg-[#13151a]/95 backdrop-blur-md border border-zinc-200 dark:border-[#2f333e] rounded-2xl p-3.5 shadow-xl text-xs space-y-2 min-w-56">
+                      <div className="font-semibold text-zinc-900 dark:text-white border-b border-zinc-100 dark:border-[#242730] pb-1.5 flex items-center justify-between">
                         <span>{point.fullLabel}</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-zinc-300">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-[#1c2028] text-zinc-600 dark:text-zinc-300">
                           {point.commitmentPercentage.toFixed(0)}% da renda
                         </span>
                       </div>
@@ -651,7 +651,7 @@ export function FuturePurchases({
                           <span>Receita Prevista:</span>
                           <span>{formatCurrency(point.projectedIncome)}</span>
                         </div>
-                        <div className="flex justify-between text-slate-600 dark:text-zinc-300">
+                        <div className="flex justify-between text-zinc-600 dark:text-zinc-300">
                           <span>Já Comprometido:</span>
                           <span>{formatCurrency(point.committedExpenses)}</span>
                         </div>
@@ -659,8 +659,8 @@ export function FuturePurchases({
                           <span>+ Compras Futuras:</span>
                           <span>{formatCurrency(point.simulatedPurchasesAmount)}</span>
                         </div>
-                        <div className="border-t border-slate-100 dark:border-slate-800 pt-1.5 flex justify-between font-black">
-                          <span className="text-slate-700 dark:text-zinc-200">Saldo Livre Final:</span>
+                        <div className="border-t border-zinc-100 dark:border-[#242730] pt-1.5 flex justify-between font-semibold">
+                          <span className="text-zinc-700 dark:text-zinc-200">Saldo Livre Final:</span>
                           <span
                             className={
                               point.freeBalanceAfterSimulation >= 0
@@ -673,13 +673,13 @@ export function FuturePurchases({
                         </div>
                       </div>
                       {point.activePlannedItems.length > 0 && (
-                        <div className="pt-1 border-t border-slate-100 dark:border-slate-800">
-                          <p className="text-[10px] font-black uppercase text-violet-500 mb-1">
+                        <div className="pt-1 border-t border-zinc-100 dark:border-[#242730]">
+                          <p className="text-[10px] font-semibold uppercase text-violet-500 mb-1">
                             Compras neste mês:
                           </p>
                           <div className="space-y-0.5 max-h-28 overflow-y-auto">
                             {point.activePlannedItems.map(ap => (
-                              <div key={ap.id} className="flex justify-between text-[11px] text-slate-600 dark:text-zinc-300">
+                              <div key={ap.id} className="flex justify-between text-[11px] text-zinc-600 dark:text-zinc-300">
                                 <span className="truncate max-w-36">
                                   • {ap.title}{' '}
                                   {ap.totalInstallments > 1 ? `(${ap.installmentNumber}/${ap.totalInstallments})` : ''}
@@ -740,16 +740,16 @@ export function FuturePurchases({
                     ? 'bg-rose-500/5 dark:bg-rose-950/20 border-rose-500/40'
                     : point.simulatedPurchasesAmount > 0
                     ? 'bg-violet-500/5 dark:bg-violet-950/15 border-violet-500/30'
-                    : 'bg-slate-50/70 dark:bg-slate-900/50 border-slate-200/70 dark:border-slate-800'
+                    : 'bg-zinc-50/70 dark:bg-[#13151a]/50 border-zinc-200/70 dark:border-[#242730]'
                 }`}
               >
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-black text-slate-900 dark:text-white">{point.label}</span>
+                  <span className="text-xs font-semibold text-zinc-900 dark:text-white">{point.label}</span>
                   <span
-                    className={`text-[10px] font-black px-1.5 py-0.5 rounded-md ${
+                    className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${
                       isNegative
                         ? 'bg-rose-500/20 text-rose-600 dark:text-rose-300'
-                        : 'bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-zinc-400'
+                        : 'bg-zinc-200/70 dark:bg-[#1c2028] text-zinc-600 dark:text-zinc-400'
                     }`}
                   >
                     {point.commitmentPercentage.toFixed(0)}%
@@ -757,18 +757,18 @@ export function FuturePurchases({
                 </div>
 
                 <div className="space-y-1 text-[11px]">
-                  <div className="flex justify-between text-slate-500 dark:text-zinc-400">
+                  <div className="flex justify-between text-zinc-500 dark:text-zinc-400">
                     <span>Atual:</span>
-                    <span className="font-bold text-slate-700 dark:text-zinc-200">
+                    <span className="font-bold text-zinc-700 dark:text-zinc-200">
                       {formatCurrency(point.committedExpenses)}
                     </span>
                   </div>
                   <div className="flex justify-between text-violet-600 dark:text-violet-400">
                     <span>+ Futuras:</span>
-                    <span className="font-black">{formatCurrency(point.simulatedPurchasesAmount)}</span>
+                    <span className="font-semibold">{formatCurrency(point.simulatedPurchasesAmount)}</span>
                   </div>
-                  <div className="pt-1 border-t border-slate-200/60 dark:border-slate-800 flex justify-between font-black">
-                    <span className="text-slate-500 dark:text-zinc-400">Livre:</span>
+                  <div className="pt-1 border-t border-zinc-200/60 dark:border-[#242730] flex justify-between font-semibold">
+                    <span className="text-zinc-500 dark:text-zinc-400">Livre:</span>
                     <span
                       className={
                         point.freeBalanceAfterSimulation >= 0
@@ -787,13 +787,13 @@ export function FuturePurchases({
       </div>
 
       {/* 3. PLANNED PURCHASES LIST & FILTERS */}
-      <div className="bg-white dark:bg-[#111726] border border-slate-200/80 dark:border-slate-800/80 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xs">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-4 pb-4 sm:pb-5 border-b border-slate-100 dark:border-slate-800/80">
+      <div className="bg-white dark:bg-[#13151a] border border-zinc-200/80 dark:border-[#242730] rounded-2xl sm:rounded-2xl p-4 sm:p-6 shadow-xs">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-4 pb-4 sm:pb-5 border-b border-zinc-100 dark:border-[#242730]">
           <div>
-            <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight">
+            <h3 className="text-base sm:text-lg font-bold text-zinc-900 dark:text-white tracking-tight">
               Lista de Compras Futuras & Desejos
             </h3>
-            <p className="text-xs font-semibold text-slate-500 dark:text-zinc-400 mt-0.5">
+            <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mt-0.5">
               Ative ou desative itens na simulação para testar cenários ou converta em fatura real
             </p>
           </div>
@@ -801,13 +801,13 @@ export function FuturePurchases({
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full md:w-auto">
             {/* Search */}
             <div className="relative w-full sm:w-52">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Buscar compra..."
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-800 dark:text-zinc-200 outline-none focus:border-indigo-500"
+                className="w-full pl-8 pr-3 py-2 rounded-xl bg-zinc-50 dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] text-xs font-bold text-zinc-800 dark:text-zinc-200 outline-none focus:border-indigo-500"
               />
             </div>
 
@@ -848,19 +848,19 @@ export function FuturePurchases({
         {/* Empty State */}
         {filteredItems.length === 0 ? (
           <div className="py-14 text-center max-w-md mx-auto">
-            <div className="w-14 h-14 rounded-3xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center mx-auto mb-3">
+            <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center mx-auto mb-3">
               <ShoppingBag className="w-7 h-7" />
             </div>
-            <h4 className="text-base font-black text-slate-900 dark:text-white">
+            <h4 className="text-base font-semibold text-zinc-900 dark:text-white">
               Nenhuma compra planejada encontrada
             </h4>
-            <p className="text-xs font-semibold text-slate-500 dark:text-zinc-400 mt-1 mb-5">
+            <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mt-1 mb-5">
               Adicione compras que você pretende fazer nos próximos meses para simular parcelas e descobrir o melhor mês para comprar sem apertar o orçamento.
             </p>
             <button
               type="button"
               onClick={openNewForm}
-              className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider shadow-md shadow-indigo-500/20 cursor-pointer transition-all"
+              className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-2xl text-xs font-semibold uppercase tracking-wider shadow-md cursor-pointer transition-all"
             >
               <Plus className="w-4 h-4" />
               <span>Adicionar Primeira Compra Futura</span>
@@ -883,8 +883,8 @@ export function FuturePurchases({
                     item.status === 'purchased'
                       ? 'bg-emerald-500/5 dark:bg-emerald-950/10 border-emerald-500/25 opacity-80'
                       : item.includeInSimulation
-                      ? 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 shadow-2xs hover:border-indigo-500/40'
-                      : 'bg-slate-50/60 dark:bg-slate-900/30 border-slate-200/60 dark:border-slate-800/50 opacity-70'
+                      ? 'bg-white dark:bg-[#13151a]/60 border-zinc-200 dark:border-[#242730] shadow-2xs hover:border-indigo-500/40'
+                      : 'bg-zinc-50/60 dark:bg-[#13151a]/30 border-zinc-200/60 dark:border-[#242730] opacity-70'
                   }`}
                 >
                   <div>
@@ -892,12 +892,12 @@ export function FuturePurchases({
                     <div className="flex items-center justify-between gap-2 flex-wrap mb-2.5">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span
-                          className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg border ${prio.badgeClass}`}
+                          className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-lg border ${prio.badgeClass}`}
                         >
                           {prio.label}
                         </span>
                         <span
-                          className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg border"
+                          className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-lg border"
                           style={{
                             backgroundColor: `${catColor}15`,
                             color: catColor,
@@ -907,7 +907,7 @@ export function FuturePurchases({
                           {catLabel}
                         </span>
                         {item.status !== 'planned' && (
-                          <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-lg border ${stat.badgeClass}`}>
+                          <span className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-lg border ${stat.badgeClass}`}>
                             {stat.label}
                           </span>
                         )}
@@ -918,10 +918,10 @@ export function FuturePurchases({
                         <button
                           type="button"
                           onClick={() => handleToggleSimulation(item)}
-                          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-black border transition-all cursor-pointer ${
+                          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-semibold border transition-all cursor-pointer ${
                             item.includeInSimulation
                               ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/30'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-zinc-400 border-slate-200 dark:border-slate-700'
+                              : 'bg-zinc-100 dark:bg-[#1c2028] text-zinc-500 dark:text-zinc-400 border-zinc-200 dark:border-[#2f333e]'
                           }`}
                           title="Incluir ou remover esta compra do gráfico de simulação"
                         >
@@ -934,26 +934,26 @@ export function FuturePurchases({
                     {/* Title & Amount */}
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <h4 className="text-base font-black text-slate-900 dark:text-white truncate">
+                        <h4 className="text-base font-semibold text-zinc-900 dark:text-white truncate">
                           {item.title}
                         </h4>
-                        <div className="flex items-center gap-3 text-xs font-bold text-slate-500 dark:text-zinc-400 mt-1 flex-wrap">
+                        <div className="flex items-center gap-3 text-xs font-bold text-zinc-500 dark:text-zinc-400 mt-1 flex-wrap">
                           <span className="flex items-center gap-1">
                             <Calendar className="w-3.5 h-3.5 text-indigo-500" />
                             Previsto: {item.targetDate.split('-').reverse().join('/')}
                           </span>
                           <span className="flex items-center gap-1">
-                            <CreditCard className="w-3.5 h-3.5 text-slate-400" />
+                            <CreditCard className="w-3.5 h-3.5 text-zinc-400" />
                             {getAccountLabel(item.account || 'cartao_credito')}
                           </span>
                         </div>
                       </div>
 
                       <div className="text-right shrink-0">
-                        <div className="text-lg font-black text-slate-900 dark:text-white">
+                        <div className="text-lg font-bold text-zinc-900 dark:text-white">
                           {formatCurrency(item.amount)}
                         </div>
-                        <div className="text-[11px] font-black text-violet-600 dark:text-violet-400">
+                        <div className="text-[11px] font-semibold text-violet-600 dark:text-violet-400">
                           {totalInst > 1
                             ? `${totalInst}x de ${formatCurrency(monthlyAmount)}`
                             : 'À vista (1x)'}
@@ -966,7 +966,7 @@ export function FuturePurchases({
                       const safeStoreUrl = item.link ? getSafeExternalUrl(item.link, { autoHttps: true }) : null;
                       if (!item.notes && !safeStoreUrl) return null;
                       return (
-                        <div className="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/70 flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-zinc-400">
+                        <div className="mt-2.5 pt-2 border-t border-zinc-100 dark:border-[#242730] flex items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
                           {item.notes && <p className="truncate font-medium">{item.notes}</p>}
                           {safeStoreUrl && (
                             <a
@@ -985,14 +985,14 @@ export function FuturePurchases({
                   </div>
 
                   {/* Action Bar */}
-                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap">
+                  <div className="pt-3 border-t border-zinc-100 dark:border-[#242730] flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-1.5">
                       {item.status === 'planned' && (
                         <>
                           <button
                             type="button"
                             onClick={() => handleConvertPurchase(item)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-xs cursor-pointer transition-all"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-xs cursor-pointer transition-all"
                             title="Lançar como fatura real em Faturas & Lançamentos"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -1002,7 +1002,7 @@ export function FuturePurchases({
                           <button
                             type="button"
                             onClick={() => handlePostponeOneMonth(item)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-zinc-300 text-xs font-bold cursor-pointer transition-colors"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1c2028] hover:bg-zinc-200 dark:hover:bg-[#262a35] text-zinc-700 dark:text-zinc-300 text-xs font-bold cursor-pointer transition-colors"
                             title="Empurrar data prevista para o mês seguinte (+1 mês)"
                           >
                             <CalendarPlus className="w-3.5 h-3.5 text-amber-500" />
@@ -1027,7 +1027,7 @@ export function FuturePurchases({
                       <button
                         type="button"
                         onClick={() => openEditForm(item)}
-                        className="p-1.5 rounded-xl text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-xl text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-[#1f232c] transition-colors cursor-pointer"
                         title="Editar compra planejada"
                       >
                         <Edit2 className="w-4 h-4" />
@@ -1035,7 +1035,7 @@ export function FuturePurchases({
                       <button
                         type="button"
                         onClick={() => handleDelete(item.id)}
-                        className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-xl text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-[#1f232c] transition-colors cursor-pointer"
                         title="Excluir compra planejada"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -1051,18 +1051,18 @@ export function FuturePurchases({
 
       {/* 4. MODAL DE CADASTRO / EDIÇÃO DE COMPRA FUTURA */}
       {isFormOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white dark:bg-[#111726] border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-4 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl space-y-4 sm:space-y-5 max-h-[92dvh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+          <div className="bg-white dark:bg-[#13151a] border-t sm:border border-zinc-200 dark:border-[#242730] rounded-t-2xl sm:rounded-2xl max-w-lg w-full p-4 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl space-y-4 sm:space-y-5 max-h-[92dvh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-zinc-100 dark:border-[#242730] pb-4">
               <div className="flex items-center gap-2.5">
                 <div className="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
                   <ShoppingBag className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-black text-slate-900 dark:text-white">
+                  <h3 className="text-base font-semibold text-zinc-900 dark:text-white">
                     {editingId ? 'Editar Compra Planejada' : 'Planejar Nova Compra Futura'}
                   </h3>
-                  <p className="text-xs font-semibold text-slate-500 dark:text-zinc-400">
+                  <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
                     Simule o impacto antes de comprar
                   </p>
                 </div>
@@ -1070,7 +1070,7 @@ export function FuturePurchases({
               <button
                 type="button"
                 onClick={() => setIsFormOpen(false)}
-                className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                className="p-2 rounded-xl bg-zinc-100 dark:bg-[#1c2028] text-zinc-500 hover:text-zinc-900 dark:hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1078,7 +1078,7 @@ export function FuturePurchases({
 
             <form onSubmit={handleSaveItem} className="space-y-4">
               <div>
-                <label className="block text-xs font-black uppercase tracking-wider text-slate-600 dark:text-zinc-300 mb-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-300 mb-1.5">
                   O que você planeja comprar? *
                 </label>
                 <input
@@ -1087,13 +1087,13 @@ export function FuturePurchases({
                   placeholder="Ex: Notebook, Geladeira, Viagem, Pneus..."
                   value={title}
                   onChange={e => handleTitleChange(e.target.value)}
-                  className="w-full rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                  className="w-full rounded-2xl bg-zinc-50 dark:bg-[#13151a] border border-zinc-200 dark:border-[#2f333e] px-4 py-2.5 text-sm font-bold text-zinc-900 dark:text-white outline-none focus:border-indigo-500"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-slate-600 dark:text-zinc-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-300 mb-1.5">
                     Valor Total Estimado (R$) *
                   </label>
                   <input
@@ -1104,12 +1104,12 @@ export function FuturePurchases({
                     placeholder="0,00"
                     value={amount}
                     onChange={e => setAmount(e.target.value)}
-                    className="w-full rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                    className="w-full rounded-2xl bg-zinc-50 dark:bg-[#13151a] border border-zinc-200 dark:border-[#2f333e] px-4 py-2.5 text-sm font-bold text-zinc-900 dark:text-white outline-none focus:border-indigo-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-slate-600 dark:text-zinc-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-300 mb-1.5">
                     Parcelamento Simulado
                   </label>
                   <CustomSelect
@@ -1132,7 +1132,7 @@ export function FuturePurchases({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-slate-600 dark:text-zinc-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-300 mb-1.5">
                     Data / Mês Previsto *
                   </label>
                   <input
@@ -1140,12 +1140,12 @@ export function FuturePurchases({
                     required
                     value={targetDate}
                     onChange={e => setTargetDate(e.target.value)}
-                    className="w-full rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-sm font-bold text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                    className="w-full rounded-2xl bg-zinc-50 dark:bg-[#13151a] border border-zinc-200 dark:border-[#2f333e] px-3.5 py-2.5 text-sm font-bold text-zinc-900 dark:text-white outline-none focus:border-indigo-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-slate-600 dark:text-zinc-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-300 mb-1.5">
                     Prioridade
                   </label>
                   <CustomSelect
@@ -1164,7 +1164,7 @@ export function FuturePurchases({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-slate-600 dark:text-zinc-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-300 mb-1.5">
                     Categoria
                   </label>
                   <CustomSelect
@@ -1181,7 +1181,7 @@ export function FuturePurchases({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-slate-600 dark:text-zinc-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-300 mb-1.5">
                     Meio de Pagamento / Conta
                   </label>
                   <CustomSelect
@@ -1201,7 +1201,7 @@ export function FuturePurchases({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-slate-600 dark:text-zinc-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-300 mb-1.5">
                     Link da Loja (Opcional)
                   </label>
                   <input
@@ -1209,11 +1209,11 @@ export function FuturePurchases({
                     placeholder="https://..."
                     value={link}
                     onChange={e => setLink(e.target.value)}
-                    className="w-full rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3.5 py-2 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                    className="w-full rounded-2xl bg-zinc-50 dark:bg-[#13151a] border border-zinc-200 dark:border-[#2f333e] px-3.5 py-2 text-xs font-bold text-zinc-900 dark:text-white outline-none focus:border-indigo-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-slate-600 dark:text-zinc-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-300 mb-1.5">
                     Observação / Modelo
                   </label>
                   <input
@@ -1221,7 +1221,7 @@ export function FuturePurchases({
                     placeholder="Ex: Esperar promoção Black Friday"
                     value={notes}
                     onChange={e => setNotes(e.target.value)}
-                    className="w-full rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3.5 py-2 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                    className="w-full rounded-2xl bg-zinc-50 dark:bg-[#13151a] border border-zinc-200 dark:border-[#2f333e] px-3.5 py-2 text-xs font-bold text-zinc-900 dark:text-white outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
@@ -1230,20 +1230,20 @@ export function FuturePurchases({
               {formPreview.monthlyValue > 0 && (
                 <div className="rounded-2xl p-3.5 bg-indigo-500/10 border border-indigo-500/25 flex items-center justify-between gap-3">
                   <div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
                       Impacto Simulado no Fluxo
                     </span>
-                    <div className="text-sm font-black text-slate-900 dark:text-white mt-0.5">
+                    <div className="text-sm font-semibold text-zinc-900 dark:text-white mt-0.5">
                       {formPreview.numInst}x de {formatCurrency(formPreview.monthlyValue)} / mês
                     </div>
                   </div>
                   {formPreview.matchingPoint && (
                     <div className="text-right">
-                      <span className="text-[10px] font-bold text-slate-500 dark:text-zinc-400">
+                      <span className="text-[10px] font-bold text-zinc-500 dark:text-zinc-400">
                         Saldo livre em {formPreview.matchingPoint.label}:
                       </span>
                       <div
-                        className={`text-xs font-black ${
+                        className={`text-xs font-semibold ${
                           formPreview.matchingPoint.freeBalanceAfterSimulation - formPreview.monthlyValue >= 0
                             ? 'text-emerald-600 dark:text-emerald-400'
                             : 'text-rose-600 dark:text-rose-400'
@@ -1259,17 +1259,17 @@ export function FuturePurchases({
                 </div>
               )}
 
-              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-zinc-100 dark:border-[#242730]">
                 <button
                   type="button"
                   onClick={() => setIsFormOpen(false)}
-                  className="px-4 py-2.5 rounded-2xl text-xs font-black text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  className="px-4 py-2.5 rounded-2xl text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-[#1f232c] cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="flex items-center gap-1.5 bg-linear-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white px-5 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider shadow-md shadow-indigo-500/20 cursor-pointer"
+                  className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
                   <span>{editingId ? 'Salvar Alterações' : 'Adicionar ao Planejamento'}</span>

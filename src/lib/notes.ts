@@ -49,11 +49,11 @@ export const NOTE_COLORS: { id: NoteColor; label: string; bgClass: string; borde
   { 
     id: 'slate', 
     label: 'Grafite / Neutro', 
-    bgClass: 'bg-slate-500/10 dark:bg-slate-900/40', 
-    borderClass: 'border-slate-300 dark:border-slate-700/60',
-    badgeClass: 'bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30',
-    textClass: 'text-slate-900 dark:text-slate-100',
-    dotClass: 'bg-slate-500'
+    bgClass: 'bg-zinc-500/10 dark:bg-[#13151a]/40', 
+    borderClass: 'border-zinc-300 dark:border-[#2f333e]',
+    badgeClass: 'bg-zinc-500/15 text-zinc-700 dark:text-zinc-300 border-zinc-500/30',
+    textClass: 'text-zinc-900 dark:text-zinc-100',
+    dotClass: 'bg-zinc-500'
   },
 ];
 

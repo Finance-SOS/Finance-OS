@@ -16,9 +16,9 @@ export const CustomTooltip: React.FC<CustomTooltipProps> = ({
 }) => {
   if (active && payload && payload.length) {
     return (
-      <div className="bg-white dark:bg-[#111726] p-3.5 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 text-xs min-w-44 transition-all z-50">
+      <div className="bg-white dark:bg-[#13151a] p-3.5 rounded-2xl shadow-xl border border-zinc-200 dark:border-[#242730] text-xs min-w-44 transition-all z-50">
         {label && (
-          <p className="font-extrabold text-slate-500 dark:text-zinc-400 mb-2 uppercase tracking-widest text-[10px]">
+          <p className="font-semibold text-zinc-500 dark:text-zinc-400 mb-2 uppercase tracking-widest text-[10px]">
             {label}
           </p>
         )}
@@ -43,12 +43,12 @@ export const CustomTooltip: React.FC<CustomTooltipProps> = ({
                     className="w-2.5 h-2.5 rounded-full shadow-xs shrink-0" 
                     style={{ backgroundColor: itemColor }} 
                   />
-                  <span className="font-bold text-slate-700 dark:text-zinc-200">
+                  <span className="font-bold text-zinc-700 dark:text-zinc-200">
                     {p.name}
                   </span>
                 </div>
                 <span 
-                  className="font-black font-mono-numbers"
+                  className="font-bold font-mono-numbers"
                   style={{ color: itemColor }}
                 >
                   {formatCurrency(p.value)}{pctString}

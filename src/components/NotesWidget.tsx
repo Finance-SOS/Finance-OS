@@ -273,7 +273,7 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsOpen(false)}
-              className="absolute inset-0 bg-slate-900/40 dark:bg-black/65 backdrop-blur-xs pointer-events-auto sm:hidden"
+              className="absolute inset-0 bg-zinc-900/40 dark:bg-black/65 backdrop-blur-xs pointer-events-auto sm:hidden"
             />
 
             <motion.div
@@ -281,24 +281,24 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 30, scale: 0.98 }}
               transition={{ type: 'spring', damping: 28, stiffness: 350 }}
-              className="pointer-events-auto w-full sm:w-115 md:w-130 max-h-[88dvh] bg-white dark:bg-[#111728] border-t sm:border border-slate-200/90 dark:border-slate-800 shadow-2xl rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col z-50 backdrop-blur-xl pb-safe"
+              className="pointer-events-auto w-full sm:w-115 md:w-130 max-h-[88dvh] bg-white dark:bg-[#13151a] border-t sm:border border-zinc-200/90 dark:border-[#242730] shadow-2xl rounded-t-2xl sm:rounded-2xl overflow-hidden flex flex-col z-50 backdrop-blur-xl pb-safe"
             >
               {/* Header */}
-              <div className="p-4 sm:p-5 pb-3.5 bg-slate-50/90 dark:bg-[#0b101d]/90 border-b border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between shrink-0">
+              <div className="p-4 sm:p-5 pb-3.5 bg-zinc-50/90 dark:bg-[#181b21]/90 border-b border-zinc-200/80 dark:border-[#242730] flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-linear-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-md shadow-amber-500/25 border-t border-white/30">
-                    <StickyNote className="w-5 h-5 stroke-[2.2]" />
+                  <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 flex items-center justify-center">
+                    <StickyNote className="w-4.5 h-4.5 stroke-[2]" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-black text-slate-900 dark:text-zinc-100 tracking-tight">
+                      <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">
                         Bloco de Notas
                       </h3>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                         {notes.length} {notes.length === 1 ? 'nota' : 'notas'}
                       </span>
                     </div>
-                    <p className="text-[11px] font-semibold text-slate-500 dark:text-zinc-400">
+                    <p className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
                       Lembretes, metas e planejamento pessoal
                     </p>
                   </div>
@@ -308,7 +308,7 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
                   <button
                     type="button"
                     onClick={handleCreateNote}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black transition-all shadow-md shadow-amber-500/25 active:scale-95 cursor-pointer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition-all shadow-md active:scale-95 cursor-pointer"
                   >
                     <Plus className="w-4 h-4 stroke-[2.5]" />
                     <span className="hidden sm:inline">Nova Nota</span>
@@ -316,7 +316,7 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
                   <button
                     type="button"
                     onClick={() => setIsOpen(false)}
-                    className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 hover:bg-slate-200/50 dark:hover:bg-slate-800 rounded-xl transition-all cursor-pointer"
+                    className="p-2 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 hover:bg-zinc-200/50 dark:hover:bg-[#1f232c] rounded-xl transition-all cursor-pointer"
                     title="Fechar (Esc)"
                   >
                     <X className="w-4 h-4" />
@@ -325,20 +325,20 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
               </div>
 
               {/* Search & Filter Bar */}
-              <div className="p-3 sm:px-5 bg-white dark:bg-[#111728] border-b border-slate-100 dark:border-slate-800/60 shrink-0 space-y-2.5">
+              <div className="p-3 sm:px-5 bg-white dark:bg-[#13151a] border-b border-zinc-100 dark:border-[#242730] shrink-0 space-y-2.5">
                 <div className="relative">
-                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-zinc-500" />
+                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Buscar anotações por palavras-chave..."
-                    className="w-full pl-9 pr-8 py-2 bg-slate-50 dark:bg-slate-900/60 border border-slate-200/90 dark:border-slate-700/80 rounded-xl text-xs font-medium text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-hidden focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all"
+                    className="w-full pl-9 pr-8 py-2 bg-zinc-50 dark:bg-[#13151a]/60 border border-zinc-200/90 dark:border-[#2f333e] rounded-xl text-xs font-medium text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-hidden focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all"
                   />
                   {searchQuery && (
                     <button
                       onClick={() => setSearchQuery('')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -351,8 +351,8 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
                     onClick={() => setActiveFilter('all')}
                     className={`px-2.5 py-1 rounded-lg font-bold text-[11px] whitespace-nowrap transition-all cursor-pointer ${
                       activeFilter === 'all'
-                        ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-zinc-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                        ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 shadow-xs'
+                        : 'bg-zinc-100 dark:bg-[#1c2028] text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-[#262a35]'
                     }`}
                   >
                     Todas ({notes.length})
@@ -363,7 +363,7 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
                     className={`flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold text-[11px] whitespace-nowrap transition-all cursor-pointer ${
                       activeFilter === 'pinned'
                         ? 'bg-amber-500 text-white shadow-xs'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-zinc-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                        : 'bg-zinc-100 dark:bg-[#1c2028] text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-[#262a35]'
                     }`}
                   >
                     <Pin className="w-3 h-3" /> Fixadas ({pinnedCount})
@@ -379,7 +379,7 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
                         className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-bold text-[11px] whitespace-nowrap transition-all cursor-pointer border ${
                           activeFilter === c.id
                             ? `${c.badgeClass} ring-2 ring-amber-500/20`
-                            : 'bg-slate-50 dark:bg-slate-900/60 border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-zinc-400'
+                            : 'bg-zinc-50 dark:bg-[#13151a]/60 border-zinc-200/80 dark:border-[#242730] text-zinc-600 dark:text-zinc-400'
                         }`}
                       >
                         <span className={`w-2 h-2 rounded-full ${c.dotClass}`} />
@@ -392,16 +392,16 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
               </div>
 
               {/* Notes List / Content Body */}
-              <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5 max-h-[60vh] bg-slate-50/50 dark:bg-[#0c1220]/50">
+              <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5 max-h-[60vh] bg-zinc-50/50 dark:bg-[#181b21]/50">
                 {filteredNotes.length === 0 ? (
                   <div className="py-12 px-4 text-center flex flex-col items-center justify-center">
                     <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 mb-3 shadow-xs">
                       <StickyNote className="w-7 h-7 stroke-[1.8]" />
                     </div>
-                    <h4 className="text-sm font-black text-slate-800 dark:text-zinc-200">
+                    <h4 className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
                       {searchQuery ? 'Nenhuma nota encontrada' : 'Nenhuma anotação ainda'}
                     </h4>
-                    <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1 max-w-xs font-medium">
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 max-w-xs font-medium">
                       {searchQuery
                         ? 'Tente buscar por outro termo ou limpe os filtros de pesquisa.'
                         : 'Crie lembretes de contas, metas financeiras ou planejamento de compras do mês.'}
@@ -409,7 +409,7 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
                     <button
                       type="button"
                       onClick={handleCreateNote}
-                      className="mt-4 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow-md shadow-amber-500/30 transition-all cursor-pointer flex items-center gap-2"
+                      className="mt-4 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-md transition-all cursor-pointer flex items-center gap-2"
                     >
                       <Plus className="w-4 h-4 stroke-[2.5]" /> Criar Primeira Nota
                     </button>
@@ -436,7 +436,7 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
                             value={note.title}
                             placeholder="Título da anotação..."
                             onChange={(e) => handleUpdateNote(note.id, { title: e.target.value })}
-                            className={`flex-1 bg-transparent font-black text-xs sm:text-sm tracking-tight focus:outline-hidden border-b border-transparent focus:border-slate-400/50 dark:focus:border-slate-500 ${colorConfig.textClass} placeholder:text-slate-400 dark:placeholder:text-zinc-500`}
+                            className={`flex-1 bg-transparent font-semibold text-xs sm:text-sm tracking-tight focus:outline-hidden border-b border-transparent focus:border-zinc-400/50 dark:focus:border-zinc-500 ${colorConfig.textClass} placeholder:text-zinc-400 dark:placeholder:text-zinc-500`}
                           />
 
                           <div className="flex items-center gap-1 shrink-0">
@@ -447,7 +447,7 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
                               className={`p-1.5 rounded-lg transition-all cursor-pointer ${
                                 note.pinned
                                   ? 'bg-amber-500 text-white shadow-xs'
-                                  : 'text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-white/60 dark:hover:bg-slate-800/60'
+                                  : 'text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-white/60 dark:hover:bg-[#1f232c]/60'
                               }`}
                               title={note.pinned ? 'Desafixar nota' : 'Fixar no topo'}
                             >
@@ -459,7 +459,7 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
                               <button
                                 type="button"
                                 onClick={() => setActiveColorPickerId(isColorPickerOpen ? null : note.id)}
-                                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-white/60 dark:hover:bg-slate-800/60 rounded-lg transition-all cursor-pointer"
+                                className="p-1.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-white/60 dark:hover:bg-[#1f232c]/60 rounded-lg transition-all cursor-pointer"
                                 title="Mudar cor da nota"
                               >
                                 <Palette className="w-3.5 h-3.5" />
@@ -467,7 +467,7 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
 
                               {/* Color Picker Dropdown */}
                               {isColorPickerOpen && (
-                                <div className="absolute right-0 top-full mt-1.5 p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-20 flex gap-1.5">
+                                <div className="absolute right-0 top-full mt-1.5 p-2 bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#2f333e] rounded-xl shadow-xl z-20 flex gap-1.5">
                                   {NOTE_COLORS.map(c => (
                                     <button
                                       key={c.id}
@@ -477,7 +477,7 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
                                         setActiveColorPickerId(null);
                                       }}
                                       className={`w-5 h-5 rounded-full ${c.dotClass} hover:scale-125 transition-transform cursor-pointer ring-1 ring-black/10 dark:ring-white/10 ${
-                                        note.color === c.id ? 'ring-2 ring-slate-900 dark:ring-white scale-110' : ''
+                                        note.color === c.id ? 'ring-2 ring-zinc-900 dark:ring-white scale-110' : ''
                                       }`}
                                       title={c.label}
                                     />
@@ -490,7 +490,7 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
                             <button
                               type="button"
                               onClick={() => handleCopyNote(note)}
-                              className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-white/60 dark:hover:bg-slate-800/60 rounded-lg transition-all cursor-pointer"
+                              className="p-1.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-white/60 dark:hover:bg-[#1f232c]/60 rounded-lg transition-all cursor-pointer"
                               title="Copiar conteúdo"
                             >
                               {copiedId === note.id ? (
@@ -502,7 +502,7 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
 
                             {/* Delete button */}
                             {isDeleting ? (
-                              <div className="flex items-center gap-1 bg-white dark:bg-slate-800 p-0.5 rounded-lg border border-rose-300 dark:border-rose-700 shadow-xs">
+                              <div className="flex items-center gap-1 bg-white dark:bg-[#1c2028] p-0.5 rounded-lg border border-rose-300 dark:border-rose-700 shadow-xs">
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteNote(note.id)}
@@ -513,7 +513,7 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
                                 <button
                                   type="button"
                                   onClick={() => setDeleteConfirmId(null)}
-                                  className="px-1.5 py-0.5 text-slate-500 text-[10px] hover:text-slate-800 dark:hover:text-zinc-200"
+                                  className="px-1.5 py-0.5 text-zinc-500 text-[10px] hover:text-zinc-800 dark:hover:text-zinc-200"
                                 >
                                   Cancelar
                                 </button>
@@ -522,7 +522,7 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
                               <button
                                 type="button"
                                 onClick={() => setDeleteConfirmId(note.id)}
-                                className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-white/60 dark:hover:bg-slate-800/60 rounded-lg transition-all cursor-pointer"
+                                className="p-1.5 text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-white/60 dark:hover:bg-[#1f232c]/60 rounded-lg transition-all cursor-pointer"
                                 title="Excluir anotação"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -537,11 +537,11 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
                           placeholder="Escreva seus lembretes, metas ou detalhes aqui..."
                           rows={Math.max(2, Math.min(8, note.content.split('\n').length + 1))}
                           onChange={(e) => handleUpdateNote(note.id, { content: e.target.value })}
-                          className="w-full bg-transparent text-xs text-slate-800 dark:text-zinc-200 placeholder:text-slate-400 dark:placeholder:text-zinc-500 font-medium resize-none focus:outline-hidden leading-relaxed"
+                          className="w-full bg-transparent text-xs text-zinc-800 dark:text-zinc-200 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 font-medium resize-none focus:outline-hidden leading-relaxed"
                         />
 
                         {/* Bottom note metadata */}
-                        <div className="mt-2.5 pt-2 border-t border-black/5 dark:border-white/5 flex items-center justify-between text-[10px] text-slate-400 dark:text-zinc-500 font-medium">
+                        <div className="mt-2.5 pt-2 border-t border-black/5 dark:border-white/5 flex items-center justify-between text-[10px] text-zinc-400 dark:text-zinc-500 font-medium">
                           <span className="flex items-center gap-1">
                             <Clock className="w-3 h-3" />
                             {note.updatedAt ? new Date(note.updatedAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'Recente'}
@@ -565,13 +565,13 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
               </div>
 
               {/* Footer Helper */}
-              <div className="p-3 sm:px-5 bg-white dark:bg-[#0f1523] border-t border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400 font-medium shrink-0">
+              <div className="p-3 sm:px-5 bg-white dark:bg-[#181b21] border-t border-zinc-200/80 dark:border-[#242730] flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 font-medium shrink-0">
                 <div className="flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                   <span>Sincronizado automaticamente com o banco de dados</span>
                 </div>
-                <span className="hidden sm:inline text-[10px] text-slate-400 dark:text-zinc-500">
-                  Pressione <kbd className="px-1 py-0.5 bg-slate-100 dark:bg-slate-800 rounded border border-slate-300 dark:border-slate-700 text-[9px] font-mono">Esc</kbd> para fechar
+                <span className="hidden sm:inline text-[10px] text-zinc-400 dark:text-zinc-500">
+                  Pressione <kbd className="px-1 py-0.5 bg-zinc-100 dark:bg-[#1c2028] rounded border border-zinc-300 dark:border-[#2f333e] text-[9px] font-mono">Esc</kbd> para fechar
                 </span>
               </div>
             </motion.div>

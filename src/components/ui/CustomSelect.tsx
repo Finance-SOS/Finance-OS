@@ -239,7 +239,7 @@ export function CustomSelect({
             />
           )}
           {activeIcon && !activeDotColor && (
-            <span className="shrink-0 text-slate-400 dark:text-zinc-400 group-hover:text-indigo-500 dark:group-hover:text-indigo-400 transition-colors flex items-center">
+            <span className="shrink-0 text-zinc-400 dark:text-zinc-400 group-hover:text-indigo-500 dark:group-hover:text-indigo-400 transition-colors flex items-center">
               {activeIcon}
             </span>
           )}
@@ -254,7 +254,7 @@ export function CustomSelect({
           } ${
             isOpen
               ? 'text-indigo-600 dark:text-indigo-400'
-              : 'text-slate-400 dark:text-zinc-400 group-hover:text-indigo-500 dark:group-hover:text-indigo-400'
+              : 'text-zinc-400 dark:text-zinc-400 group-hover:text-indigo-500 dark:group-hover:text-indigo-400'
           }`}
         >
           <ChevronDown
@@ -340,7 +340,7 @@ export function CustomSelect({
                                 className={`shrink-0 flex items-center ${
                                   isSelected
                                     ? 'text-indigo-600 dark:text-indigo-400'
-                                    : 'text-slate-400 dark:text-zinc-400 group-hover/opt:text-indigo-500'
+                                    : 'text-zinc-400 dark:text-zinc-400 group-hover/opt:text-indigo-500'
                                 }`}
                               >
                                 {opt.icon}
@@ -351,7 +351,7 @@ export function CustomSelect({
 
                           <span className="flex items-center gap-1.5 shrink-0">
                             {opt.badge && (
-                              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-zinc-300">
+                              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-zinc-200/70 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-300">
                                 {opt.badge}
                               </span>
                             )}

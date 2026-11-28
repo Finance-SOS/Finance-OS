@@ -231,7 +231,7 @@ export function IncomesTable({
 
   const renderSortIcon = (columnKey: keyof Transaction) => {
     if (!sortConfig || sortConfig.key !== columnKey) {
-      return <ArrowUpDown className="w-3.5 h-3.5 ml-1.5 inline-block opacity-40 group-hover:opacity-100 transition-opacity text-slate-400" />;
+      return <ArrowUpDown className="w-3.5 h-3.5 ml-1.5 inline-block opacity-40 group-hover:opacity-100 transition-opacity text-zinc-400" />;
     }
     return sortConfig.direction === 'asc'
       ? <ArrowUp className="w-3.5 h-3.5 ml-1.5 inline-block text-emerald-600 dark:text-emerald-400" />
@@ -334,14 +334,14 @@ export function IncomesTable({
 
   if (incomes.length === 0) {
     return (
-      <div className="bg-white/70 dark:bg-zinc-900/40 border-2 border-dashed border-emerald-200/80 dark:border-emerald-900/40 rounded-3xl p-12 text-center transition-all flex flex-col items-center justify-center min-h-80 shadow-xs backdrop-blur-md mt-4">
-        <div className="w-20 h-20 bg-linear-to-tr from-emerald-100 to-teal-100 dark:from-emerald-950/50 dark:to-teal-950/50 rounded-3xl flex items-center justify-center mb-6 shadow-xs border border-emerald-200/60 dark:border-emerald-800/40 rotate-2 hover:rotate-0 transition-transform">
-          <TrendingUp className="w-10 h-10 text-emerald-600 dark:text-emerald-400 stroke-[1.8]" />
+      <div className="bg-white dark:bg-[#13151a] border border-dashed border-zinc-300 dark:border-[#2a2e38] rounded-2xl p-12 text-center transition-colors flex flex-col items-center justify-center min-h-80 mt-4">
+        <div className="w-14 h-14 bg-emerald-500/10 rounded-xl flex items-center justify-center mb-5 border border-emerald-500/20">
+          <TrendingUp className="w-7 h-7 text-emerald-600 dark:text-emerald-400 stroke-[1.8]" />
         </div>
-        <h3 className="text-slate-900 dark:text-zinc-100 text-xl font-black tracking-tight mb-2">
+        <h3 className="text-zinc-900 dark:text-zinc-100 text-xl font-bold tracking-tight mb-2">
           Nenhuma receita neste período
         </h3>
-        <p className="text-slate-500 dark:text-zinc-400 text-xs sm:text-sm max-w-md mx-auto font-medium leading-relaxed mb-6">
+        <p className="text-zinc-500 dark:text-zinc-400 text-xs sm:text-sm max-w-md mx-auto font-medium leading-relaxed mb-6">
           Cadastre seus salários, rendimentos, freelas ou entradas recorrentes. Receitas agendadas só entram na soma quando vencerem na data definida.
         </p>
         {onOpenNewIncome && (
@@ -479,23 +479,23 @@ export function IncomesTable({
       </div>
 
       {/* Toolbar */}
-      <div className="bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-col gap-2.5 sm:gap-3 print:hidden shadow-xs">
+      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3 sm:p-4 flex flex-col gap-2.5 sm:gap-3 print:hidden shadow-xs">
         <div className="flex flex-col lg:flex-row gap-2.5 sm:gap-3 justify-between items-stretch lg:items-center">
           <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 flex-1">
             <div className="flex items-center gap-2 flex-1 sm:max-w-72">
               <div className="relative flex-1 min-w-0">
-                <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400 dark:text-zinc-500 pointer-events-none" />
+                <Search className="absolute left-3 top-2.5 w-4 h-4 text-zinc-400 dark:text-zinc-500 pointer-events-none" />
                 <input
                   type="text"
                   placeholder="Buscar receita, pasta..."
-                  className="w-full bg-slate-50 dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700/80 rounded-xl pl-9 pr-8 py-2 text-xs font-bold text-slate-800 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 dark:focus:border-emerald-500 outline-none transition-all shadow-xs"
+                  className="w-full bg-zinc-50 dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl pl-9 pr-8 py-2 text-xs font-bold text-zinc-800 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 dark:focus:border-emerald-500 outline-none transition-all shadow-xs"
                   value={searchTerm}
                   onChange={e => setSearchTerm(e.target.value)}
                 />
                 {searchTerm && (
                   <button
                     onClick={() => setSearchTerm('')}
-                    className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-0.5 cursor-pointer"
+                    className="absolute right-2.5 top-2.5 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 p-0.5 cursor-pointer"
                     title="Limpar busca"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -506,10 +506,10 @@ export function IncomesTable({
               <button
                 type="button"
                 onClick={() => setShowMobileFilters(prev => !prev)}
-                className={`sm:hidden flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-black transition-all cursor-pointer shrink-0 ${
+                className={`sm:hidden flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer shrink-0 ${
                   showMobileFilters || categoryFilter || statusFilter !== 'all' || folderFilter
                     ? 'bg-emerald-600 text-white border-emerald-500 shadow-xs'
-                    : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-zinc-200'
+                    : 'bg-zinc-50 dark:bg-[#1c2028] border-zinc-200 dark:border-[#2f333e] text-zinc-700 dark:text-zinc-200'
                 }`}
                 aria-label="Filtros e ordenação"
               >
@@ -520,7 +520,7 @@ export function IncomesTable({
               <button
                 type="button"
                 onClick={handleExportCSV}
-                className="sm:hidden p-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-zinc-300 cursor-pointer shrink-0"
+                className="sm:hidden p-2 rounded-xl bg-zinc-50 dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-zinc-600 dark:text-zinc-300 cursor-pointer shrink-0"
                 title="Exportar CSV"
               >
                 <Download className="w-4 h-4" />
@@ -569,7 +569,7 @@ export function IncomesTable({
                     const [key, direction] = val.split(':') as [keyof Transaction, 'asc' | 'desc'];
                     setSortConfig({ key, direction });
                   }}
-                  icon={<ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />}
+                  icon={<ArrowUpDown className="w-3.5 h-3.5 text-zinc-400" />}
                   size="sm"
                   className="w-full"
                   menuMinWidth={185}
@@ -609,7 +609,7 @@ export function IncomesTable({
                 <button
                   type="button"
                   onClick={clearAllFilters}
-                  className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap"
+                  className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap"
                   title="Limpar todos os filtros"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
@@ -624,7 +624,7 @@ export function IncomesTable({
               <button
                 type="button"
                 onClick={onOpenNewIncome}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition-all cursor-pointer shadow-xs whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-all cursor-pointer shadow-xs whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                 <span>Nova receita</span>
@@ -633,7 +633,7 @@ export function IncomesTable({
             <button
               type="button"
               onClick={handleExportCSV}
-              className="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-zinc-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-[#2f333e] text-zinc-600 dark:text-zinc-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
               title="Exportar CSV"
             >
               <Download className="w-4 h-4" />
@@ -641,7 +641,7 @@ export function IncomesTable({
             <button
               type="button"
               onClick={() => window.print()}
-              className="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-zinc-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-[#2f333e] text-zinc-600 dark:text-zinc-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
               title="Imprimir"
             >
               <Printer className="w-4 h-4" />
@@ -651,15 +651,15 @@ export function IncomesTable({
 
         {/* Bulk Actions Bar */}
         {selectedIds.size > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800/80">
-            <div className="flex items-center gap-2 text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-zinc-100 dark:border-[#242730]">
+            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
               <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30">
                 {selectedIds.size} selecionada{selectedIds.size !== 1 ? 's' : ''}
               </span>
               <button
                 type="button"
                 onClick={() => setSelectedIds(new Set())}
-                className="text-slate-500 hover:text-slate-800 dark:hover:text-zinc-200 underline text-[11px] font-bold cursor-pointer"
+                className="text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 underline text-[11px] font-bold cursor-pointer"
               >
                 Desmarcar todas
               </button>
@@ -721,7 +721,7 @@ export function IncomesTable({
                 checked={sortedIncomes.length > 0 && selectedIds.size === sortedIncomes.length}
                 onChange={handleSelectAll}
               />
-              <div className="w-4.5 h-4.5 bg-white dark:bg-zinc-900 border-2 border-slate-300 dark:border-zinc-700 rounded-md peer-checked:bg-emerald-600 peer-checked:border-emerald-600 flex items-center justify-center transition-colors">
+              <div className="w-4.5 h-4.5 bg-white dark:bg-zinc-900 border-2 border-zinc-300 dark:border-zinc-700 rounded-md peer-checked:bg-emerald-600 peer-checked:border-emerald-600 flex items-center justify-center transition-colors">
                 {sortedIncomes.length > 0 && selectedIds.size === sortedIncomes.length && (
                   <Check className="w-3 h-3 text-white stroke-3" />
                 )}
@@ -736,14 +736,14 @@ export function IncomesTable({
 
         {paginatedIncomes.length === 0 ? (
           <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl py-12 px-5 text-center">
-            <p className="text-sm font-bold text-slate-500 dark:text-zinc-400">
+            <p className="text-sm font-bold text-zinc-500 dark:text-zinc-400">
               Nenhuma receita encontrada com os filtros atuais.
             </p>
             {hasActiveFilters && (
               <button
                 type="button"
                 onClick={clearAllFilters}
-                className="mt-3 px-4 py-2 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold cursor-pointer"
+                className="mt-3 px-4 py-2 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-semibold cursor-pointer"
               >
                 Limpar filtros
               </button>
@@ -767,40 +767,40 @@ export function IncomesTable({
                 {isEditing ? (
                   <div className="p-4 space-y-3 bg-emerald-50/30 dark:bg-emerald-950/15">
                     <div>
-                      <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Descrição</label>
+                      <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Descrição</label>
                       <input
                         type="text"
                         value={editDescription}
                         onChange={e => setEditDescription(e.target.value)}
-                        className="w-full h-10 bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-3 text-xs font-bold text-slate-800 dark:text-white outline-none focus:border-emerald-500"
+                        className="w-full h-10 bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
                       />
                     </div>
 
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
-                        <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Valor (R$)</label>
+                        <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Valor (R$)</label>
                         <input
                           type="number"
                           step="0.01"
                           value={editAmount}
                           onChange={e => setEditAmount(e.target.value)}
-                          className="w-full h-10 bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-3 text-xs font-bold text-emerald-600 dark:text-emerald-400 outline-none focus:border-emerald-500"
+                          className="w-full h-10 bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 text-xs font-bold text-emerald-600 dark:text-emerald-400 outline-none focus:border-emerald-500"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Data</label>
+                        <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Data</label>
                         <input
                           type="date"
                           value={editDate}
                           onChange={e => setEditDate(e.target.value)}
-                          className="w-full h-10 bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 text-xs font-bold text-slate-800 dark:text-white outline-none focus:border-emerald-500"
+                          className="w-full h-10 bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-2.5 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
                         />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
-                        <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Categoria</label>
+                        <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Categoria</label>
                         <CustomSelect
                           value={editCategory}
                           onChange={val => setEditCategory(val)}
@@ -815,7 +815,7 @@ export function IncomesTable({
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Conta</label>
+                        <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Conta</label>
                         <CustomSelect
                           value={editAccount}
                           onChange={val => setEditAccount(val)}
@@ -834,9 +834,9 @@ export function IncomesTable({
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between pt-2 border-t border-slate-200/60 dark:border-white/10 gap-2 flex-wrap">
+                    <div className="flex items-center justify-between pt-2 border-t border-zinc-200/60 dark:border-white/10 gap-2 flex-wrap">
                       <div className="flex items-center gap-3">
-                        <label className="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-700 dark:text-zinc-300">
+                        <label className="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-zinc-700 dark:text-zinc-300">
                           <input
                             type="checkbox"
                             checked={editIsFixed}
@@ -845,7 +845,7 @@ export function IncomesTable({
                           />
                           <span>Fixa</span>
                         </label>
-                        <label className="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-700 dark:text-zinc-300">
+                        <label className="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-zinc-700 dark:text-zinc-300">
                           <input
                             type="checkbox"
                             checked={editIsPaid}
@@ -860,14 +860,14 @@ export function IncomesTable({
                         <button
                           type="button"
                           onClick={() => setEditingId(null)}
-                          className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-zinc-300 cursor-pointer"
+                          className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-xs font-bold text-zinc-600 dark:text-zinc-300 cursor-pointer"
                         >
                           Cancelar
                         </button>
                         <button
                           type="button"
                           onClick={() => handleSave(tx)}
-                          className="px-4 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer"
+                          className="px-4 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold cursor-pointer"
                         >
                           Salvar
                         </button>
@@ -884,12 +884,12 @@ export function IncomesTable({
                           checked={isSelected}
                           onChange={() => handleToggleSelection(tx.id)}
                         />
-                        <div className="w-4.5 h-4.5 bg-white dark:bg-zinc-900 border-2 border-slate-300 dark:border-zinc-700 rounded-md peer-checked:bg-emerald-600 peer-checked:border-emerald-600 flex items-center justify-center transition-colors">
+                        <div className="w-4.5 h-4.5 bg-white dark:bg-zinc-900 border-2 border-zinc-300 dark:border-zinc-700 rounded-md peer-checked:bg-emerald-600 peer-checked:border-emerald-600 flex items-center justify-center transition-colors">
                           {isSelected && <Check className="w-3 h-3 text-white stroke-3" />}
                         </div>
                       </label>
 
-                      <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 flex items-center justify-center shrink-0">
+                      <div className="w-9 h-9 rounded-xl bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-[#2f333e] flex items-center justify-center shrink-0">
                         {getCategoryIcon(tx.category, customCats)}
                       </div>
 
@@ -899,7 +899,7 @@ export function IncomesTable({
                             {tx.description}
                           </h4>
                           <span
-                            className={`font-black font-mono-numbers text-sm shrink-0 ${
+                            className={`font-semibold font-mono-numbers text-sm shrink-0 ${
                               due ? 'text-emerald-600 dark:text-emerald-400' : 'text-sky-600 dark:text-sky-400'
                             }`}
                           >
@@ -955,8 +955,8 @@ export function IncomesTable({
                     {(tx.account || tx.group || tx.attachment) && (
                       <div className="flex flex-wrap items-center gap-1.5 mt-2 pl-7">
                         {tx.account && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800/80 text-[10px] font-semibold text-slate-600 dark:text-zinc-300">
-                            <CreditCard className="w-2.5 h-2.5 text-slate-400" />
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800/80 text-[10px] font-semibold text-zinc-600 dark:text-zinc-300">
+                            <CreditCard className="w-2.5 h-2.5 text-zinc-400" />
                             {getAccountLabel(tx.account)}
                           </span>
                         )}
@@ -993,7 +993,7 @@ export function IncomesTable({
                                   <ExternalLink className="w-2.5 h-2.5" /> Anexo
                                 </a>
                               ) : (
-                                <span className="inline-flex items-center gap-1 text-slate-500 dark:text-zinc-400 truncate">
+                                <span className="inline-flex items-center gap-1 text-zinc-500 dark:text-zinc-400 truncate">
                                   <Paperclip className="w-2.5 h-2.5 shrink-0" /> {tx.attachment}
                                 </span>
                               )}
@@ -1007,7 +1007,7 @@ export function IncomesTable({
                       <button
                         type="button"
                         onClick={() => onUpdate({ ...tx, isPaid: !tx.isPaid })}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-extrabold border active:scale-95 transition-all cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border active:scale-95 transition-all cursor-pointer ${
                           tx.isPaid
                             ? 'text-emerald-700 bg-emerald-500/12 dark:text-emerald-300 dark:bg-emerald-500/20 border-emerald-500/25'
                             : !due
@@ -1067,70 +1067,70 @@ export function IncomesTable({
       </div>
 
       {/* Main Desktop Table (md+ & print) */}
-      <div className="hidden md:block print:block bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs print:border-none print:shadow-none">
+      <div className="hidden md:block print:block bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl overflow-hidden shadow-xs print:border-none print:shadow-none">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
-            <thead className="hidden md:table-header-group bg-slate-50/90 dark:bg-[#0d1424]/90 border-b border-slate-200/80 dark:border-white/10">
+            <thead className="hidden md:table-header-group bg-zinc-50/90 dark:bg-[#181b21]/90 border-b border-zinc-200/80 dark:border-white/10">
               <tr>
                 <th className="pl-5 pr-2 py-3.5 w-10 print:hidden">
                   <input
                     type="checkbox"
                     checked={sortedIncomes.length > 0 && selectedIds.size === sortedIncomes.length}
                     onChange={handleSelectAll}
-                    className="w-4 h-4 rounded border-slate-300 dark:border-slate-700 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                    className="w-4 h-4 rounded border-zinc-300 dark:border-[#2f333e] text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                   />
                 </th>
                 <th
-                  className="px-4 py-3.5 font-black text-[11px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 select-none cursor-pointer group hover:text-slate-900 dark:hover:text-zinc-100 transition-colors"
+                  className="px-4 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 select-none cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
                   onClick={() => requestSort('date')}
                 >
                   <div className="flex items-center">Data {renderSortIcon('date')}</div>
                 </th>
                 <th
-                  className="px-4 py-3.5 font-black text-[11px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 select-none cursor-pointer group hover:text-slate-900 dark:hover:text-zinc-100 transition-colors"
+                  className="px-4 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 select-none cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
                   onClick={() => requestSort('description')}
                 >
                   <div className="flex items-center">Descrição {renderSortIcon('description')}</div>
                 </th>
                 <th
-                  className="px-4 py-3.5 font-black text-[11px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 select-none cursor-pointer group hover:text-slate-900 dark:hover:text-zinc-100 transition-colors"
+                  className="px-4 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 select-none cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
                   onClick={() => requestSort('category')}
                 >
                   <div className="flex items-center">Categoria {renderSortIcon('category')}</div>
                 </th>
-                <th className="px-4 py-3.5 font-black text-[11px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 select-none">
+                <th className="px-4 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 select-none">
                   Conta / Destino
                 </th>
                 <th
-                  className="px-4 py-3.5 font-black text-[11px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 select-none cursor-pointer group hover:text-slate-900 dark:hover:text-zinc-100 transition-colors"
+                  className="px-4 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 select-none cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
                   onClick={() => requestSort('amount')}
                 >
                   <div className="flex items-center">Valor {renderSortIcon('amount')}</div>
                 </th>
                 <th
-                  className="px-4 py-3.5 font-black text-[11px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 text-center select-none cursor-pointer group hover:text-slate-900 dark:hover:text-zinc-100 transition-colors"
+                  className="px-4 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-center select-none cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
                   onClick={() => requestSort('isPaid')}
                 >
                   <div className="flex items-center justify-center">Status {renderSortIcon('isPaid')}</div>
                 </th>
-                <th className="px-5 py-3.5 font-black text-[11px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 text-right print:hidden">
+                <th className="px-5 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-right print:hidden">
                   Ações
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-white/5 block md:table-row-group">
+            <tbody className="divide-y divide-zinc-100 dark:divide-white/5 block md:table-row-group">
               <AnimatePresence initial={false}>
                 {paginatedIncomes.length === 0 ? (
                   <tr className="block md:table-row">
                     <td colSpan={8} className="px-6 py-12 text-center block md:table-cell">
-                      <p className="text-sm font-bold text-slate-500 dark:text-zinc-400">
+                      <p className="text-sm font-bold text-zinc-500 dark:text-zinc-400">
                         Nenhuma receita encontrada com os filtros atuais.
                       </p>
                       {hasActiveFilters && (
                         <button
                           type="button"
                           onClick={clearAllFilters}
-                          className="mt-3 px-4 py-2 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold cursor-pointer hover:bg-emerald-500/25 transition-colors"
+                          className="mt-3 px-4 py-2 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-semibold cursor-pointer hover:bg-emerald-500/25 transition-colors"
                         >
                           Limpar filtros
                         </button>
@@ -1151,45 +1151,45 @@ export function IncomesTable({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0 }}
                         transition={{ duration: 0.16 }}
-                        className={`block md:table-row transition-colors mb-3 md:mb-0 border md:border-none border-slate-200 dark:border-slate-800 rounded-2xl md:rounded-none overflow-hidden ${
+                        className={`block md:table-row transition-colors mb-3 md:mb-0 border md:border-none border-zinc-200 dark:border-[#242730] rounded-2xl md:rounded-none overflow-hidden ${
                           isSelected
                             ? 'bg-emerald-50/70 dark:bg-emerald-950/25'
-                            : 'hover:bg-slate-50/80 dark:hover:bg-white/2'
+                            : 'hover:bg-zinc-50/80 dark:hover:bg-white/2'
                         }`}
                       >
                         {isEditing ? (
                           <td colSpan={8} className="p-4 bg-emerald-50/40 dark:bg-emerald-950/15 block md:table-cell">
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                               <div>
-                                <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Data</label>
+                                <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Data</label>
                                 <input
                                   type="date"
                                   value={editDate}
                                   onChange={e => setEditDate(e.target.value)}
-                                  className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 dark:text-white outline-none focus:border-emerald-500"
+                                  className="w-full bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 py-2 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
                                 />
                               </div>
                               <div>
-                                <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Descrição</label>
+                                <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Descrição</label>
                                 <input
                                   type="text"
                                   value={editDescription}
                                   onChange={e => setEditDescription(e.target.value)}
-                                  className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 dark:text-white outline-none focus:border-emerald-500"
+                                  className="w-full bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 py-2 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
                                 />
                               </div>
                               <div>
-                                <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Valor (R$)</label>
+                                <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Valor (R$)</label>
                                 <input
                                   type="number"
                                   step="0.01"
                                   value={editAmount}
                                   onChange={e => setEditAmount(e.target.value)}
-                                  className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 dark:text-white outline-none focus:border-emerald-500"
+                                  className="w-full bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 py-2 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
                                 />
                               </div>
                               <div>
-                                <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Categoria</label>
+                                <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Categoria</label>
                                 <CustomSelect
                                   value={editCategory}
                                   onChange={val => setEditCategory(val)}
@@ -1203,7 +1203,7 @@ export function IncomesTable({
                                 />
                               </div>
                               <div>
-                                <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Conta / Destino</label>
+                                <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Conta / Destino</label>
                                 <CustomSelect
                                   value={editAccount}
                                   onChange={val => setEditAccount(val)}
@@ -1220,17 +1220,17 @@ export function IncomesTable({
                                 />
                               </div>
                               <div>
-                                <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Pasta</label>
+                                <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Pasta</label>
                                 <input
                                   type="text"
                                   value={editGroup}
                                   onChange={e => setEditGroup(e.target.value)}
                                   placeholder="Ex: Salário, Freelas..."
-                                  className="w-full bg-white dark:bg-[#0a0f1d] border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 dark:text-white outline-none focus:border-emerald-500"
+                                  className="w-full bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 py-2 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
                                 />
                               </div>
                               <div className="flex items-end gap-3">
-                                <label className="flex items-center gap-2 cursor-pointer py-2 text-xs font-bold text-slate-700 dark:text-zinc-300">
+                                <label className="flex items-center gap-2 cursor-pointer py-2 text-xs font-bold text-zinc-700 dark:text-zinc-300">
                                   <input
                                     type="checkbox"
                                     checked={editIsFixed}
@@ -1239,7 +1239,7 @@ export function IncomesTable({
                                   />
                                   <span>Recorrente</span>
                                 </label>
-                                <label className="flex items-center gap-2 cursor-pointer py-2 text-xs font-bold text-slate-700 dark:text-zinc-300">
+                                <label className="flex items-center gap-2 cursor-pointer py-2 text-xs font-bold text-zinc-700 dark:text-zinc-300">
                                   <input
                                     type="checkbox"
                                     checked={editIsPaid}
@@ -1253,14 +1253,14 @@ export function IncomesTable({
                                 <button
                                   type="button"
                                   onClick={() => setEditingId(null)}
-                                  className="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-zinc-300 hover:bg-slate-100 cursor-pointer"
+                                  className="px-3.5 py-2 rounded-xl bg-white dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-xs font-bold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 cursor-pointer"
                                 >
                                   Cancelar
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => handleSave(tx)}
-                                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-xs cursor-pointer"
+                                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-xs cursor-pointer"
                                 >
                                   <Check className="w-3.5 h-3.5" />
                                   <span>Salvar</span>
@@ -1276,13 +1276,13 @@ export function IncomesTable({
                                 type="checkbox"
                                 checked={isSelected}
                                 onChange={() => handleToggleSelection(tx.id)}
-                                className="w-4 h-4 rounded border-slate-300 dark:border-slate-700 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                                className="w-4 h-4 rounded border-zinc-300 dark:border-[#2f333e] text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                               />
                             </td>
 
                             {/* Data + Quick Day Picker */}
-                            <td className="px-4 py-3.5 md:px-4 md:py-4 flex justify-between items-center md:table-cell border-b md:border-none border-slate-100 dark:border-zinc-800/50 whitespace-nowrap">
-                              <span className="md:hidden font-bold uppercase text-[10px] text-slate-400">Data</span>
+                            <td className="px-4 py-3.5 md:px-4 md:py-4 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50 whitespace-nowrap">
+                              <span className="md:hidden font-bold uppercase text-[10px] text-zinc-400">Data</span>
                               <div className="inline-flex items-center gap-1.5">
                                 {quickDueDayTxId === tx.id ? (
                                   <CustomSelect
@@ -1306,7 +1306,7 @@ export function IncomesTable({
                                   <button
                                     type="button"
                                     onClick={() => setQuickDueDayTxId(tx.id)}
-                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100/80 dark:bg-slate-800/80 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 text-xs font-bold font-mono-numbers text-slate-700 dark:text-zinc-200 transition-colors cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-100/80 dark:bg-zinc-800/80 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 text-xs font-bold font-mono-numbers text-zinc-700 dark:text-zinc-200 transition-colors cursor-pointer"
                                     title="Clique para alterar o dia de recebimento"
                                   >
                                     <Calendar className="w-3 h-3 text-emerald-500" />
@@ -1317,15 +1317,15 @@ export function IncomesTable({
                             </td>
 
                             {/* Descrição */}
-                            <td className="px-4 py-3.5 md:px-4 md:py-4 flex justify-between items-center md:table-cell border-b md:border-none border-slate-100 dark:border-zinc-800/50">
-                              <span className="md:hidden font-bold uppercase text-[10px] text-slate-400">Descrição</span>
+                            <td className="px-4 py-3.5 md:px-4 md:py-4 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50">
+                              <span className="md:hidden font-bold uppercase text-[10px] text-zinc-400">Descrição</span>
                               <div className="flex flex-col items-end md:items-start gap-1">
                                 <div className="flex items-center gap-2 flex-wrap justify-end md:justify-start">
-                                  <span className="font-bold text-sm text-slate-900 dark:text-zinc-100">
+                                  <span className="font-bold text-sm text-zinc-900 dark:text-zinc-100">
                                     {tx.description}
                                   </span>
                                   {tx.isFixed && (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/25">
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/25">
                                       <Repeat className="w-2.5 h-2.5" />
                                       Fixa
                                     </span>
@@ -1366,7 +1366,7 @@ export function IncomesTable({
                                         <ExternalLink className="w-2.5 h-2.5" />
                                       </a>
                                     ) : (
-                                      <span className="text-[11px] text-slate-400 dark:text-zinc-500 inline-flex items-center gap-1">
+                                      <span className="text-[11px] text-zinc-400 dark:text-zinc-500 inline-flex items-center gap-1">
                                         <Paperclip className="w-3 h-3" />
                                         {tx.attachment}
                                       </span>
@@ -1377,27 +1377,27 @@ export function IncomesTable({
                             </td>
 
                             {/* Categoria */}
-                            <td className="px-4 py-3.5 md:px-4 md:py-4 flex justify-between items-center md:table-cell border-b md:border-none border-slate-100 dark:border-zinc-800/50 whitespace-nowrap">
-                              <span className="md:hidden font-bold uppercase text-[10px] text-slate-400">Categoria</span>
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100/80 dark:bg-slate-800/70 text-xs font-bold text-slate-700 dark:text-zinc-200 border border-slate-200/70 dark:border-slate-700/60">
+                            <td className="px-4 py-3.5 md:px-4 md:py-4 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50 whitespace-nowrap">
+                              <span className="md:hidden font-bold uppercase text-[10px] text-zinc-400">Categoria</span>
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-zinc-100/80 dark:bg-zinc-800/70 text-xs font-bold text-zinc-700 dark:text-zinc-200 border border-zinc-200/70 dark:border-[#2f333e]">
                                 {getCategoryIcon(tx.category, customCats)}
                                 <span>{getCategoryLabel(tx.category)}</span>
                               </span>
                             </td>
 
                             {/* Conta */}
-                            <td className="px-4 py-3.5 md:px-4 md:py-4 flex justify-between items-center md:table-cell border-b md:border-none border-slate-100 dark:border-zinc-800/50 whitespace-nowrap">
-                              <span className="md:hidden font-bold uppercase text-[10px] text-slate-400">Conta</span>
-                              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-zinc-300">
-                                <CreditCard className="w-3.5 h-3.5 text-slate-400" />
+                            <td className="px-4 py-3.5 md:px-4 md:py-4 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50 whitespace-nowrap">
+                              <span className="md:hidden font-bold uppercase text-[10px] text-zinc-400">Conta</span>
+                              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+                                <CreditCard className="w-3.5 h-3.5 text-zinc-400" />
                                 <span>{tx.account ? getAccountLabel(tx.account) : '—'}</span>
                               </span>
                             </td>
 
                             {/* Valor */}
-                            <td className="px-4 py-3.5 md:px-4 md:py-4 flex justify-between items-center md:table-cell border-b md:border-none border-slate-100 dark:border-zinc-800/50 whitespace-nowrap">
-                              <span className="md:hidden font-bold uppercase text-[10px] text-slate-400">Valor</span>
-                              <span className={`font-black font-mono-numbers text-sm ${
+                            <td className="px-4 py-3.5 md:px-4 md:py-4 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50 whitespace-nowrap">
+                              <span className="md:hidden font-bold uppercase text-[10px] text-zinc-400">Valor</span>
+                              <span className={`font-semibold font-mono-numbers text-sm ${
                                 due
                                   ? 'text-emerald-600 dark:text-emerald-400'
                                   : 'text-sky-600 dark:text-sky-400'
@@ -1407,8 +1407,8 @@ export function IncomesTable({
                             </td>
 
                             {/* Status */}
-                            <td className="px-4 py-3.5 md:px-4 md:py-4 flex justify-between items-center md:table-cell border-b md:border-none border-slate-100 dark:border-zinc-800/50 md:text-center whitespace-nowrap">
-                              <span className="md:hidden font-bold uppercase text-[10px] text-slate-400">Status</span>
+                            <td className="px-4 py-3.5 md:px-4 md:py-4 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50 md:text-center whitespace-nowrap">
+                              <span className="md:hidden font-bold uppercase text-[10px] text-zinc-400">Status</span>
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -1416,7 +1416,7 @@ export function IncomesTable({
                                   onUpdate({ ...tx, isPaid: !tx.isPaid });
                                 }}
                                 title={tx.isPaid ? 'Clique para desmarcar (tornar a receber)' : 'Clique para marcar como recebido'}
-                                className={`group/status inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider border backdrop-blur-md transition-all cursor-pointer select-none shadow-xs hover:scale-105 active:scale-95 ${
+                                className={`group/status inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider border backdrop-blur-md transition-all cursor-pointer select-none shadow-xs hover:scale-105 active:scale-95 ${
                                   tx.isPaid
                                     ? 'text-emerald-700 bg-emerald-500/15 dark:text-emerald-300 dark:bg-emerald-500/20 border-emerald-500/30 hover:bg-amber-500/20 hover:text-amber-800 dark:hover:text-amber-200 hover:border-amber-500/40'
                                     : !due
@@ -1443,7 +1443,7 @@ export function IncomesTable({
                             </td>
 
                             {/* Ações */}
-                            <td className="px-4 py-3 md:px-5 md:py-4 flex justify-end items-center md:table-cell bg-slate-50/40 dark:bg-zinc-800/20 md:bg-transparent md:dark:bg-transparent print:hidden whitespace-nowrap">
+                            <td className="px-4 py-3 md:px-5 md:py-4 flex justify-end items-center md:table-cell bg-zinc-50/40 dark:bg-zinc-800/20 md:bg-transparent md:dark:bg-transparent print:hidden whitespace-nowrap">
                               <div className="flex justify-end items-center gap-1 w-full md:w-auto">
                                 <button
                                   type="button"
@@ -1463,7 +1463,7 @@ export function IncomesTable({
                                 <button
                                   type="button"
                                   onClick={() => handleEditClick(tx)}
-                                  className="p-2 rounded-xl text-slate-500 dark:text-zinc-400 hover:text-indigo-600 hover:bg-indigo-500/15 transition-all cursor-pointer"
+                                  className="p-2 rounded-xl text-zinc-500 dark:text-zinc-400 hover:text-indigo-600 hover:bg-indigo-500/15 transition-all cursor-pointer"
                                   title="Editar receita"
                                 >
                                   <Pencil className="w-4 h-4" />
@@ -1472,7 +1472,7 @@ export function IncomesTable({
                                 <button
                                   type="button"
                                   onClick={() => onDuplicate(tx)}
-                                  className="p-2 rounded-xl text-slate-500 dark:text-zinc-400 hover:text-emerald-600 hover:bg-emerald-500/15 transition-all cursor-pointer"
+                                  className="p-2 rounded-xl text-zinc-500 dark:text-zinc-400 hover:text-emerald-600 hover:bg-emerald-500/15 transition-all cursor-pointer"
                                   title="Duplicar receita"
                                 >
                                   <Copy className="w-4 h-4" />
@@ -1481,7 +1481,7 @@ export function IncomesTable({
                                 <button
                                   type="button"
                                   onClick={() => setDeleteTx(tx)}
-                                  className="p-2 rounded-xl text-slate-500 dark:text-zinc-400 hover:text-rose-600 hover:bg-rose-500/15 transition-all cursor-pointer"
+                                  className="p-2 rounded-xl text-zinc-500 dark:text-zinc-400 hover:text-rose-600 hover:bg-rose-500/15 transition-all cursor-pointer"
                                   title="Excluir receita"
                                 >
                                   <Trash2 className="w-4 h-4" />
@@ -1499,22 +1499,22 @@ export function IncomesTable({
             </tbody>
 
             {/* Table Footer */}
-            <tfoot className="hidden md:table-footer-group bg-slate-100/90 dark:bg-[#0c1222]/90 border-t border-slate-200/80 dark:border-white/10 print:bg-transparent print:border-t-2 print:border-zinc-900">
+            <tfoot className="hidden md:table-footer-group bg-zinc-100/90 dark:bg-[#181b21]/90 border-t border-zinc-200/80 dark:border-white/10 print:bg-transparent print:border-t-2 print:border-zinc-900">
               <tr className="bg-emerald-500/5">
-                <td colSpan={5} className="px-6 py-3.5 font-black text-emerald-700 dark:text-emerald-400 text-right uppercase tracking-wider text-xs">
+                <td colSpan={5} className="px-6 py-3.5 font-semibold text-emerald-700 dark:text-emerald-400 text-right uppercase tracking-wider text-xs">
                   {hasSelection ? `Receitas vencidas (${selectedIds.size} selecionadas):` : 'Total Receitas Vencidas / Recebidas:'}
                 </td>
-                <td className="px-4 py-3.5 font-black text-emerald-600 dark:text-emerald-400 text-sm font-mono-numbers">
+                <td className="px-4 py-3.5 font-bold text-emerald-600 dark:text-emerald-400 text-sm font-mono-numbers">
                   +{formatCurrency(displayDueTotal)}
                 </td>
                 <td colSpan={2}></td>
               </tr>
               {displayUpcomingTotal > 0 && (
-                <tr className="border-t border-slate-200/60 dark:border-white/5 bg-sky-500/5">
-                  <td colSpan={5} className="px-6 py-3 font-black text-sky-700 dark:text-sky-400 text-right uppercase tracking-wider text-xs">
+                <tr className="border-t border-zinc-200/60 dark:border-white/5 bg-sky-500/5">
+                  <td colSpan={5} className="px-6 py-3 font-semibold text-sky-700 dark:text-sky-400 text-right uppercase tracking-wider text-xs">
                     Receitas A Vencer (não somadas ainda):
                   </td>
-                  <td className="px-4 py-3 font-black text-sky-600 dark:text-sky-400 text-sm font-mono-numbers">
+                  <td className="px-4 py-3 font-bold text-sky-600 dark:text-sky-400 text-sm font-mono-numbers">
                     +{formatCurrency(displayUpcomingTotal)}
                   </td>
                   <td colSpan={2}></td>
@@ -1536,21 +1536,21 @@ export function IncomesTable({
       />
 
       {/* Mobile Footer Card */}
-      <div className="md:hidden bg-white dark:bg-[#111726] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 mt-2 flex flex-col gap-3 shadow-xs">
-        <h4 className="font-extrabold text-xs uppercase tracking-widest text-slate-400 dark:text-zinc-400 flex items-center gap-1.5">
+      <div className="md:hidden bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 mt-2 flex flex-col gap-3 shadow-xs">
+        <h4 className="font-semibold text-xs uppercase tracking-widest text-zinc-400 dark:text-zinc-400 flex items-center gap-1.5">
           <Wallet className="w-3.5 h-3.5 text-emerald-500" />
           <span>{hasSelection ? `${selectedIds.size} SELECIONADA(S)` : 'RESUMO DE RECEITAS'}</span>
         </h4>
         <div className="flex justify-between items-center">
           <span className="font-bold text-emerald-700 dark:text-emerald-400 text-sm">Recebidas / Vencidas:</span>
-          <span className="font-black text-emerald-600 dark:text-emerald-400 text-lg font-mono-numbers">
+          <span className="font-bold text-emerald-600 dark:text-emerald-400 text-lg font-mono-numbers">
             +{formatCurrency(displayDueTotal)}
           </span>
         </div>
         {displayUpcomingTotal > 0 && (
-          <div className="flex justify-between items-center pt-2 border-t border-slate-100 dark:border-white/5">
+          <div className="flex justify-between items-center pt-2 border-t border-zinc-100 dark:border-white/5">
             <span className="font-semibold text-sky-600 dark:text-sky-400 text-sm">A Vencer:</span>
-            <span className="font-extrabold text-sky-600 dark:text-sky-400 font-mono-numbers">
+            <span className="font-semibold text-sky-600 dark:text-sky-400 font-mono-numbers">
               +{formatCurrency(displayUpcomingTotal)}
             </span>
           </div>
