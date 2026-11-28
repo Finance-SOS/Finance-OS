@@ -77,9 +77,10 @@ O backend compartilha modelos, conexão MongoDB e camada de validação entre um
 - **Multimoeda e privacidade:** suporte a `BRL`, `USD`, `EUR` e `GBP`, além de botão rápido no cabeçalho para ocultar valores (`R$ •••••`).
 - **Perfil e utilitários:** foto de perfil ou avatares SVG, calculadora flutuante arrastável e bloco de notas sincronizado na nuvem (`notes`).
 
-### 7. Segurança, Sessão & Backup
-- **Autenticação e recuperação:** senhas com `bcryptjs` (salt 12), JWT com obrigatoriedade de `JWT_SECRET` em produção, códigos OTP gerados via `crypto.randomInt` e verificados em tempo constante (`crypto.timingSafeEqual`).
-- **Proteções de API e frontend:** `Helmet`, CORS com allowlist em produção, `express-mongo-sanitize`, `express-rate-limit`, whitelist estrita de payloads em [`api/_lib/validators.ts`](api/_lib/validators.ts), bloqueio de esquemas perigosos (`javascript:`, `vbscript:`, `data:image/svg+xml`, `data:text/html`) e visualização segura de comprovantes sem `document.write`.
+### 7. Segurança, Acesso Exclusivo & Backup
+- **Acesso exclusivo do proprietário (`OWNER_EMAIL`):** apenas o e-mail definido em `OWNER_EMAIL` pode autenticar, recuperar senha ou consumir qualquer rota da API; o cadastro público (`/api/auth/register`) está permanentemente desativado e qualquer token de outro e-mail é rejeitado (modo *fail-closed*).
+- **Autenticação e recuperação:** senhas com `bcryptjs` (salt 12), JWT com obrigatoriedade de `JWT_SECRET` em produção, códigos OTP gerados via `crypto.randomInt` e verificados em tempo constante (`crypto.timingSafeEqual`), enviados exclusivamente via **Resend** ou **SMTP** configurados.
+- **Proteções de API e frontend:** `Helmet`, CORS com allowlist estrita em produção (`FRONTEND_URL` / `ALLOWED_ORIGINS`), `express-mongo-sanitize`, `express-rate-limit`, whitelist de payloads em [`api/_lib/validators.ts`](api/_lib/validators.ts), bloqueio de esquemas perigosos (`javascript:`, `vbscript:`, `data:image/svg+xml`, `data:text/html`) e visualização segura de comprovantes sem `document.write`.
 - **Controle de sessão e backup:** monitoramento de inatividade com modal regressivo (`InactivityWarningModal`) e backup/restauração completa em JSON sincronizado com o MongoDB.
 
 ---
@@ -145,11 +146,11 @@ Todos os schemas e índices compostos estão centralizados em [`api/_lib/models.
 Financas/
 ├── api/                                 # Funções serverless (Vercel) e núcleo compartilhado
 │   ├── _lib/
-│   │   ├── __tests__/validators.test.ts # Testes dos validadores e sanitização NoSQL/XSS
-│   │   ├── auth.ts                      # Verificação JWT e validação de JWT_SECRET
+│   │   ├── __tests__/                   # Testes unitários (auth.test.ts e validators.test.ts)
+│   │   ├── auth.ts                      # Verificação JWT, JWT_SECRET e bloqueio OWNER_EMAIL
 │   │   ├── categories.ts                # Re-export do CategoryModel
 │   │   ├── db.ts                        # Conexão MongoDB com pool, cache e stripMongoOperators
-│   │   ├── emailService.ts              # Envio de OTP (Resend / SMTP / Ethereal)
+│   │   ├── emailService.ts              # Envio de OTP (Resend / SMTP)
 │   │   ├── incomes.ts                   # Model de receitas e migração de legados
 │   │   ├── initialUserData.ts           # Seed inicial de categorias, contas e preferências
 │   │   ├── models.ts                    # Definição das 11 coleções Mongoose
@@ -169,7 +170,7 @@ Financas/
 ├── server/                              # Rotas e middlewares do servidor Express 5
 │   ├── middleware/auth.ts
 │   └── routes/                          # auth, folders, incomes, settings, transactions, workspace
-├── scripts/                             # Utilitários CLI (user:test, seed:mock, exportações)
+├── scripts/                             # Utilitários CLI restritos a OWNER_EMAIL (exportações)
 ├── src/
 │   ├── components/
 │   │   ├── dashboard/                   # Widgets do Painel Geral
@@ -223,6 +224,7 @@ Financas/
    | Variável | Obrigatória | Descrição |
    | :--- | :---: | :--- |
    | `PORT` | Não | Porta HTTP do servidor Express (padrão: `3000`). |
+   | `OWNER_EMAIL` | **Sim** | E-mail exclusivo autorizado a fazer login e alterar o banco de dados (modo *fail-closed*). |
    | `JWT_SECRET` | Sim (produção) | Chave secreta usada para assinar e verificar tokens JWT. |
    | `MONGODB_URI` | Sim | String de conexão do MongoDB local ou Atlas. |
    | `FRONTEND_URL` | Produção | Origem principal permitida pelo CORS. |
@@ -231,15 +233,7 @@ Financas/
    | `RESEND_FROM` | Opcional | Remetente configurado no Resend (ex.: `"Finanças <noreply@seudominio.com>"`). |
    | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Opcional | Alternativa via servidor SMTP tradicional (ex.: Gmail com senha de aplicativo). |
 
-   > Sem `RESEND_API_KEY` nem `SMTP_*`, o sistema cria automaticamente uma caixa temporária no **Ethereal Mail** em desenvolvimento e imprime o link de visualização no console do servidor.
-
-4. **Crie a conta de teste (opcional):**
-   ```bash
-   npm run user:test
-   ```
-   Credenciais padrão: **`teste@teste.com`** / **`teste123`** (para customizar: `npx tsx scripts/createTestUser.ts --email=seu@email.com --password=suasenha`).
-
-5. **Inicie o servidor de desenvolvimento:**
+4. **Inicie o servidor de desenvolvimento:**
    ```bash
    npm run dev
    ```
@@ -254,12 +248,12 @@ Todas as rotas protegidas exigem o cabeçalho `Authorization: Bearer <token>`.
 ### Autenticação & Perfil (`/api/auth`)
 | Método | Endpoint | Auth | Descrição |
 | :--- | :--- | :---: | :--- |
-| `POST` | `/api/auth/register` | Não | Cadastra usuário e inicializa dados padrão |
-| `POST` | `/api/auth/login` | Não | Autentica e retorna JWT + dados do usuário |
-| `GET` | `/api/auth/verify` | Sim | Valida o token atual e retorna o usuário |
+| `POST` | `/api/auth/register` | Bloqueado | Sempre retorna `403` (cadastro público desativado) |
+| `POST` | `/api/auth/login` | Proprietário | Autentica somente `OWNER_EMAIL` e retorna JWT + dados do usuário |
+| `GET` | `/api/auth/verify` | Sim | Valida o token atual e confirma `OWNER_EMAIL` |
 | `PUT` / `PATCH` | `/api/auth/profile` | Sim | Atualiza nome, cargo, telefone, bio e avatar |
-| `POST` | `/api/auth/forgot-password` | Não | Gera e envia código OTP de 6 dígitos |
-| `POST` | `/api/auth/reset-password` | Não | Valida o código OTP e redefine a senha |
+| `POST` | `/api/auth/forgot-password` | Proprietário | Gera e envia código OTP de 6 dígitos apenas para `OWNER_EMAIL` |
+| `POST` | `/api/auth/reset-password` | Proprietário | Valida o código OTP e redefine a senha de `OWNER_EMAIL` |
 
 ### Faturas (`/api/transactions`) e Receitas (`/api/incomes`)
 | Método | Endpoint | Auth | Descrição |
@@ -286,16 +280,17 @@ Todas as rotas protegidas exigem o cabeçalho `Authorization: Bearer <token>`.
 
 ## Testes Automatizados
 
-A suíte utiliza **Vitest** e cobre atualmente **4 arquivos (23 testes)**:
+A suíte utiliza **Vitest** e cobre atualmente **5 arquivos (26 testes)**:
 
 ```bash
 npm test
 ```
 
+- [`api/_lib/__tests__/auth.test.ts`](api/_lib/__tests__/auth.test.ts): controle de acesso exclusivo por `OWNER_EMAIL` (fail-closed e rejeição de tokens de terceiros).
+- [`api/_lib/__tests__/validators.test.ts`](api/_lib/__tests__/validators.test.ts): sanitização de lançamentos, notas, compras futuras, preferências, perfil, metas de economia e remoção de operadores NoSQL.
 - [`src/lib/__tests__/dateUtils.test.ts`](src/lib/__tests__/dateUtils.test.ts): regra `isIncomeDue`, projeções fixas/parceladas/semanais/anuais (`getOccurrences`), deduplicação e ajuste de dias em meses curtos/bissextos.
 - [`src/lib/__tests__/futurePurchases.test.ts`](src/lib/__tests__/futurePurchases.test.ts): projeção mensal de saldo livre antes e após compras parceladas simuladas.
 - [`src/lib/__tests__/safeLinks.test.ts`](src/lib/__tests__/safeLinks.test.ts): bloqueio de SVG/HTML/XSS em imagens base64, validação de URLs externas e escape contra *CSV Formula Injection*.
-- [`api/_lib/__tests__/validators.test.ts`](api/_lib/__tests__/validators.test.ts): sanitização de lançamentos, notas, compras futuras, preferências, perfil, metas de economia e remoção de operadores NoSQL.
 
 ---
 
@@ -311,7 +306,7 @@ O comando `npm run build` gera o frontend PWA em `dist/` e o bundle do servidor 
 
 ### Vercel (Frontend estático + Serverless Functions)
 1. Importe o repositório na Vercel.
-2. Configure as variáveis de ambiente (`MONGODB_URI`, `JWT_SECRET`, `FRONTEND_URL` e opcionalmente `RESEND_API_KEY`).
+2. Configure as variáveis de ambiente obrigatórias (`OWNER_EMAIL`, `MONGODB_URI`, `JWT_SECRET`, `FRONTEND_URL` e opcionalmente `RESEND_API_KEY`).
 3. O roteamento das APIs em `api/*.ts` já está configurado em [`vercel.json`](vercel.json).
 
 ---
@@ -325,10 +320,8 @@ O comando `npm run build` gera o frontend PWA em `dist/` e o bundle do servidor 
 | `npm test` | `vitest run` | Executa todos os testes unitários |
 | `npm run build` | `vite build && esbuild ...` | Build de produção (frontend PWA + `dist/server.cjs`) |
 | `npm start` | `node dist/server.cjs` | Inicia o servidor compilado |
-| `npm run user:test` | `tsx scripts/createTestUser.ts` | Cria usuário de teste com dados demonstrativos |
-| `npm run seed:mock` | `tsx scripts/seedMockData.ts` | Popula dados simulados |
-| `npm run db:export-categories` | `tsx scripts/exportCategoriesToDB.ts` | Exporta categorias padrão para o MongoDB |
-| `npm run db:export-all` | `tsx scripts/exportAllToDB.ts` | Exportação completa para o MongoDB |
+| `npm run db:export-categories` | `tsx scripts/exportCategoriesToDB.ts` | Exporta categorias padrão para `OWNER_EMAIL` |
+| `npm run db:export-all` | `tsx scripts/exportAllToDB.ts` | Exportação completa para `OWNER_EMAIL` |
 | `npm run clean` | `rm -rf dist server.js` | Remove artefatos de build |
 
 ---

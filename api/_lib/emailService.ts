@@ -3,10 +3,8 @@ import nodemailer, { type Transporter } from 'nodemailer';
 export interface SendEmailResult {
   success: boolean;
   messageId?: string;
-  previewUrl?: string | false;
   error?: string;
-  isTestAccount?: boolean;
-  provider?: 'resend' | 'smtp' | 'ethereal';
+  provider?: 'resend' | 'smtp';
 }
 
 function escapeHtml(str: string): string {
@@ -131,7 +129,6 @@ export async function sendPasswordResetEmail(toEmail: string, resetCode: string)
         return {
           success: true,
           messageId: data.id,
-          isTestAccount: false,
           provider: 'resend',
         };
       }
@@ -139,74 +136,46 @@ export async function sendPasswordResetEmail(toEmail: string, resetCode: string)
       const resendErrorMsg = data?.message || data?.error || `Status HTTP ${response.status}`;
       console.error(`⚠️ [RESEND API ERROR] Não foi possível entregar para ${toEmail} via Resend: ${resendErrorMsg}`);
 
-      // Se não houver SMTP configurado como backup e o Resend estiver em modo sandbox (403 para destinatários externos sem domínio próprio),
-      // retornamos o erro detalhado ou usamos o fallback Ethereal para não bloquear o teste.
       const hasSmtpBackup = Boolean(process.env.SMTP_HOST?.trim() && process.env.SMTP_USER?.trim() && process.env.SMTP_PASS?.trim());
       if (!hasSmtpBackup) {
-        try {
-          const testAccount = await nodemailer.createTestAccount();
-          const testTransporter = nodemailer.createTransport({
-            host: 'smtp.ethereal.email',
-            port: 587,
-            secure: false,
-            auth: { user: testAccount.user, pass: testAccount.pass },
-          });
-          const info = await testTransporter.sendMail({
-            from: '"Finanças Pro" <noreply@financas.app>',
-            to: toEmail,
-            subject,
-            text: textContent,
-            html: htmlContent,
-          });
-          const previewUrl = nodemailer.getTestMessageUrl(info) || false;
-          console.log(`📧 [FALLBACK ETHEREAL] Resend retornou restrição (${resendErrorMsg}). Prévia gerada: ${previewUrl}`);
-          return {
-            success: true,
-            messageId: info.messageId,
-            previewUrl,
-            isTestAccount: true,
-            provider: 'ethereal',
-          };
-        } catch {
-          return {
-            success: false,
-            error: `Resend API: ${resendErrorMsg}`,
-            isTestAccount: false,
-            provider: 'resend',
-          };
-        }
+        return {
+          success: false,
+          error: `Resend API: ${resendErrorMsg}`,
+          provider: 'resend',
+        };
       }
     } catch (err: any) {
       console.error(`❌ [RESEND EXCEPTION] Erro de rede ao conectar ao Resend:`, err?.message || err);
     }
   }
 
-  // 2. Fallback: Servidor SMTP Tradicional (Gmail / Custom SMTP) ou Ethereal
+  // 2. Fallback: Servidor SMTP Tradicional (Gmail / Custom SMTP)
   const host = process.env.SMTP_HOST?.trim();
   const port = parseInt(process.env.SMTP_PORT?.trim() || '587', 10);
   const user = process.env.SMTP_USER?.trim();
   const pass = process.env.SMTP_PASS?.trim();
 
+  if (!host || !user || !pass) {
+    return {
+      success: false,
+      error: 'Serviço de e-mail (RESEND_API_KEY ou SMTP) não configurado no servidor.',
+      provider: 'smtp',
+    };
+  }
+
   const isGmail = (host && host.toLowerCase().includes('gmail')) || (user && user.toLowerCase().endsWith('@gmail.com'));
-  const defaultFrom = user
-    ? `"Finanças Pro" <${user}>`
-    : `"Finanças Pro" <noreply@${process.env.EMAIL_DOMAIN || 'financas.app'}>`;
+  const defaultFrom = `"Finanças Pro" <${user}>`;
   const from = process.env.SMTP_FROM?.trim() || defaultFrom;
 
-  let transporter: Transporter;
-  let isTestAccount = false;
-
-  if (host && user && pass) {
-    if (isGmail) {
-      transporter = nodemailer.createTransport({
+  const transporter: Transporter = isGmail
+    ? nodemailer.createTransport({
         service: 'gmail',
         auth: { user, pass },
         connectionTimeout: 10000,
         greetingTimeout: 10000,
         socketTimeout: 15000,
-      });
-    } else {
-      transporter = nodemailer.createTransport({
+      })
+    : nodemailer.createTransport({
         host,
         port,
         secure: port === 465 || process.env.SMTP_SECURE === 'true',
@@ -215,28 +184,6 @@ export async function sendPasswordResetEmail(toEmail: string, resetCode: string)
         greetingTimeout: 10000,
         socketTimeout: 15000,
       });
-    }
-  } else {
-    isTestAccount = true;
-    try {
-      const testAccount = await nodemailer.createTestAccount();
-      transporter = nodemailer.createTransport({
-        host: 'smtp.ethereal.email',
-        port: 587,
-        secure: false,
-        auth: {
-          user: testAccount.user,
-          pass: testAccount.pass,
-        },
-      });
-    } catch {
-      if (process.env.NODE_ENV !== 'production') {
-        console.log(`📧 [NOREPLY FALLBACK - DEV] Ethereal indisponível. Código para ${toEmail}: ${resetCode}`);
-        return { success: true, previewUrl: false, isTestAccount: true, provider: 'ethereal' };
-      }
-      return { success: false, error: 'Serviço de e-mail não configurado no servidor', isTestAccount: false, provider: 'smtp' };
-    }
-  }
 
   try {
     const info = await transporter.sendMail({
@@ -247,24 +194,14 @@ export async function sendPasswordResetEmail(toEmail: string, resetCode: string)
       html: htmlContent,
     });
 
-    let previewUrl: string | false = false;
-    if (isTestAccount) {
-      previewUrl = nodemailer.getTestMessageUrl(info) || false;
-      if (previewUrl) {
-        console.log(`📧 [E-mail Teste Ethereal] Prévia no navegador: ${previewUrl}`);
-      }
-    }
-
     console.log(`✅ [SMTP EMAIL] Código enviado para ${toEmail} (MessageId: ${info.messageId})`);
     return {
       success: true,
       messageId: info.messageId,
-      previewUrl,
-      isTestAccount,
-      provider: isTestAccount ? 'ethereal' : 'smtp',
+      provider: 'smtp',
     };
   } catch (error: any) {
     console.error(`❌ [EMAIL ERROR] Falha ao enviar e-mail para ${toEmail}:`, error.message || error);
-    return { success: false, error: error.message, isTestAccount, provider: 'smtp' };
+    return { success: false, error: error.message, provider: 'smtp' };
   }
 }

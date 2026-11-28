@@ -75,12 +75,19 @@ export async function exportCategoriesToDB() {
   await mongoose.connect(uri!);
   console.log("✅ Conectado com sucesso ao banco de dados!");
 
-  // 1. Obter todos os usuários para exportar categorias personalizadas por conta
-  const users = await UserModel.find({}).lean();
-  console.log(`👤 Usuários encontrados no banco: ${users.length}`);
+  const ownerEmail = (process.env.OWNER_EMAIL || "").trim().toLowerCase();
+  if (!ownerEmail) {
+    console.error("❌ ERRO: OWNER_EMAIL não está configurada no .env ou .env.local.");
+    process.exit(1);
+  }
 
-  // Se não houver usuários cadastrados, usamos um ID padrão 'system'
-  const userIds = users.length > 0 ? users.map((u: any) => String(u._id)) : ["default_user"];
+  const ownerUser = await UserModel.findOne({ email: ownerEmail }).lean();
+  if (!ownerUser) {
+    console.error(`❌ ERRO: Usuário proprietário (${ownerEmail}) não encontrado no banco.`);
+    process.exit(1);
+  }
+
+  const userIds = [String((ownerUser as any)._id)];
 
   const baseCategories = Object.keys(categoryLabels).map((key) => ({
     categoryId: key,

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import {
   Mail,
   Lock,
@@ -11,7 +11,6 @@ import {
   Eye,
   EyeOff,
   ShieldCheck,
-  ExternalLink,
   RotateCcw,
   Clock,
   X,
@@ -30,21 +29,7 @@ interface AuthProps {
   onToggleDark?: () => void;
 }
 
-type AuthMode = 'login' | 'register' | 'forgot' | 'reset';
-
-function getPasswordStrength(pwd: string): { score: number; label: string; colorClass: string } {
-  if (!pwd) return { score: 0, label: '', colorClass: '' };
-  let score = 0;
-  if (pwd.length >= 6) score++;
-  if (pwd.length >= 10) score++;
-  if (/[A-Z]/.test(pwd) && /[a-z]/.test(pwd)) score++;
-  if (/\d/.test(pwd) && /[^A-Za-z0-9]/.test(pwd)) score++;
-
-  if (score <= 1) return { score: 1, label: 'Fraca', colorClass: 'bg-rose-500' };
-  if (score === 2) return { score: 2, label: 'Razoável', colorClass: 'bg-amber-500' };
-  if (score === 3) return { score: 3, label: 'Boa', colorClass: 'bg-emerald-500' };
-  return { score: 4, label: 'Forte', colorClass: 'bg-emerald-600' };
-}
+type AuthMode = 'login' | 'forgot' | 'reset';
 
 export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
   const [mode, setMode] = useState<AuthMode>('login');
@@ -52,8 +37,6 @@ export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [resetCode, setResetCode] = useState('');
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [isTestMode, setIsTestMode] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
 
   const [sessionExpiredNotice, setSessionExpiredNotice] = useState<string | null>(() => {
@@ -77,20 +60,17 @@ export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
   const [successMsg, setSuccessMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  const passwordStrength = useMemo(() => getPasswordStrength(password), [password]);
-
   const clearMessages = () => {
     setError('');
     setSuccessMsg('');
     setSessionExpiredNotice(null);
     clearSessionLogoutReason();
-    setIsTestMode(false);
   };
 
   const switchMode = (nextMode: AuthMode) => {
     setMode(nextMode);
     clearMessages();
-    if (nextMode === 'login' || nextMode === 'register') {
+    if (nextMode === 'login') {
       setPassword('');
       setConfirmPassword('');
     }
@@ -122,8 +102,6 @@ export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
       }
 
       setSuccessMsg(data.message || 'Código enviado para o seu e-mail.');
-      setPreviewUrl(data.previewUrl || null);
-      setIsTestMode(Boolean(data.isTestAccount || data.previewUrl));
       setMode('reset');
     } catch (err: any) {
       setError(err.message);
@@ -189,27 +167,15 @@ export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
     }
   };
 
-  // Login ou Registro
-  const handleLoginRegister = async (e: React.FormEvent) => {
+  // Login exclusivo do proprietário
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     clearMessages();
 
-    if (mode === 'register') {
-      if (password.length < 6) {
-        setError('A senha deve ter no mínimo 6 caracteres.');
-        return;
-      }
-      if (password !== confirmPassword) {
-        setError('As senhas não coincidem.');
-        return;
-      }
-    }
-
     setIsLoading(true);
-    const endpoint = mode === 'login' ? '/api/auth/login' : '/api/auth/register';
 
     try {
-      const response = await fetch(endpoint, {
+      const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password, rememberMe }),
@@ -354,50 +320,19 @@ export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
 
         {/* Center Auth Form Container */}
         <div className="w-full max-w-[390px] mx-auto my-auto py-8">
-          {/* Mode Segmented Control (Login / Register) */}
-          {(mode === 'login' || mode === 'register') && (
-            <div className="grid grid-cols-2 p-1 rounded-xl bg-zinc-100 dark:bg-[#151820] border border-zinc-200/80 dark:border-[#242730] mb-7">
-              <button
-                type="button"
-                onClick={() => switchMode('login')}
-                className={`py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  mode === 'login'
-                    ? 'bg-white dark:bg-[#232732] text-zinc-900 dark:text-white shadow-2xs'
-                    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
-                }`}
-              >
-                Entrar
-              </button>
-              <button
-                type="button"
-                onClick={() => switchMode('register')}
-                className={`py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  mode === 'register'
-                    ? 'bg-white dark:bg-[#232732] text-zinc-900 dark:text-white shadow-2xs'
-                    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
-                }`}
-              >
-                Criar conta
-              </button>
-            </div>
-          )}
-
           {/* Heading */}
           <div className="mb-6">
-            {(mode === 'forgot' || mode === 'reset') && (
-              <div className="w-9 h-9 rounded-xl bg-zinc-100 dark:bg-[#181b21] border border-zinc-200 dark:border-[#272a34] flex items-center justify-center text-zinc-700 dark:text-zinc-200 mb-4">
-                <ShieldCheck className="w-4.5 h-4.5" />
-              </div>
-            )}
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-[#181b21] border border-zinc-200 dark:border-[#272a34] text-[11px] font-medium text-zinc-600 dark:text-zinc-300 mb-4">
+              <ShieldCheck className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+              <span>Acesso privado</span>
+            </div>
             <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-              {mode === 'login' && 'Bem-vindo de volta'}
-              {mode === 'register' && 'Crie sua conta'}
+              {mode === 'login' && 'Entrar na conta'}
               {mode === 'forgot' && 'Recuperar acesso'}
               {mode === 'reset' && 'Definir nova senha'}
             </h1>
             <p className="text-[13px] text-zinc-500 dark:text-zinc-400 mt-1">
-              {mode === 'login' && 'Insira seu e-mail e senha para acessar sua planilha.'}
-              {mode === 'register' && 'Preencha seus dados para começar a organizar suas finanças.'}
+              {mode === 'login' && 'Insira seu e-mail e senha autorizados para acessar sua planilha.'}
               {mode === 'forgot' && 'Enviaremos um código de 6 dígitos para o seu e-mail cadastrado.'}
               {mode === 'reset' && 'Informe o código recebido e escolha sua nova senha.'}
             </p>
@@ -440,36 +375,10 @@ export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
 
           {/* Reset Code Delivery Notice */}
           {mode === 'reset' && (
-            <div
-              className={`mb-5 p-3.5 rounded-xl border text-xs leading-relaxed ${
-                previewUrl || isTestMode
-                  ? 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800/50 text-amber-900 dark:text-amber-200'
-                  : 'bg-zinc-50 dark:bg-[#151820] border-zinc-200 dark:border-[#272a34] text-zinc-600 dark:text-zinc-300'
-              }`}
-            >
-              {previewUrl || isTestMode ? (
-                <div className="space-y-2">
-                  <p className="font-semibold">Ambiente de teste de e-mail</p>
-                  <p className="text-[11px] opacity-90">
-                    Geramos uma visualização simulada com o seu código de verificação abaixo:
-                  </p>
-                  {previewUrl && (
-                    <a
-                      href={previewUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-[11px] font-medium transition-colors"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      Abrir e-mail com código
-                    </a>
-                  )}
-                </div>
-              ) : (
-                <p>
-                  Código enviado para <strong className="text-zinc-900 dark:text-zinc-100">{email}</strong>. Verifique também sua caixa de spam.
-                </p>
-              )}
+            <div className="mb-5 p-3.5 rounded-xl border text-xs leading-relaxed bg-zinc-50 dark:bg-[#151820] border-zinc-200 dark:border-[#272a34] text-zinc-600 dark:text-zinc-300">
+              <p>
+                Código enviado para <strong className="text-zinc-900 dark:text-zinc-100">{email}</strong>. Verifique também sua caixa de spam.
+              </p>
             </div>
           )}
 
@@ -645,9 +554,9 @@ export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
             </form>
           )}
 
-          {/* FORM 3: LOGIN / REGISTER */}
-          {(mode === 'login' || mode === 'register') && (
-            <form onSubmit={handleLoginRegister} className="space-y-4">
+          {/* FORM 3: LOGIN */}
+          {mode === 'login' && (
+            <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-1.5">
                 <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                   E-mail
@@ -673,15 +582,13 @@ export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
                   <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                     Senha
                   </label>
-                  {mode === 'login' && (
-                    <button
-                      type="button"
-                      onClick={() => switchMode('forgot')}
-                      className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-                    >
-                      Esqueceu a senha?
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => switchMode('forgot')}
+                    className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                  >
+                    Esqueceu a senha?
+                  </button>
                 </div>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-400">
@@ -689,11 +596,11 @@ export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
                   </div>
                   <input
                     type={showPassword ? 'text' : 'password'}
-                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                    autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className={`${inputBaseClass} pr-10`}
-                    placeholder={mode === 'login' ? 'Digite sua senha' : 'Mínimo 6 caracteres'}
+                    placeholder="Digite sua senha"
                     required
                     minLength={6}
                   />
@@ -706,78 +613,24 @@ export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
-
-                {/* Subtle Password Strength Bar on Register */}
-                {mode === 'register' && password.length > 0 && (
-                  <div className="pt-1 space-y-1">
-                    <div className="grid grid-cols-4 gap-1">
-                      {[1, 2, 3, 4].map((level) => (
-                        <div
-                          key={level}
-                          className={`h-1 rounded-full transition-colors ${
-                            passwordStrength.score >= level
-                              ? passwordStrength.colorClass
-                              : 'bg-zinc-200 dark:bg-[#242730]'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                      Força da senha: <span className="font-medium text-zinc-700 dark:text-zinc-200">{passwordStrength.label}</span>
-                    </p>
-                  </div>
-                )}
               </div>
 
-              {mode === 'register' && (
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                    Confirmar senha
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-400">
-                      <Lock className="h-4 w-4" />
-                    </div>
-                    <input
-                      type={showConfirmPassword ? 'text' : 'password'}
-                      autoComplete="new-password"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      className={`${inputBaseClass} pr-10`}
-                      placeholder="Repita sua senha"
-                      required
-                      minLength={6}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 cursor-pointer"
-                      aria-label={showConfirmPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                    >
-                      {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {mode === 'login' && (
-                <div className="flex items-center justify-between pt-0.5">
-                  <label className="flex items-center gap-2 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={rememberMe}
-                      onChange={(e) => setRememberMe(e.target.checked)}
-                      className="w-4 h-4 rounded border-zinc-300 dark:border-zinc-700 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
-                    />
-                    <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
-                      Manter conectado
-                    </span>
-                  </label>
-                  <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
-                    {rememberMe ? '30 dias' : '12 horas'}
+              <div className="flex items-center justify-between pt-0.5">
+                <label className="flex items-center gap-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="w-4 h-4 rounded border-zinc-300 dark:border-zinc-700 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                  />
+                  <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                    Manter conectado
                   </span>
-                </div>
-              )}
+                </label>
+                <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
+                  {rememberMe ? '30 dias' : '12 horas'}
+                </span>
+              </div>
 
               <button
                 type="submit"
@@ -788,7 +641,7 @@ export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
                   <>
-                    <span>{mode === 'login' ? 'Entrar' : 'Criar conta'}</span>
+                    <span>Entrar</span>
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}

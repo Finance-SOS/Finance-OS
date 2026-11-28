@@ -8,7 +8,7 @@ import { rateLimit } from 'express-rate-limit';
 import mongoSanitize from 'express-mongo-sanitize';
 import { connectDB } from './api/_lib/db.js';
 import { migrateLegacyIncomes } from './api/_lib/incomes.js';
-import { getJwtSecret } from './api/_lib/auth.js';
+import { getJwtSecret, getOwnerEmail } from './api/_lib/auth.js';
 
 import authRoutes from './server/routes/auth.js';
 import transactionRoutes from './server/routes/transactions.js';
@@ -22,6 +22,9 @@ dotenv.config({ override: true });
 
 // Fail fast in production if JWT_SECRET is missing
 getJwtSecret();
+if (!getOwnerEmail()) {
+  console.warn('⚠️ WARNING: OWNER_EMAIL não configurado. Todas as rotas autenticadas e de login permanecerão bloqueadas.');
+}
 
 const app = express();
 app.disable('x-powered-by');
@@ -53,10 +56,11 @@ app.use(cors({
     try {
       const parsedOrigin = new URL(origin);
       const frontendOrigin = process.env.FRONTEND_URL ? new URL(process.env.FRONTEND_URL).origin : '';
+      const vercelOrigin = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '';
       isAllowed =
         parsedOrigin.hostname === 'localhost' ||
         parsedOrigin.hostname === '127.0.0.1' ||
-        parsedOrigin.hostname.endsWith('.vercel.app') ||
+        (Boolean(vercelOrigin) && parsedOrigin.origin === vercelOrigin) ||
         (Boolean(frontendOrigin) && parsedOrigin.origin === frontendOrigin) ||
         allowedOrigins.includes(parsedOrigin.origin) ||
         allowedOrigins.includes(origin);

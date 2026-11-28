@@ -3,9 +3,8 @@ import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { connectDB, parseRequestBody } from '../_lib/transactions.js';
-import { UserModel, authenticateToken, getJwtSecret } from '../_lib/auth.js';
+import { UserModel, authenticateToken, getJwtSecret, getOwnerEmail, isOwnerEmail } from '../_lib/auth.js';
 import { sendPasswordResetEmail } from '../_lib/emailService.js';
-import { seedInitialUserData } from '../_lib/initialUserData.js';
 import { sanitizeProfilePayload } from '../_lib/validators.js';
 
 type VercelLikeResponse = {
@@ -54,6 +53,10 @@ export default async function handler(
         return res.status(405).json({ error: 'Method not allowed' });
       }
 
+      if (!getOwnerEmail()) {
+        return res.status(503).json({ error: 'Acesso bloqueado: OWNER_EMAIL não configurado no servidor.' });
+      }
+
       const payload: any = parseRequestBody(req.body);
       let { email, password, rememberMe } = payload || {};
       if (!email || !password) {
@@ -61,6 +64,10 @@ export default async function handler(
       }
 
       email = String(email).trim().toLowerCase();
+      if (!isOwnerEmail(email)) {
+        return res.status(403).json({ error: 'Acesso restrito ao proprietário desta conta.' });
+      }
+
       const user = await UserModel.findOne({ email });
       if (!user) {
         return res.status(401).json({ error: 'E-mail ou senha incorretos' });
@@ -76,42 +83,11 @@ export default async function handler(
       return res.status(200).json({ token, user: user.toJSON() });
     }
 
-    // 2. REGISTER
+    // 2. REGISTER (Desativado — acesso exclusivo do proprietário)
     if (action === 'register') {
-      if (method !== 'POST') {
-        res.setHeader('Allow', 'POST,OPTIONS');
-        return res.status(405).json({ error: 'Method not allowed' });
-      }
-
-      const payload: any = parseRequestBody(req.body);
-      let { email, password } = payload || {};
-      if (!email || !password) {
-        return res.status(400).json({ error: 'Email e senha são obrigatórios' });
-      }
-
-      email = String(email).trim().toLowerCase();
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(email)) {
-        return res.status(400).json({ error: 'Formato de e-mail inválido' });
-      }
-
-      if (typeof password !== 'string' || password.length < 6) {
-        return res.status(400).json({ error: 'A senha deve ter no mínimo 6 caracteres' });
-      }
-
-      const existingUser = await UserModel.findOne({ email });
-      if (existingUser) {
-        return res.status(400).json({ error: 'Este e-mail já está cadastrado' });
-      }
-
-      const hashedPassword = await bcrypt.hash(password, 12);
-      const newUser = new UserModel({ email, password: hashedPassword });
-      await newUser.save();
-
-      await seedInitialUserData(newUser._id.toString(), true);
-
-      const token = jwt.sign({ userId: newUser._id, email: newUser.email }, getJwtSecret(), { expiresIn: '7d' });
-      return res.status(201).json({ token, user: newUser.toJSON() });
+      return res.status(403).json({
+        error: 'Cadastro de novos usuários desativado. Acesso restrito ao proprietário.',
+      });
     }
 
     // 3. VERIFY TOKEN
@@ -127,8 +103,8 @@ export default async function handler(
       }
 
       const user = await UserModel.findById(userPayload.userId);
-      if (!user) {
-        return res.status(404).json({ error: 'Usuário não encontrado' });
+      if (!user || !isOwnerEmail(user.email)) {
+        return res.status(403).json({ error: 'Acesso não autorizado' });
       }
 
       return res.status(200).json({ user: user.toJSON() });
@@ -143,11 +119,16 @@ export default async function handler(
 
       if (method === 'GET') {
         const user = await UserModel.findById(userPayload.userId);
-        if (!user) return res.status(404).json({ error: 'Usuário não encontrado' });
+        if (!user || !isOwnerEmail(user.email)) return res.status(403).json({ error: 'Acesso não autorizado' });
         return res.status(200).json({ user: user.toJSON() });
       }
 
       if (method === 'PUT' || method === 'PATCH') {
+        const existingUser = await UserModel.findById(userPayload.userId).select('email');
+        if (!existingUser || !isOwnerEmail(existingUser.email)) {
+          return res.status(403).json({ error: 'Acesso restrito ao proprietário desta conta.' });
+        }
+
         const body: any = parseRequestBody(req.body);
         const { data: updateData, error: validationErr } = sanitizeProfilePayload(body || {});
         if (validationErr || !updateData) {
@@ -180,11 +161,19 @@ export default async function handler(
         return res.status(405).json({ error: 'Method not allowed' });
       }
 
+      if (!getOwnerEmail()) {
+        return res.status(503).json({ error: 'Acesso bloqueado: OWNER_EMAIL não configurado no servidor.' });
+      }
+
       const payload: any = parseRequestBody(req.body);
       let { email } = payload || {};
       if (!email) return res.status(400).json({ error: 'O e-mail é obrigatório' });
 
       email = String(email).trim().toLowerCase();
+      if (!isOwnerEmail(email)) {
+        return res.status(403).json({ error: 'Acesso restrito ao proprietário desta conta.' });
+      }
+
       const user = await UserModel.findOne({ email });
       if (!user) {
         return res.status(404).json({ error: 'Não encontramos nenhuma conta com este e-mail' });
@@ -198,19 +187,15 @@ export default async function handler(
       const emailResult = await sendPasswordResetEmail(email, resetCode);
       if (!emailResult.success) {
         return res.status(502).json({
-          error: `Falha no envio de e-mail: ${emailResult.error || 'Não foi possível conectar ao servidor SMTP'}`,
+          error: `Falha no envio de e-mail: ${emailResult.error || 'Não foi possível conectar ao servidor de e-mail'}`,
           emailSent: false,
         });
       }
 
       return res.status(200).json({
-        message: emailResult.isTestAccount
-          ? 'Código de verificação gerado! Confira o link de visualização abaixo.'
-          : 'Código de verificação enviado para o seu e-mail! Verifique sua caixa de entrada e spam.',
+        message: 'Código de verificação enviado para o seu e-mail! Verifique sua caixa de entrada e spam.',
         emailSent: true,
         provider: emailResult.provider,
-        isTestAccount: emailResult.isTestAccount,
-        previewUrl: emailResult.previewUrl || undefined,
       });
     }
 
@@ -219,6 +204,10 @@ export default async function handler(
       if (method !== 'POST') {
         res.setHeader('Allow', 'POST,OPTIONS');
         return res.status(405).json({ error: 'Method not allowed' });
+      }
+
+      if (!getOwnerEmail()) {
+        return res.status(503).json({ error: 'Acesso bloqueado: OWNER_EMAIL não configurado no servidor.' });
       }
 
       const payload: any = parseRequestBody(req.body);
@@ -230,6 +219,10 @@ export default async function handler(
 
       email = String(email).trim().toLowerCase();
       code = String(code).trim();
+
+      if (!isOwnerEmail(email)) {
+        return res.status(403).json({ error: 'Acesso restrito ao proprietário desta conta.' });
+      }
 
       if (typeof newPassword !== 'string' || newPassword.length < 6) {
         return res.status(400).json({ error: 'A nova senha deve ter no mínimo 6 caracteres' });
