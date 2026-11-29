@@ -5,6 +5,7 @@ import {
   ensureAdSenseScript,
   isValidAdSenseSlot,
 } from '../../lib/adsense';
+import { openCookiePreferencesModal, useCookieConsent } from '../../lib/consent';
 
 declare global {
   interface Window {
@@ -21,7 +22,9 @@ interface AdSlotProps {
 
 /**
  * Container responsivo para blocos do Google AdSense.
- * Quando VITE_ADSENSE_CLIENT ou o ID do slot não estão configurados, não renderiza nada.
+ * - Não renderiza nem carrega scripts de terceiros se VITE_ADSENSE_CLIENT/slot estiverem ausentes
+ *   OU se o titular ainda não consentiu com cookies de publicidade (LGPD).
+ * - Identifica claramente o bloco como "Publicidade" com acesso direto às preferências de consentimento.
  */
 export const AdSlot: React.FC<AdSlotProps> = ({
   slot,
@@ -31,12 +34,17 @@ export const AdSlot: React.FC<AdSlotProps> = ({
 }) => {
   const insRef = useRef<HTMLModElement | null>(null);
   const pushedRef = useRef(false);
+  const { consent } = useCookieConsent();
 
-  const canRender = Boolean(ADSENSE_CLIENT) && isValidAdSenseSlot(slot);
+  const canRender =
+    Boolean(ADSENSE_CLIENT) &&
+    isValidAdSenseSlot(slot) &&
+    consent.decided &&
+    consent.ads === true;
 
   useEffect(() => {
     if (!canRender || pushedRef.current) return;
-    ensureAdSenseScript();
+    if (!ensureAdSenseScript()) return;
 
     try {
       const el = insRef.current;
@@ -59,8 +67,15 @@ export const AdSlot: React.FC<AdSlotProps> = ({
       aria-label={label}
       className={`print:hidden w-full rounded-2xl bg-white/80 dark:bg-[#13151a]/80 border border-zinc-200/80 dark:border-[#242730] px-3 py-2.5 overflow-hidden ${className}`}
     >
-      <div className="text-[10px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500 text-center mb-1.5 select-none">
-        {label}
+      <div className="flex items-center justify-between gap-2 text-[10px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1.5 select-none">
+        <span>{label}</span>
+        <button
+          type="button"
+          onClick={openCookiePreferencesModal}
+          className="normal-case tracking-normal text-[10px] text-zinc-400 hover:text-indigo-500 dark:hover:text-indigo-400 underline cursor-pointer"
+        >
+          Preferências de anúncios
+        </button>
       </div>
       <ins
         ref={insRef}

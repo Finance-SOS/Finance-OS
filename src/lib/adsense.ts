@@ -1,10 +1,13 @@
-export type PublicPageSlug = 'privacidade' | 'termos' | 'sobre';
+import { hasAdsConsent } from './consent';
+
+export type PublicPageSlug = 'privacidade' | 'termos' | 'sobre' | 'cookies';
 
 export function getPublicPageFromPath(pathname: string): PublicPageSlug | null {
   const clean = pathname.replace(/\/+$/, '').toLowerCase();
   if (clean === '/privacidade' || clean === '/privacy') return 'privacidade';
   if (clean === '/termos' || clean === '/terms') return 'termos';
   if (clean === '/sobre' || clean === '/about') return 'sobre';
+  if (clean === '/cookies') return 'cookies';
   return null;
 }
 
@@ -41,10 +44,12 @@ let scriptRequested = false;
 
 /**
  * Carrega o script oficial do Google AdSense sob demanda (apenas uma vez)
- * quando VITE_ADSENSE_CLIENT está configurado com um publisher ID válido.
+ * quando VITE_ADSENSE_CLIENT está configurado E o usuário consentiu explicitamente
+ * com cookies de publicidade (LGPD Art. 7º, I).
  */
 export function ensureAdSenseScript(): boolean {
   if (typeof document === 'undefined' || !ADSENSE_CLIENT) return false;
+  if (!hasAdsConsent()) return false;
   if (scriptRequested || document.querySelector('script[data-adsense-script="true"]')) {
     return true;
   }

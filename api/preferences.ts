@@ -1,7 +1,7 @@
-import { connectDB, parseRequestBody } from './_lib/db.js';
-import { authenticateToken } from './_lib/auth.js';
+import { parseRequestBody } from './_lib/db.js';
 import {
   handleOptionsPreflight,
+  requireAuthenticatedSession,
   sendInternalError,
   type VercelLikeRequest,
   type VercelLikeResponse,
@@ -15,11 +15,8 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
   try {
     if (handleOptionsPreflight(req, res, 'GET,POST,PUT,OPTIONS')) return;
 
-    const userPayload = authenticateToken(req);
-    if (!userPayload) return res.status(401).json({ error: 'Unauthorized' });
-
-    const connected = await connectDB();
-    if (!connected) return res.status(503).json({ error: 'Database not connected' });
+    const userPayload = await requireAuthenticatedSession(req, res, { bucket: 'api:preferences' });
+    if (!userPayload) return;
 
     const method = (req.method || 'GET').toUpperCase();
 

@@ -8,6 +8,7 @@ import { rateLimit } from 'express-rate-limit';
 import { connectDB, stripMongoOperators } from './api/_lib/db.js';
 import { migrateLegacyIncomes } from './api/_lib/incomes.js';
 import { getJwtSecret, getOwnerEmail, isSingleOwnerMode } from './api/_lib/auth.js';
+import { safeLogError, safeLogSecurityEvent } from './api/_lib/logger.js';
 
 import authRoutes from './server/routes/auth.js';
 import transactionRoutes from './server/routes/transactions.js';
@@ -74,6 +75,7 @@ app.use(helmet({
           objectSrc: ["'none'"],
           baseUri: ["'self'"],
           frameAncestors: ["'none'"],
+          upgradeInsecureRequests: [],
         },
       },
   crossOriginResourcePolicy: { policy: 'cross-origin' },
@@ -81,6 +83,18 @@ app.use(helmet({
 }));
 
 app.set('trust proxy', 1);
+
+// Enforce HTTPS in production behind TLS-terminating reverse proxies (Item 4)
+if (!isDev) {
+  app.use((req, res, next) => {
+    const proto = req.headers['x-forwarded-proto'];
+    const rawProto = Array.isArray(proto) ? proto[0] : proto;
+    if (rawProto && rawProto.toLowerCase() === 'http' && req.headers.host) {
+      return res.redirect(301, `https://${req.headers.host}${req.originalUrl}`);
+    }
+    next();
+  });
+}
 
 // Strict CORS com allowlist em produção
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
@@ -166,10 +180,14 @@ if (isDev) {
   });
 }
 
+// Limite restrito de payload (64KB) em endpoints públicos de autenticação; 10MB apenas para rotas de dados/anexos
+app.use('/api/auth', express.json({ limit: '64kb' }));
 app.use(express.json({ limit: '10mb' }));
 
-// Prevent NoSQL Injection e Prototype Pollution (Express 5 compatible)
-app.use('/api', (req, _res, next) => {
+// Garante Cache-Control: no-store em todas as respostas de API e previne NoSQL Injection / Prototype Pollution
+app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Pragma', 'no-cache');
   if (req.body && typeof req.body === 'object') {
     req.body = stripMongoOperators(req.body);
   }
@@ -190,13 +208,44 @@ app.use('/api/', rateLimit({
   windowMs: 15 * 60 * 1000,
   max: isDev ? 10000 : 500,
   skip: isLocalhost,
+  standardHeaders: true,
+  legacyHeaders: false,
   message: { error: 'Muitas requisições a partir deste IP. Por favor, aguarde alguns instantes.' },
+}));
+
+app.use('/api/auth/login', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isDev ? 2000 : 25,
+  skip: isLocalhost,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Muitas tentativas de login. Aguarde alguns minutos.' },
+}));
+
+app.use('/api/auth/register', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isDev ? 2000 : 10,
+  skip: isLocalhost,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Muitas tentativas de cadastro. Aguarde alguns minutos.' },
+}));
+
+app.use('/api/auth/forgot-password', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isDev ? 2000 : 10,
+  skip: isLocalhost,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Muitas solicitações de recuperação de senha. Aguarde alguns minutos.' },
 }));
 
 app.use('/api/auth/', rateLimit({
   windowMs: 15 * 60 * 1000,
   max: isDev ? 2000 : 50,
   skip: isLocalhost,
+  standardHeaders: true,
+  legacyHeaders: false,
   message: { error: 'Muitas tentativas de autenticação a partir deste IP. Por favor, tente novamente em alguns minutos.' },
 }));
 
@@ -217,16 +266,17 @@ app.all('/api/{*splat}', (_req, res) => {
 app.use((err: { type?: string; message?: string }, req: express.Request, res: express.Response, next: express.NextFunction) => {
   if (res.headersSent) return next(err);
   if (err?.type === 'entity.too.large') {
-    return res.status(413).json({ error: 'Payload muito grande (limite de 10MB excedido).' });
+    return res.status(413).json({ error: 'Payload muito grande (limite permitido excedido).' });
   }
   if (err instanceof SyntaxError && 'body' in err) {
     return res.status(400).json({ error: 'Formato JSON inválido na requisição.' });
   }
   if (typeof err?.message === 'string' && err.message.startsWith('CORS origin not allowed')) {
-    return res.status(403).json({ error: err.message });
+    safeLogSecurityEvent('security.cors_blocked', { path: req.path });
+    return res.status(403).json({ error: 'Origem não autorizada pela política de CORS.' });
   }
   if (req.path.startsWith('/api')) {
-    console.error('[API Error]:', err);
+    safeLogError('API Error', err, { path: req.path, method: req.method });
     return res.status(500).json({ error: 'Erro interno no servidor.' });
   }
   next(err);

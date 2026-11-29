@@ -157,7 +157,6 @@ export function useTransactions({
     }
 
     const response = await fetch(input, {
-      credentials: 'include',
       cache: 'no-store',
       ...init,
       headers,

@@ -7,12 +7,15 @@
     "dev": "tsx watch server.ts",
     "db:export-categories": "tsx scripts/exportCategoriesToDB.ts",
     "db:export-all": "tsx scripts/exportAllToDB.ts",
+    "db:backup": "tsx scripts/backupDatabase.ts",
     "build": "vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist-server/server.cjs",
     "start": "node dist-server/server.cjs --prod",
     "preview": "vite preview",
     "clean": "rm -rf dist dist-server server.js",
     "lint": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "audit:prod": "npm audit --omit=dev",
+    "security:check": "npm run lint && npm test && npm run audit:prod"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

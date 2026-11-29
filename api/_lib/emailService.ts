@@ -1,4 +1,5 @@
 import nodemailer, { type Transporter } from 'nodemailer';
+import { maskEmail, safeLogError, safeLogInfo } from './logger.js';
 
 export interface SendEmailResult {
   success: boolean;
@@ -87,8 +88,8 @@ export async function sendPasswordResetEmail(toEmail: string, resetCode: string)
   const textContent = `Seu código de verificação para redefinir a senha no Finanças Pro é: ${resetCode}. Ele expira em 15 minutos.\n\nSe você não solicitou, ignore este e-mail.`;
   const htmlContent = buildPasswordResetHtml(toEmail, resetCode);
 
-  if (process.env.NODE_ENV !== 'production') {
-    console.log(`🔑 [CÓDIGO DE RECUPERAÇÃO - DEV] Código gerado para ${toEmail}: ${resetCode}`);
+  if (process.env.NODE_ENV !== 'production' && process.env.LOCAL_DEV_SHOW_OTP === 'true') {
+    safeLogInfo('DEV-OTP', `Código de recuperação gerado para ${maskEmail(toEmail)}: ${resetCode}`);
   }
 
   const host = process.env.SMTP_HOST?.trim();
@@ -127,7 +128,7 @@ export async function sendPasswordResetEmail(toEmail: string, resetCode: string)
       };
 
       if (response.ok && data?.id) {
-        console.log(`✅ [RESEND EMAIL] Código enviado com sucesso para ${toEmail} (ID: ${data.id})`);
+        safeLogInfo('RESEND EMAIL', `Código enviado para ${maskEmail(toEmail)} (ID: ${data.id})`);
         return {
           success: true,
           messageId: data.id,
@@ -136,7 +137,7 @@ export async function sendPasswordResetEmail(toEmail: string, resetCode: string)
       }
 
       const resendErrorMsg = data?.message || data?.error || `Status HTTP ${response.status}`;
-      console.error(`⚠️ [RESEND API ERROR] Não foi possível entregar para ${toEmail} via Resend: ${resendErrorMsg}`);
+      safeLogError('RESEND API ERROR', resendErrorMsg, { recipient: maskEmail(toEmail) });
 
       if (!hasSmtpBackup) {
         return {
@@ -201,7 +202,7 @@ export async function sendPasswordResetEmail(toEmail: string, resetCode: string)
       html: htmlContent,
     });
 
-    console.log(`✅ [SMTP EMAIL] Código enviado para ${toEmail} (MessageId: ${info.messageId})`);
+    safeLogInfo('SMTP EMAIL', `Código enviado para ${maskEmail(toEmail)} (MessageId: ${info.messageId})`);
     return {
       success: true,
       messageId: info.messageId,
@@ -209,7 +210,7 @@ export async function sendPasswordResetEmail(toEmail: string, resetCode: string)
     };
   } catch (error: unknown) {
     const errMsg = error instanceof Error ? error.message : String(error);
-    console.error(`❌ [EMAIL ERROR] Falha ao enviar e-mail para ${toEmail}:`, errMsg);
+    safeLogError('EMAIL ERROR', error, { recipient: maskEmail(toEmail) });
     return { success: false, error: errMsg, provider: 'smtp' };
   }
 }

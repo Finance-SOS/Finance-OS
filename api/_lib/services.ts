@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
-import mongoose from 'mongoose';
+import type { Model } from 'mongoose';
 import {
   UserModel,
   TransactionModel,
@@ -28,9 +28,13 @@ import {
 import { sendPasswordResetEmail } from './emailService.js';
 import { seedInitialUserData } from './initialUserData.js';
 import { migrateLegacyIncomes } from './incomes.js';
+import { decryptField, encryptField } from './crypto.js';
+import { maskEmail, safeLogError, safeLogSecurityEvent, safeLogWarn } from './logger.js';
 import {
   MAX_BULK_ITEMS,
+  MAX_PASSWORD_LEN,
   isRecurringSeriesId,
+  isStrictObjectId,
   sanitizeAccountPayload,
   sanitizeAmount,
   sanitizeCategoryPayload,
@@ -42,6 +46,7 @@ import {
   sanitizePreferencesPayload,
   sanitizeProfilePayload,
   sanitizeSavingsGoalPayload,
+  validatePasswordStrength,
 } from './validators.js';
 
 export interface ServiceResponse<T = unknown> {
@@ -49,9 +54,13 @@ export interface ServiceResponse<T = unknown> {
   body: T;
 }
 
-const MAX_PASSWORD_LEN = 128;
+const BCRYPT_ROUNDS = 12;
 const MAX_RESET_CODE_ATTEMPTS = 5;
 const RESET_CODE_COOLDOWN_MS = 60 * 1000;
+const MAX_FAILED_LOGIN_ATTEMPTS = 5;
+const LOGIN_LOCKOUT_MS = 15 * 60 * 1000;
+// Hash bcrypt válido (cost 12) usado para igualar o tempo de resposta quando o e-mail não existe (anti-timing enumeration)
+const DUMMY_BCRYPT_HASH = '$2b$12$C6UzMDM.H6dfI/f/IKcEeO7H4I3uU8f9lP5dO2Z1B6H2x7v8c9K1q';
 
 function stripLeanMeta<T extends Record<string, unknown>>(doc: T): Omit<T, '_id' | '__v'> & { id: string } {
   const { _id, __v, ...rest } = doc;
@@ -77,13 +86,26 @@ export async function registerService(body: Record<string, unknown>): Promise<Se
   const rawPassword = body.password;
   const rawName = body.name;
   const rememberMe = body.rememberMe;
+  const acceptedTerms = body.acceptedTerms;
+  const privacyPolicyVersion =
+    typeof body.privacyPolicyVersion === 'string' && body.privacyPolicyVersion.trim()
+      ? body.privacyPolicyVersion.trim().slice(0, 32)
+      : '2026.10';
 
   if (!isValidEmail(rawEmail)) {
     return { status: 400, body: { error: 'Informe um endereço de e-mail válido.' } };
   }
 
-  if (typeof rawPassword !== 'string' || rawPassword.length < 6 || rawPassword.length > MAX_PASSWORD_LEN) {
-    return { status: 400, body: { error: `A senha deve ter entre 6 e ${MAX_PASSWORD_LEN} caracteres.` } };
+  const pwdCheck = validatePasswordStrength(rawPassword);
+  if (!pwdCheck.valid) {
+    return { status: 400, body: { error: pwdCheck.error } };
+  }
+
+  if (acceptedTerms === false) {
+    return {
+      status: 400,
+      body: { error: 'É necessário aceitar os Termos de Uso e a Política de Privacidade para criar sua conta.' },
+    };
   }
 
   const email = rawEmail.trim().toLowerCase();
@@ -94,7 +116,7 @@ export async function registerService(body: Record<string, unknown>): Promise<Se
     return { status: 409, body: { error: 'Este e-mail já está cadastrado. Faça login ou recupere sua senha.' } };
   }
 
-  const hashedPassword = await bcrypt.hash(rawPassword, 12);
+  const hashedPassword = await bcrypt.hash(rawPassword as string, BCRYPT_ROUNDS);
   let user;
   try {
     user = await UserModel.create({
@@ -102,6 +124,9 @@ export async function registerService(body: Record<string, unknown>): Promise<Se
       password: hashedPassword,
       name: cleanName || email.split('@')[0],
       tokenVersion: 0,
+      failedLoginAttempts: 0,
+      termsAcceptedAt: new Date(),
+      privacyPolicyVersion,
     });
   } catch (err: unknown) {
     const mongoErr = err as { code?: number };
@@ -113,10 +138,19 @@ export async function registerService(body: Record<string, unknown>): Promise<Se
 
   // Inicializa categorias, contas e preferências padrão para o novo usuário
   await seedInitialUserData(user._id.toString()).catch((seedErr) => {
-    console.warn('[register] Falha ao semear dados iniciais do usuário:', seedErr);
+    safeLogWarn('register', 'Falha ao semear dados iniciais do usuário', {
+      userId: user._id.toString(),
+      reason: seedErr instanceof Error ? seedErr.message : String(seedErr),
+    });
   });
 
-  const expiresIn = rememberMe === false ? '12h' : '30d';
+  safeLogSecurityEvent('auth.register_success', {
+    userId: user._id.toString(),
+    email: maskEmail(email),
+    privacyPolicyVersion,
+  });
+
+  const expiresIn = rememberMe === false ? '12h' : '7d';
   const token = signAuthToken(
     { userId: user._id.toString(), email: user.email, tokenVersion: user.tokenVersion ?? 0 },
     expiresIn
@@ -141,43 +175,98 @@ export async function loginService(body: Record<string, unknown>): Promise<Servi
   const rawPassword = body.password;
   const rememberMe = body.rememberMe;
 
-  if (!rawEmail || typeof rawPassword !== 'string' || !rawPassword) {
+  if (typeof rawEmail !== 'string' || !rawEmail.trim() || typeof rawPassword !== 'string' || !rawPassword) {
     return { status: 400, body: { error: 'E-mail e senha são obrigatórios' } };
   }
   if (rawPassword.length > MAX_PASSWORD_LEN) {
     return { status: 400, body: { error: 'E-mail ou senha incorretos' } };
   }
 
-  const email = String(rawEmail).trim().toLowerCase();
+  const email = rawEmail.trim().toLowerCase();
   if (!isEmailAuthorized(email)) {
+    await bcrypt.compare(rawPassword, DUMMY_BCRYPT_HASH);
     return { status: 401, body: { error: 'E-mail ou senha incorretos' } };
   }
 
-  const user = await UserModel.findOne({ email });
+  const user = await UserModel.findOne({ email }).select(
+    '+password +tokenVersion +failedLoginAttempts +lockUntil'
+  );
   if (!user) {
+    // Executa bcrypt dummy para mitigar enumeração de contas por tempo de resposta
+    await bcrypt.compare(rawPassword, DUMMY_BCRYPT_HASH);
+    safeLogSecurityEvent('auth.login_failed', { email: maskEmail(email), reason: 'not_found' });
     return { status: 401, body: { error: 'E-mail ou senha incorretos' } };
+  }
+
+  if (user.lockUntil && user.lockUntil.getTime() > Date.now()) {
+    const remainingMin = Math.max(1, Math.ceil((user.lockUntil.getTime() - Date.now()) / 60000));
+    safeLogSecurityEvent('auth.account_locked', {
+      userId: user._id.toString(),
+      email: maskEmail(email),
+      remainingMin,
+    });
+    return {
+      status: 423,
+      body: {
+        error: `Conta temporariamente bloqueada após múltiplas tentativas inválidas. Tente novamente em ${remainingMin} minuto(s) ou redefina sua senha.`,
+      },
+    };
   }
 
   const isMatch = await bcrypt.compare(rawPassword, user.password);
   if (!isMatch) {
+    const nextAttempts = (user.failedLoginAttempts ?? 0) + 1;
+    const shouldLock = nextAttempts >= MAX_FAILED_LOGIN_ATTEMPTS;
+    user.failedLoginAttempts = shouldLock ? 0 : nextAttempts;
+    user.lockUntil = shouldLock ? new Date(Date.now() + LOGIN_LOCKOUT_MS) : undefined;
+    await user.save();
+
+    safeLogSecurityEvent(shouldLock ? 'auth.account_locked' : 'auth.login_failed', {
+      userId: user._id.toString(),
+      email: maskEmail(email),
+      attempts: nextAttempts,
+    });
+
+    if (shouldLock) {
+      return {
+        status: 423,
+        body: {
+          error: 'Muitas tentativas inválidas. Por segurança, o login foi bloqueado por 15 minutos.',
+        },
+      };
+    }
+
     return { status: 401, body: { error: 'E-mail ou senha incorretos' } };
+  }
+
+  if ((user.failedLoginAttempts ?? 0) > 0 || user.lockUntil) {
+    user.failedLoginAttempts = 0;
+    user.lockUntil = undefined;
+    await user.save();
   }
 
   const pref = await PreferenceModel.findOne({ userId: user._id.toString() }).lean();
   const maxHours = typeof pref?.maxSessionHours === 'number' && pref.maxSessionHours > 0
     ? Math.min(pref.maxSessionHours, 720)
     : 168;
-  const expiresIn = rememberMe === false ? '12h' : `${maxHours}h` as `${number}h`;
+  const expiresIn = rememberMe === false ? '12h' : (`${maxHours}h` as `${number}h`);
 
   const token = signAuthToken(
     { userId: user._id.toString(), email: user.email, tokenVersion: user.tokenVersion ?? 0 },
     expiresIn
   );
+  safeLogSecurityEvent('auth.login_success', {
+    userId: user._id.toString(),
+    email: maskEmail(email),
+  });
   return { status: 200, body: { token, user: user.toJSON() } };
 }
 
 export async function verifyUserService(payload: AuthTokenPayload): Promise<ServiceResponse> {
-  const user = await UserModel.findById(payload.userId);
+  if (!isStrictObjectId(payload.userId)) {
+    return { status: 401, body: { error: 'Sessão inválida ou expirada.' } };
+  }
+  const user = await UserModel.findById(payload.userId).select('+tokenVersion');
   if (!user || !isEmailAuthorized(user.email) || !isTokenVersionValid(payload, user.tokenVersion)) {
     return { status: 401, body: { error: 'Sessão inválida ou expirada.' } };
   }
@@ -188,19 +277,33 @@ export async function updateProfileService(
   payload: AuthTokenPayload,
   body: Record<string, unknown>
 ): Promise<ServiceResponse> {
+  if (!isStrictObjectId(payload.userId)) {
+    return { status: 401, body: { error: 'Sessão inválida ou expirada.' } };
+  }
   const { data: updateData, error: validationErr } = sanitizeProfilePayload(body);
   if (validationErr || !updateData) {
     return { status: 400, body: { error: validationErr || 'Dados de perfil inválidos' } };
   }
 
-  const existingUser = await UserModel.findById(payload.userId).select('email tokenVersion');
+  const existingUser = await UserModel.findById(payload.userId).select('+tokenVersion email');
   if (!existingUser || !isEmailAuthorized(existingUser.email) || !isTokenVersionValid(payload, existingUser.tokenVersion)) {
     return { status: 401, body: { error: 'Sessão inválida ou expirada.' } };
   }
 
+  const encryptedUpdate: Record<string, unknown> = { ...updateData };
+  if (typeof encryptedUpdate.phone === 'string') {
+    encryptedUpdate.phone = encryptField(encryptedUpdate.phone);
+  }
+  if (typeof encryptedUpdate.bio === 'string') {
+    encryptedUpdate.bio = encryptField(encryptedUpdate.bio);
+  }
+  if (typeof encryptedUpdate.occupation === 'string') {
+    encryptedUpdate.occupation = encryptField(encryptedUpdate.occupation);
+  }
+
   const user = await UserModel.findByIdAndUpdate(
     payload.userId,
-    { $set: updateData },
+    { $set: encryptedUpdate },
     { returnDocument: 'after', runValidators: true }
   );
   if (!user) return { status: 404, body: { error: 'Usuário não encontrado' } };
@@ -215,17 +318,159 @@ export async function updateProfileService(
   };
 }
 
+export async function changePasswordService(
+  payload: AuthTokenPayload,
+  body: Record<string, unknown>
+): Promise<ServiceResponse> {
+  if (!isStrictObjectId(payload.userId)) {
+    return { status: 401, body: { error: 'Sessão inválida ou expirada.' } };
+  }
+
+  const currentPassword = body.currentPassword;
+  const newPassword = body.newPassword;
+
+  if (typeof currentPassword !== 'string' || !currentPassword || currentPassword.length > MAX_PASSWORD_LEN) {
+    return { status: 400, body: { error: 'Informe sua senha atual.' } };
+  }
+
+  const pwdCheck = validatePasswordStrength(newPassword);
+  if (!pwdCheck.valid) {
+    return { status: 400, body: { error: pwdCheck.error } };
+  }
+
+  if (currentPassword === newPassword) {
+    return { status: 400, body: { error: 'A nova senha deve ser diferente da senha atual.' } };
+  }
+
+  const user = await UserModel.findById(payload.userId).select('+password +tokenVersion');
+  if (!user || !isEmailAuthorized(user.email) || !isTokenVersionValid(payload, user.tokenVersion)) {
+    return { status: 401, body: { error: 'Sessão inválida ou expirada.' } };
+  }
+
+  const isMatch = await bcrypt.compare(currentPassword, user.password);
+  if (!isMatch) {
+    safeLogSecurityEvent('auth.login_failed', {
+      userId: user._id.toString(),
+      context: 'change_password',
+    });
+    return { status: 400, body: { error: 'A senha atual informada está incorreta.' } };
+  }
+
+  user.password = await bcrypt.hash(newPassword as string, BCRYPT_ROUNDS);
+  user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+  user.failedLoginAttempts = 0;
+  user.lockUntil = undefined;
+  await user.save();
+
+  const token = signAuthToken(
+    { userId: user._id.toString(), email: user.email, tokenVersion: user.tokenVersion },
+    '7d'
+  );
+
+  safeLogSecurityEvent('auth.password_changed', { userId: user._id.toString() });
+
+  return {
+    status: 200,
+    body: {
+      message: 'Senha alterada com sucesso! Outras sessões ativas foram desconectadas.',
+      token,
+      user: user.toJSON(),
+    },
+  };
+}
+
+export async function logoutAllSessionsService(payload: AuthTokenPayload): Promise<ServiceResponse> {
+  if (!isStrictObjectId(payload.userId)) {
+    return { status: 401, body: { error: 'Sessão inválida ou expirada.' } };
+  }
+
+  const user = await UserModel.findById(payload.userId).select('+tokenVersion email');
+  if (!user || !isEmailAuthorized(user.email) || !isTokenVersionValid(payload, user.tokenVersion)) {
+    return { status: 401, body: { error: 'Sessão inválida ou expirada.' } };
+  }
+
+  user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+  await user.save();
+
+  safeLogSecurityEvent('auth.sessions_revoked', { userId: user._id.toString() });
+
+  return {
+    status: 200,
+    body: { message: 'Todas as sessões ativas foram encerradas com segurança.' },
+  };
+}
+
+/**
+ * Exclusão definitiva da conta e de TODOS os dados pessoais e financeiros vinculados
+ * ao usuário em todas as 11 coleções (LGPD Art. 18, VI).
+ */
+export async function deleteUserAccountService(
+  payload: AuthTokenPayload,
+  body: Record<string, unknown>
+): Promise<ServiceResponse> {
+  if (!isStrictObjectId(payload.userId)) {
+    return { status: 401, body: { error: 'Sessão inválida ou expirada.' } };
+  }
+
+  const password = body.password;
+  if (typeof password !== 'string' || !password || password.length > MAX_PASSWORD_LEN) {
+    return { status: 400, body: { error: 'Informe sua senha atual para confirmar a exclusão definitiva da conta.' } };
+  }
+
+  const user = await UserModel.findById(payload.userId).select('+password +tokenVersion');
+  if (!user || !isEmailAuthorized(user.email) || !isTokenVersionValid(payload, user.tokenVersion)) {
+    return { status: 401, body: { error: 'Sessão inválida ou expirada.' } };
+  }
+
+  const isMatch = await bcrypt.compare(password, user.password);
+  if (!isMatch) {
+    return { status: 401, body: { error: 'Senha incorreta. A exclusão da conta foi cancelada.' } };
+  }
+
+  const userId = user._id.toString();
+
+  await Promise.all([
+    TransactionModel.deleteMany({ userId }),
+    IncomeModel.deleteMany({ userId }),
+    FolderModel.deleteMany({ userId }),
+    CategoryModel.deleteMany({ userId }),
+    AccountModel.deleteMany({ userId }),
+    BudgetModel.deleteMany({ userId }),
+    PreferenceModel.deleteMany({ userId }),
+    NoteModel.deleteMany({ userId }),
+    FuturePurchaseModel.deleteMany({ userId }),
+    SavingsGoalModel.deleteMany({ userId }),
+  ]);
+
+  await UserModel.deleteOne({ _id: user._id });
+
+  safeLogSecurityEvent('auth.account_deleted', {
+    userId,
+    email: maskEmail(user.email),
+  });
+
+  return {
+    status: 200,
+    body: {
+      deleted: true,
+      message: 'Sua conta e todos os dados associados foram excluídos permanentemente do banco de dados.',
+    },
+  };
+}
+
 export async function forgotPasswordService(body: Record<string, unknown>): Promise<ServiceResponse> {
   if (isSingleOwnerMode() && !getOwnerEmail()) {
     return { status: 503, body: { error: 'Acesso bloqueado: OWNER_EMAIL não configurado no servidor.' } };
   }
 
   const rawEmail = body.email;
-  if (!rawEmail) return { status: 400, body: { error: 'O e-mail é obrigatório' } };
+  if (typeof rawEmail !== 'string' || !rawEmail.trim()) {
+    return { status: 400, body: { error: 'O e-mail é obrigatório' } };
+  }
 
-  const email = String(rawEmail).trim().toLowerCase();
+  const email = rawEmail.trim().toLowerCase();
   const genericOk = {
-    message: 'Se este e-mail estiver cadastrado, um código de verificação foi enviado. Verifique sua caixa de entrada e spam.',
+    message: 'Se este e-mail estiver cadastrado, enviaremos um código de verificação em instantes. Verifique sua caixa de entrada e spam.',
     emailSent: true,
   };
 
@@ -233,7 +478,9 @@ export async function forgotPasswordService(body: Record<string, unknown>): Prom
     return { status: 200, body: genericOk };
   }
 
-  const user = await UserModel.findOne({ email });
+  const user = await UserModel.findOne({ email }).select(
+    '+resetCode +resetCodeExpires +resetCodeAttempts +resetCodeLastSentAt'
+  );
   if (!user) {
     return { status: 200, body: genericOk };
   }
@@ -252,7 +499,7 @@ export async function forgotPasswordService(body: Record<string, unknown>): Prom
   const prevAttempts = user.resetCodeAttempts;
   const prevLastSent = user.resetCodeLastSentAt;
 
-  user.resetCode = hashResetCode(resetCode);
+  user.resetCode = hashResetCode(resetCode, user._id.toString());
   user.resetCodeExpires = new Date(Date.now() + 15 * 60 * 1000);
   user.resetCodeAttempts = 0;
   user.resetCodeLastSentAt = new Date();
@@ -268,7 +515,7 @@ export async function forgotPasswordService(body: Record<string, unknown>): Prom
     user.resetCodeLastSentAt = prevLastSent;
     await user.save().catch(() => {});
 
-    console.error('[forgot-password] Email delivery failed:', emailResult.error);
+    safeLogError('forgot-password', emailResult.error || 'Email delivery failed');
     return {
       status: 502,
       body: {
@@ -278,12 +525,10 @@ export async function forgotPasswordService(body: Record<string, unknown>): Prom
     };
   }
 
+  // Usa a mesma mensagem neutra para não enumerar e-mails cadastrados
   return {
     status: 200,
-    body: {
-      message: 'Código de verificação enviado para o seu e-mail! Verifique sua caixa de entrada e spam.',
-      emailSent: true,
-    },
+    body: genericOk,
   };
 }
 
@@ -296,24 +541,38 @@ export async function resetPasswordService(body: Record<string, unknown>): Promi
   const rawCode = body.code;
   const newPassword = body.newPassword;
 
-  if (!rawEmail || !rawCode || typeof newPassword !== 'string' || !newPassword) {
+  if (
+    typeof rawEmail !== 'string' ||
+    !rawEmail.trim() ||
+    typeof rawCode !== 'string' ||
+    !rawCode.trim() ||
+    typeof newPassword !== 'string' ||
+    !newPassword
+  ) {
     return { status: 400, body: { error: 'E-mail, código e nova senha são obrigatórios' } };
   }
 
-  if (newPassword.length < 6 || newPassword.length > MAX_PASSWORD_LEN) {
-    return { status: 400, body: { error: `A nova senha deve ter entre 6 e ${MAX_PASSWORD_LEN} caracteres` } };
+  const pwdCheck = validatePasswordStrength(newPassword);
+  if (!pwdCheck.valid) {
+    return { status: 400, body: { error: pwdCheck.error } };
   }
 
-  const email = String(rawEmail).trim().toLowerCase();
-  const code = String(rawCode).trim();
+  const email = rawEmail.trim().toLowerCase();
+  const code = rawCode.trim();
+  const invalidCodeResponse: ServiceResponse = {
+    status: 400,
+    body: { error: 'Código de recuperação inválido ou expirado. Solicite um novo código se necessário.' },
+  };
 
   if (!isEmailAuthorized(email)) {
-    return { status: 400, body: { error: 'Código de recuperação inválido ou expirado' } };
+    return invalidCodeResponse;
   }
 
-  const user = await UserModel.findOne({ email });
+  const user = await UserModel.findOne({ email }).select(
+    '+resetCode +resetCodeExpires +resetCodeAttempts +tokenVersion'
+  );
   if (!user || !user.resetCode || !user.resetCodeExpires) {
-    return { status: 400, body: { error: 'Código de recuperação inválido ou expirado' } };
+    return invalidCodeResponse;
   }
 
   if (new Date() > user.resetCodeExpires) {
@@ -321,7 +580,7 @@ export async function resetPasswordService(body: Record<string, unknown>): Promi
     user.resetCodeExpires = undefined;
     user.resetCodeAttempts = 0;
     await user.save();
-    return { status: 400, body: { error: 'Código de recuperação expirado. Por favor, solicite um novo código.' } };
+    return invalidCodeResponse;
   }
 
   const attempts = user.resetCodeAttempts ?? 0;
@@ -333,7 +592,7 @@ export async function resetPasswordService(body: Record<string, unknown>): Promi
     return { status: 429, body: { error: 'Muitas tentativas incorretas. Solicite um novo código de recuperação.' } };
   }
 
-  if (!verifyResetCode(code, user.resetCode)) {
+  if (!verifyResetCode(code, user.resetCode, user._id.toString())) {
     const nextAttempts = attempts + 1;
     if (nextAttempts >= MAX_RESET_CODE_ATTEMPTS) {
       user.resetCode = undefined;
@@ -343,16 +602,23 @@ export async function resetPasswordService(body: Record<string, unknown>): Promi
       user.resetCodeAttempts = nextAttempts;
     }
     await user.save();
-    return { status: 400, body: { error: 'Código de recuperação inválido ou incorreto' } };
+    return invalidCodeResponse;
   }
 
-  // Revoga todos os JWTs emitidos anteriormente incrementando tokenVersion
-  user.password = await bcrypt.hash(newPassword, 12);
+  // Revoga todos os JWTs emitidos anteriormente incrementando tokenVersion e limpa lockout de login
+  user.password = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
   user.tokenVersion = (user.tokenVersion ?? 0) + 1;
   user.resetCode = undefined;
   user.resetCodeExpires = undefined;
   user.resetCodeAttempts = 0;
+  user.failedLoginAttempts = 0;
+  user.lockUntil = undefined;
   await user.save();
+
+  safeLogSecurityEvent('auth.password_reset', {
+    userId: user._id.toString(),
+    email: maskEmail(email),
+  });
 
   const token = signAuthToken(
     { userId: user._id.toString(), email: user.email, tokenVersion: user.tokenVersion },
@@ -404,7 +670,7 @@ export async function updateTransactionService(
   id: string,
   body: Record<string, unknown>
 ): Promise<ServiceResponse> {
-  if (!mongoose.isValidObjectId(id)) {
+  if (!isStrictObjectId(id)) {
     return { status: 400, body: { error: 'ID de transação inválido' } };
   }
 
@@ -423,7 +689,7 @@ export async function updateTransactionService(
 }
 
 export async function deleteTransactionService(userId: string, id: string): Promise<ServiceResponse> {
-  if (!mongoose.isValidObjectId(id)) {
+  if (!isStrictObjectId(id)) {
     return { status: 400, body: { error: 'ID de transação inválido' } };
   }
 
@@ -437,7 +703,7 @@ export async function deleteTransactionService(userId: string, id: string): Prom
   const rec = txToDelete.recurrence;
   if (isRecurringSeriesId(rec)) {
     await TransactionModel.deleteMany({ recurrence: rec, userId, type: { $ne: 'income' } });
-    if (mongoose.isValidObjectId(rec)) {
+    if (isStrictObjectId(rec)) {
       await TransactionModel.findOneAndDelete({ _id: rec, userId, type: { $ne: 'income' } });
     }
   } else {
@@ -483,7 +749,7 @@ export async function bulkUpdateTransactionsService(
   if (ids.length > MAX_BULK_ITEMS) {
     return { status: 400, body: { error: `Limite máximo de ${MAX_BULK_ITEMS} itens por atualização em lote excedido.` } };
   }
-  const validIds = ids.filter((id) => mongoose.isValidObjectId(id));
+  const validIds = ids.filter((id) => isStrictObjectId(id));
   const sanitized = sanitizeFinancialEntry(
     (body.updates as Record<string, unknown>) || {},
     'expense',
@@ -507,7 +773,7 @@ export async function bulkDeleteTransactionsService(
   if (ids.length > MAX_BULK_ITEMS) {
     return { status: 400, body: { error: `Limite máximo de ${MAX_BULK_ITEMS} itens por exclusão em lote excedido.` } };
   }
-  const validIds = ids.filter((id) => mongoose.isValidObjectId(id));
+  const validIds = ids.filter((id) => isStrictObjectId(id));
   if (validIds.length === 0) return { status: 200, body: { deletedCount: 0 } };
 
   const txs = await TransactionModel.find({
@@ -522,7 +788,7 @@ export async function bulkDeleteTransactionsService(
     seriesIds.add(isRecurringSeriesId(rec) ? rec : tx._id.toString());
   });
 
-  const seriesObjectIds = Array.from(seriesIds).filter((id) => mongoose.isValidObjectId(id));
+  const seriesObjectIds = Array.from(seriesIds).filter((id) => isStrictObjectId(id));
   const resDel = await TransactionModel.deleteMany({
     userId,
     type: { $ne: 'income' },
@@ -563,7 +829,7 @@ export async function updateIncomeService(
   id: string,
   body: Record<string, unknown>
 ): Promise<ServiceResponse> {
-  if (!mongoose.isValidObjectId(id)) {
+  if (!isStrictObjectId(id)) {
     return { status: 400, body: { error: 'ID de receita inválido' } };
   }
 
@@ -582,7 +848,7 @@ export async function updateIncomeService(
 }
 
 export async function deleteIncomeService(userId: string, id: string): Promise<ServiceResponse> {
-  if (!mongoose.isValidObjectId(id)) {
+  if (!isStrictObjectId(id)) {
     return { status: 400, body: { error: 'ID de receita inválido' } };
   }
 
@@ -596,7 +862,7 @@ export async function deleteIncomeService(userId: string, id: string): Promise<S
   const rec = incomeToDelete.recurrence;
   if (isRecurringSeriesId(rec)) {
     await IncomeModel.deleteMany({ recurrence: rec, userId });
-    if (mongoose.isValidObjectId(rec)) {
+    if (isStrictObjectId(rec)) {
       await IncomeModel.findOneAndDelete({ _id: rec, userId });
     }
   } else {
@@ -639,7 +905,7 @@ export async function bulkUpdateIncomesService(
   if (ids.length > MAX_BULK_ITEMS) {
     return { status: 400, body: { error: `Limite máximo de ${MAX_BULK_ITEMS} itens por atualização em lote excedido.` } };
   }
-  const validIds = ids.filter((id) => mongoose.isValidObjectId(id));
+  const validIds = ids.filter((id) => isStrictObjectId(id));
   const sanitized = sanitizeFinancialEntry(
     (body.updates as Record<string, unknown>) || {},
     'income',
@@ -663,7 +929,7 @@ export async function bulkDeleteIncomesService(
   if (ids.length > MAX_BULK_ITEMS) {
     return { status: 400, body: { error: `Limite máximo de ${MAX_BULK_ITEMS} itens por exclusão em lote excedido.` } };
   }
-  const validIds = ids.filter((id) => mongoose.isValidObjectId(id));
+  const validIds = ids.filter((id) => isStrictObjectId(id));
   if (validIds.length === 0) return { status: 200, body: { deletedCount: 0 } };
 
   const incs = await IncomeModel.find({
@@ -677,7 +943,7 @@ export async function bulkDeleteIncomesService(
     seriesIds.add(isRecurringSeriesId(rec) ? rec : inc._id.toString());
   });
 
-  const seriesObjectIds = Array.from(seriesIds).filter((id) => mongoose.isValidObjectId(id));
+  const seriesObjectIds = Array.from(seriesIds).filter((id) => isStrictObjectId(id));
   const resDel = await IncomeModel.deleteMany({
     userId,
     $or: [
@@ -1020,12 +1286,12 @@ export async function syncBudgetsService(userId: string, body: Record<string, un
 
   const entries: Array<[string, number]> = Array.isArray(rawBudgets)
     ? rawBudgets.slice(0, MAX_BULK_ITEMS).map((b: Record<string, unknown>) => [
-        String(b?.categoryKey || b?.category || '').trim().toLowerCase(),
+        String(b?.categoryKey || b?.category || '').trim().toLowerCase().slice(0, 80),
         sanitizeAmount(b?.limitAmount ?? b?.amount) ?? 0,
       ])
     : Object.entries(rawBudgets as Record<string, unknown>)
         .slice(0, MAX_BULK_ITEMS)
-        .map(([k, v]) => [String(k).trim().toLowerCase(), sanitizeAmount(v) ?? 0]);
+        .map(([k, v]) => [String(k).trim().toLowerCase().slice(0, 80), sanitizeAmount(v) ?? 0]);
 
   const validEntries = entries.filter(([catKey, amount]) => Boolean(catKey) && amount > 0);
   const bulkOps = validEntries.map(([catKey, limitAmount]) => ({
@@ -1117,12 +1383,25 @@ export async function updatePreferencesService(
 
 export async function listNotesService(userId: string): Promise<ServiceResponse> {
   const notes = await NoteModel.find({ userId }).sort({ pinned: -1, updatedAt: -1 }).lean();
-  return { status: 200, body: notes.map((n) => stripLeanMeta(n as unknown as Record<string, unknown>)) };
+  return {
+    status: 200,
+    body: notes.map((n) => {
+      const cleaned = stripLeanMeta(n as unknown as Record<string, unknown>);
+      if (typeof cleaned.content === 'string') {
+        cleaned.content = decryptField(cleaned.content) ?? '';
+      }
+      return cleaned;
+    }),
+  };
 }
 
 export async function createNoteService(userId: string, body: Record<string, unknown>): Promise<ServiceResponse> {
   const sanitized = sanitizeNotePayload(body, { partial: false });
-  const saved = await new NoteModel({ userId, ...sanitized }).save();
+  const payload = {
+    ...sanitized,
+    ...(typeof sanitized.content === 'string' ? { content: encryptField(sanitized.content) } : {}),
+  };
+  const saved = await new NoteModel({ userId, ...payload }).save();
   return { status: 201, body: saved.toJSON() };
 }
 
@@ -1131,8 +1410,11 @@ export async function updateNoteService(
   id: string,
   body: Record<string, unknown>
 ): Promise<ServiceResponse> {
-  if (!mongoose.isValidObjectId(id)) return { status: 400, body: { error: 'ID de nota inválido' } };
+  if (!isStrictObjectId(id)) return { status: 400, body: { error: 'ID de nota inválido' } };
   const updateData = sanitizeNotePayload(body, { partial: true });
+  if (typeof updateData.content === 'string') {
+    updateData.content = encryptField(updateData.content);
+  }
   const updated = await NoteModel.findOneAndUpdate(
     { _id: id, userId },
     { $set: updateData },
@@ -1143,7 +1425,7 @@ export async function updateNoteService(
 }
 
 export async function deleteNoteService(userId: string, id: string): Promise<ServiceResponse> {
-  if (!mongoose.isValidObjectId(id)) return { status: 400, body: { error: 'ID de nota inválido' } };
+  if (!isStrictObjectId(id)) return { status: 400, body: { error: 'ID de nota inválido' } };
   await NoteModel.findOneAndDelete({ _id: id, userId });
   return { status: 200, body: { message: 'Nota excluída com sucesso' } };
 }
@@ -1170,7 +1452,7 @@ export async function updateFuturePurchaseService(
   id: string,
   body: Record<string, unknown>
 ): Promise<ServiceResponse> {
-  if (!mongoose.isValidObjectId(id)) return { status: 400, body: { error: 'ID inválido' } };
+  if (!isStrictObjectId(id)) return { status: 400, body: { error: 'ID inválido' } };
   const { data: updateData, error: validationErr } = sanitizeFuturePurchasePayload(body, { partial: true });
   if (validationErr || !updateData) {
     return { status: 400, body: { error: validationErr || 'Dados inválidos' } };
@@ -1185,7 +1467,7 @@ export async function updateFuturePurchaseService(
 }
 
 export async function deleteFuturePurchaseService(userId: string, id: string): Promise<ServiceResponse> {
-  if (!mongoose.isValidObjectId(id)) return { status: 400, body: { error: 'ID inválido' } };
+  if (!isStrictObjectId(id)) return { status: 400, body: { error: 'ID inválido' } };
   await FuturePurchaseModel.findOneAndDelete({ _id: id, userId });
   return { status: 200, body: { message: 'Compra planejada excluída com sucesso' } };
 }
@@ -1209,7 +1491,7 @@ export async function updateSavingsGoalService(
   id: string,
   body: Record<string, unknown>
 ): Promise<ServiceResponse> {
-  if (!mongoose.isValidObjectId(id)) return { status: 400, body: { error: 'ID de meta inválido' } };
+  if (!isStrictObjectId(id)) return { status: 400, body: { error: 'ID de meta inválido' } };
   const updateData = sanitizeSavingsGoalPayload(body, { partial: true });
   const updated = await SavingsGoalModel.findOneAndUpdate(
     { _id: id, userId },
@@ -1221,7 +1503,7 @@ export async function updateSavingsGoalService(
 }
 
 export async function deleteSavingsGoalService(userId: string, id: string): Promise<ServiceResponse> {
-  if (!mongoose.isValidObjectId(id)) return { status: 400, body: { error: 'ID de meta inválido' } };
+  if (!isStrictObjectId(id)) return { status: 400, body: { error: 'ID de meta inválido' } };
   await SavingsGoalModel.findOneAndDelete({ _id: id, userId });
   return { status: 200, body: { message: 'Meta de economia excluída com sucesso' } };
 }
@@ -1245,7 +1527,7 @@ export interface SyncVersionsPayload {
 }
 
 async function computeCollectionVersion(
-  model: mongoose.Model<any>,
+  model: Model<any>,
   filter: Record<string, unknown>
 ): Promise<string> {
   const [count, latest] = await Promise.all([
@@ -1289,14 +1571,14 @@ export async function getSyncStateService(
     computeCollectionVersion(FuturePurchaseModel, { userId }),
     computeCollectionVersion(SavingsGoalModel, { userId }),
     PreferenceModel.findOne({ userId }).select('updatedAt').lean<{ updatedAt?: Date }>(),
-    mongoose.isValidObjectId(userId)
+    isStrictObjectId(userId)
       ? UserModel.findById(userId)
-          .select('updatedAt tokenVersion')
+          .select('+tokenVersion updatedAt')
           .lean<{ updatedAt?: Date; tokenVersion?: number }>()
       : Promise.resolve(null),
   ]);
 
-  if (userDoc && !isTokenVersionValid(userPayload, userDoc.tokenVersion)) {
+  if (!userDoc || !isTokenVersionValid(userPayload, userDoc.tokenVersion)) {
     return { status: 401, body: { error: 'Sessão revogada. Faça login novamente.' } };
   }
 

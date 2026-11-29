@@ -74,4 +74,9 @@ export const APP_INFO = {
   build: '2026.10',
   releaseName: 'Titanium',
   releaseDate: 'Outubro de 2026',
+  policyVersion: '2026.11',
+  providerName: (import.meta.env?.VITE_PROVIDER_NAME || 'Finanças Pessoal (Projeto Independente)').trim(),
+  providerDoc: (import.meta.env?.VITE_PROVIDER_DOC || 'Controlador pessoa física / projeto independente — consulte canal de contato para identificação cadastral completa').trim(),
+  supportEmail: (import.meta.env?.VITE_SUPPORT_EMAIL || 'suporte@planilha-financas.local').trim(),
+  dpoEmail: (import.meta.env?.VITE_DPO_EMAIL || import.meta.env?.VITE_SUPPORT_EMAIL || 'privacidade@planilha-financas.local').trim(),
 };

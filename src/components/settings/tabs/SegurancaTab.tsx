@@ -1,7 +1,26 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { AppPreferences } from '../../../lib/settings';
-import { SessionInfo, formatDuration, formatTimeAgo } from '../../../lib/session';
-import { ShieldCheck, Activity, LogOut, Clock, Timer } from 'lucide-react';
+import {
+  SessionInfo,
+  changeUserPassword,
+  formatDuration,
+  formatTimeAgo,
+  logoutAllUserSessions,
+} from '../../../lib/session';
+import {
+  ShieldCheck,
+  Activity,
+  LogOut,
+  Clock,
+  Timer,
+  KeyRound,
+  Smartphone,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+  Eye,
+  EyeOff,
+} from 'lucide-react';
 
 import type { UserProfile } from '../../../types';
 
@@ -11,6 +30,7 @@ interface SegurancaTabProps {
   preferences: AppPreferences;
   updatePreferences: (prefs: Partial<AppPreferences>) => void;
   onTerminateSession: () => void;
+  onForceLogoutAll?: () => void;
 }
 
 export const SegurancaTab: React.FC<SegurancaTabProps> = ({
@@ -19,7 +39,72 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
   preferences,
   updatePreferences,
   onTerminateSession,
+  onForceLogoutAll,
 }) => {
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [showPasswords, setShowPasswords] = useState(false);
+  const [passwordStatus, setPasswordStatus] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [isRevokingAll, setIsRevokingAll] = useState(false);
+  const [confirmRevokeAll, setConfirmRevokeAll] = useState(false);
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordStatus(null);
+
+    if (!currentPassword) {
+      setPasswordStatus({ text: 'Informe sua senha atual.', type: 'error' });
+      return;
+    }
+    if (newPassword.length < 8 || !/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+      setPasswordStatus({
+        text: 'A nova senha deve ter no mínimo 8 caracteres, incluindo letras e números.',
+        type: 'error',
+      });
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setPasswordStatus({ text: 'A confirmação da nova senha não coincide.', type: 'error' });
+      return;
+    }
+
+    setIsChangingPassword(true);
+    const result = await changeUserPassword(currentPassword, newPassword);
+    setIsChangingPassword(false);
+
+    if (result.success) {
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setPasswordStatus({
+        text: result.message || 'Senha atualizada! Outros dispositivos foram desconectados.',
+        type: 'success',
+      });
+    } else {
+      setPasswordStatus({
+        text: result.error || 'Não foi possível alterar sua senha.',
+        type: 'error',
+      });
+    }
+  };
+
+  const handleLogoutAllDevices = async () => {
+    setIsRevokingAll(true);
+    const result = await logoutAllUserSessions();
+    setIsRevokingAll(false);
+    setConfirmRevokeAll(false);
+    if (result.success) {
+      if (onForceLogoutAll) {
+        onForceLogoutAll();
+      } else {
+        onTerminateSession();
+      }
+    } else {
+      setPasswordStatus({ text: result.error || 'Falha ao encerrar sessões.', type: 'error' });
+    }
+  };
   const remainingInactivityMs = useMemo(() => {
     if (!sessionInfo.lastActivity || !preferences.sessionTimeoutMinutes) return null;
     const timeoutMs = preferences.sessionTimeoutMinutes * 60 * 1000;
@@ -60,14 +145,46 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onTerminateSession}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500 text-rose-700 dark:text-rose-300 hover:text-white text-xs font-semibold transition-all cursor-pointer border border-rose-500/30"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            Encerrar Sessão Agora
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {confirmRevokeAll ? (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={isRevokingAll}
+                  onClick={handleLogoutAllDevices}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-all cursor-pointer disabled:opacity-60"
+                >
+                  {isRevokingAll ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Smartphone className="w-3.5 h-3.5" />}
+                  Confirmar revogação global
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmRevokeAll(false)}
+                  className="px-2.5 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1c2028] text-zinc-600 dark:text-zinc-300 text-xs font-semibold cursor-pointer"
+                >
+                  Cancelar
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmRevokeAll(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 text-xs font-semibold transition-all cursor-pointer border border-amber-500/30"
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+                Desconectar Todos os Dispositivos
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onTerminateSession}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500 text-rose-700 dark:text-rose-300 hover:text-white text-xs font-semibold transition-all cursor-pointer border border-rose-500/30"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Encerrar Sessão Atual
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -234,6 +351,116 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
         </div>
 
       </div>
+
+      {/* Alteração de Senha Autenticada */}
+      <form
+        onSubmit={handleChangePassword}
+        className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-6 shadow-sm space-y-4"
+      >
+        <div className="flex items-center justify-between gap-3 pb-3 border-b border-zinc-200/50 dark:border-white/10">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
+              <KeyRound className="w-5 h-5 stroke-[2.2]" />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                Alterar Senha de Acesso
+              </h3>
+              <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
+                Mínimo de 8 caracteres com letras e números. Ao alterar, outras sessões ativas são revogadas automaticamente.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowPasswords((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 bg-zinc-100 dark:bg-[#1c2028] hover:bg-zinc-200/70 dark:hover:bg-[#242834] cursor-pointer"
+          >
+            {showPasswords ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+            <span>{showPasswords ? 'Ocultar' : 'Mostrar'}</span>
+          </button>
+        </div>
+
+        {passwordStatus && (
+          <div
+            className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-medium border ${
+              passwordStatus.type === 'success'
+                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                : 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300'
+            }`}
+          >
+            {passwordStatus.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0" />
+            )}
+            <span>{passwordStatus.text}</span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="space-y-1">
+            <label className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
+              Senha atual
+            </label>
+            <input
+              type={showPasswords ? 'text' : 'password'}
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              placeholder="Digite sua senha atual"
+              className="w-full h-10 px-3 rounded-xl text-xs bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#2a2d37] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              required
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
+              Nova senha (8+ caracteres, letra e número)
+            </label>
+            <input
+              type={showPasswords ? 'text' : 'password'}
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="Ex: Financa2026"
+              minLength={8}
+              className="w-full h-10 px-3 rounded-xl text-xs bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#2a2d37] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              required
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
+              Confirmar nova senha
+            </label>
+            <input
+              type={showPasswords ? 'text' : 'password'}
+              autoComplete="new-password"
+              value={confirmNewPassword}
+              onChange={(e) => setConfirmNewPassword(e.target.value)}
+              placeholder="Repita a nova senha"
+              minLength={8}
+              className="w-full h-10 px-3 rounded-xl text-xs bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#2a2d37] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              required
+            />
+          </div>
+        </div>
+
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={isChangingPassword}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-semibold transition-all cursor-pointer shadow-xs"
+          >
+            {isChangingPassword ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <KeyRound className="w-3.5 h-3.5" />
+            )}
+            <span>Atualizar Senha</span>
+          </button>
+        </div>
+      </form>
     </div>
   );
 };

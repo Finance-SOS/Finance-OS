@@ -25,6 +25,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { getSessionLogoutReason, clearSessionLogoutReason } from '../lib/session';
+import { APP_INFO } from '../lib/constants';
 
 interface AuthProps {
   onLogin: (token: string, user: UserProfile, rememberMe?: boolean) => void;
@@ -54,7 +55,8 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
   const [confirmPassword, setConfirmPassword] = useState('');
   const [resetCode, setResetCode] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
-  const [acceptedTerms, setAcceptedTerms] = useState(true);
+  // LGPD Art. 7º, I / Art. 8º: consentimento deve ser livre e opt-in (nunca pré-marcado)
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const [sessionExpiredNotice, setSessionExpiredNotice] = useState<string | null>(() => {
     const reason = getSessionLogoutReason();
@@ -144,8 +146,8 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
       return;
     }
 
-    if (password.length < 6) {
-      setError('A nova senha deve ter no mínimo 6 caracteres.');
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+      setError('A nova senha deve ter no mínimo 8 caracteres, incluindo letras e números.');
       return;
     }
 
@@ -197,8 +199,8 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
     e.preventDefault();
     clearMessages();
 
-    if (password.length < 6) {
-      setError('A senha deve ter no mínimo 6 caracteres.');
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+      setError('A senha deve ter no mínimo 8 caracteres, incluindo letras e números.');
       return;
     }
 
@@ -223,6 +225,8 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
           email,
           password,
           rememberMe,
+          acceptedTerms: true,
+          privacyPolicyVersion: APP_INFO.policyVersion,
         }),
       });
 
@@ -576,9 +580,9 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className={`${inputBaseClass} pr-10`}
-                    placeholder="Mínimo 6 caracteres"
+                    placeholder="Mín. 8 caracteres (letras e números)"
                     required
-                    minLength={6}
+                    minLength={8}
                   />
                   <button
                     type="button"
@@ -732,7 +736,7 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
                   </span>
                 </label>
                 <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
-                  {rememberMe ? '30 dias' : '12 horas'}
+                  {rememberMe ? 'Até 7 dias' : '12 horas'}
                 </span>
               </div>
 
@@ -822,9 +826,9 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className={`${inputBaseClass} pr-10`}
-                    placeholder="Mínimo 6 caracteres"
+                    placeholder="Mín. 8 caracteres (letras e números)"
                     required
-                    minLength={6}
+                    minLength={8}
                   />
                   <button
                     type="button"
@@ -940,6 +944,13 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
               className="hover:text-zinc-900 dark:hover:text-zinc-200 transition-colors cursor-pointer"
             >
               Privacidade
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenPublicPage?.('cookies')}
+              className="hover:text-zinc-900 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+            >
+              Cookies
             </button>
             <button
               type="button"

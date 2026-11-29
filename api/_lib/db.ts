@@ -86,9 +86,14 @@ export async function connectDB(): Promise<boolean> {
   }
 }
 
-export function stripMongoOperators(value: unknown): unknown {
+const MAX_SANITIZE_DEPTH = 12;
+
+export function stripMongoOperators(value: unknown, depth = 0): unknown {
+  if (depth > MAX_SANITIZE_DEPTH) {
+    return undefined;
+  }
   if (Array.isArray(value)) {
-    return value.map(stripMongoOperators);
+    return value.map((item) => stripMongoOperators(item, depth + 1));
   }
   if (value && typeof value === 'object') {
     const clean: Record<string, unknown> = {};
@@ -102,7 +107,10 @@ export function stripMongoOperators(value: unknown): unknown {
       ) {
         continue;
       }
-      clean[key] = stripMongoOperators(val);
+      const sanitizedVal = stripMongoOperators(val, depth + 1);
+      if (sanitizedVal !== undefined) {
+        clean[key] = sanitizedVal;
+      }
     }
     return clean;
   }

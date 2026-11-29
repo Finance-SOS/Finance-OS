@@ -26,7 +26,9 @@ import { initSession, clearSession, SessionLogoutReason } from './lib/session';
 import { useTransactions } from './hooks/useTransactions';
 import { useRealtimeSync } from './hooks/useRealtimeSync';
 import { ADSENSE_SLOTS, getPublicPageFromPath, type PublicPageSlug } from './lib/adsense';
+import { openCookiePreferencesModal } from './lib/consent';
 import { AdSlot } from './components/ui/AdSlot';
+import { CookieConsentBanner } from './components/ui/CookieConsentBanner';
 import type { UserProfile } from './types';
 import type { SettingsTab } from './components/Settings';
 
@@ -415,27 +417,33 @@ export default function App() {
 
   if (publicPage) {
     return (
-      <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-(--surface-canvas) text-xs font-medium text-zinc-500">Carregando...</div>}>
-        <PublicLegalPage
-          page={publicPage}
-          onNavigate={handleNavigatePublicPage}
-          isDark={isDark}
-          onToggleDark={handleToggleDark}
-        />
-      </Suspense>
+      <>
+        <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-(--surface-canvas) text-xs font-medium text-zinc-500">Carregando...</div>}>
+          <PublicLegalPage
+            page={publicPage}
+            onNavigate={handleNavigatePublicPage}
+            isDark={isDark}
+            onToggleDark={handleToggleDark}
+          />
+        </Suspense>
+        <CookieConsentBanner onOpenPublicPage={handleNavigatePublicPage} />
+      </>
     );
   }
 
   if (!token) {
     return (
-      <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-(--surface-canvas) text-xs font-medium text-zinc-500">Carregando...</div>}>
-        <Auth
-          onLogin={handleLogin}
-          isDark={isDark}
-          onToggleDark={handleToggleDark}
-          onOpenPublicPage={handleNavigatePublicPage}
-        />
-      </Suspense>
+      <>
+        <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-(--surface-canvas) text-xs font-medium text-zinc-500">Carregando...</div>}>
+          <Auth
+            onLogin={handleLogin}
+            isDark={isDark}
+            onToggleDark={handleToggleDark}
+            onOpenPublicPage={handleNavigatePublicPage}
+          />
+        </Suspense>
+        <CookieConsentBanner onOpenPublicPage={handleNavigatePublicPage} />
+      </>
     );
   }
 
@@ -575,6 +583,7 @@ export default function App() {
                     currentUser={user}
                     onUpdateUser={setUser}
                     initialTab={settingsTab}
+                    onOpenPublicPage={handleNavigatePublicPage}
                   />
                 </Suspense>
               </ErrorBoundary>
@@ -608,10 +617,24 @@ export default function App() {
           </button>
           <button
             type="button"
+            onClick={() => handleNavigatePublicPage('cookies')}
+            className="hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+          >
+            Cookies
+          </button>
+          <button
+            type="button"
             onClick={() => handleNavigatePublicPage('termos')}
             className="hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors cursor-pointer"
           >
             Termos de Uso
+          </button>
+          <button
+            type="button"
+            onClick={openCookiePreferencesModal}
+            className="hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+          >
+            Preferências de Cookies
           </button>
         </div>
       </footer>
@@ -726,6 +749,8 @@ export default function App() {
           <CalculatorWidget isOpen={isCalculatorOpen} onClose={() => setIsCalculatorOpen(false)} hideFab />
         </Suspense>
       )}
+
+      <CookieConsentBanner onOpenPublicPage={handleNavigatePublicPage} />
     </div>
   );
 }

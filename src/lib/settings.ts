@@ -1248,10 +1248,32 @@ export function exportBackupData() {
     parsedIncomes = [];
   }
 
+  let profileSnapshot: Record<string, unknown> | null = null;
+  try {
+    const rawUser = localStorage.getItem('user_data');
+    if (rawUser) {
+      const u = JSON.parse(rawUser) as Record<string, unknown>;
+      profileSnapshot = {
+        id: u.id,
+        email: u.email,
+        name: u.name,
+        phone: u.phone,
+        occupation: u.occupation,
+        bio: u.bio,
+        termsAcceptedAt: u.termsAcceptedAt,
+        privacyPolicyVersion: u.privacyPolicyVersion,
+      };
+    }
+  } catch {
+    profileSnapshot = null;
+  }
+
   const backup = {
     version: '2.6',
     exportDate: new Date().toISOString(),
+    lgpdPortabilityExport: true,
     userId: getCurrentUserId(),
+    profile: profileSnapshot,
     transactions: parsedTransactions,
     incomes: parsedIncomes,
     folders: getStoredFolders(),

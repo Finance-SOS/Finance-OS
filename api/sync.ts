@@ -1,7 +1,6 @@
-import { connectDB } from './_lib/db.js';
-import { authenticateToken } from './_lib/auth.js';
 import {
   handleOptionsPreflight,
+  requireAuthenticatedSession,
   sendInternalError,
   type VercelLikeRequest,
   type VercelLikeResponse,
@@ -17,11 +16,11 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
       return res.status(405).json({ error: 'Method not allowed' });
     }
 
-    const userPayload = authenticateToken(req);
-    if (!userPayload) return res.status(401).json({ error: 'Unauthorized' });
-
-    const connected = await connectDB();
-    if (!connected) return res.status(503).json({ error: 'Database not connected' });
+    const userPayload = await requireAuthenticatedSession(req, res, {
+      bucket: 'api:sync',
+      maxRequests: 360,
+    });
+    if (!userPayload) return;
 
     const result = await getSyncStateService(userPayload);
     return res.status(result.status).json(result.body);

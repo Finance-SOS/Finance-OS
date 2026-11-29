@@ -1,4 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'http';
+import { authenticateToken, verifyActiveSession, type AuthTokenPayload } from './auth.js';
+import { connectDB } from './db.js';
+import { safeLogError, safeLogSecurityEvent } from './logger.js';
 
 export type VercelLikeRequest = IncomingMessage & {
   method?: string;
@@ -19,18 +22,30 @@ interface RateLimitBucket {
 
 const rateLimitStore = new Map<string, RateLimitBucket>();
 
+function extractSingleHeader(req: IncomingMessage, name: string): string {
+  const raw = req.headers[name];
+  if (Array.isArray(raw)) return (raw[0] || '').trim();
+  return typeof raw === 'string' ? raw.trim() : '';
+}
+
 export function getClientIp(req: IncomingMessage): string {
-  const fwd = req.headers['x-forwarded-for'];
-  const raw = Array.isArray(fwd) ? fwd[0] : fwd;
-  if (raw) {
-    return raw.split(',')[0].trim();
+  // Prefere cabeçalhos confiáveis injetados pelo proxy de borda (Vercel/Nginx) antes de x-forwarded-for
+  const vercelIp = extractSingleHeader(req, 'x-vercel-forwarded-for').split(',')[0].trim();
+  if (vercelIp) return vercelIp;
+
+  const realIp = extractSingleHeader(req, 'x-real-ip');
+  if (realIp) return realIp;
+
+  const fwd = extractSingleHeader(req, 'x-forwarded-for');
+  if (fwd) {
+    return fwd.split(',')[0].trim();
   }
   return req.socket?.remoteAddress || 'unknown';
 }
 
 /**
  * Rate limit deslizante em memória para funções serverless Vercel.
- * Complementa a proteção de lockout no MongoDB (resetCodeAttempts).
+ * Complementa a proteção persistente de lockout no MongoDB (failedLoginAttempts / resetCodeAttempts).
  */
 export function checkServerlessRateLimit(
   req: IncomingMessage,
@@ -63,11 +78,95 @@ export function checkServerlessRateLimit(
   return { allowed: true };
 }
 
+export function enforceServerlessRateLimit(
+  req: VercelLikeRequest,
+  res: VercelLikeResponse,
+  bucketPrefix: string,
+  maxRequests: number,
+  windowMs: number
+): boolean {
+  const rl = checkServerlessRateLimit(req, bucketPrefix, maxRequests, windowMs);
+  if (!rl.allowed) {
+    if (rl.retryAfterSec) res.setHeader('Retry-After', String(rl.retryAfterSec));
+    safeLogSecurityEvent('security.rate_limited', {
+      bucket: bucketPrefix,
+      ip: getClientIp(req),
+      retryAfterSec: rl.retryAfterSec,
+    });
+    res.status(429).json({
+      error: 'Muitas requisições em pouco tempo. Aguarde alguns instantes e tente novamente.',
+    });
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Autentica, aplica rate limiting, conecta ao MongoDB e verifica `tokenVersion` ativo
+ * para todas as rotas protegidas das Vercel Serverless Functions.
+ */
+export async function requireAuthenticatedSession(
+  req: VercelLikeRequest,
+  res: VercelLikeResponse,
+  options: { bucket: string; maxRequests?: number; windowMs?: number }
+): Promise<AuthTokenPayload | null> {
+  const allowed = enforceServerlessRateLimit(
+    req,
+    res,
+    options.bucket,
+    options.maxRequests ?? 240,
+    options.windowMs ?? 15 * 60 * 1000
+  );
+  if (!allowed) return null;
+
+  const userPayload = authenticateToken(req);
+  if (!userPayload) {
+    res.status(401).json({ error: 'Unauthorized' });
+    return null;
+  }
+
+  const connected = await connectDB();
+  if (!connected) {
+    res.status(503).json({ error: 'Database not connected' });
+    return null;
+  }
+
+  const active = await verifyActiveSession(userPayload);
+  if (!active) {
+    safeLogSecurityEvent('auth.token_rejected', {
+      userId: userPayload.userId,
+      route: options.bucket,
+    });
+    res.status(401).json({ error: 'Sessão inválida ou expirada.' });
+    return null;
+  }
+
+  return userPayload;
+}
+
+function isOriginAllowedForServerless(origin: string): boolean {
+  const clean = origin.trim();
+  if (!clean) return false;
+  try {
+    const parsed = new URL(clean).origin;
+    const frontendOrigin = process.env.FRONTEND_URL ? new URL(process.env.FRONTEND_URL.trim()).origin : '';
+    const vercelOrigin = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL.trim()}` : '';
+    const extra = (process.env.ALLOWED_ORIGINS || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return parsed === frontendOrigin || parsed === vercelOrigin || extra.includes(parsed);
+  } catch {
+    return false;
+  }
+}
+
 export function applySecurityHeaders(res: ServerResponse, allowMethods: string) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Pragma', 'no-cache');
   res.setHeader('Allow', allowMethods);
 }
 
@@ -77,6 +176,11 @@ export function handleOptionsPreflight(
   allowMethods: string
 ): boolean {
   applySecurityHeaders(res, allowMethods);
+  const origin = extractSingleHeader(req, 'origin');
+  if (origin && isOriginAllowedForServerless(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
   if ((req.method || 'GET').toUpperCase() === 'OPTIONS') {
     res.setHeader('Access-Control-Allow-Methods', allowMethods);
     res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
@@ -112,6 +216,6 @@ export function sendInternalError(
   error: unknown,
   publicMessage = 'Erro interno no servidor.'
 ) {
-  console.error(`[API ${context}]`, error);
+  safeLogError(`API ${context}`, error);
   return res.status(500).json({ error: publicMessage });
 }

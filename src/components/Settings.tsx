@@ -64,6 +64,7 @@ interface SettingsProps {
   currentUser?: UserProfile | null;
   onUpdateUser?: (updatedUser: UserProfile) => void;
   initialTab?: SettingsTab;
+  onOpenPublicPage?: (page: import('../lib/adsense').PublicPageSlug) => void;
 }
 
 export function Settings({ 
@@ -73,6 +74,7 @@ export function Settings({
   currentUser: propCurrentUser,
   onUpdateUser,
   initialTab = 'perfil',
+  onOpenPublicPage,
 }: SettingsProps) {
   const { categories, accounts, saveCategories, saveAccounts } = useSettings();
   const { preferences, updatePreferences } = usePreferences();
@@ -756,6 +758,7 @@ export function Settings({
                   preferences={preferences}
                   updatePreferences={updatePreferences}
                   onTerminateSession={handleTerminateSession}
+                  onForceLogoutAll={onLogout}
                 />
               )}
 
@@ -766,6 +769,8 @@ export function Settings({
                   showResetConfirm={showResetConfirm}
                   setShowResetConfirm={setShowResetConfirm}
                   fileInputRef={fileInputRef}
+                  onAccountDeleted={onLogout}
+                  onOpenPublicPage={onOpenPublicPage}
                 />
               )}
             </motion.div>

@@ -1,7 +1,7 @@
 import { connectDB, parseRequestBody } from '../_lib/db.js';
 import { authenticateToken } from '../_lib/auth.js';
 import {
-  checkServerlessRateLimit,
+  enforceServerlessRateLimit,
   getQueryParam,
   handleOptionsPreflight,
   sendInternalError,
@@ -9,8 +9,11 @@ import {
   type VercelLikeResponse,
 } from '../_lib/http.js';
 import {
+  changePasswordService,
+  deleteUserAccountService,
   forgotPasswordService,
   loginService,
+  logoutAllSessionsService,
   registerService,
   resetPasswordService,
   updateProfileService,
@@ -19,20 +22,24 @@ import {
 
 export default async function handler(req: VercelLikeRequest, res: VercelLikeResponse) {
   try {
-    if (handleOptionsPreflight(req, res, 'GET,POST,PUT,PATCH,OPTIONS')) return;
+    if (handleOptionsPreflight(req, res, 'GET,POST,PUT,PATCH,DELETE,OPTIONS')) return;
 
     const method = (req.method || 'GET').toUpperCase();
     const action = getQueryParam(req, 'action') || (req.url || '').split('?')[0].split('/').pop() || '';
 
-    // Rate limiting em memória nas rotas públicas de autenticação na Vercel
+    // Rate limiting em memória nas rotas de autenticação na Vercel
     if (action === 'register' || action === 'login' || action === 'forgot-password' || action === 'reset-password') {
-      const limit = action === 'register' ? 10 : 30;
-      const rl = checkServerlessRateLimit(req, `auth:${action}`, limit, 15 * 60 * 1000);
-      if (!rl.allowed) {
-        if (rl.retryAfterSec) res.setHeader('Retry-After', String(rl.retryAfterSec));
-        return res.status(429).json({
-          error: 'Muitas tentativas de autenticação. Por favor, aguarde alguns minutos.',
-        });
+      const limit = action === 'register' || action === 'forgot-password' ? 10 : 25;
+      if (!enforceServerlessRateLimit(req, res, `auth:${action}`, limit, 15 * 60 * 1000)) {
+        return;
+      }
+    } else if (action === 'change-password' || action === 'account' || action === 'logout-all') {
+      if (!enforceServerlessRateLimit(req, res, `auth:${action}`, 20, 15 * 60 * 1000)) {
+        return;
+      }
+    } else {
+      if (!enforceServerlessRateLimit(req, res, `auth:${action || 'other'}`, 120, 15 * 60 * 1000)) {
+        return;
       }
     }
 
@@ -71,6 +78,27 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
         return res.status(result.status).json(result.body);
       }
       return res.status(405).json({ error: 'Method not allowed' });
+    }
+
+    if (action === 'change-password' && method === 'POST') {
+      const payload = authenticateToken(req);
+      if (!payload) return res.status(401).json({ error: 'Não autorizado' });
+      const result = await changePasswordService(payload, parseRequestBody(req.body));
+      return res.status(result.status).json(result.body);
+    }
+
+    if (action === 'logout-all' && method === 'POST') {
+      const payload = authenticateToken(req);
+      if (!payload) return res.status(401).json({ error: 'Não autorizado' });
+      const result = await logoutAllSessionsService(payload);
+      return res.status(result.status).json(result.body);
+    }
+
+    if (action === 'account' && (method === 'DELETE' || method === 'POST')) {
+      const payload = authenticateToken(req);
+      if (!payload) return res.status(401).json({ error: 'Não autorizado' });
+      const result = await deleteUserAccountService(payload, parseRequestBody(req.body));
+      return res.status(result.status).json(result.body);
     }
 
     if (action === 'forgot-password' && method === 'POST') {

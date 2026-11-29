@@ -2,10 +2,14 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import type { IncomingMessage } from 'http';
 import { UserModel } from './models.js';
+import { isStrictObjectId } from './validators.js';
 
 export { UserModel };
 
 const FALLBACK_DEV_SECRET = 'fallback_default_secret_key_change_me';
+const JWT_ISSUER = 'planilha-financas';
+const JWT_AUDIENCE = 'planilha-financas-web';
+let warnedShortSecret = false;
 
 export interface AuthTokenPayload {
   userId: string;
@@ -16,13 +20,17 @@ export interface AuthTokenPayload {
 }
 
 export function getJwtSecret(): string {
-  const secret = process.env.JWT_SECRET;
+  const secret = process.env.JWT_SECRET?.trim();
   if (!secret) {
     if (process.env.NODE_ENV === 'production' || process.env.VERCEL === '1') {
       throw new Error('JWT_SECRET environment variable is required in production.');
     }
     console.warn('⚠️ WARNING: JWT_SECRET não configurado; usando chave temporária apenas em desenvolvimento.');
     return FALLBACK_DEV_SECRET;
+  }
+  if (process.env.NODE_ENV === 'production' && secret.length < 32 && !warnedShortSecret) {
+    warnedShortSecret = true;
+    console.warn('⚠️ SECURITY WARNING: JWT_SECRET possui menos de 32 caracteres. Use uma chave aleatória forte.');
   }
   return secret;
 }
@@ -80,31 +88,41 @@ export function isEmailAuthorized(email: unknown): boolean {
 }
 
 /**
- * Gera um hash SHA-256 determinístico para armazenar o código OTP de recuperação sem expô-lo em texto plano no banco.
+ * Gera um hash HMAC-SHA256 determinístico (vinculado opcionalmente ao userId) para armazenar o código OTP de recuperação sem expô-lo em texto plano no banco.
  */
-export function hashResetCode(code: string): string {
+export function hashResetCode(code: string, userId?: string): string {
+  const input = userId ? `${userId}:${code.trim()}` : code.trim();
   return crypto
     .createHmac('sha256', getJwtSecret())
-    .update(code.trim())
+    .update(input)
     .digest('hex');
 }
 
 /**
- * Compara o código OTP informado pelo usuário contra o hash salvo (ou legado em texto plano de 6 dígitos) em tempo constante.
+ * Compara o código OTP informado pelo usuário contra o hash salvo em tempo constante.
  */
-export function verifyResetCode(candidateCode: string, storedCode?: string): boolean {
+export function verifyResetCode(candidateCode: string, storedCode?: string, userId?: string): boolean {
   if (!candidateCode || !storedCode) return false;
   const trimmed = candidateCode.trim();
-  const expected = storedCode.length === 64 ? hashResetCode(trimmed) : trimmed;
-  const a = Buffer.from(expected, 'utf8');
-  const b = Buffer.from(storedCode, 'utf8');
-  if (a.length !== b.length) return false;
-  return crypto.timingSafeEqual(a, b);
+  const candidates: string[] = [];
+  if (storedCode.length === 64) {
+    if (userId) candidates.push(hashResetCode(trimmed, userId));
+    candidates.push(hashResetCode(trimmed));
+  } else {
+    candidates.push(trimmed);
+  }
+
+  const storedBuf = Buffer.from(storedCode, 'utf8');
+  return candidates.some((expected) => {
+    const a = Buffer.from(expected, 'utf8');
+    if (a.length !== storedBuf.length) return false;
+    return crypto.timingSafeEqual(a, storedBuf);
+  });
 }
 
 export function signAuthToken(
   payload: { userId: string; email: string; tokenVersion?: number },
-  expiresIn: jwt.SignOptions['expiresIn'] = '30d'
+  expiresIn: jwt.SignOptions['expiresIn'] = '7d'
 ): string {
   return jwt.sign(
     {
@@ -113,7 +131,14 @@ export function signAuthToken(
       tokenVersion: payload.tokenVersion ?? 0,
     },
     getJwtSecret(),
-    { algorithm: 'HS256', expiresIn }
+    {
+      algorithm: 'HS256',
+      expiresIn,
+      issuer: JWT_ISSUER,
+      audience: JWT_AUDIENCE,
+      subject: payload.userId,
+      jwtid: crypto.randomUUID(),
+    }
   );
 }
 
@@ -139,6 +164,14 @@ export function authenticateToken(req: IncomingMessage): AuthTokenPayload | null
       return null;
     }
 
+    // Valida claims padrão quando presentes no token (mantém compatibilidade com tokens emitidos antes da atualização)
+    if (payload.iss !== undefined && payload.iss !== JWT_ISSUER) {
+      return null;
+    }
+    if (payload.aud !== undefined && payload.aud !== JWT_AUDIENCE) {
+      return null;
+    }
+
     return {
       userId: payload.userId,
       email: String(payload.email),
@@ -153,7 +186,7 @@ export function authenticateToken(req: IncomingMessage): AuthTokenPayload | null
 
 /**
  * Valida se o tokenVersion do JWT ainda corresponde ao registro atual do usuário no banco
- * (revoga tokens emitidos antes de uma redefinição de senha).
+ * (revoga tokens emitidos antes de uma redefinição/alteração de senha ou logout global).
  */
 export function isTokenVersionValid(
   payload: AuthTokenPayload,
@@ -162,4 +195,17 @@ export function isTokenVersionValid(
   const dbVersion = typeof userTokenVersion === 'number' ? userTokenVersion : 0;
   const tokenVersion = typeof payload.tokenVersion === 'number' ? payload.tokenVersion : 0;
   return tokenVersion === dbVersion;
+}
+
+/**
+ * Verifica no MongoDB se o usuário ainda existe, permanece autorizado e com tokenVersion vigente.
+ * Garante revogação imediata de sessões em TODOS os endpoints (Express e Vercel Serverless).
+ */
+export async function verifyActiveSession(payload: AuthTokenPayload): Promise<boolean> {
+  if (!isStrictObjectId(payload.userId)) return false;
+  const userDoc = await UserModel.findById(payload.userId)
+    .select('+tokenVersion email')
+    .lean<{ email?: string; tokenVersion?: number }>();
+  if (!userDoc || !isEmailAuthorized(userDoc.email)) return false;
+  return isTokenVersionValid(payload, userDoc.tokenVersion);
 }

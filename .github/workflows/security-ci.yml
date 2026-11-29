@@ -1,0 +1,43 @@
+name: Security & Quality CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  schedule:
+    # Auditoria semanal de dependências toda segunda-feira às 09:00 UTC
+    - cron: '0 9 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Typecheck, Security Tests, Build & Dependency Audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript strict check
+        run: npm run lint
+
+      - name: Unit & Security test suite
+        run: npm test
+
+      - name: Production build check
+        run: npm run build
+
+      - name: Audit production dependencies (high/critical gate)
+        run: npm audit --omit=dev --audit-level=high

@@ -90,6 +90,25 @@ export function touchSessionActivity(force = false): void {
   window.dispatchEvent(new CustomEvent('session-activity'));
 }
 
+const USER_SCOPED_STORAGE_PREFIXES = [
+  'cached_transactions',
+  'cached_incomes',
+  'financial_notes',
+  'future_purchases',
+  'future_purchases_base_income',
+  'savings_goals',
+  'custom_folders',
+  'customCategories',
+  'customAccounts',
+  'user_budgets',
+  'appPreferences',
+  'dirty_categories',
+  'dirty_accounts',
+  'dirty_budgets',
+  'dirty_preferences',
+  'dirty_profile',
+] as const;
+
 export function clearSession(reason?: SessionLogoutReason): void {
   if (typeof window === 'undefined') return;
 
@@ -106,15 +125,30 @@ export function clearSession(reason?: SessionLogoutReason): void {
   localStorage.removeItem(SESSION_KEYS.START_TIME);
   localStorage.removeItem(SESSION_KEYS.LAST_ACTIVITY);
   localStorage.removeItem(SESSION_KEYS.REMEMBER_ME);
-  localStorage.removeItem('cached_transactions');
-  localStorage.removeItem('cached_incomes');
-  localStorage.removeItem('custom_folders');
-  localStorage.removeItem('future_purchases_base_income');
+  localStorage.removeItem(SESSION_KEYS.PING_EVENT);
+  localStorage.removeItem('session_extend_ping');
+  localStorage.removeItem('calculatorState');
   localStorage.removeItem('db_online');
 
+  // Limpa TODOS os caches financeiros e dados pessoais do usuário (Item 3 e LGPD Minimização)
+  for (const prefix of USER_SCOPED_STORAGE_PREFIXES) {
+    localStorage.removeItem(prefix);
+    if (currentUid) {
+      localStorage.removeItem(`${prefix}_${currentUid}`);
+    }
+  }
+
+  // Varredura defensiva de chaves residuais associadas ao UID atual
   if (currentUid) {
-    localStorage.removeItem(`cached_transactions_${currentUid}`);
-    localStorage.removeItem(`cached_incomes_${currentUid}`);
+    const suffix = `_${currentUid}`;
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.endsWith(suffix)) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach((k) => localStorage.removeItem(k));
   }
 
   // Invalida cache e cancela timers de sync pendentes ao deslogar
@@ -122,6 +156,98 @@ export function clearSession(reason?: SessionLogoutReason): void {
 
   // Broadcast to other tabs & within current tab
   window.dispatchEvent(new CustomEvent('session-updated', { detail: { type: 'logout', reason } }));
+}
+
+export async function changeUserPassword(
+  currentPassword: string,
+  newPassword: string
+): Promise<{ success: boolean; message?: string; error?: string }> {
+  const token = typeof window !== 'undefined' ? localStorage.getItem(SESSION_KEYS.TOKEN) : null;
+  if (!token) return { success: false, error: 'Sessão não autenticada.' };
+
+  try {
+    const res = await fetch('/api/auth/change-password', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+
+    const data = (await res.json().catch(() => ({}))) as {
+      token?: string;
+      user?: UserProfile;
+      message?: string;
+      error?: string;
+    };
+
+    if (res.status === 401 || res.status === 403) {
+      notifySessionExpired();
+      return { success: false, error: data.error || 'Sessão expirada. Faça login novamente.' };
+    }
+
+    if (!res.ok) {
+      return { success: false, error: data.error || 'Não foi possível alterar a senha.' };
+    }
+
+    if (typeof data.token === 'string' && data.token) {
+      localStorage.setItem(SESSION_KEYS.TOKEN, data.token);
+      if (data.user) {
+        localStorage.setItem(SESSION_KEYS.USER_DATA, JSON.stringify(data.user));
+      }
+      window.dispatchEvent(new CustomEvent('session-updated', { detail: { type: 'token-refreshed' } }));
+    }
+
+    return { success: true, message: data.message || 'Senha alterada com sucesso!' };
+  } catch {
+    return { success: false, error: 'Falha de conexão com o servidor.' };
+  }
+}
+
+export async function logoutAllUserSessions(): Promise<{ success: boolean; message?: string; error?: string }> {
+  const token = typeof window !== 'undefined' ? localStorage.getItem(SESSION_KEYS.TOKEN) : null;
+  if (!token) return { success: false, error: 'Sessão não autenticada.' };
+
+  try {
+    const res = await fetch('/api/auth/logout-all', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
+    if (!res.ok) {
+      return { success: false, error: data.error || 'Falha ao encerrar sessões.' };
+    }
+    return { success: true, message: data.message || 'Todas as sessões foram revogadas.' };
+  } catch {
+    return { success: false, error: 'Falha de conexão com o servidor.' };
+  }
+}
+
+export async function deleteUserAccountPermanently(
+  password: string
+): Promise<{ success: boolean; message?: string; error?: string }> {
+  const token = typeof window !== 'undefined' ? localStorage.getItem(SESSION_KEYS.TOKEN) : null;
+  if (!token) return { success: false, error: 'Sessão não autenticada.' };
+
+  try {
+    const res = await fetch('/api/auth/account', {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ password }),
+    });
+    const data = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
+    if (!res.ok) {
+      return { success: false, error: data.error || 'Não foi possível excluir a conta.' };
+    }
+    clearSession('manual');
+    return { success: true, message: data.message || 'Conta e dados excluídos permanentemente.' };
+  } catch {
+    return { success: false, error: 'Falha de conexão com o servidor.' };
+  }
 }
 
 export function getSessionLogoutReason(): SessionLogoutReason | null {
