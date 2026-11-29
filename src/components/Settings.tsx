@@ -67,7 +67,6 @@ interface SettingsProps {
   currentUser?: UserProfile | null;
   onUpdateUser?: (updatedUser: UserProfile) => void;
   initialTab?: SettingsTab;
-  isDatabaseConnected?: boolean;
 }
 
 export function Settings({ 
@@ -77,7 +76,6 @@ export function Settings({
   currentUser: propCurrentUser,
   onUpdateUser,
   initialTab = 'perfil',
-  isDatabaseConnected,
 }: SettingsProps) {
   const { categories, accounts, saveCategories, saveAccounts } = useSettings();
   const { preferences, updatePreferences } = usePreferences();
@@ -871,7 +869,6 @@ export function Settings({
                   showResetConfirm={showResetConfirm}
                   setShowResetConfirm={setShowResetConfirm}
                   fileInputRef={fileInputRef}
-                  isDatabaseConnected={isDatabaseConnected}
                 />
               )}
             </motion.div>

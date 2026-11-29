@@ -523,7 +523,6 @@ export default function App() {
                     currentUser={user}
                     onUpdateUser={setUser}
                     initialTab={settingsTab}
-                    isDatabaseConnected={isDatabaseConnected}
                   />
                 </Suspense>
               </ErrorBoundary>
