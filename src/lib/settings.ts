@@ -5,6 +5,7 @@ import { getStoredFuturePurchases, saveStoredFuturePurchases, fetchFuturePurchas
 import { getStoredSavingsGoals, saveStoredSavingsGoals, fetchSavingsGoalsFromDatabase } from './savingsGoals';
 import { getStoredFolders, saveStoredFolders, syncFoldersFromDatabase } from './folders';
 import { normalizeAvatarForStorage } from './avatars';
+import { normalizeAccentTheme, applyAccentThemeToRoot } from './accentPalette';
 import { getCurrentUserId, getUserScopedStorageKey, notifySessionExpired } from './session';
 
 export { getCurrentUserId };
@@ -1051,7 +1052,7 @@ export function getAccountLabel(id: string): string {
 export interface AppPreferences {
   currency: 'BRL' | 'USD' | 'EUR' | 'GBP';
   privacyMode: boolean;
-  accentTheme: 'indigo' | 'emerald' | 'cyan' | 'rose' | 'amber';
+  accentTheme: string;
   animatedBg: boolean;
   reminderDays: number;
   sessionTimeoutMinutes: number;
@@ -1072,12 +1073,11 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
 
 export function sanitizePreferences(raw: any): AppPreferences {
   const validCurrencies = ['BRL', 'USD', 'EUR', 'GBP'] as const;
-  const validThemes = ['indigo', 'emerald', 'cyan', 'rose', 'amber'] as const;
 
   return {
     currency: validCurrencies.includes(raw?.currency) ? raw.currency : DEFAULT_PREFERENCES.currency,
     privacyMode: typeof raw?.privacyMode === 'boolean' ? raw.privacyMode : DEFAULT_PREFERENCES.privacyMode,
-    accentTheme: validThemes.includes(raw?.accentTheme) ? raw.accentTheme : DEFAULT_PREFERENCES.accentTheme,
+    accentTheme: normalizeAccentTheme(raw?.accentTheme),
     animatedBg: typeof raw?.animatedBg === 'boolean' ? raw.animatedBg : DEFAULT_PREFERENCES.animatedBg,
     reminderDays:
       typeof raw?.reminderDays === 'number' && !Number.isNaN(raw.reminderDays)
@@ -1159,24 +1159,15 @@ export function triggerThemeTransition() {
 export function applyPreferences(prefs = getPreferences()) {
   if (typeof window === 'undefined') return;
 
-  const accent = prefs.accentTheme || 'indigo';
+  const accent = normalizeAccentTheme(prefs.accentTheme);
   const currentAccent = document.documentElement.getAttribute('data-accent-theme');
-  if (currentAccent && currentAccent !== accent) {
+  const currentCustomHex = document.documentElement.style.getPropertyValue('--accent-600').trim().toLowerCase();
+  const prevEffective = currentAccent === 'custom' ? currentCustomHex : currentAccent;
+
+  if (prevEffective && prevEffective !== accent) {
     triggerThemeTransition();
   }
-  document.documentElement.setAttribute('data-accent-theme', accent);
-
-  const metaThemeColor = document.querySelector('meta[name="theme-color"]');
-  if (metaThemeColor) {
-    const themeColors: Record<string, string> = {
-      indigo: '#4f46e5',
-      emerald: '#059669',
-      cyan: '#0891b2',
-      rose: '#e11d48',
-      amber: '#d97706',
-    };
-    metaThemeColor.setAttribute('content', themeColors[accent] || '#4f46e5');
-  }
+  applyAccentThemeToRoot(accent);
 }
 
 // Apply preferences immediately on module load in the browser

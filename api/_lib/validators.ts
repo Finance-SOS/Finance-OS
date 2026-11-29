@@ -423,7 +423,7 @@ export function sanitizePreferencesPayload(raw: Record<string, unknown>): Record
   }
   if (raw.accentTheme !== undefined) {
     const t = String(raw.accentTheme).trim().toLowerCase();
-    if (VALID_ACCENT_THEMES.has(t)) out.accentTheme = t;
+    if (VALID_ACCENT_THEMES.has(t) || HEX_COLOR_RE.test(t)) out.accentTheme = t;
   }
   if (raw.animatedBg !== undefined) {
     out.animatedBg = Boolean(raw.animatedBg);

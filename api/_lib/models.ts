@@ -321,7 +321,7 @@ export interface UserPreferencesDoc {
   userId: string;
   currency: 'BRL' | 'USD' | 'EUR' | 'GBP';
   privacyMode: boolean;
-  accentTheme: 'indigo' | 'emerald' | 'cyan' | 'rose' | 'amber';
+  accentTheme: string;
   animatedBg: boolean;
   reminderDays: number;
   sessionTimeoutMinutes: number;

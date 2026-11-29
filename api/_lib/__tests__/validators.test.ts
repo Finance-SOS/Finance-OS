@@ -121,6 +121,8 @@ describe('API validators', () => {
       accentTheme: 'emerald',
       reminderDays: 60,
     });
+    expect(sanitizePreferencesPayload({ accentTheme: '#7C3AED' })).toEqual({ accentTheme: '#7c3aed' });
+    expect(sanitizePreferencesPayload({ accentTheme: 'red; background:url(x)' })).toEqual({});
 
     const oversizedAvatar = 'a'.repeat(2 * 1024 * 1024 + 10);
     expect(sanitizeProfilePayload({ avatar: oversizedAvatar }).error).toBeDefined();

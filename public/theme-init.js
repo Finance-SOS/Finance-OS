@@ -1,5 +1,16 @@
 // Aplica o tema claro/escuro e a cor de acento salvos antes da renderização do React para evitar FOUC
 (function () {
+  function mixHex(baseHex, targetHex, ratio) {
+    var b = parseInt(baseHex.slice(1), 16);
+    var t = parseInt(targetHex.slice(1), 16);
+    var r1 = (b >> 16) & 255, g1 = (b >> 8) & 255, bl1 = b & 255;
+    var r2 = (t >> 16) & 255, g2 = (t >> 8) & 255, bl2 = t & 255;
+    var r = Math.max(0, Math.min(255, Math.round(r1 + (r2 - r1) * ratio)));
+    var g = Math.max(0, Math.min(255, Math.round(g1 + (g2 - g1) * ratio)));
+    var bl = Math.max(0, Math.min(255, Math.round(bl1 + (bl2 - bl1) * ratio)));
+    return '#' + [r, g, bl].map(function (v) { return v.toString(16).padStart(2, '0'); }).join('');
+  }
+
   try {
     var storedTheme = localStorage.getItem('theme');
     var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -22,18 +33,34 @@
     var raw = localStorage.getItem(key) || (!userId ? localStorage.getItem('appPreferences') : null);
     if (raw) {
       var prefs = JSON.parse(raw);
-      if (prefs && prefs.accentTheme) {
-        document.documentElement.setAttribute('data-accent-theme', prefs.accentTheme);
+      if (prefs && typeof prefs.accentTheme === 'string') {
+        var accent = prefs.accentTheme.trim().toLowerCase();
         var meta = document.querySelector('meta[name="theme-color"]');
         var colors = {
-          indigo: '#4f46e5',
+          indigo: '#4c6ef5',
           emerald: '#059669',
-          cyan: '#0891b2',
+          cyan: '#0284c7',
           rose: '#e11d48',
           amber: '#d97706'
         };
-        if (meta && colors[prefs.accentTheme]) {
-          meta.setAttribute('content', colors[prefs.accentTheme]);
+        if (colors[accent]) {
+          document.documentElement.setAttribute('data-accent-theme', accent);
+          if (meta) meta.setAttribute('content', colors[accent]);
+        } else if (/^#[0-9a-f]{6}$/.test(accent)) {
+          document.documentElement.setAttribute('data-accent-theme', 'custom');
+          var rootStyle = document.documentElement.style;
+          rootStyle.setProperty('--accent-50', mixHex(accent, '#ffffff', 0.93));
+          rootStyle.setProperty('--accent-100', mixHex(accent, '#ffffff', 0.85));
+          rootStyle.setProperty('--accent-200', mixHex(accent, '#ffffff', 0.7));
+          rootStyle.setProperty('--accent-300', mixHex(accent, '#ffffff', 0.48));
+          rootStyle.setProperty('--accent-400', mixHex(accent, '#ffffff', 0.26));
+          rootStyle.setProperty('--accent-500', mixHex(accent, '#ffffff', 0.1));
+          rootStyle.setProperty('--accent-600', accent);
+          rootStyle.setProperty('--accent-700', mixHex(accent, '#000000', 0.14));
+          rootStyle.setProperty('--accent-800', mixHex(accent, '#000000', 0.28));
+          rootStyle.setProperty('--accent-900', mixHex(accent, '#000000', 0.44));
+          rootStyle.setProperty('--accent-950', mixHex(accent, '#000000', 0.62));
+          if (meta) meta.setAttribute('content', accent);
         }
       }
     }
