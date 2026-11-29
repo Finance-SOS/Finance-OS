@@ -1,4 +1,5 @@
 import { invalidateSettingsCache } from './settings';
+import type { UserProfile } from '../types';
 
 // Session management utilities for active session tracking and rules
 export type SessionLogoutReason = 'inactivity' | 'max_time' | 'server' | 'manual';
@@ -23,7 +24,40 @@ export interface SessionInfo {
 
 let lastThrottledActivityUpdate = 0;
 
-export function initSession(token: string, user: any, rememberMe = true) {
+/**
+ * Fonte única da verdade para identificar o usuário autenticado no cliente.
+ */
+export function getCurrentUserId(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(SESSION_KEYS.USER_DATA);
+    if (!raw) return null;
+    const user = JSON.parse(raw) as Record<string, unknown>;
+    const id = user?.id || user?._id || user?.userId;
+    return id ? String(id) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getUserScopedStorageKey(baseKey: string): string {
+  const userId = getCurrentUserId();
+  return userId ? `${baseKey}_${userId}` : baseKey;
+}
+
+export function generateClientId(prefix = 'id'): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}_${crypto.randomUUID()}`;
+  }
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function notifySessionExpired(): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('session-expired'));
+}
+
+export function initSession(token: string, user: UserProfile | null | undefined, rememberMe = true) {
   if (typeof window === 'undefined') return;
 
   const now = Date.now();
@@ -59,6 +93,8 @@ export function touchSessionActivity(force = false): void {
 export function clearSession(reason?: SessionLogoutReason): void {
   if (typeof window === 'undefined') return;
 
+  const currentUid = getCurrentUserId();
+
   if (reason) {
     localStorage.setItem(SESSION_KEYS.LOGOUT_REASON, reason);
   } else {
@@ -76,7 +112,12 @@ export function clearSession(reason?: SessionLogoutReason): void {
   localStorage.removeItem('future_purchases_base_income');
   localStorage.removeItem('db_online');
 
-  // Invalida cache de configurações em memória ao deslogar
+  if (currentUid) {
+    localStorage.removeItem(`cached_transactions_${currentUid}`);
+    localStorage.removeItem(`cached_incomes_${currentUid}`);
+  }
+
+  // Invalida cache e cancela timers de sync pendentes ao deslogar
   invalidateSettingsCache();
 
   // Broadcast to other tabs & within current tab
@@ -127,9 +168,7 @@ export function getSessionInfo(): SessionInfo {
 }
 
 export function formatDuration(ms: number): string {
-  if (ms <= 0) return '0s';
-
-  const totalSeconds = Math.floor(ms / 1000);
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
   const days = Math.floor(totalSeconds / 86400);
   const hours = Math.floor((totalSeconds % 86400) / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
@@ -148,20 +187,13 @@ export function formatDuration(ms: number): string {
 }
 
 export function formatTimeAgo(timestamp: number | null): string {
-  if (!timestamp) return 'Nunca';
-
-  const elapsed = Math.max(0, Date.now() - timestamp);
-  const seconds = Math.floor(elapsed / 1000);
-
-  if (seconds < 5) return 'agora mesmo';
-  if (seconds < 60) return `há ${seconds} segundos`;
-
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `há ${minutes} min`;
-
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `há ${hours} h`;
-
-  const days = Math.floor(hours / 24);
-  return `há ${days} d`;
+  if (!timestamp) return 'Agora';
+  const diffSec = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
+  if (diffSec < 10) return 'Agora mesmo';
+  if (diffSec < 60) return `há ${diffSec}s`;
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `há ${diffMin} min`;
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return `há ${diffHours}h`;
+  return `há ${Math.floor(diffHours / 24)}d`;
 }

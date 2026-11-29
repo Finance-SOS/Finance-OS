@@ -1,9 +1,12 @@
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_ATTACHMENT_LEN = 2 * 1024 * 1024; // 2MB max for base64 receipts or URLs
 const MAX_SAVINGS_BLOCKS = 500;
+export const MAX_BULK_ITEMS = 500;
 const SAFE_RASTER_DATA_IMAGE_RE = /^data:image\/(png|jpe?g|webp|gif|avif);base64,[A-Za-z0-9+/=\s]+$/i;
-const DANGEROUS_URI_RE = /^\s*(javascript|vbscript|data:text\/html|data:image\/svg\+xml)/i;
+const SAFE_PRESET_AVATAR_RE = /^preset:[a-z0-9-]{2,40}$/;
+const SAFE_HTTP_URL_RE = /^https?:\/\//i;
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{3,8}$/;
+const MONGO_OBJECT_ID_RE = /^[a-fA-F0-9]{24}$/;
 
 export function isValidIsoDate(val: unknown): val is string {
   if (typeof val !== 'string' || !ISO_DATE_RE.test(val)) return false;
@@ -13,8 +16,30 @@ export function isValidIsoDate(val: unknown): val is string {
   return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
 }
 
+/**
+ * Converte valores numéricos ou strings (incluindo formato brasileiro "1.500,50") para número com 2 casas.
+ */
 export function sanitizeAmount(val: unknown): number | null {
-  const num = typeof val === 'number' ? val : Number(String(val ?? '').replace(',', '.'));
+  if (typeof val === 'number') {
+    if (!Number.isFinite(val) || val < 0) return null;
+    return Number(val.toFixed(2));
+  }
+  const raw = String(val ?? '').trim();
+  if (!raw) return null;
+
+  let normalized = raw.replace(/\s+/g, '');
+  if (normalized.includes(',') && normalized.includes('.')) {
+    // Decide qual separador é decimal pelo último caractere separador
+    if (normalized.lastIndexOf(',') > normalized.lastIndexOf('.')) {
+      normalized = normalized.replace(/\./g, '').replace(',', '.');
+    } else {
+      normalized = normalized.replace(/,/g, '');
+    }
+  } else if (normalized.includes(',')) {
+    normalized = normalized.replace(',', '.');
+  }
+
+  const num = Number(normalized);
   if (!Number.isFinite(num) || num < 0) return null;
   return Number(num.toFixed(2));
 }
@@ -26,20 +51,77 @@ export function sanitizeString(val: unknown, maxLen = 300): string | undefined {
   return s.slice(0, maxLen);
 }
 
-export function sanitizeAttachment(val: unknown): string | undefined {
-  if (val === undefined || val === null) return undefined;
+export function sanitizeHexColor(val: unknown, fallback = '#6366f1'): string {
+  const c = typeof val === 'string' ? val.trim() : '';
+  return HEX_COLOR_RE.test(c) ? c : fallback;
+}
+
+/**
+ * Valida URL estritamente via allowlist http:// ou https://.
+ */
+export function sanitizeHttpUrl(val: unknown, maxLen = 1000): string {
+  if (typeof val !== 'string') return '';
+  const trimmed = val.trim().slice(0, maxLen);
+  if (!trimmed || !SAFE_HTTP_URL_RE.test(trimmed)) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+    return parsed.href;
+  } catch {
+    return '';
+  }
+}
+
+const ANY_URI_SCHEME_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
+
+/**
+ * Allowlist estrita para anexos:
+ * - imagem raster base64 (`data:image/png|jpeg|jpg|webp|gif;base64,...`)
+ * - URL `http://` ou `https://`
+ * - anotação textual simples (até 500 chars, sem esquema URI como `javascript:`, `data:`, `file:`, `ftp:`)
+ * Retorna `{ value, invalid }` para que o chamador diferencie limpeza vazia de anexo inválido.
+ */
+export function validateAttachment(val: unknown): { value: string; invalid?: string } {
+  if (val === undefined || val === null) return { value: '' };
   const s = String(val).trim();
-  if (!s) return undefined;
+  if (!s) return { value: '' };
   if (s.length > MAX_ATTACHMENT_LEN) {
-    return undefined;
+    return { value: '', invalid: 'O anexo excede o tamanho máximo permitido (2MB).' };
   }
-  if (DANGEROUS_URI_RE.test(s)) {
-    return undefined;
+  if (SAFE_RASTER_DATA_IMAGE_RE.test(s)) {
+    return { value: s };
   }
-  if (s.toLowerCase().startsWith('data:') && !SAFE_RASTER_DATA_IMAGE_RE.test(s)) {
-    return undefined;
+  if (/^data:/i.test(s)) {
+    return { value: '', invalid: 'Formato de imagem inválido. Use PNG, JPG, WEBP ou GIF.' };
   }
-  return s;
+  if (ANY_URI_SCHEME_RE.test(s)) {
+    const safeUrl = sanitizeHttpUrl(s, 2000);
+    if (safeUrl) {
+      return { value: safeUrl };
+    }
+    return { value: '', invalid: 'URL de anexo inválida. Use apenas links http:// ou https://.' };
+  }
+  if (s.length > 500) {
+    return { value: '', invalid: 'A anotação do anexo excede o limite de 500 caracteres.' };
+  }
+  return { value: s };
+}
+
+export function sanitizeAttachment(val: unknown): string | undefined {
+  const res = validateAttachment(val);
+  if (res.invalid || !res.value) return undefined;
+  return res.value;
+}
+
+/**
+ * Determina se `recurrence` identifica uma série compartilhada (ObjectId de pai ou prefixo `series:`),
+ * evitando que rótulos genéricos como 'mensal', 'quinzenal' ou 'none' apaguem itens não relacionados.
+ */
+export function isRecurringSeriesId(recurrence: unknown): recurrence is string {
+  if (typeof recurrence !== 'string') return false;
+  const trimmed = recurrence.trim();
+  if (!trimmed) return false;
+  return MONGO_OBJECT_ID_RE.test(trimmed) || trimmed.startsWith('series:');
 }
 
 export interface SanitizedEntryResult {
@@ -117,10 +199,15 @@ export function sanitizeFinancialEntry(
     out.account = sanitizeString(raw.account, 80) || '';
   }
   if (raw.attachment !== undefined) {
-    out.attachment = sanitizeAttachment(raw.attachment) || '';
+    const att = validateAttachment(raw.attachment);
+    if (att.invalid) {
+      return { error: att.invalid };
+    }
+    out.attachment = att.value;
   }
   if (raw.recurrence !== undefined) {
-    out.recurrence = sanitizeString(raw.recurrence, 80) || undefined;
+    // Permite limpar recurrence explicitamente enviando '' ou null
+    out.recurrence = sanitizeString(raw.recurrence, 80) || '';
   }
   if (raw.group !== undefined) {
     out.group = sanitizeString(raw.group, 100) || '';
@@ -135,6 +222,51 @@ export function sanitizeFolderName(raw: unknown): string | null {
   return clean;
 }
 
+export function sanitizeCategoryPayload(raw: Record<string, unknown>, order?: number): SanitizedEntryResult {
+  const categoryId = sanitizeString(raw.categoryId ?? raw.id, 80)?.toLowerCase();
+  const label = sanitizeString(raw.label, 80);
+  if (!categoryId || !label) {
+    return { error: 'categoryId e label são obrigatórios para categoria.' };
+  }
+  const keywords = Array.isArray(raw.keywords)
+    ? raw.keywords
+        .slice(0, 50)
+        .map((k) => sanitizeString(k, 50))
+        .filter((k): k is string => Boolean(k))
+    : [];
+
+  return {
+    data: {
+      categoryId,
+      label,
+      color: sanitizeHexColor(raw.color, '#6b7280'),
+      icon: sanitizeString(raw.icon, 50) || 'Tag',
+      keywords,
+      isDefault: Boolean(raw.isDefault),
+      ...(order !== undefined ? { order } : {}),
+    },
+  };
+}
+
+export function sanitizeAccountPayload(raw: Record<string, unknown>, order?: number): SanitizedEntryResult {
+  const accountId = sanitizeString(raw.accountId ?? raw.id, 80)?.toLowerCase();
+  const label = sanitizeString(raw.label, 80);
+  if (!accountId || !label) {
+    return { error: 'accountId e label são obrigatórios para conta.' };
+  }
+  return {
+    data: {
+      accountId,
+      label,
+      type: sanitizeString(raw.type, 40) || 'checking',
+      color: sanitizeHexColor(raw.color, '#3b82f6'),
+      institution: sanitizeString(raw.institution, 80) || '',
+      isDefault: Boolean(raw.isDefault),
+      ...(order !== undefined ? { order } : {}),
+    },
+  };
+}
+
 export interface SanitizedSavingsBlock {
   index: number;
   amount: number;
@@ -144,7 +276,7 @@ export interface SanitizedSavingsBlock {
 
 export function sanitizeSavingsBlocks(rawBlocks: unknown): SanitizedSavingsBlock[] {
   if (!Array.isArray(rawBlocks)) return [];
-  return rawBlocks.slice(0, MAX_SAVINGS_BLOCKS).map((b: any, i: number) => ({
+  return rawBlocks.slice(0, MAX_SAVINGS_BLOCKS).map((b: Record<string, unknown>, i: number) => ({
     index: Number.isFinite(Number(b?.index)) ? Math.max(1, Math.round(Number(b.index))) : i + 1,
     amount: Number(Math.max(0, Number(b?.amount) || 0).toFixed(2)),
     saved: Boolean(b?.saved),
@@ -169,8 +301,7 @@ export function sanitizeSavingsGoalPayload(
     out.templateId = sanitizeString(raw.templateId, 80) || 'custom';
   }
   if (!partial || raw.color !== undefined) {
-    const c = typeof raw.color === 'string' ? raw.color.trim() : '';
-    out.color = HEX_COLOR_RE.test(c) ? c : '#10b981';
+    out.color = sanitizeHexColor(raw.color, '#10b981');
   }
   if (!partial || raw.icon !== undefined) {
     out.icon = sanitizeString(raw.icon, 50) || 'PiggyBank';
@@ -274,8 +405,7 @@ export function sanitizeFuturePurchasePayload(
     out.notes = typeof raw.notes === 'string' ? raw.notes.trim().slice(0, 2000) : '';
   }
   if (!partial || raw.link !== undefined) {
-    const rawLink = typeof raw.link === 'string' ? raw.link.trim().slice(0, 1000) : '';
-    out.link = DANGEROUS_URI_RE.test(rawLink) || /^\s*data:/i.test(rawLink) ? '' : rawLink;
+    out.link = sanitizeHttpUrl(raw.link, 1000);
   }
 
   return { data: out };
@@ -330,7 +460,8 @@ export function sanitizeProfilePayload(raw: Record<string, unknown>): SanitizedE
       if (
         trimmedAvatar &&
         !SAFE_RASTER_DATA_IMAGE_RE.test(trimmedAvatar) &&
-        !/^https?:\/\//i.test(trimmedAvatar)
+        !SAFE_PRESET_AVATAR_RE.test(trimmedAvatar) &&
+        !sanitizeHttpUrl(trimmedAvatar, 2000)
       ) {
         return { error: 'Formato de imagem de perfil inválido.' };
       }

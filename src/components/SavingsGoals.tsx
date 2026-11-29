@@ -33,7 +33,8 @@ import {
   deleteSavingsGoalFromDatabase,
   getGoalStats,
 } from '../lib/savingsGoals';
-import { formatCurrency } from '../lib/utils';
+import { formatCurrency, getCurrencySymbol } from '../lib/utils';
+import { generateClientId } from '../lib/session';
 
 interface SavingsGoalsProps {
   showToast: (message: string, type: 'success' | 'error') => void;
@@ -71,10 +72,15 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
   const [formFixedAmount, setFormFixedAmount] = useState('100');
   const [formStepAmount, setFormStepAmount] = useState('5');
 
-  // Track tempId -> real DB ObjectId mapping so clicks before POST resolves still persist cleanly
+  // Track tempId -> real DB ObjectId mapping & debounced block saves so rapid clicks never overwrite out-of-order
   const idMapRef = useRef<Record<string, string>>({});
   const pendingBlockSyncRef = useRef<Record<string, SavingsGoal>>({});
+  const pendingDeleteIdsRef = useRef<Set<string>>(new Set());
+  const blockSaveTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const goalsRef = useRef(goals);
+  goalsRef.current = goals;
   const blockButtonRefs = useRef<Record<number, HTMLButtonElement | null>>({});
+  const currencySymbol = getCurrencySymbol();
 
   useEffect(() => {
     let mounted = true;
@@ -97,6 +103,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
     return () => {
       mounted = false;
       window.removeEventListener('savings-goals-updated', handleUpdated);
+      Object.values(blockSaveTimersRef.current).forEach(clearTimeout);
     };
   }, []);
 
@@ -163,8 +170,8 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
     return { blocks, total, min, max };
   }, [formMode, formBlockCount, formTargetAmount, formFixedAmount, formStepAmount]);
 
-  const persistGoalCreation = async (goalData: Omit<SavingsGoal, 'id'>) => {
-    const tempId = `sg_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  const persistGoalCreation = async (goalData: Omit<SavingsGoal, 'id'>): Promise<boolean> => {
+    const tempId = generateClientId('sg');
     const optimistic: SavingsGoal = {
       id: tempId,
       ...goalData,
@@ -172,7 +179,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
       updatedAt: new Date().toISOString(),
     };
 
-    const nextList = [optimistic, ...goals];
+    const nextList = [optimistic, ...goalsRef.current];
     setGoals(nextList);
     saveStoredSavingsGoals(nextList);
     setSelectedGoalId(tempId);
@@ -182,6 +189,13 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
 
     const savedDb = await createSavingsGoalInDatabase(goalData);
     if (savedDb && savedDb.id) {
+      if (pendingDeleteIdsRef.current.has(tempId)) {
+        pendingDeleteIdsRef.current.delete(tempId);
+        delete pendingBlockSyncRef.current[tempId];
+        await deleteSavingsGoalFromDatabase(savedDb.id);
+        return true;
+      }
+
       idMapRef.current[tempId] = savedDb.id;
       const pendingGoal = pendingBlockSyncRef.current[tempId];
       let finalGoal = savedDb;
@@ -198,13 +212,13 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
         if (synced) finalGoal = synced;
       }
 
-      setGoals(prev => {
-        const replaced = prev.map(g => (g.id === tempId ? finalGoal : g));
-        saveStoredSavingsGoals(replaced);
-        return replaced;
-      });
+      const replaced = goalsRef.current.map(g => (g.id === tempId ? finalGoal : g));
+      setGoals(replaced);
+      saveStoredSavingsGoals(replaced);
       setSelectedGoalId(prev => (prev === tempId ? finalGoal.id : prev));
+      return true;
     }
+    return false;
   };
 
   const handleCreateFromTemplate = async (template: SavingsTemplate) => {
@@ -212,7 +226,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
     const targetAmount = blocks.reduce((sum, b) => sum + b.amount, 0);
 
     setIsTemplatesModalOpen(false);
-    await persistGoalCreation({
+    const ok = await persistGoalCreation({
       title: template.title,
       description: template.description,
       templateId: template.id,
@@ -221,7 +235,12 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
       targetAmount,
       blocks,
     });
-    showToast(`Tabela "${template.title}" criada e salva no banco!`, 'success');
+    showToast(
+      ok
+        ? `Tabela "${template.title}" criada e salva no banco!`
+        : `Tabela "${template.title}" salva localmente (falha ao sincronizar).`,
+      ok ? 'success' : 'error'
+    );
   };
 
   const openCreateCustomModal = () => {
@@ -335,7 +354,17 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
     if (resolvedId.startsWith('sg_')) {
       pendingBlockSyncRef.current[goal.id] = updatedGoal;
     } else {
-      await updateSavingsGoalInDatabase(resolvedId, { blocks: updatedBlocks });
+      // Debounce de 250ms por meta evita corrida de PUTs fora de ordem em cliques rápidos
+      if (blockSaveTimersRef.current[resolvedId]) {
+        clearTimeout(blockSaveTimersRef.current[resolvedId]);
+      }
+      blockSaveTimersRef.current[resolvedId] = setTimeout(() => {
+        delete blockSaveTimersRef.current[resolvedId];
+        const latestGoal = goalsRef.current.find(g => (idMapRef.current[g.id] || g.id) === resolvedId);
+        if (latestGoal) {
+          updateSavingsGoalInDatabase(resolvedId, { blocks: latestGoal.blocks });
+        }
+      }, 250);
     }
   };
 
@@ -367,7 +396,12 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
   };
 
   const handleDeleteGoal = async (goal: SavingsGoal) => {
-    const nextList = goals.filter(g => g.id !== goal.id);
+    const resolvedId = idMapRef.current[goal.id] || goal.id;
+    if (blockSaveTimersRef.current[resolvedId]) {
+      clearTimeout(blockSaveTimersRef.current[resolvedId]);
+      delete blockSaveTimersRef.current[resolvedId];
+    }
+    const nextList = goalsRef.current.filter(g => g.id !== goal.id);
     setGoals(nextList);
     saveStoredSavingsGoals(nextList);
     setConfirmDeleteId(null);
@@ -375,8 +409,9 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
       setSelectedGoalId(nextList.length > 0 ? nextList[0].id : null);
     }
 
-    const resolvedId = idMapRef.current[goal.id] || goal.id;
-    if (!resolvedId.startsWith('sg_')) {
+    if (resolvedId.startsWith('sg_')) {
+      pendingDeleteIdsRef.current.add(resolvedId);
+    } else {
       await deleteSavingsGoalFromDatabase(resolvedId);
     }
     showToast(`Meta "${goal.title}" excluída.`, 'success');
@@ -1211,7 +1246,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                       {formMode === 'equal' && (
                         <div>
                           <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
-                            Valor Total da Meta (R$)
+                            Valor Total da Meta ({currencySymbol})
                           </label>
                           <input
                             type="number"
@@ -1228,7 +1263,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                       {formMode === 'fixed_value' && (
                         <div>
                           <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
-                            Valor de Cada Bloco (R$)
+                            Valor de Cada Bloco ({currencySymbol})
                           </label>
                           <input
                             type="number"
@@ -1245,7 +1280,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
                       {formMode === 'progressive' && (
                         <div>
                           <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
-                            Incremento por Bloco (R$)
+                            Incremento por Bloco ({currencySymbol})
                           </label>
                           <input
                             type="number"

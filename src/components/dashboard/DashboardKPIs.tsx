@@ -43,8 +43,11 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
       {/* Card 1: Total em Faturas */}
       <div
+        role="button"
+        tabIndex={0}
         onClick={onNavigateToAll}
-        className="card-hover-fx bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between group cursor-pointer shadow-2xs min-w-0"
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNavigateToAll?.(); } }}
+        className="card-hover-fx bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between group cursor-pointer shadow-2xs min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
         title="Ver todos os lançamentos"
       >
         <div>
@@ -86,8 +89,11 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
 
       {/* Card 2: Faturas Pendentes */}
       <div
+        role="button"
+        tabIndex={0}
         onClick={onNavigateToPending}
-        className="card-hover-fx bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between group cursor-pointer shadow-2xs min-w-0"
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNavigateToPending?.(); } }}
+        className="card-hover-fx bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between group cursor-pointer shadow-2xs min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
         title="Filtrar faturas pendentes"
       >
         <div>
@@ -127,8 +133,11 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
 
       {/* Card 3: Faturas Liquidadas */}
       <div
+        role="button"
+        tabIndex={0}
         onClick={onNavigateToPaid}
-        className="card-hover-fx bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between group cursor-pointer shadow-2xs min-w-0"
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNavigateToPaid?.(); } }}
+        className="card-hover-fx bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between group cursor-pointer shadow-2xs min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
         title="Filtrar faturas pagas"
       >
         <div>

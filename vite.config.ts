@@ -1,21 +1,25 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import {defineConfig} from 'vite';
+import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
   return {
     root: path.resolve(import.meta.dirname, '.'),
     plugins: [
-      react(), 
+      react(),
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
+        workbox: {
+          navigateFallbackDenylist: [/^\/api\//],
+        },
         manifest: {
           name: 'Planilha de Finanças',
           short_name: 'Finanças',
           description: 'Gerencie suas finanças pessoais de forma simples.',
+          lang: 'pt-BR',
           theme_color: '#4f46e5',
           background_color: '#fafafa',
           display: 'standalone',
@@ -24,11 +28,17 @@ export default defineConfig(() => {
               src: '/favicon.svg',
               sizes: 'any',
               type: 'image/svg+xml',
-              purpose: 'any'
-            }
-          ]
-        }
-      })
+              purpose: 'any',
+            },
+            {
+              src: '/favicon.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any maskable',
+            },
+          ],
+        },
+      }),
     ],
     build: {
       chunkSizeWarningLimit: 600,
@@ -58,7 +68,7 @@ export default defineConfig(() => {
     },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modifyâfile watching is disabled to prevent flickering during agent edits.
+      // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},

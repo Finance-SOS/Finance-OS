@@ -9,8 +9,11 @@ export interface UserDoc extends mongoose.Document {
   phone?: string;
   bio?: string;
   occupation?: string;
+  tokenVersion?: number;
   resetCode?: string;
   resetCodeExpires?: Date;
+  resetCodeAttempts?: number;
+  resetCodeLastSentAt?: Date;
 }
 
 const userSchema = new mongoose.Schema<UserDoc>(
@@ -22,8 +25,11 @@ const userSchema = new mongoose.Schema<UserDoc>(
     phone: { type: String, trim: true },
     bio: { type: String, trim: true },
     occupation: { type: String, trim: true },
+    tokenVersion: { type: Number, default: 0 },
     resetCode: { type: String },
     resetCodeExpires: { type: Date },
+    resetCodeAttempts: { type: Number, default: 0 },
+    resetCodeLastSentAt: { type: Date },
   },
   { timestamps: true }
 );
@@ -35,8 +41,11 @@ userSchema.set('toJSON', {
     ret.id = ret._id;
     delete ret._id;
     delete ret.password;
+    delete ret.tokenVersion;
     delete ret.resetCode;
     delete ret.resetCodeExpires;
+    delete ret.resetCodeAttempts;
+    delete ret.resetCodeLastSentAt;
   },
 });
 
@@ -86,6 +95,7 @@ const transactionSchema = new mongoose.Schema<TransactionDoc>(
 
 // Índices compostos otimizados (o prefixo userId elimina a necessidade de índice simples em userId)
 transactionSchema.index({ userId: 1, date: -1 });
+transactionSchema.index({ userId: 1, type: 1, date: -1 });
 transactionSchema.index({ userId: 1, isPaid: 1, date: -1 });
 transactionSchema.index({ userId: 1, group: 1 });
 transactionSchema.index({ userId: 1, recurrence: 1 });
@@ -216,6 +226,7 @@ const categorySchema = new mongoose.Schema<CategoryDoc>(
 );
 
 categorySchema.index({ userId: 1, categoryId: 1 }, { unique: true });
+categorySchema.index({ userId: 1, order: 1, label: 1 });
 
 categorySchema.set('toJSON', {
   virtuals: true,
@@ -290,6 +301,7 @@ const accountSchema = new mongoose.Schema<AccountDoc>(
 );
 
 accountSchema.index({ userId: 1, accountId: 1 }, { unique: true });
+accountSchema.index({ userId: 1, order: 1, label: 1 });
 
 accountSchema.set('toJSON', {
   virtuals: true,
@@ -416,7 +428,16 @@ const futurePurchaseSchema = new mongoose.Schema<FuturePurchaseDoc>(
   { timestamps: true }
 );
 
-futurePurchaseSchema.index({ userId: 1, targetDate: 1, priority: 1 });
+futurePurchaseSchema.index({ userId: 1, targetDate: 1, createdAt: -1 });
+
+futurePurchaseSchema.set('toJSON', {
+  virtuals: true,
+  versionKey: false,
+  transform: (_doc: unknown, ret: any) => {
+    ret.id = ret._id;
+    delete ret._id;
+  },
+});
 
 export const FuturePurchaseModel =
   (mongoose.models.FuturePurchase as mongoose.Model<FuturePurchaseDoc>) ||
@@ -466,6 +487,15 @@ const savingsGoalSchema = new mongoose.Schema<SavingsGoalDoc>(
 );
 
 savingsGoalSchema.index({ userId: 1, createdAt: -1 });
+
+savingsGoalSchema.set('toJSON', {
+  virtuals: true,
+  versionKey: false,
+  transform: (_doc: unknown, ret: any) => {
+    ret.id = ret._id;
+    delete ret._id;
+  },
+});
 
 export const SavingsGoalModel =
   (mongoose.models.SavingsGoal as mongoose.Model<SavingsGoalDoc>) ||

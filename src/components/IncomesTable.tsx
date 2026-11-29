@@ -1,11 +1,11 @@
 import { useState, useMemo, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { Transaction } from '../types';
-import { formatCurrency } from '../lib/utils';
+import { formatCurrency, getCurrencySymbol } from '../lib/utils';
 import { isSafeRasterDataImage, getSafeExternalUrl, openSafeImagePreview, downloadCsv } from '../lib/safeLinks';
-import { setDayInDateString, getDayFromDateString, isIncomeDue } from '../lib/dateUtils';
+import { setDayInDateString, getDayFromDateString, isIncomeDue, getTransactionKey } from '../lib/dateUtils';
 import { useSettings, getCategoryLabel, getAccountLabel, resolveCategoryKey } from '../lib/settings';
 import { getCategoryIcon, formatFullDate } from '../lib/categoryIcons';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { CustomSelect } from './ui/CustomSelect';
 import { TablePagination } from './tables/TablePagination';
 import { DeleteConfirmModal } from './tables/DeleteConfirmModal';
@@ -16,6 +16,11 @@ import {
   Clock, TrendingUp, CreditCard, RotateCcw, Paperclip, ExternalLink,
   Folder, FolderPlus, Calendar, Repeat, Wallet
 } from 'lucide-react';
+
+const DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => ({
+  value: i + 1,
+  label: `Dia ${String(i + 1).padStart(2, '0')}`,
+}));
 
 interface IncomesTableProps {
   incomes: Transaction[];
@@ -67,6 +72,10 @@ export function IncomesTable({
 
   // Selection state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const isDesktop = useMediaQuery('(min-width: 768px)');
+  const isPrint = useMediaQuery('print');
+  const renderDesktopTable = isDesktop || isPrint;
+  const currencySymbol = getCurrencySymbol();
 
   // Edited state
   const [editDate, setEditDate] = useState('');
@@ -78,9 +87,11 @@ export function IncomesTable({
   const [editAttachment, setEditAttachment] = useState('');
   const [editGroup, setEditGroup] = useState('');
   const [editIsPaid, setEditIsPaid] = useState(true);
+  const [editError, setEditError] = useState<string | null>(null);
 
   const handleEditClick = (tx: Transaction) => {
-    setEditingId(tx.id);
+    setEditingId(getTransactionKey(tx));
+    setEditError(null);
     setEditDate(tx.date);
     setEditDescription(tx.description);
     setEditCategory(resolveCategoryKey(tx.category, customCats));
@@ -94,33 +105,46 @@ export function IncomesTable({
 
   const handleSave = (tx: Transaction) => {
     const updatedAmount = parseFloat(editAmount.replace(',', '.'));
-    if (isNaN(updatedAmount) || updatedAmount <= 0 || !editDescription.trim() || !editDate) return;
+    if (!editDescription.trim()) {
+      setEditError('Informe uma descrição válida.');
+      return;
+    }
+    if (!editDate) {
+      setEditError('Informe uma data válida.');
+      return;
+    }
+    if (isNaN(updatedAmount) || updatedAmount <= 0) {
+      setEditError('Informe um valor maior que zero.');
+      return;
+    }
 
+    const roundedAmount = Number(updatedAmount.toFixed(2));
     const payload: Transaction = {
       ...tx,
       type: 'income',
       date: editDate,
       description: editDescription.trim(),
-      category: editCategory as any,
-      amount: updatedAmount,
-      totalAmount: updatedAmount,
+      category: editCategory,
+      amount: roundedAmount,
+      totalAmount: roundedAmount,
       isFixed: editIsFixed,
-      account: editAccount || undefined,
-      attachment: editAttachment.trim() || undefined,
-      group: editGroup.trim() || undefined,
+      account: editAccount || '',
+      attachment: editAttachment.trim(),
+      group: editGroup.trim(),
       isPaid: editIsPaid,
     };
 
+    setEditError(null);
     onUpdate(payload);
     setEditingId(null);
   };
 
-  const handleToggleSelection = (id: string) => {
+  const handleToggleSelection = (txKey: string) => {
     const newSet = new Set(selectedIds);
-    if (newSet.has(id)) {
-      newSet.delete(id);
+    if (newSet.has(txKey)) {
+      newSet.delete(txKey);
     } else {
-      newSet.add(id);
+      newSet.add(txKey);
     }
     setSelectedIds(newSet);
   };
@@ -161,8 +185,8 @@ export function IncomesTable({
       if (!aFixed && bFixed) return 1;
 
       if (sortConfig !== null) {
-        let aValue: any = a[sortConfig.key];
-        let bValue: any = b[sortConfig.key];
+        let aValue: unknown = a[sortConfig.key];
+        let bValue: unknown = b[sortConfig.key];
 
         if (aValue == null) aValue = '';
         if (bValue == null) bValue = '';
@@ -178,12 +202,12 @@ export function IncomesTable({
         }
 
         if (typeof aValue === 'string' && typeof bValue === 'string') {
-          aValue = aValue.toLowerCase();
-          bValue = bValue.toLowerCase();
+          const aLower = aValue.toLowerCase();
+          const bLower = bValue.toLowerCase();
+          if (aLower < bLower) return sortConfig.direction === 'asc' ? -1 : 1;
+          if (aLower > bLower) return sortConfig.direction === 'asc' ? 1 : -1;
+          return 0;
         }
-
-        if (aValue < bValue) return sortConfig.direction === 'asc' ? -1 : 1;
-        if (aValue > bValue) return sortConfig.direction === 'asc' ? 1 : -1;
       } else {
         if (a.date < b.date) return 1;
         if (a.date > b.date) return -1;
@@ -195,10 +219,10 @@ export function IncomesTable({
   }, [incomes, sortConfig, searchTerm, categoryFilter, statusFilter, folderFilter, customCats]);
 
   const handleSelectAll = () => {
-    if (selectedIds.size === sortedIncomes.length) {
+    if (selectedIncomes.length === sortedIncomes.length && sortedIncomes.length > 0) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(sortedIncomes.map(tx => tx.id)));
+      setSelectedIds(new Set(sortedIncomes.map(getTransactionKey)));
     }
   };
 
@@ -302,6 +326,27 @@ export function IncomesTable({
   }, [searchTerm, categoryFilter, statusFilter, folderFilter, sortConfig]);
 
   const totalPages = Math.max(1, Math.ceil(sortedIncomes.length / (pageSize > 0 ? pageSize : 1)));
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  useEffect(() => {
+    const validKeys = new Set(sortedIncomes.map(getTransactionKey));
+    setSelectedIds(prev => {
+      if (prev.size === 0) return prev;
+      let changed = false;
+      const next = new Set<string>();
+      prev.forEach(k => {
+        if (validKeys.has(k)) next.add(k);
+        else changed = true;
+      });
+      return changed ? next : prev;
+    });
+  }, [sortedIncomes]);
+
   const paginatedIncomes = useMemo(() => {
     if (pageSize <= 0) return sortedIncomes;
     const start = (currentPage - 1) * pageSize;
@@ -309,10 +354,22 @@ export function IncomesTable({
   }, [sortedIncomes, currentPage, pageSize]);
 
   const selectedIncomes = useMemo(() => {
-    return sortedIncomes.filter(tx => selectedIds.has(tx.id));
+    return sortedIncomes.filter(tx => selectedIds.has(getTransactionKey(tx)));
   }, [sortedIncomes, selectedIds]);
 
+  const selectedKeys = useMemo(
+    () => selectedIncomes.map(getTransactionKey),
+    [selectedIncomes]
+  );
+
+  const singleBulkDescription = useMemo(() => {
+    if (!bulkDeleteIds || bulkDeleteIds.length !== 1) return '';
+    const targetKey = bulkDeleteIds[0];
+    return sortedIncomes.find(tx => getTransactionKey(tx) === targetKey)?.description || '';
+  }, [bulkDeleteIds, sortedIncomes]);
+
   const hasSelection = selectedIncomes.length > 0;
+  const allVisibleSelected = sortedIncomes.length > 0 && selectedIncomes.length === sortedIncomes.length;
   const targetRows = hasSelection ? selectedIncomes : sortedIncomes;
 
   const displayDueTotal = targetRows
@@ -372,7 +429,16 @@ export function IncomesTable({
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5 print:hidden">
         {/* Card 1: Receitas Recebidas / Vencidas */}
         <div
+          role="button"
+          tabIndex={0}
+          aria-pressed={statusFilter === 'due'}
           onClick={() => setStatusFilter(statusFilter === 'due' ? 'all' : 'due')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setStatusFilter(statusFilter === 'due' ? 'all' : 'due');
+            }
+          }}
           className={`card-hover-fx bg-white dark:bg-[#13151a] border rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between group cursor-pointer shadow-2xs ${
             statusFilter === 'due'
               ? 'border-emerald-500 ring-2 ring-emerald-500/15'
@@ -409,7 +475,16 @@ export function IncomesTable({
 
         {/* Card 2: Receitas A Vencer */}
         <div
+          role="button"
+          tabIndex={0}
+          aria-pressed={statusFilter === 'upcoming'}
           onClick={() => setStatusFilter(statusFilter === 'upcoming' ? 'all' : 'upcoming')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setStatusFilter(statusFilter === 'upcoming' ? 'all' : 'upcoming');
+            }
+          }}
           className={`card-hover-fx bg-white dark:bg-[#13151a] border rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between group cursor-pointer shadow-2xs ${
             statusFilter === 'upcoming'
               ? 'border-sky-500 ring-2 ring-sky-500/15'
@@ -446,7 +521,16 @@ export function IncomesTable({
 
         {/* Card 3: Total Previsto no Período */}
         <div
+          role="button"
+          tabIndex={0}
+          aria-pressed={statusFilter === 'all'}
           onClick={() => setStatusFilter('all')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setStatusFilter('all');
+            }
+          }}
           className={`col-span-2 sm:col-span-1 card-hover-fx bg-white dark:bg-[#13151a] border rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between group cursor-pointer shadow-2xs ${
             statusFilter === 'all'
               ? 'border-teal-500 ring-2 ring-teal-500/15'
@@ -650,11 +734,11 @@ export function IncomesTable({
         </div>
 
         {/* Bulk Actions Bar */}
-        {selectedIds.size > 0 && (
+        {hasSelection && (
           <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-zinc-100 dark:border-[#242730]">
             <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
               <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30">
-                {selectedIds.size} selecionada{selectedIds.size !== 1 ? 's' : ''}
+                {selectedIncomes.length} selecionada{selectedIncomes.length !== 1 ? 's' : ''}
               </span>
               <button
                 type="button"
@@ -668,7 +752,7 @@ export function IncomesTable({
               <button
                 type="button"
                 onClick={() => {
-                  onBulkUpdate?.(Array.from(selectedIds), { isPaid: true });
+                  onBulkUpdate?.(selectedKeys, { isPaid: true });
                   setSelectedIds(new Set());
                 }}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-bold transition-all cursor-pointer"
@@ -679,7 +763,7 @@ export function IncomesTable({
               <button
                 type="button"
                 onClick={() => {
-                  onBulkUpdate?.(Array.from(selectedIds), { isPaid: false });
+                  onBulkUpdate?.(selectedKeys, { isPaid: false });
                   setSelectedIds(new Set());
                 }}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-bold transition-all cursor-pointer"
@@ -698,7 +782,7 @@ export function IncomesTable({
               <button
                 type="button"
                 onClick={() => {
-                  setBulkDeleteIds(Array.from(selectedIds));
+                  setBulkDeleteIds(selectedKeys);
                 }}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-500/30 text-xs font-bold transition-all cursor-pointer"
               >
@@ -711,18 +795,19 @@ export function IncomesTable({
       </div>
 
       {/* MOBILE COMPACT CARD LIST (< md) */}
-      <div className="md:hidden print:hidden flex flex-col gap-2.5">
+      {!renderDesktopTable && (
+      <div className="print:hidden flex flex-col gap-2.5">
         {sortedIncomes.length > 0 && (
           <div className="flex items-center justify-between px-1 py-0.5 text-xs">
             <label className="inline-flex items-center gap-2 cursor-pointer select-none text-zinc-600 dark:text-zinc-400 font-semibold">
               <input
                 type="checkbox"
                 className="sr-only peer"
-                checked={sortedIncomes.length > 0 && selectedIds.size === sortedIncomes.length}
+                checked={allVisibleSelected}
                 onChange={handleSelectAll}
               />
               <div className="w-4.5 h-4.5 bg-white dark:bg-zinc-900 border-2 border-zinc-300 dark:border-zinc-700 rounded-md peer-checked:bg-emerald-600 peer-checked:border-emerald-600 flex items-center justify-center transition-colors">
-                {sortedIncomes.length > 0 && selectedIds.size === sortedIncomes.length && (
+                {allVisibleSelected && (
                   <Check className="w-3 h-3 text-white stroke-3" />
                 )}
               </div>
@@ -751,13 +836,14 @@ export function IncomesTable({
           </div>
         ) : (
           paginatedIncomes.map((tx) => {
-            const isEditing = editingId === tx.id;
-            const isSelected = selectedIds.has(tx.id);
+            const txKey = getTransactionKey(tx);
+            const isEditing = editingId === txKey;
+            const isSelected = selectedIds.has(txKey);
             const due = isIncomeDue(tx);
 
             return (
               <div
-                key={tx.id}
+                key={txKey}
                 className={`rounded-2xl border transition-all overflow-hidden ${
                   isSelected
                     ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-400 dark:border-emerald-500/50'
@@ -766,6 +852,11 @@ export function IncomesTable({
               >
                 {isEditing ? (
                   <div className="p-4 space-y-3 bg-emerald-50/30 dark:bg-emerald-950/15">
+                    {editError && (
+                      <div role="alert" className="px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/50 text-xs font-semibold text-rose-700 dark:text-rose-300">
+                        {editError}
+                      </div>
+                    )}
                     <div>
                       <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Descrição</label>
                       <input
@@ -778,7 +869,7 @@ export function IncomesTable({
 
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
-                        <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Valor (R$)</label>
+                        <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Valor ({currencySymbol})</label>
                         <input
                           type="number"
                           step="0.01"
@@ -834,6 +925,29 @@ export function IncomesTable({
                       </div>
                     </div>
 
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Pasta</label>
+                        <input
+                          type="text"
+                          value={editGroup}
+                          onChange={e => setEditGroup(e.target.value)}
+                          placeholder="Opcional"
+                          className="w-full h-9.5 bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Anotação / Link</label>
+                        <input
+                          type="text"
+                          value={editAttachment}
+                          onChange={e => setEditAttachment(e.target.value)}
+                          placeholder="Opcional"
+                          className="w-full h-9.5 bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
+                        />
+                      </div>
+                    </div>
+
                     <div className="flex items-center justify-between pt-2 border-t border-zinc-200/60 dark:border-white/10 gap-2 flex-wrap">
                       <div className="flex items-center gap-3">
                         <label className="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-zinc-700 dark:text-zinc-300">
@@ -882,7 +996,7 @@ export function IncomesTable({
                           type="checkbox"
                           className="sr-only peer"
                           checked={isSelected}
-                          onChange={() => handleToggleSelection(tx.id)}
+                          onChange={() => handleToggleSelection(txKey)}
                         />
                         <div className="w-4.5 h-4.5 bg-white dark:bg-zinc-900 border-2 border-zinc-300 dark:border-zinc-700 rounded-md peer-checked:bg-emerald-600 peer-checked:border-emerald-600 flex items-center justify-center transition-colors">
                           {isSelected && <Check className="w-3 h-3 text-white stroke-3" />}
@@ -913,7 +1027,7 @@ export function IncomesTable({
                               {getCategoryLabel(tx.category)}
                             </span>
                             <span>•</span>
-                            {quickDueDayTxId === tx.id ? (
+                            {quickDueDayTxId === txKey ? (
                               <CustomSelect
                                 value={getDayFromDateString(tx.date)}
                                 autoOpen
@@ -926,15 +1040,12 @@ export function IncomesTable({
                                 size="xs"
                                 variant="indigo"
                                 menuMinWidth={115}
-                                options={Array.from({ length: 31 }, (_, i) => i + 1).map(d => ({
-                                  value: d,
-                                  label: `Dia ${String(d).padStart(2, '0')}`,
-                                }))}
+                                options={DAY_OPTIONS}
                               />
                             ) : (
                               <button
                                 type="button"
-                                onClick={() => setQuickDueDayTxId(tx.id)}
+                                onClick={() => setQuickDueDayTxId(txKey)}
                                 className="inline-flex items-center gap-1 font-semibold font-mono-numbers text-zinc-600 dark:text-zinc-300 hover:text-emerald-600 cursor-pointer"
                               >
                                 <Calendar className="w-3 h-3 text-emerald-500 shrink-0" />
@@ -1065,18 +1176,21 @@ export function IncomesTable({
           })
         )}
       </div>
+      )}
 
       {/* Main Desktop Table (md+ & print) */}
-      <div className="hidden md:block print:block bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl overflow-hidden shadow-xs print:border-none print:shadow-none">
+      {renderDesktopTable && (
+      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl overflow-hidden shadow-xs print:border-none print:shadow-none">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
-            <thead className="hidden md:table-header-group bg-zinc-50/90 dark:bg-[#181b21]/90 border-b border-zinc-200/80 dark:border-white/10">
+            <thead className="bg-zinc-50/90 dark:bg-[#181b21]/90 border-b border-zinc-200/80 dark:border-white/10">
               <tr>
                 <th className="pl-5 pr-2 py-3.5 w-10 print:hidden">
                   <input
                     type="checkbox"
-                    checked={sortedIncomes.length > 0 && selectedIds.size === sortedIncomes.length}
+                    checked={allVisibleSelected}
                     onChange={handleSelectAll}
+                    aria-label="Selecionar todas as receitas"
                     className="w-4 h-4 rounded border-zinc-300 dark:border-[#2f333e] text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                   />
                 </th>
@@ -1118,11 +1232,10 @@ export function IncomesTable({
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-white/5 block md:table-row-group">
-              <AnimatePresence initial={false}>
+            <tbody className="divide-y divide-zinc-100 dark:divide-white/5 table-row-group">
                 {paginatedIncomes.length === 0 ? (
-                  <tr className="block md:table-row">
-                    <td colSpan={8} className="px-6 py-12 text-center block md:table-cell">
+                  <tr>
+                    <td colSpan={8} className="px-6 py-12 text-center">
                       <p className="text-sm font-bold text-zinc-500 dark:text-zinc-400">
                         Nenhuma receita encontrada com os filtros atuais.
                       </p>
@@ -1139,26 +1252,27 @@ export function IncomesTable({
                   </tr>
                 ) : (
                   paginatedIncomes.map((tx) => {
-                    const isEditing = editingId === tx.id;
-                    const isSelected = selectedIds.has(tx.id);
+                    const txKey = getTransactionKey(tx);
+                    const isEditing = editingId === txKey;
+                    const isSelected = selectedIds.has(txKey);
                     const due = isIncomeDue(tx);
 
                     return (
-                      <motion.tr
-                        key={tx.id}
-                        layout
-                        initial={{ opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.16 }}
-                        className={`block md:table-row transition-colors mb-3 md:mb-0 border md:border-none border-zinc-200 dark:border-[#242730] rounded-2xl md:rounded-none overflow-hidden ${
+                      <tr
+                        key={txKey}
+                        className={`table-row transition-colors ${
                           isSelected
                             ? 'bg-emerald-50/70 dark:bg-emerald-950/25'
                             : 'hover:bg-zinc-50/80 dark:hover:bg-white/2'
                         }`}
                       >
                         {isEditing ? (
-                          <td colSpan={8} className="p-4 bg-emerald-50/40 dark:bg-emerald-950/15 block md:table-cell">
+                          <td colSpan={8} className="p-4 bg-emerald-50/40 dark:bg-emerald-950/15 table-cell">
+                            {editError && (
+                              <div role="alert" className="mb-3 px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/50 text-xs font-semibold text-rose-700 dark:text-rose-300">
+                                {editError}
+                              </div>
+                            )}
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                               <div>
                                 <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Data</label>
@@ -1179,7 +1293,7 @@ export function IncomesTable({
                                 />
                               </div>
                               <div>
-                                <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Valor (R$)</label>
+                                <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Valor ({currencySymbol})</label>
                                 <input
                                   type="number"
                                   step="0.01"
@@ -1229,6 +1343,16 @@ export function IncomesTable({
                                   className="w-full bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 py-2 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
                                 />
                               </div>
+                              <div>
+                                <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Anotação / Link</label>
+                                <input
+                                  type="text"
+                                  value={editAttachment}
+                                  onChange={e => setEditAttachment(e.target.value)}
+                                  placeholder="Opcional"
+                                  className="w-full bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 py-2 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
+                                />
+                              </div>
                               <div className="flex items-end gap-3">
                                 <label className="flex items-center gap-2 cursor-pointer py-2 text-xs font-bold text-zinc-700 dark:text-zinc-300">
                                   <input
@@ -1249,7 +1373,7 @@ export function IncomesTable({
                                   <span>Recebido</span>
                                 </label>
                               </div>
-                              <div className="flex items-end justify-end gap-2">
+                              <div className="sm:col-span-2 lg:col-span-4 flex items-center justify-end gap-2 pt-2 border-t border-zinc-200/60 dark:border-white/10">
                                 <button
                                   type="button"
                                   onClick={() => setEditingId(null)}
@@ -1271,20 +1395,20 @@ export function IncomesTable({
                         ) : (
                           <>
                             {/* Checkbox */}
-                            <td className="hidden md:table-cell pl-5 pr-2 py-4 print:hidden">
+                            <td className="table-cell pl-5 pr-2 py-4 print:hidden">
                               <input
                                 type="checkbox"
                                 checked={isSelected}
-                                onChange={() => handleToggleSelection(tx.id)}
+                                onChange={() => handleToggleSelection(txKey)}
+                                aria-label={`Selecionar receita ${tx.description}`}
                                 className="w-4 h-4 rounded border-zinc-300 dark:border-[#2f333e] text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                               />
                             </td>
 
                             {/* Data + Quick Day Picker */}
-                            <td className="px-4 py-3.5 md:px-4 md:py-4 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50 whitespace-nowrap">
-                              <span className="md:hidden font-bold uppercase text-[10px] text-zinc-400">Data</span>
+                            <td className="px-4 py-4 table-cell whitespace-nowrap">
                               <div className="inline-flex items-center gap-1.5">
-                                {quickDueDayTxId === tx.id ? (
+                                {quickDueDayTxId === txKey ? (
                                   <CustomSelect
                                     value={getDayFromDateString(tx.date)}
                                     autoOpen
@@ -1297,15 +1421,12 @@ export function IncomesTable({
                                     size="xs"
                                     variant="indigo"
                                     menuMinWidth={110}
-                                    options={Array.from({ length: 31 }, (_, i) => i + 1).map(d => ({
-                                      value: d,
-                                      label: `Dia ${String(d).padStart(2, '0')}`,
-                                    }))}
+                                    options={DAY_OPTIONS}
                                   />
                                 ) : (
                                   <button
                                     type="button"
-                                    onClick={() => setQuickDueDayTxId(tx.id)}
+                                    onClick={() => setQuickDueDayTxId(txKey)}
                                     className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-100/80 dark:bg-zinc-800/80 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 text-xs font-bold font-mono-numbers text-zinc-700 dark:text-zinc-200 transition-colors cursor-pointer"
                                     title="Clique para alterar o dia de recebimento"
                                   >
@@ -1491,18 +1612,17 @@ export function IncomesTable({
                             </td>
                           </>
                         )}
-                      </motion.tr>
+                      </tr>
                     );
                   })
                 )}
-              </AnimatePresence>
             </tbody>
 
             {/* Table Footer */}
-            <tfoot className="hidden md:table-footer-group bg-zinc-100/90 dark:bg-[#181b21]/90 border-t border-zinc-200/80 dark:border-white/10 print:bg-transparent print:border-t-2 print:border-zinc-900">
+            <tfoot className="bg-zinc-100/90 dark:bg-[#181b21]/90 border-t border-zinc-200/80 dark:border-white/10 print:bg-transparent print:border-t-2 print:border-zinc-900">
               <tr className="bg-emerald-500/5">
                 <td colSpan={5} className="px-6 py-3.5 font-semibold text-emerald-700 dark:text-emerald-400 text-right uppercase tracking-wider text-xs">
-                  {hasSelection ? `Receitas vencidas (${selectedIds.size} selecionadas):` : 'Total Receitas Vencidas / Recebidas:'}
+                  {hasSelection ? `Receitas vencidas (${selectedIncomes.length} selecionadas):` : 'Total Receitas Vencidas / Recebidas:'}
                 </td>
                 <td className="px-4 py-3.5 font-bold text-emerald-600 dark:text-emerald-400 text-sm font-mono-numbers">
                   +{formatCurrency(displayDueTotal)}
@@ -1524,6 +1644,7 @@ export function IncomesTable({
           </table>
         </div>
       </div>
+      )}
 
       {/* Pagination */}
       <TablePagination
@@ -1536,10 +1657,11 @@ export function IncomesTable({
       />
 
       {/* Mobile Footer Card */}
-      <div className="md:hidden bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 mt-2 flex flex-col gap-3 shadow-xs">
+      {!renderDesktopTable && (
+      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 mt-2 flex flex-col gap-3 shadow-xs">
         <h4 className="font-semibold text-xs uppercase tracking-widest text-zinc-400 dark:text-zinc-400 flex items-center gap-1.5">
           <Wallet className="w-3.5 h-3.5 text-emerald-500" />
-          <span>{hasSelection ? `${selectedIds.size} SELECIONADA(S)` : 'RESUMO DE RECEITAS'}</span>
+          <span>{hasSelection ? `${selectedIncomes.length} SELECIONADA(S)` : 'RESUMO DE RECEITAS'}</span>
         </h4>
         <div className="flex justify-between items-center">
           <span className="font-bold text-emerald-700 dark:text-emerald-400 text-sm">Recebidas / Vencidas:</span>
@@ -1556,11 +1678,12 @@ export function IncomesTable({
           </div>
         )}
       </div>
+      )}
 
       <DeleteConfirmModal
         isOpen={Boolean(deleteTx) || Boolean(bulkDeleteIds && bulkDeleteIds.length > 0)}
         entityLabel="receita"
-        itemDescription={deleteTx?.description || ''}
+        itemDescription={deleteTx?.description || singleBulkDescription}
         count={bulkDeleteIds ? bulkDeleteIds.length : undefined}
         onCancel={() => {
           setDeleteTx(null);
@@ -1581,19 +1704,19 @@ export function IncomesTable({
       <FolderAssignModal
         isOpen={isGroupModalOpen}
         entityPluralLabel="receita"
-        selectedCount={selectedIds.size}
+        selectedCount={selectedIncomes.length}
         existingGroups={existingGroups}
         groupInput={groupInput}
         onGroupInputChange={setGroupInput}
         onClose={() => setIsGroupModalOpen(false)}
         onSaveFolder={(cleanGroup) => {
-          onBulkUpdate?.(Array.from(selectedIds), { group: cleanGroup || undefined });
+          onBulkUpdate?.(selectedKeys, { group: cleanGroup || '' });
           setIsGroupModalOpen(false);
           setSelectedIds(new Set());
           setGroupInput('');
         }}
         onClearFolder={() => {
-          onBulkUpdate?.(Array.from(selectedIds), { group: '' });
+          onBulkUpdate?.(selectedKeys, { group: '' });
           setIsGroupModalOpen(false);
           setSelectedIds(new Set());
           setGroupInput('');

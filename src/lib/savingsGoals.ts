@@ -1,4 +1,5 @@
 import { SavingsBlock, SavingsGoal } from '../types';
+import { getCurrentUserId, notifySessionExpired } from './session';
 
 export interface SavingsTemplate {
   id: string;
@@ -80,7 +81,7 @@ export const SAVINGS_TEMPLATES: SavingsTemplate[] = [
     minBlock: 20,
     maxBlock: 200,
     generateBlocks: () => {
-      const base = [20, 40, 50, 60, 80, 100, 120, 150, 180, 200]; // soma = 1000
+      const base = [20, 40, 50, 60, 80, 100, 120, 150, 180, 200];
       const amounts: number[] = [];
       for (const val of base) {
         for (let r = 0; r < 5; r++) amounts.push(val);
@@ -114,7 +115,7 @@ export const SAVINGS_TEMPLATES: SavingsTemplate[] = [
     minBlock: 20,
     maxBlock: 200,
     generateBlocks: () => {
-      const base = [20, 40, 50, 60, 80, 100, 120, 150, 180, 200]; // soma = 1000
+      const base = [20, 40, 50, 60, 80, 100, 120, 150, 180, 200];
       const amounts: number[] = [];
       for (const val of base) {
         for (let r = 0; r < 10; r++) amounts.push(val);
@@ -141,7 +142,8 @@ export const SAVINGS_TEMPLATES: SavingsTemplate[] = [
 export type CustomGenerationMode = 'equal' | 'progressive' | 'fixed_value';
 
 /**
- * Gera os blocos de uma tabela personalizada garantindo que a soma feche exatamente no valor desejado.
+ * Gera os blocos de uma tabela personalizada garantindo valores mínimos de 0,01
+ * e soma exata em centavos.
  */
 export function generateCustomBlocks(options: {
   mode: CustomGenerationMode;
@@ -153,36 +155,26 @@ export function generateCustomBlocks(options: {
   const count = Math.max(2, Math.min(365, Math.round(options.blockCount) || 20));
 
   if (options.mode === 'fixed_value') {
-    const val = Math.max(1, Number(options.fixedBlockAmount) || 50);
+    const val = Math.max(0.01, Number(options.fixedBlockAmount) || 50);
     return createBlocksFromAmounts(Array.from({ length: count }, () => val));
   }
 
   if (options.mode === 'progressive') {
-    const step = Math.max(1, Number(options.stepAmount) || 5);
+    const step = Math.max(0.01, Number(options.stepAmount) || 5);
     return createBlocksFromAmounts(Array.from({ length: count }, (_, i) => (i + 1) * step));
   }
 
-  // 'equal': divide targetAmount entre count blocos com ajuste de centavos no último bloco
-  const target = Math.max(1, Number(options.targetAmount) || 1000);
-  const rawPerBlock = Math.floor((target / count) * 100) / 100;
-  const amounts = Array.from({ length: count }, () => rawPerBlock);
-  const currentSum = rawPerBlock * count;
-  const remainder = Number((target - currentSum).toFixed(2));
-  if (remainder !== 0) {
-    amounts[count - 1] = Number((amounts[count - 1] + remainder).toFixed(2));
-  }
-  return createBlocksFromAmounts(amounts);
-}
+  // 'equal': trabalha em centavos inteiros para evitar erros de ponto flutuante e blocos R$ 0,00
+  const rawTarget = Math.max(count * 0.01, Number(options.targetAmount) || 1000);
+  const totalCents = Math.round(rawTarget * 100);
+  const baseCents = Math.floor(totalCents / count);
+  const remainderCents = totalCents - baseCents * count;
 
-function getCurrentUserId(): string | null {
-  try {
-    const raw = localStorage.getItem('user_data');
-    if (!raw) return null;
-    const user = JSON.parse(raw);
-    return user?.id || user?._id || user?.userId || null;
-  } catch {
-    return null;
-  }
+  const amounts = Array.from({ length: count }, (_, idx) => {
+    const cents = idx === count - 1 ? baseCents + remainderCents : baseCents;
+    return cents / 100;
+  });
+  return createBlocksFromAmounts(amounts);
 }
 
 function getStorageKey(): string {
@@ -191,9 +183,9 @@ function getStorageKey(): string {
 }
 
 export function getStoredSavingsGoals(): SavingsGoal[] {
+  if (typeof window === 'undefined') return [];
   try {
-    const key = getStorageKey();
-    const raw = localStorage.getItem(key);
+    const raw = localStorage.getItem(getStorageKey());
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -204,9 +196,9 @@ export function getStoredSavingsGoals(): SavingsGoal[] {
 }
 
 export function saveStoredSavingsGoals(goals: SavingsGoal[]): void {
+  if (typeof window === 'undefined') return;
   try {
-    const key = getStorageKey();
-    localStorage.setItem(key, JSON.stringify(goals));
+    localStorage.setItem(getStorageKey(), JSON.stringify(goals));
     window.dispatchEvent(new CustomEvent('savings-goals-updated', { detail: goals }));
   } catch (error) {
     console.error('Failed to save savings goals to storage', error);
@@ -219,21 +211,22 @@ export async function fetchSavingsGoalsFromDatabase(): Promise<SavingsGoal[]> {
     if (!token) return getStoredSavingsGoals();
 
     const response = await fetch('/api/savings-goals', {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
     });
 
-    if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
+      notifySessionExpired();
       return getStoredSavingsGoals();
     }
+    if (!response.ok) return getStoredSavingsGoals();
 
     const data = await response.json();
     if (Array.isArray(data)) {
-      const mapped: SavingsGoal[] = data.map((d: any) => ({
-        ...d,
-        id: d.id || d._id?.toString(),
-        blocks: Array.isArray(d.blocks) ? d.blocks : [],
+      const mapped: SavingsGoal[] = data.map((d: Record<string, unknown>) => ({
+        ...(d as unknown as SavingsGoal),
+        id: String(d.id || d._id || ''),
+        blocks: Array.isArray(d.blocks) ? (d.blocks as SavingsBlock[]) : [],
       }));
       saveStoredSavingsGoals(mapped);
       return mapped;
@@ -261,11 +254,15 @@ export async function createSavingsGoalInDatabase(
       body: JSON.stringify(goal),
     });
 
+    if (response.status === 401 || response.status === 403) {
+      notifySessionExpired();
+      return null;
+    }
     if (response.ok) {
-      const data = await response.json();
+      const data = (await response.json()) as Record<string, unknown>;
       return {
-        ...data,
-        id: data.id || data._id?.toString(),
+        ...(data as unknown as SavingsGoal),
+        id: String(data.id || data._id || ''),
       };
     }
     return null;
@@ -283,7 +280,7 @@ export async function updateSavingsGoalInDatabase(
     const token = localStorage.getItem('token');
     if (!token) return null;
 
-    const response = await fetch(`/api/savings-goals/${id}`, {
+    const response = await fetch(`/api/savings-goals/${encodeURIComponent(id)}`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -292,11 +289,15 @@ export async function updateSavingsGoalInDatabase(
       body: JSON.stringify(updates),
     });
 
+    if (response.status === 401 || response.status === 403) {
+      notifySessionExpired();
+      return null;
+    }
     if (response.ok) {
-      const data = await response.json();
+      const data = (await response.json()) as Record<string, unknown>;
       return {
-        ...data,
-        id: data.id || data._id?.toString(),
+        ...(data as unknown as SavingsGoal),
+        id: String(data.id || data._id || ''),
       };
     }
     return null;
@@ -311,13 +312,15 @@ export async function deleteSavingsGoalFromDatabase(id: string): Promise<boolean
     const token = localStorage.getItem('token');
     if (!token) return true;
 
-    const response = await fetch(`/api/savings-goals/${id}`, {
+    const response = await fetch(`/api/savings-goals/${encodeURIComponent(id)}`, {
       method: 'DELETE',
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { Authorization: `Bearer ${token}` },
     });
 
+    if (response.status === 401 || response.status === 403) {
+      notifySessionExpired();
+      return false;
+    }
     return response.ok;
   } catch (error) {
     console.error('Failed to delete savings goal from database', error);
@@ -341,8 +344,11 @@ export function getGoalStats(goal: SavingsGoal) {
     }
   }
 
+  savedAmount = Number(savedAmount.toFixed(2));
+  totalAmount = Number(totalAmount.toFixed(2));
+
   const target = totalAmount > 0 ? totalAmount : goal.targetAmount || 0;
-  const remainingAmount = Math.max(0, target - savedAmount);
+  const remainingAmount = Number(Math.max(0, target - savedAmount).toFixed(2));
   const percentage = target > 0 ? Math.min(100, (savedAmount / target) * 100) : 0;
 
   return {

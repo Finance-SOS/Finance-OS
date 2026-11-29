@@ -23,6 +23,8 @@ import { BudgetMonitoringWidget } from './dashboard/BudgetMonitoringWidget';
 import { DashboardCharts } from './dashboard/DashboardCharts';
 import { TopExpensesCard } from './dashboard/TopExpensesCard';
 
+import type { ViewMode } from './Header';
+
 interface DashboardProps {
   transactions: Transaction[];
   filteredTransactions: Transaction[];
@@ -32,6 +34,9 @@ interface DashboardProps {
   previousMonthsAverageExpense: number;
   selectedMonth: number;
   selectedYear: number;
+  viewMode?: ViewMode;
+  customStartDate?: string;
+  customEndDate?: string;
   onNavigateToTransactions?: (filters?: { status?: string; category?: string; folder?: string }) => void;
   onNavigateToIncomes?: () => void;
   onUpdateTransaction?: (tx: Transaction) => void;
@@ -56,6 +61,9 @@ export const Dashboard = React.memo(function Dashboard({
   previousMonthsAverageExpense,
   selectedMonth,
   selectedYear,
+  viewMode = 'month',
+  customStartDate,
+  customEndDate,
   onNavigateToTransactions,
   onNavigateToIncomes,
   onUpdateTransaction,
@@ -64,6 +72,16 @@ export const Dashboard = React.memo(function Dashboard({
   onRenameFolder,
   onDeleteFolder
 }: DashboardProps) {
+
+  const periodLabel = useMemo(() => {
+    if (viewMode === '7days') return 'Últimos 7 dias';
+    if (viewMode === '30days') return 'Últimos 30 dias';
+    if (viewMode === 'custom' && customStartDate && customEndDate) {
+      const fmt = (iso: string) => iso.split('-').reverse().join('/');
+      return `${fmt(customStartDate)} a ${fmt(customEndDate)}`;
+    }
+    return `${fullMonths[selectedMonth] || months[selectedMonth]} ${selectedYear}`;
+  }, [viewMode, customStartDate, customEndDate, selectedMonth, selectedYear]);
 
   const { categories: customCats } = useSettings();
   const { preferences } = usePreferences();
@@ -82,6 +100,12 @@ export const Dashboard = React.memo(function Dashboard({
   const isHigherThanAverage = currentMonthExpense > previousMonthsAverageExpense;
   const diffAbsolute = Math.abs(currentMonthExpense - previousMonthsAverageExpense);
 
+  // Expenses only (excluindo receitas da contagem de faturas)
+  const expenseTransactions = useMemo(
+    () => filteredTransactions.filter(tx => tx.type !== 'income'),
+    [filteredTransactions]
+  );
+
   // Due incomes that haven't been explicitly confirmed as received yet
   const dueUnconfirmedIncomes = useMemo(() => {
     const todayIso = getLocalISODate();
@@ -90,10 +114,10 @@ export const Dashboard = React.memo(function Dashboard({
     );
   }, [filteredTransactions]);
 
-  // Pending / Unpaid invoices
+  // Pending / Unpaid invoices (trata isPaid === false ou undefined como pendente)
   const pendingInvoices = useMemo(() => {
-    return filteredTransactions.filter(tx => tx.isPaid === false && tx.type !== 'income');
-  }, [filteredTransactions]);
+    return expenseTransactions.filter(tx => !tx.isPaid);
+  }, [expenseTransactions]);
 
   const pendingTotal = useMemo(() => {
     return pendingInvoices.reduce((sum, tx) => sum + (tx.amount || 0), 0);
@@ -101,8 +125,8 @@ export const Dashboard = React.memo(function Dashboard({
 
   // Paid invoices
   const paidInvoices = useMemo(() => {
-    return filteredTransactions.filter(tx => tx.isPaid === true && tx.type !== 'income');
-  }, [filteredTransactions]);
+    return expenseTransactions.filter(tx => tx.isPaid === true);
+  }, [expenseTransactions]);
 
   const paidTotal = useMemo(() => {
     return paidInvoices.reduce((sum, tx) => sum + (tx.amount || 0), 0);
@@ -117,8 +141,8 @@ export const Dashboard = React.memo(function Dashboard({
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    return filteredTransactions
-      .filter(tx => tx.type !== 'income' && tx.isPaid === false && tx.date)
+    return expenseTransactions
+      .filter(tx => !tx.isPaid && tx.date)
       .map(tx => {
         const parts = tx.date.split('-');
         if (parts.length < 3) return null;
@@ -141,7 +165,7 @@ export const Dashboard = React.memo(function Dashboard({
       })
       .filter((item): item is UpcomingInvoiceItem => item !== null && item.urgency !== 'later')
       .sort((a, b) => a.diffDays - b.diffDays);
-  }, [filteredTransactions, reminderDays]);
+  }, [expenseTransactions, reminderDays]);
 
   const overdueCount = useMemo(() => upcomingInvoices.filter(tx => tx.urgency === 'overdue').length, [upcomingInvoices]);
   const dueTodayCount = useMemo(() => upcomingInvoices.filter(tx => tx.urgency === 'today').length, [upcomingInvoices]);
@@ -154,11 +178,15 @@ export const Dashboard = React.memo(function Dashboard({
     const handleSync = () => {
       setBudgets(getBudgets());
     };
-    window.addEventListener('storage', handleSync);
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key && !e.key.startsWith('user_budgets') && e.key !== 'user_data') return;
+      handleSync();
+    };
+    window.addEventListener('storage', handleStorage);
     window.addEventListener('settings-updated', handleSync);
     window.addEventListener('session-updated', handleSync);
     return () => {
-      window.removeEventListener('storage', handleSync);
+      window.removeEventListener('storage', handleStorage);
       window.removeEventListener('settings-updated', handleSync);
       window.removeEventListener('session-updated', handleSync);
     };
@@ -317,8 +345,8 @@ export const Dashboard = React.memo(function Dashboard({
           expense={expense}
           netBalance={netBalance}
           savingsRate={savingsRate}
-          monthName={fullMonths[selectedMonth] || months[selectedMonth]}
-          year={selectedYear}
+          monthName={periodLabel}
+          year={viewMode === 'month' ? selectedYear : undefined}
           onOpenNewIncome={() => onOpenNewTransaction?.('income')}
           onNavigateToPlanning={onNavigateToPlanning}
         />
@@ -356,7 +384,7 @@ export const Dashboard = React.memo(function Dashboard({
           diffPercentage={diffPercentage}
           isHigherThanAverage={isHigherThanAverage}
           diffAbsolute={diffAbsolute}
-          filteredTransactionsCount={filteredTransactions.length}
+          filteredTransactionsCount={expenseTransactions.length}
           pendingInvoicesCount={pendingInvoices.length}
           pendingTotal={pendingTotal}
           paidInvoicesCount={paidInvoices.length}
@@ -372,8 +400,8 @@ export const Dashboard = React.memo(function Dashboard({
       <motion.div variants={sectionVariants}>
         <BudgetMonitoringWidget
           budgetMetrics={budgetMetrics}
-          monthName={months[selectedMonth]}
-          year={selectedYear}
+          monthName={periodLabel}
+          year={viewMode === 'month' ? undefined : undefined}
           onNavigateToCategory={(catKey) => onNavigateToTransactions?.({ category: catKey })}
         />
       </motion.div>

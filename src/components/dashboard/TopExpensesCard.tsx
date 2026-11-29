@@ -48,8 +48,11 @@ export const TopExpensesCard: React.FC<TopExpensesCardProps> = ({
           return (
             <div
               key={tx.id || idx}
+              role="button"
+              tabIndex={0}
               onClick={() => onNavigateToCategory?.(tx.category)}
-              className="w-60 sm:w-auto shrink-0 snap-start card-hover-fx bg-zinc-50/70 dark:bg-[#181b21] p-3.5 sm:p-4 rounded-xl flex flex-col justify-between border border-zinc-200/80 dark:border-[#272a34] cursor-pointer"
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNavigateToCategory?.(tx.category); } }}
+              className="w-60 sm:w-auto shrink-0 snap-start card-hover-fx bg-zinc-50/70 dark:bg-[#181b21] p-3.5 sm:p-4 rounded-xl flex flex-col justify-between border border-zinc-200/80 dark:border-[#272a34] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
               title="Filtrar esta categoria"
             >
               <div>

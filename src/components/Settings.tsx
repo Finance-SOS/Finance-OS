@@ -20,8 +20,10 @@ import {
   markSettingDirty
 } from '../lib/settings';
 import { APP_INFO } from '../lib/constants';
-import { getOccurrences } from '../lib/dateUtils';
-import { Transaction } from '../types';
+import { expandAndDeduplicateOccurrences } from '../lib/dateUtils';
+import { resolveAvatarSrc } from '../lib/avatars';
+import { generateClientId, getSessionInfo, clearSession, SessionInfo } from '../lib/session';
+import { Transaction, UserProfile } from '../types';
 import { 
   SaveIcon, 
   Palette, 
@@ -32,9 +34,9 @@ import {
   ShieldCheck, 
   CheckCircle2, 
   LogOut,
-  Loader2
+  Loader2,
+  AlertCircle
 } from 'lucide-react';
-import { getSessionInfo, clearSession, SessionInfo } from '../lib/session';
 
 import { 
   SettingsTab, 
@@ -62,9 +64,10 @@ interface SettingsProps {
   transactions?: Transaction[];
   filteredTransactions?: Transaction[];
   onLogout?: () => void;
-  currentUser?: any;
-  onUpdateUser?: (updatedUser: any) => void;
+  currentUser?: UserProfile | null;
+  onUpdateUser?: (updatedUser: UserProfile) => void;
   initialTab?: SettingsTab;
+  isDatabaseConnected?: boolean;
 }
 
 export function Settings({ 
@@ -73,7 +76,8 @@ export function Settings({
   onLogout,
   currentUser: propCurrentUser,
   onUpdateUser,
-  initialTab = 'perfil'
+  initialTab = 'perfil',
+  isDatabaseConnected,
 }: SettingsProps) {
   const { categories, accounts, saveCategories, saveAccounts } = useSettings();
   const { preferences, updatePreferences } = usePreferences();
@@ -97,10 +101,16 @@ export function Settings({
   const [budgets, setBudgets] = useState<Record<string, number>>(() => getBudgets());
 
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const isEditingCatsOrAccsRef = useRef(false);
+  const isEditingProfileRef = useRef(false);
+  const lastProfileUserIdRef = useRef<string | undefined>(propCurrentUser?.id);
 
   // Estado compartilhado de edição de perfil
   const [editingProfile, setEditingProfile] = useState<{
@@ -118,52 +128,65 @@ export function Settings({
   }));
 
   useEffect(() => {
-    if (propCurrentUser) {
-      setEditingProfile({
-        name: propCurrentUser.name || '',
-        avatar: propCurrentUser.avatar || '',
-        phone: propCurrentUser.phone || '',
-        bio: propCurrentUser.bio || '',
-        occupation: propCurrentUser.occupation || '',
-      });
+    if (!propCurrentUser) return;
+    // Não sobrescreve campos enquanto o usuário está digitando (exceto se mudou de conta)
+    if (isEditingProfileRef.current && lastProfileUserIdRef.current === propCurrentUser.id) {
+      return;
     }
+    lastProfileUserIdRef.current = propCurrentUser.id;
+    setEditingProfile({
+      name: propCurrentUser.name || '',
+      avatar: propCurrentUser.avatar || '',
+      phone: propCurrentUser.phone || '',
+      bio: propCurrentUser.bio || '',
+      occupation: propCurrentUser.occupation || '',
+    });
   }, [propCurrentUser]);
 
   const profileSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const savedSuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
-      if (profileSaveTimerRef.current) {
-        clearTimeout(profileSaveTimerRef.current);
-      }
+      if (profileSaveTimerRef.current) clearTimeout(profileSaveTimerRef.current);
+      if (savedSuccessTimerRef.current) clearTimeout(savedSuccessTimerRef.current);
     };
   }, []);
 
   const handleProfileChange = (updates: Partial<typeof editingProfile>) => {
-    setEditingProfile(prev => {
-      const next = { ...prev, ...updates };
-      try {
-        const stored = localStorage.getItem('user_data');
-        const parsed = stored ? JSON.parse(stored) : (propCurrentUser || {});
-        const mergedUser = { ...parsed, ...next };
-        localStorage.setItem('user_data', JSON.stringify(mergedUser));
-        markSettingDirty('profile');
-      } catch {
-        // ignore storage errors
-      }
-      if (profileSaveTimerRef.current) {
-        clearTimeout(profileSaveTimerRef.current);
-      }
-      profileSaveTimerRef.current = setTimeout(() => {
-        updateUserProfile(next)
-          .then(res => {
-            if (res?.user && onUpdateUser) onUpdateUser(res.user);
-          })
-          .catch(() => {});
-      }, 400);
-      return next;
-    });
+    isEditingProfileRef.current = true;
+    const next = { ...editingProfile, ...updates };
+    setEditingProfile(next);
+    setSaveError(null);
     setHasUnsavedChanges(true);
+
+    try {
+      const stored = localStorage.getItem('user_data');
+      const parsed = stored ? JSON.parse(stored) : (propCurrentUser || {});
+      const mergedUser = { ...parsed, ...next };
+      localStorage.setItem('user_data', JSON.stringify(mergedUser));
+      markSettingDirty('profile');
+    } catch {
+      // ignore storage errors
+    }
+
+    if (profileSaveTimerRef.current) {
+      clearTimeout(profileSaveTimerRef.current);
+    }
+    profileSaveTimerRef.current = setTimeout(() => {
+      updateUserProfile(next)
+        .then((res) => {
+          isEditingProfileRef.current = false;
+          if (res.success && res.user && onUpdateUser) {
+            onUpdateUser(res.user as unknown as UserProfile);
+          } else if (!res.success && res.error) {
+            setSaveError(res.error);
+          }
+        })
+        .catch(() => {
+          isEditingProfileRef.current = false;
+        });
+    }, 400);
   };
 
   // Auto-fetch fresh budgets from database on mount and keep in sync with background updates
@@ -177,13 +200,17 @@ export function Settings({
     const syncBudgets = () => {
       setBudgets(getBudgets());
     };
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key && !e.key.startsWith('user_budgets') && e.key !== 'user_data') return;
+      syncBudgets();
+    };
     window.addEventListener('settings-updated', syncBudgets);
     window.addEventListener('session-updated', syncBudgets);
-    window.addEventListener('storage', syncBudgets);
+    window.addEventListener('storage', handleStorage);
     return () => {
       window.removeEventListener('settings-updated', syncBudgets);
       window.removeEventListener('session-updated', syncBudgets);
-      window.removeEventListener('storage', syncBudgets);
+      window.removeEventListener('storage', handleStorage);
     };
   }, []);
 
@@ -199,33 +226,38 @@ export function Settings({
     return () => clearInterval(interval);
   }, [activeTab]);
 
-  const currentUser = useMemo(() => {
+  const currentUser = useMemo<UserProfile | null>(() => {
     if (propCurrentUser) return propCurrentUser;
     try {
       const s = localStorage.getItem('user_data');
-      return s ? JSON.parse(s) : null;
+      return s ? (JSON.parse(s) as UserProfile) : null;
     } catch {
       return null;
     }
   }, [propCurrentUser]);
 
-  const handleTerminateSession = () => {
-    if (window.confirm('Deseja realmente encerrar a sua sessão ativa agora?')) {
-      if (onLogout) {
-        onLogout();
-      } else {
-        clearSession('manual');
-        window.location.reload();
-      }
+  const confirmTerminateSession = () => {
+    setShowLogoutConfirm(false);
+    if (onLogout) {
+      onLogout();
+    } else {
+      clearSession('manual');
+      window.location.reload();
     }
   };
 
+  const handleTerminateSession = () => {
+    setShowLogoutConfirm(true);
+  };
+
   useEffect(() => {
+    // Não apaga rascunhos com nome temporariamente vazio enquanto o usuário digita
+    if (isEditingCatsOrAccsRef.current) return;
     setEditingCats(categories);
     setEditingAccs(accounts);
   }, [categories, accounts]);
 
-  // Current month expenditure by category for budget monitoring
+  // Current month expenditure by category for budget monitoring (com deduplicação)
   const currentMonthSpent = useMemo(() => {
     const totals: Record<string, number> = {};
 
@@ -234,11 +266,7 @@ export function Settings({
       const now = new Date();
       const start = new Date(now.getFullYear(), now.getMonth(), 1);
       const end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
-      const occs: Transaction[] = [];
-      transactions.forEach(tx => {
-        occs.push(...getOccurrences(tx, start, end));
-      });
-      txsToUse = occs;
+      txsToUse = expandAndDeduplicateOccurrences(transactions, start, end);
     }
 
     txsToUse.forEach(tx => {
@@ -272,51 +300,67 @@ export function Settings({
   const handleSave = async () => {
     const validCats = editingCats.filter(c => c.label.trim() !== '');
     const validAccs = editingAccs.filter(a => a.label.trim() !== '');
+    isEditingCatsOrAccsRef.current = false;
+    setEditingCats(validCats);
+    setEditingAccs(validAccs);
 
     setIsSaving(true);
+    setSaveError(null);
     try {
-      // 1. Salva localmente de forma imediata atrelado ao usuário (sem disparar sync duplicado)
       saveCategories(validCats, false);
       saveAccounts(validAccs, false);
       saveBudgets(budgets, false);
       savePreferences(preferences, false);
 
-      // 2. Envia de forma síncrona diretamente para o MongoDB Atlas para persistir de vez
       const token = localStorage.getItem('token');
-      const promises: Promise<any>[] = [];
+      const syncJobs: Array<{ label: string; promise: Promise<{ success: boolean; error?: string; message?: string; user?: Record<string, unknown> }> }> = [];
 
       if (token) {
-        promises.push(
-          exportCategoriesToDatabase(validCats, token),
-          exportAccountsToDatabase(validAccs, token),
-          exportBudgetsToDatabase(budgets, token),
-          exportPreferencesToDatabase(preferences, token)
+        syncJobs.push(
+          { label: 'Categorias', promise: exportCategoriesToDatabase(validCats, token) },
+          { label: 'Contas', promise: exportAccountsToDatabase(validAccs, token) },
+          { label: 'Orçamentos', promise: exportBudgetsToDatabase(budgets, token) },
+          { label: 'Preferências', promise: exportPreferencesToDatabase(preferences, token) }
         );
       }
 
-      // 3. Salva e sincroniza o perfil do usuário no MongoDB Atlas
-      promises.push(updateUserProfile(editingProfile));
+      syncJobs.push({ label: 'Perfil', promise: updateUserProfile(editingProfile) });
 
-      const results = await Promise.allSettled(promises);
-      const profileResult = results[results.length - 1];
-      if (profileResult.status === 'fulfilled' && profileResult.value?.user) {
-        if (onUpdateUser) onUpdateUser(profileResult.value.user);
+      const results = await Promise.allSettled(syncJobs.map((j) => j.promise));
+      const failures: string[] = [];
+
+      results.forEach((res, idx) => {
+        const job = syncJobs[idx];
+        if (res.status === 'rejected') {
+          failures.push(job.label);
+        } else if (!res.value.success) {
+          failures.push(`${job.label}: ${res.value.error || res.value.message || 'falha'}`);
+        } else if (job.label === 'Perfil' && res.value.user && onUpdateUser) {
+          isEditingProfileRef.current = false;
+          onUpdateUser(res.value.user as unknown as UserProfile);
+        }
+      });
+
+      if (failures.length > 0) {
+        setSaveError(`Não foi possível sincronizar: ${failures.join(' • ')}`);
+        setSavedSuccess(false);
+      } else {
+        setSavedSuccess(true);
+        setHasUnsavedChanges(false);
+        if (savedSuccessTimerRef.current) clearTimeout(savedSuccessTimerRef.current);
+        savedSuccessTimerRef.current = setTimeout(() => setSavedSuccess(false), 2800);
       }
-
-      setSavedSuccess(true);
-      setHasUnsavedChanges(false);
     } catch (err) {
       console.error('Erro na sincronização síncrona com o banco:', err);
-      setSavedSuccess(true);
-      setHasUnsavedChanges(false);
+      setSaveError('Erro inesperado ao sincronizar com o servidor.');
     } finally {
       setIsSaving(false);
-      setTimeout(() => setSavedSuccess(false), 2800);
     }
   };
 
   const addCategory = () => {
-    const id = `cat_${Math.random().toString(36).substring(2, 8)}`;
+    isEditingCatsOrAccsRef.current = false;
+    const id = generateClientId('cat');
     const randomColor = PRESET_COLORS[Math.floor(Math.random() * PRESET_COLORS.length)];
     const newCat: CustomCategory = { 
       id, 
@@ -331,31 +375,33 @@ export function Settings({
   };
 
   const removeCategory = (id: string) => {
+    isEditingCatsOrAccsRef.current = false;
     const nextCats = editingCats.filter(c => c.id !== id);
     setEditingCats(nextCats);
     saveCategories(nextCats.filter(c => c.label.trim() !== ''));
-    setBudgets(prev => {
-      if (!(id in prev)) return prev;
-      const copy = { ...prev };
-      delete copy[id];
-      saveBudgets(copy);
-      return copy;
-    });
+    if (id in budgets) {
+      const nextBudgets = { ...budgets };
+      delete nextBudgets[id];
+      setBudgets(nextBudgets);
+      saveBudgets(nextBudgets);
+    }
     setHasUnsavedChanges(true);
   };
 
   const updateCategory = (id: string, field: keyof CustomCategory, value: string) => {
     const nextCats = editingCats.map(c => c.id === id ? { ...c, [field]: value } : c);
+    const hasEmptyLabel = nextCats.some(c => c.label.trim() === '');
+    isEditingCatsOrAccsRef.current = hasEmptyLabel;
     setEditingCats(nextCats);
-    const validCats = nextCats.filter(c => c.label.trim() !== '');
-    if (validCats.length > 0) {
-      saveCategories(validCats);
+    if (!hasEmptyLabel) {
+      saveCategories(nextCats);
     }
     setHasUnsavedChanges(true);
   };
 
   const addAccount = (label: string = '') => {
-    const id = `acc_${Math.random().toString(36).substring(2, 8)}`;
+    isEditingCatsOrAccsRef.current = false;
+    const id = generateClientId('acc');
     const nextAccs = [...editingAccs, { id, label: label || 'Nova Conta' }];
     setEditingAccs(nextAccs);
     saveAccounts(nextAccs.filter(a => a.label.trim() !== ''));
@@ -363,6 +409,7 @@ export function Settings({
   };
 
   const removeAccount = (id: string) => {
+    isEditingCatsOrAccsRef.current = false;
     const nextAccs = editingAccs.filter(a => a.id !== id);
     setEditingAccs(nextAccs);
     saveAccounts(nextAccs.filter(a => a.label.trim() !== ''));
@@ -371,10 +418,11 @@ export function Settings({
 
   const updateAccount = (id: string, label: string) => {
     const nextAccs = editingAccs.map(a => a.id === id ? { ...a, label } : a);
+    const hasEmptyLabel = nextAccs.some(a => a.label.trim() === '');
+    isEditingCatsOrAccsRef.current = hasEmptyLabel;
     setEditingAccs(nextAccs);
-    const validAccs = nextAccs.filter(a => a.label.trim() !== '');
-    if (validAccs.length > 0) {
-      saveAccounts(validAccs);
+    if (!hasEmptyLabel) {
+      saveAccounts(nextAccs);
     }
     setHasUnsavedChanges(true);
   };
@@ -414,20 +462,25 @@ export function Settings({
       if (content) {
         const success = await importBackupData(content);
         if (success) {
-          alert('Backup importado e sincronizado com o banco de dados com sucesso! A página será atualizada.');
-          window.location.reload();
+          setStatusMessage({ text: 'Backup importado e sincronizado com sucesso! Recarregando...', type: 'success' });
+          setTimeout(() => window.location.reload(), 1200);
         } else {
-          alert('Falha ao importar o arquivo de backup. Verifique a formatação do JSON.');
+          setStatusMessage({ text: 'Falha ao importar o arquivo de backup. Verifique a formatação do JSON.', type: 'error' });
         }
       }
     };
     reader.readAsText(file);
+    e.target.value = '';
   };
 
   const handleResetWorkspace = () => {
+    // Remove apenas caches locais de dados, preservando tema e sessão se desejado — ou encerra sessão limpa
+    const preservedTheme = localStorage.getItem('theme');
+    clearSession('manual');
     localStorage.clear();
-    alert('Planilha resetada para o padrão inicial!');
-    window.location.reload();
+    if (preservedTheme) localStorage.setItem('theme', preservedTheme);
+    setStatusMessage({ text: 'Cache local redefinido! Recarregando...', type: 'success' });
+    setTimeout(() => window.location.reload(), 900);
   };
 
   // Filtered categories
@@ -680,8 +733,8 @@ export function Settings({
               <div className="pt-3 border-t border-zinc-200/60 dark:border-[#242730] px-2 flex items-center justify-between">
                 <div className="flex items-center gap-2.5 min-w-0 pr-2">
                   <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white text-xs font-semibold shrink-0 overflow-hidden">
-                    {currentUser.avatar ? (
-                      <img src={currentUser.avatar} alt="Avatar" className="w-full h-full object-cover" />
+                    {resolveAvatarSrc(currentUser.avatar) ? (
+                      <img src={resolveAvatarSrc(currentUser.avatar)!} alt="Avatar" className="w-full h-full object-cover" />
                     ) : (
                       <span>{(currentUser.name?.[0] || currentUser.email?.[0] || 'U').toUpperCase()}</span>
                     )}
@@ -698,6 +751,7 @@ export function Settings({
                 <button
                   type="button"
                   onClick={handleTerminateSession}
+                  aria-label="Encerrar sessão"
                   className="p-2 text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 rounded-xl transition-all cursor-pointer shrink-0"
                   title="Encerrar Sessão"
                 >
@@ -720,7 +774,22 @@ export function Settings({
         </aside>
 
         {/* RIGHT MAIN CONTENT AREA */}
-        <main className="space-y-6 min-w-0">
+        <div className="space-y-6 min-w-0">
+          {saveError && (
+            <div role="alert" className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{saveError}</span>
+            </div>
+          )}
+          {statusMessage && (
+            <div role={statusMessage.type === 'error' ? 'alert' : 'status'} className={`p-3.5 rounded-2xl border text-xs font-semibold flex items-center gap-2 ${
+              statusMessage.type === 'success'
+                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
+                : 'bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400'
+            }`}>
+              <span>{statusMessage.text}</span>
+            </div>
+          )}
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
@@ -802,12 +871,52 @@ export function Settings({
                   showResetConfirm={showResetConfirm}
                   setShowResetConfirm={setShowResetConfirm}
                   fileInputRef={fileInputRef}
+                  isDatabaseConnected={isDatabaseConnected}
                 />
               )}
             </motion.div>
           </AnimatePresence>
-        </main>
+        </div>
       </div>
+
+      {/* Modal de confirmação de encerramento de sessão (substitui window.confirm) */}
+      {showLogoutConfirm && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="logout-confirm-title"
+          onClick={() => setShowLogoutConfirm(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4"
+          >
+            <h3 id="logout-confirm-title" className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+              Encerrar sessão ativa?
+            </h3>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              Você precisará informar suas credenciais novamente para acessar sua conta.
+            </p>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowLogoutConfirm(false)}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-[#1c2028] text-zinc-700 dark:text-zinc-300 cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={confirmTerminateSession}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer"
+              >
+                Encerrar Sessão
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Floating Icon Picker Modal */}
       {iconPickerCatId && (

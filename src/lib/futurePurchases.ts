@@ -1,5 +1,6 @@
 import { FuturePurchase, PurchasePriority, PurchaseStatus, Transaction } from '../types';
 import { expandAndDeduplicateOccurrences } from './dateUtils';
+import { getCurrentUserId, notifySessionExpired } from './session';
 
 export const PRIORITY_CONFIG: Record<
   PurchasePriority,
@@ -43,26 +44,15 @@ export const STATUS_CONFIG: Record<
   },
 };
 
-function getCurrentUserId(): string | null {
-  try {
-    const raw = localStorage.getItem('user_data');
-    if (!raw) return null;
-    const user = JSON.parse(raw);
-    return user?.id || user?._id || user?.userId || null;
-  } catch {
-    return null;
-  }
-}
-
 function getStorageKey(): string {
   const userId = getCurrentUserId();
   return userId ? `future_purchases_${userId}` : 'future_purchases_default';
 }
 
 export function getStoredFuturePurchases(): FuturePurchase[] {
+  if (typeof window === 'undefined') return [];
   try {
-    const key = getStorageKey();
-    const raw = localStorage.getItem(key);
+    const raw = localStorage.getItem(getStorageKey());
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -73,9 +63,9 @@ export function getStoredFuturePurchases(): FuturePurchase[] {
 }
 
 export function saveStoredFuturePurchases(items: FuturePurchase[]): void {
+  if (typeof window === 'undefined') return;
   try {
-    const key = getStorageKey();
-    localStorage.setItem(key, JSON.stringify(items));
+    localStorage.setItem(getStorageKey(), JSON.stringify(items));
     window.dispatchEvent(new CustomEvent('future-purchases-updated', { detail: items }));
   } catch (error) {
     console.error('Failed to save future purchases to storage', error);
@@ -88,20 +78,21 @@ export async function fetchFuturePurchasesFromDatabase(): Promise<FuturePurchase
     if (!token) return getStoredFuturePurchases();
 
     const response = await fetch('/api/future-purchases', {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
     });
 
-    if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
+      notifySessionExpired();
       return getStoredFuturePurchases();
     }
+    if (!response.ok) return getStoredFuturePurchases();
 
     const data = await response.json();
     if (Array.isArray(data)) {
-      const mapped: FuturePurchase[] = data.map((d: any) => ({
-        ...d,
-        id: d.id || d._id?.toString(),
+      const mapped: FuturePurchase[] = data.map((d: Record<string, unknown>) => ({
+        ...(d as unknown as FuturePurchase),
+        id: String(d.id || d._id || ''),
       }));
       saveStoredFuturePurchases(mapped);
       return mapped;
@@ -129,9 +120,11 @@ export async function createFuturePurchaseInDatabase(
       body: JSON.stringify(item),
     });
 
-    if (response.ok) {
-      return await response.json();
+    if (response.status === 401 || response.status === 403) {
+      notifySessionExpired();
+      return null;
     }
+    if (response.ok) return await response.json();
     return null;
   } catch (error) {
     console.error('Failed to create future purchase in database', error);
@@ -147,7 +140,7 @@ export async function updateFuturePurchaseInDatabase(
     const token = localStorage.getItem('token');
     if (!token) return null;
 
-    const response = await fetch(`/api/future-purchases/${id}`, {
+    const response = await fetch(`/api/future-purchases/${encodeURIComponent(id)}`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -156,9 +149,11 @@ export async function updateFuturePurchaseInDatabase(
       body: JSON.stringify(updates),
     });
 
-    if (response.ok) {
-      return await response.json();
+    if (response.status === 401 || response.status === 403) {
+      notifySessionExpired();
+      return null;
     }
+    if (response.ok) return await response.json();
     return null;
   } catch (error) {
     console.error('Failed to update future purchase in database', error);
@@ -171,13 +166,15 @@ export async function deleteFuturePurchaseFromDatabase(id: string): Promise<bool
     const token = localStorage.getItem('token');
     if (!token) return true;
 
-    const response = await fetch(`/api/future-purchases/${id}`, {
+    const response = await fetch(`/api/future-purchases/${encodeURIComponent(id)}`, {
       method: 'DELETE',
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { Authorization: `Bearer ${token}` },
     });
 
+    if (response.status === 401 || response.status === 403) {
+      notifySessionExpired();
+      return false;
+    }
     return response.ok;
   } catch (error) {
     console.error('Failed to delete future purchase from database', error);
@@ -192,14 +189,14 @@ export interface MonthlyForecastPoint {
   label: string; // Ex: "Nov/26"
   fullLabel: string; // Ex: "Novembro 2026"
   projectedIncome: number;
-  committedExpenses: number; // Existing fixed + active installments
+  committedExpenses: number;
   fixedExpenses: number;
   installmentExpenses: number;
-  simulatedPurchasesAmount: number; // Planned purchases active in simulation
-  totalProjectedExpenses: number; // committedExpenses + simulatedPurchasesAmount
-  freeBalanceBeforeSimulation: number; // projectedIncome - committedExpenses
-  freeBalanceAfterSimulation: number; // projectedIncome - totalProjectedExpenses
-  commitmentPercentage: number; // (totalProjectedExpenses / projectedIncome) * 100
+  simulatedPurchasesAmount: number;
+  totalProjectedExpenses: number;
+  freeBalanceBeforeSimulation: number;
+  freeBalanceAfterSimulation: number;
+  commitmentPercentage: number;
   activePlannedItems: {
     id: string;
     title: string;
@@ -217,10 +214,10 @@ const FULL_MONTHS = [
   'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
 ];
 
-/**
- * Calcula a projeção financeira mês a mês (horizonte de N meses a partir de baseYear/baseMonth),
- * combinando receitas, despesas já comprometidas (fixas e parcelas em aberto) e compras futuras simuladas.
- */
+function roundCurrency(val: number): number {
+  return Number(val.toFixed(2));
+}
+
 export function buildMonthlyForecast({
   transactions,
   futurePurchases,
@@ -237,7 +234,7 @@ export function buildMonthlyForecast({
   fallbackMonthlyIncome?: number;
 }): MonthlyForecastPoint[] {
   const simulatedItems = futurePurchases.filter(
-    item => item.status === 'planned' && item.includeInSimulation && item.amount > 0
+    (item) => item.status === 'planned' && item.includeInSimulation && item.amount > 0
   );
 
   const points: MonthlyForecastPoint[] = [];
@@ -252,9 +249,11 @@ export function buildMonthlyForecast({
 
     const monthOccurrences = expandAndDeduplicateOccurrences(transactions, monthStart, monthEnd);
 
-    const recordedIncome = monthOccurrences
-      .filter(tx => tx.type === 'income')
-      .reduce((acc, tx) => acc + (tx.amount || 0), 0);
+    const recordedIncome = roundCurrency(
+      monthOccurrences
+        .filter((tx) => tx.type === 'income')
+        .reduce((acc, tx) => acc + (tx.amount || 0), 0)
+    );
 
     const projectedIncome = recordedIncome > 0 ? recordedIncome : fallbackMonthlyIncome;
 
@@ -263,8 +262,8 @@ export function buildMonthlyForecast({
     let singleExpenses = 0;
 
     monthOccurrences
-      .filter(tx => tx.type !== 'income')
-      .forEach(tx => {
+      .filter((tx) => tx.type !== 'income')
+      .forEach((tx) => {
         const val = tx.amount || 0;
         if (tx.isFixed) {
           fixedExpenses += val;
@@ -275,24 +274,26 @@ export function buildMonthlyForecast({
         }
       });
 
-    const committedExpenses = fixedExpenses + installmentExpenses + singleExpenses;
+    fixedExpenses = roundCurrency(fixedExpenses);
+    installmentExpenses = roundCurrency(installmentExpenses);
+    singleExpenses = roundCurrency(singleExpenses);
+    const committedExpenses = roundCurrency(fixedExpenses + installmentExpenses + singleExpenses);
 
-    // Calculate simulated planned purchases falling into this month (y, m)
     const activePlannedItems: MonthlyForecastPoint['activePlannedItems'] = [];
     let simulatedPurchasesAmount = 0;
 
-    simulatedItems.forEach(item => {
+    simulatedItems.forEach((item) => {
       if (!item.targetDate) return;
       const parts = item.targetDate.split('-');
       if (parts.length < 2) return;
       const itemYear = parseInt(parts[0], 10);
       const itemMonth = parseInt(parts[1], 10) - 1;
       const totalInst = Math.max(1, Number(item.installments) || 1);
-      const monthlyImpact = item.amount / totalInst;
+      const monthlyImpact = roundCurrency(item.amount / totalInst);
 
       const monthDiff = (y - itemYear) * 12 + (m - itemMonth);
       if (monthDiff >= 0 && monthDiff < totalInst) {
-        simulatedPurchasesAmount += monthlyImpact;
+        simulatedPurchasesAmount = roundCurrency(simulatedPurchasesAmount + monthlyImpact);
         activePlannedItems.push({
           id: item.id,
           title: item.title,
@@ -305,11 +306,15 @@ export function buildMonthlyForecast({
       }
     });
 
-    const totalProjectedExpenses = committedExpenses + simulatedPurchasesAmount;
-    const freeBalanceBeforeSimulation = projectedIncome - committedExpenses;
-    const freeBalanceAfterSimulation = projectedIncome - totalProjectedExpenses;
+    const totalProjectedExpenses = roundCurrency(committedExpenses + simulatedPurchasesAmount);
+    const freeBalanceBeforeSimulation = roundCurrency(projectedIncome - committedExpenses);
+    const freeBalanceAfterSimulation = roundCurrency(projectedIncome - totalProjectedExpenses);
     const commitmentPercentage =
-      projectedIncome > 0 ? (totalProjectedExpenses / projectedIncome) * 100 : totalProjectedExpenses > 0 ? 100 : 0;
+      projectedIncome > 0
+        ? (totalProjectedExpenses / projectedIncome) * 100
+        : totalProjectedExpenses > 0
+          ? 100
+          : 0;
 
     points.push({
       year: y,
@@ -332,4 +337,3 @@ export function buildMonthlyForecast({
 
   return points;
 }
-

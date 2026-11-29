@@ -1,9 +1,20 @@
 import React from 'react';
 import { formatCurrency } from '../../lib/utils';
 
+export interface TooltipPayloadItem {
+  dataKey?: string | number;
+  name?: string | number;
+  value?: number | string;
+  color?: string;
+  payload?: {
+    color?: string;
+    percent?: number;
+  };
+}
+
 export interface CustomTooltipProps {
   active?: boolean;
-  payload?: any[];
+  payload?: TooltipPayloadItem[];
   label?: string;
   totalExpense?: number;
 }
@@ -23,16 +34,17 @@ export const CustomTooltip: React.FC<CustomTooltipProps> = ({
           </p>
         )}
         <div className="flex flex-col gap-2">
-          {payload.map((p: any, i: number) => {
+          {payload.map((p, i) => {
             const isIncome = p.dataKey === 'Receitas' || p.name === 'Receitas';
             const itemColor = p.payload?.color || p.color || (isIncome ? '#10b981' : '#f43f5e');
+            const numericValue = typeof p.value === 'number' ? p.value : Number(p.value ?? 0);
             
             // Calculate percentage if available
             let pctString = '';
             if (p.payload?.percent !== undefined) {
               pctString = ` (${(p.payload.percent * 100).toFixed(1)}%)`;
-            } else if (totalExpense > 0 && !isIncome && typeof p.value === 'number') {
-              const calcPct = (p.value / totalExpense) * 100;
+            } else if (totalExpense > 0 && !isIncome && Number.isFinite(numericValue)) {
+              const calcPct = (numericValue / totalExpense) * 100;
               if (calcPct > 0) pctString = ` (${calcPct.toFixed(1)}%)`;
             }
 
@@ -51,7 +63,7 @@ export const CustomTooltip: React.FC<CustomTooltipProps> = ({
                   className="font-bold font-mono-numbers"
                   style={{ color: itemColor }}
                 >
-                  {formatCurrency(p.value)}{pctString}
+                  {formatCurrency(numericValue)}{pctString}
                 </span>
               </div>
             );

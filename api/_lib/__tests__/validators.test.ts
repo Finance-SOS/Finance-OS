@@ -3,6 +3,8 @@ import {
   isValidIsoDate,
   sanitizeAmount,
   sanitizeAttachment,
+  validateAttachment,
+  sanitizeHttpUrl,
   sanitizeFinancialEntry,
   sanitizeFolderName,
   sanitizeSavingsBlocks,
@@ -11,6 +13,7 @@ import {
   sanitizeFuturePurchasePayload,
   sanitizePreferencesPayload,
   sanitizeProfilePayload,
+  isRecurringSeriesId,
 } from '../validators';
 import { parseRequestBody, stripMongoOperators } from '../db';
 
@@ -23,8 +26,10 @@ describe('API validators', () => {
     expect(isValidIsoDate('')).toBe(false);
   });
 
-  it('sanitiza valores monetários', () => {
+  it('sanitiza valores monetários inclusive formato brasileiro com separador de milhar', () => {
     expect(sanitizeAmount('123,456')).toBe(123.46);
+    expect(sanitizeAmount('1.500,50')).toBe(1500.5);
+    expect(sanitizeAmount('12.345.678,90')).toBe(12345678.9);
     expect(sanitizeAmount(50)).toBe(50);
     expect(sanitizeAmount(-10)).toBeNull();
     expect(sanitizeAmount('abc')).toBeNull();
@@ -152,5 +157,33 @@ describe('API validators', () => {
     expect(goal.title).toBe('Viagem');
     expect(goal.color).toBe('#10b981');
     expect(goal.targetAmount).toBe(150.13);
+  });
+
+  it('valida allowlist de URLs/anexos, avatares preset, limpeza de recorrência e series ID', () => {
+    expect(sanitizeHttpUrl('https://exemplo.com/a')).toBe('https://exemplo.com/a');
+    expect(sanitizeHttpUrl('ftp://exemplo.com/a')).toBe('');
+    expect(sanitizeHttpUrl('file:///etc/passwd')).toBe('');
+    expect(sanitizeHttpUrl('javascript:alert(1)')).toBe('');
+
+    expect(validateAttachment('javascript:alert(1)').invalid).toBeDefined();
+    expect(validateAttachment('data:image/svg+xml;base64,PHN2Zz4=').invalid).toBeDefined();
+    expect(validateAttachment('Nota simples de comprovante')).toEqual({ value: 'Nota simples de comprovante' });
+    expect(validateAttachment('')).toEqual({ value: '' });
+
+    expect(sanitizeProfilePayload({ avatar: 'preset:avatar-tech' }).data?.avatar).toBe('preset:avatar-tech');
+    expect(sanitizeProfilePayload({ avatar: 'preset:../../hack' }).error).toBeDefined();
+
+    const cleared = sanitizeFinancialEntry(
+      { date: '2026-11-23', description: 'Teste', amount: 100, recurrence: '' },
+      'expense',
+      { partial: true }
+    );
+    expect(cleared.error).toBeUndefined();
+    expect(cleared.data?.recurrence).toBe('');
+
+    expect(isRecurringSeriesId('66f1234567890abcdef12345')).toBe(true);
+    expect(isRecurringSeriesId('mensal')).toBe(false);
+    expect(isRecurringSeriesId('semanal')).toBe(false);
+    expect(isRecurringSeriesId('')).toBe(false);
   });
 });

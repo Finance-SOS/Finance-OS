@@ -1,11 +1,12 @@
 import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Transaction, TransactionType } from '../types';
-import { formatCurrency } from '../lib/utils';
+import { formatCurrency, getCurrencySymbol } from '../lib/utils';
 import { isSafeRasterDataImage, getSafeExternalUrl, openSafeImagePreview, downloadCsv } from '../lib/safeLinks';
-import { setDayInDateString, getDayFromDateString } from '../lib/dateUtils';
+import { setDayInDateString, getDayFromDateString, getTransactionKey } from '../lib/dateUtils';
 import { useSettings, getCategoryLabel, getAccountLabel, resolveCategoryKey } from '../lib/settings';
 import { getCategoryIcon, formatFullDate } from '../lib/categoryIcons';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { CustomSelect } from './ui/CustomSelect';
 import { TablePagination } from './tables/TablePagination';
 import { DeleteConfirmModal } from './tables/DeleteConfirmModal';
@@ -16,6 +17,11 @@ import {
   Receipt, Clock, CreditCard, RotateCcw, Paperclip, ExternalLink,
   Folder, FolderPlus, Calendar
 } from 'lucide-react';
+
+const DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => ({
+  value: i + 1,
+  label: `Dia ${String(i + 1).padStart(2, '0')}`,
+}));
 
 interface TransactionsTableProps {
   transactions: Transaction[];
@@ -85,6 +91,10 @@ export function TransactionsTable({
 
   // Selection state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const isDesktop = useMediaQuery('(min-width: 768px)');
+  const isPrint = useMediaQuery('print');
+  const renderDesktopTable = isDesktop || isPrint;
+  const currencySymbol = getCurrencySymbol();
 
   // Edited state
   const [editDate, setEditDate] = useState('');
@@ -100,15 +110,17 @@ export function TransactionsTable({
   const [editGroup, setEditGroup] = useState('');
   const [editType, setEditType] = useState<TransactionType>('expense');
   const [editIsPaid, setEditIsPaid] = useState(true);
+  const [editError, setEditError] = useState<string | null>(null);
 
   const handleEditClick = (tx: Transaction) => {
-    setEditingId(tx.id);
+    setEditingId(getTransactionKey(tx));
+    setEditError(null);
     setEditDate(tx.date);
     setEditDescription(tx.description);
     setEditCategory(resolveCategoryKey(tx.category, customCats));
     setEditAmount(tx.amount.toFixed(2));
     setEditTotalAmount((tx.totalAmount || tx.amount).toFixed(2));
-    setEditCurrentInst((tx.originalCurrentInstallment || tx.currentInstallment)?.toString() || '1');
+    setEditCurrentInst(tx.currentInstallment?.toString() || '1');
     setEditTotalInst(tx.totalInstallments?.toString() || '1');
     setEditIsFixed(tx.isFixed || false);
     setEditAccount(tx.account || '');
@@ -124,14 +136,16 @@ export function TransactionsTable({
     const updatedCurrentInst = parseInt(editCurrentInst, 10);
     const updatedTotalInst = parseInt(editTotalInst, 10);
 
-    if (
-      isNaN(updatedAmount) ||
-      updatedAmount <= 0 ||
-      isNaN(updatedTotalAmount) ||
-      updatedTotalAmount <= 0 ||
-      !editDescription.trim() ||
-      !editDate
-    ) {
+    if (!editDescription.trim()) {
+      setEditError('Informe uma descrição válida.');
+      return;
+    }
+    if (!editDate) {
+      setEditError('Informe uma data de vencimento válida.');
+      return;
+    }
+    if (isNaN(updatedAmount) || updatedAmount <= 0 || isNaN(updatedTotalAmount) || updatedTotalAmount <= 0) {
+      setEditError('Informe valores maiores que zero.');
       return;
     }
 
@@ -140,42 +154,43 @@ export function TransactionsTable({
       ? 1
       : Math.max(1, Math.min(safeTotalInst, updatedCurrentInst));
 
-    const payload = {
+    const payload: Transaction = {
       ...tx,
       date: editDate,
       description: editDescription.trim(),
-      category: editCategory as any,
+      category: editCategory,
       type: editType,
       amount: Number(updatedAmount.toFixed(2)),
       totalAmount: Number(updatedTotalAmount.toFixed(2)),
       currentInstallment: safeCurrentInst,
       totalInstallments: safeTotalInst,
       isFixed: editIsFixed,
-      account: editAccount || undefined,
-      attachment: editAttachment.trim() || undefined,
-      group: editGroup.trim() || undefined,
+      account: editAccount || '',
+      attachment: editAttachment.trim(),
+      group: editGroup.trim(),
       isPaid: editIsPaid,
     };
 
+    setEditError(null);
     onUpdate(payload);
     setEditingId(null);
   };
 
-  const handleToggleSelection = (id: string) => {
+  const handleToggleSelection = (txKey: string) => {
     const newSet = new Set(selectedIds);
-    if (newSet.has(id)) {
-      newSet.delete(id);
+    if (newSet.has(txKey)) {
+      newSet.delete(txKey);
     } else {
-      newSet.add(id);
+      newSet.add(txKey);
     }
     setSelectedIds(newSet);
   };
 
   const handleSelectAll = () => {
-    if (selectedIds.size === sortedTransactions.length) {
+    if (selectedTransactions.length === sortedTransactions.length && sortedTransactions.length > 0) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(sortedTransactions.map(tx => tx.id)));
+      setSelectedIds(new Set(sortedTransactions.map(getTransactionKey)));
     }
   };
 
@@ -339,6 +354,27 @@ export function TransactionsTable({
   }, [searchTerm, categoryFilter, statusFilter, folderFilter, sortConfig]);
 
   const totalPages = Math.max(1, Math.ceil(sortedTransactions.length / (pageSize > 0 ? pageSize : 1)));
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  useEffect(() => {
+    const validKeys = new Set(sortedTransactions.map(getTransactionKey));
+    setSelectedIds(prev => {
+      if (prev.size === 0) return prev;
+      let changed = false;
+      const next = new Set<string>();
+      prev.forEach(k => {
+        if (validKeys.has(k)) next.add(k);
+        else changed = true;
+      });
+      return changed ? next : prev;
+    });
+  }, [sortedTransactions]);
+
   const paginatedTransactions = useMemo(() => {
     if (pageSize <= 0) return sortedTransactions;
     const start = (currentPage - 1) * pageSize;
@@ -346,10 +382,22 @@ export function TransactionsTable({
   }, [sortedTransactions, currentPage, pageSize]);
 
   const selectedTransactions = useMemo(() => {
-    return sortedTransactions.filter(tx => selectedIds.has(tx.id));
+    return sortedTransactions.filter(tx => selectedIds.has(getTransactionKey(tx)));
   }, [sortedTransactions, selectedIds]);
 
+  const selectedKeys = useMemo(
+    () => selectedTransactions.map(getTransactionKey),
+    [selectedTransactions]
+  );
+
+  const singleBulkDescription = useMemo(() => {
+    if (!bulkDeleteIds || bulkDeleteIds.length !== 1) return '';
+    const targetKey = bulkDeleteIds[0];
+    return sortedTransactions.find(tx => getTransactionKey(tx) === targetKey)?.description || '';
+  }, [bulkDeleteIds, sortedTransactions]);
+
   const hasSelection = selectedTransactions.length > 0;
+  const allVisibleSelected = sortedTransactions.length > 0 && selectedTransactions.length === sortedTransactions.length;
   const targetRows = hasSelection ? selectedTransactions : sortedTransactions;
   
   const displayTotalInstallment = targetRows
@@ -393,7 +441,16 @@ export function TransactionsTable({
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5 print:hidden">
         {/* Card 1: Total Faturas */}
         <div
+          role="button"
+          tabIndex={0}
+          aria-pressed={statusFilter === 'all'}
           onClick={() => setStatusFilter('all')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setStatusFilter('all');
+            }
+          }}
           className={`col-span-2 sm:col-span-1 card-hover-fx bg-white dark:bg-[#13151a] border rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between group cursor-pointer shadow-2xs ${
             statusFilter === 'all'
               ? 'border-indigo-500 ring-2 ring-indigo-500/15'
@@ -422,7 +479,16 @@ export function TransactionsTable({
 
         {/* Card 2: Pagas */}
         <div
+          role="button"
+          tabIndex={0}
+          aria-pressed={statusFilter === 'paid'}
           onClick={() => setStatusFilter(statusFilter === 'paid' ? 'all' : 'paid')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setStatusFilter(statusFilter === 'paid' ? 'all' : 'paid');
+            }
+          }}
           className={`card-hover-fx bg-white dark:bg-[#13151a] border rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between group cursor-pointer shadow-2xs ${
             statusFilter === 'paid'
               ? 'border-emerald-500 ring-2 ring-emerald-500/15'
@@ -459,7 +525,16 @@ export function TransactionsTable({
 
         {/* Card 3: Pendentes */}
         <div
+          role="button"
+          tabIndex={0}
+          aria-pressed={statusFilter === 'pending'}
           onClick={() => setStatusFilter(statusFilter === 'pending' ? 'all' : 'pending')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setStatusFilter(statusFilter === 'pending' ? 'all' : 'pending');
+            }
+          }}
           className={`card-hover-fx bg-white dark:bg-[#13151a] border rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between group cursor-pointer shadow-2xs ${
             statusFilter === 'pending'
               ? 'border-amber-500 ring-2 ring-amber-500/15'
@@ -689,7 +764,7 @@ export function TransactionsTable({
           <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-800/40 rounded-xl animate-in fade-in duration-150">
             <div className="flex items-center gap-2">
               <span className="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold font-mono-numbers shadow-xs">
-                {selectedIds.size}
+                {selectedTransactions.length}
               </span>
               <span className="text-xs font-semibold text-indigo-950 dark:text-indigo-200">
                 fatura(s) selecionada(s)
@@ -710,12 +785,10 @@ export function TransactionsTable({
                 onChange={(val) => {
                   const chosenDay = Number(val);
                   if (!chosenDay) return;
-                  const ids = Array.from(selectedIds);
                   if (onBulkChangeDueDay) {
-                    onBulkChangeDueDay(ids, chosenDay);
+                    onBulkChangeDueDay(selectedKeys, chosenDay);
                   } else {
-                    const txsToChange = sortedTransactions.filter(t => selectedIds.has(t.id));
-                    txsToChange.forEach(t => {
+                    selectedTransactions.forEach(t => {
                       onUpdate({
                         ...t,
                         date: setDayInDateString(t.date, chosenDay),
@@ -724,10 +797,7 @@ export function TransactionsTable({
                   }
                   setSelectedIds(new Set());
                 }}
-                options={Array.from({ length: 31 }, (_, i) => i + 1).map(d => ({
-                  value: d,
-                  label: `Dia ${String(d).padStart(2, '0')}`,
-                }))}
+                options={DAY_OPTIONS}
               />
 
               {/* Agrupar em Pasta Button */}
@@ -745,7 +815,7 @@ export function TransactionsTable({
 
               <button 
                 onClick={() => {
-                  onBulkUpdate?.(Array.from(selectedIds), { isPaid: true });
+                  onBulkUpdate?.(selectedKeys, { isPaid: true });
                   setSelectedIds(new Set());
                 }} 
                 className="flex items-center gap-1.5 px-3 py-1.5 min-h-8.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer whitespace-nowrap" 
@@ -755,7 +825,7 @@ export function TransactionsTable({
               </button>
               <button 
                 onClick={() => {
-                  onBulkUpdate?.(Array.from(selectedIds), { isPaid: false });
+                  onBulkUpdate?.(selectedKeys, { isPaid: false });
                   setSelectedIds(new Set());
                 }} 
                 className="flex items-center gap-1.5 px-3 py-1.5 min-h-8.5 bg-amber-500 hover:bg-amber-400 text-white rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer whitespace-nowrap" 
@@ -765,7 +835,7 @@ export function TransactionsTable({
               </button>
               <button 
                 onClick={() => {
-                  setBulkDeleteIds(Array.from(selectedIds));
+                  setBulkDeleteIds(selectedKeys);
                 }} 
                 className="flex items-center gap-1.5 px-3 py-1.5 min-h-8.5 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer whitespace-nowrap"
               >
@@ -775,6 +845,7 @@ export function TransactionsTable({
                 onClick={() => setSelectedIds(new Set())}
                 className="p-1.5 min-h-8.5 rounded-xl text-zinc-500 hover:text-zinc-800 dark:hover:text-white cursor-pointer"
                 title="Cancelar seleção"
+                aria-label="Cancelar seleção"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -784,18 +855,19 @@ export function TransactionsTable({
       </div>
 
       {/* MOBILE COMPACT CARD LIST (< md) */}
-      <div className="md:hidden print:hidden flex flex-col gap-2.5">
+      {!renderDesktopTable && (
+      <div className="print:hidden flex flex-col gap-2.5">
         {sortedTransactions.length > 0 && (
           <div className="flex items-center justify-between px-1 py-0.5 text-xs">
             <label className="inline-flex items-center gap-2 cursor-pointer select-none text-zinc-600 dark:text-zinc-400 font-semibold">
               <input
                 type="checkbox"
                 className="sr-only peer"
-                checked={sortedTransactions.length > 0 && selectedIds.size === sortedTransactions.length}
+                checked={allVisibleSelected}
                 onChange={handleSelectAll}
               />
               <div className="w-4.5 h-4.5 bg-white dark:bg-zinc-900 border-2 border-zinc-300 dark:border-zinc-700 rounded-md peer-checked:bg-indigo-600 peer-checked:border-indigo-600 flex items-center justify-center transition-colors">
-                {sortedTransactions.length > 0 && selectedIds.size === sortedTransactions.length && (
+                {allVisibleSelected && (
                   <Check className="w-3 h-3 text-white stroke-3" />
                 )}
               </div>
@@ -827,12 +899,13 @@ export function TransactionsTable({
           </div>
         ) : (
           paginatedTransactions.map((tx) => {
-            const isEditing = editingId === tx.id;
-            const isSelected = selectedIds.has(tx.id);
+            const txKey = getTransactionKey(tx);
+            const isEditing = editingId === txKey;
+            const isSelected = selectedIds.has(txKey);
 
             return (
               <div
-                key={tx.id}
+                key={txKey}
                 className={`rounded-2xl border transition-all overflow-hidden ${
                   isSelected
                     ? 'bg-indigo-50/70 dark:bg-indigo-950/25 border-indigo-400 dark:border-indigo-500/50'
@@ -847,6 +920,11 @@ export function TransactionsTable({
               >
                 {isEditing ? (
                   <div className="p-4 space-y-3 bg-indigo-50/30 dark:bg-indigo-950/15">
+                    {editError && (
+                      <div role="alert" className="px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/50 text-xs font-semibold text-rose-700 dark:text-rose-300">
+                        {editError}
+                      </div>
+                    )}
                     <div className="flex flex-col gap-1">
                       <span className="font-semibold text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Descrição</span>
                       <input
@@ -1005,7 +1083,7 @@ export function TransactionsTable({
                           type="checkbox"
                           className="sr-only peer"
                           checked={isSelected}
-                          onChange={() => handleToggleSelection(tx.id)}
+                          onChange={() => handleToggleSelection(txKey)}
                         />
                         <div className="w-4.5 h-4.5 bg-white dark:bg-zinc-900 border-2 border-zinc-300 dark:border-zinc-700 rounded-md peer-checked:bg-indigo-600 peer-checked:border-indigo-600 flex items-center justify-center transition-colors">
                           {isSelected && <Check className="w-3 h-3 text-white stroke-3" />}
@@ -1032,7 +1110,7 @@ export function TransactionsTable({
                               {getCategoryLabel(tx.category)}
                             </span>
                             <span>•</span>
-                            {quickDueDayTxId === tx.id ? (
+                            {quickDueDayTxId === txKey ? (
                               <CustomSelect
                                 autoOpen
                                 value={getDayFromDateString(tx.date)}
@@ -1047,15 +1125,12 @@ export function TransactionsTable({
                                 variant="indigo"
                                 size="xs"
                                 menuMinWidth={125}
-                                options={Array.from({ length: 31 }, (_, i) => i + 1).map(d => ({
-                                  value: d,
-                                  label: `Dia ${String(d).padStart(2, '0')}`,
-                                }))}
+                                options={DAY_OPTIONS}
                               />
                             ) : (
                               <button
                                 type="button"
-                                onClick={() => setQuickDueDayTxId(tx.id)}
+                                onClick={() => setQuickDueDayTxId(txKey)}
                                 className="inline-flex items-center gap-1 font-semibold font-mono-numbers text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 cursor-pointer"
                               >
                                 <Calendar className="w-3 h-3 text-zinc-400 shrink-0" />
@@ -1194,23 +1269,25 @@ export function TransactionsTable({
           })
         )}
       </div>
+      )}
 
       {/* Main Desktop Table Container (md+ & print) */}
-      <div className="hidden md:block print:block w-full bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl shadow-xs overflow-hidden print:shadow-none print:border-none print:rounded-none">
+      {renderDesktopTable && (
+      <div className="w-full bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl shadow-xs overflow-hidden print:shadow-none print:border-none print:rounded-none">
         <div className="w-full overflow-x-auto print:overflow-visible">
           <table className="w-full text-left text-sm md:text-base border-collapse">
-            <thead className="hidden md:table-header-group bg-zinc-100/90 dark:bg-[#181b21]/90 border-b border-zinc-200/80 dark:border-white/10 print:bg-transparent print:border-b-2 print:border-zinc-900 print:text-zinc-900 backdrop-blur-md sticky top-0 z-20">
+            <thead className="bg-zinc-100/90 dark:bg-[#181b21]/90 border-b border-zinc-200/80 dark:border-white/10 print:bg-transparent print:border-b-2 print:border-zinc-900 print:text-zinc-900 backdrop-blur-md sticky top-0 z-20">
               <tr>
                 <th className="px-4 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 select-none w-12 print:hidden text-center">
                   <label className="relative inline-flex items-center cursor-pointer justify-center">
                     <input 
                       type="checkbox" 
                       className="sr-only peer" 
-                      checked={sortedTransactions.length > 0 && selectedIds.size === sortedTransactions.length}
+                      checked={allVisibleSelected}
                       onChange={handleSelectAll}
                     />
                     <div className="w-4.5 h-4.5 bg-white/80 dark:bg-zinc-900 border-2 border-zinc-300 dark:border-zinc-700 rounded-md peer-checked:bg-indigo-600 peer-checked:border-indigo-600 flex items-center justify-center transition-colors shadow-xs">
-                      {sortedTransactions.length > 0 && selectedIds.size === sortedTransactions.length && <Check className="w-3 h-3 text-white stroke-3" />}
+                      {allVisibleSelected && <Check className="w-3 h-3 text-white stroke-3" />}
                     </div>
                   </label>
                 </th>
@@ -1265,8 +1342,9 @@ export function TransactionsTable({
                 </tr>
               ) : (
                 paginatedTransactions.map(tx => {
-                  const isEditing = editingId === tx.id;
-                  const isSelected = selectedIds.has(tx.id);
+                  const txKey = getTransactionKey(tx);
+                  const isEditing = editingId === txKey;
+                  const isSelected = selectedIds.has(txKey);
                   
                   return (
                     <motion.tr 
@@ -1274,22 +1352,23 @@ export function TransactionsTable({
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.15 }}
-                      key={tx.id} 
-                      className={`group flex flex-col md:table-row mb-4 md:mb-0 rounded-2xl md:rounded-none shadow-xs md:shadow-none border border-zinc-200/60 dark:border-white/5 md:border-none overflow-hidden transition-colors print:border-b print:border-zinc-300 print:bg-transparent print:text-zinc-900 ${
+                      key={txKey} 
+                      className={`group table-row transition-colors print:border-b print:border-zinc-300 print:bg-transparent print:text-zinc-900 ${
                         isSelected 
                           ? 'bg-indigo-50/60 dark:bg-indigo-950/25' 
-                          : 'bg-white/60 dark:bg-zinc-900/30 md:bg-transparent md:dark:bg-transparent hover:bg-zinc-50 dark:hover:bg-[#1f232c]/30'
-                      } ${
-                        tx.isFixed ? 'border-l-4 border-l-purple-500 md:border-l-0 relative' :
-                        tx.totalInstallments && tx.totalInstallments > 1 
-                          ? 'border-l-4 border-l-blue-500 md:border-l-0 relative' 
-                          : 'border-l-4 border-l-transparent md:border-l-0 relative'
+                          : 'bg-transparent hover:bg-zinc-50 dark:hover:bg-[#1f232c]/30'
                       }`}
                     >
                       {isEditing ? (
                         <td colSpan={9} className="p-5 md:p-6 bg-indigo-50/40 dark:bg-indigo-950/20 backdrop-blur-xl relative print:hidden border-y-2 border-indigo-500/30">
                           {/* Indicator line */}
                           <div className="hidden md:block absolute left-0 top-0 bottom-0 w-1.5 bg-indigo-500"></div>
+
+                          {editError && (
+                            <div role="alert" className="mb-4 px-3.5 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/50 text-xs font-semibold text-rose-700 dark:text-rose-300">
+                              {editError}
+                            </div>
+                          )}
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 w-full">
                             <div className="flex flex-col gap-1.5 w-full">
@@ -1304,10 +1383,7 @@ export function TransactionsTable({
                                   triggerClassName="h-10 rounded-xl"
                                   menuMinWidth={135}
                                   title="Escolher o dia de vencimento (1 a 31)"
-                                  options={Array.from({ length: 31 }, (_, i) => i + 1).map(d => ({
-                                    value: d,
-                                    label: `Dia ${String(d).padStart(2, '0')}`,
-                                  }))}
+                                  options={DAY_OPTIONS}
                                 />
                                 <input 
                                   type="date"
@@ -1484,7 +1560,7 @@ export function TransactionsTable({
                             <div className="flex flex-col gap-1.5 w-full">
                               <span className="font-semibold text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">Valor Parcela</span>
                               <div className="relative">
-                                <span className="absolute left-3 top-2.5 text-zinc-400 dark:text-zinc-500 font-semibold text-sm pointer-events-none">R$</span>
+                                <span className="absolute left-3 top-2.5 text-zinc-400 dark:text-zinc-500 font-semibold text-sm pointer-events-none">{currencySymbol}</span>
                                 <input 
                                   type="number" step="0.01" className="w-full bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl pl-9 pr-3 py-2 text-sm font-semibold text-indigo-600 dark:text-indigo-400 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
                                   value={editAmount} onChange={e => {
@@ -1502,7 +1578,7 @@ export function TransactionsTable({
                             <div className="flex flex-col gap-1.5 w-full">
                               <span className="font-semibold text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">Valor Total</span>
                               <div className="relative">
-                                <span className="absolute left-3 top-2.5 text-zinc-400 dark:text-zinc-500 font-semibold text-sm pointer-events-none">R$</span>
+                                <span className="absolute left-3 top-2.5 text-zinc-400 dark:text-zinc-500 font-semibold text-sm pointer-events-none">{currencySymbol}</span>
                                 <input 
                                   type="number" step="0.01" className="w-full bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl pl-9 pr-3 py-2 text-sm font-semibold text-indigo-600 dark:text-indigo-400 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
                                   value={editTotalAmount} onChange={e => {
@@ -1548,15 +1624,14 @@ export function TransactionsTable({
                       ) : (
                         <>
                           {/* Selection Checkbox */}
-                          <td className="px-4 py-3.5 md:px-5 md:py-4 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50 print:hidden text-center w-12">
-                            <span className="md:hidden font-bold uppercase text-[10px] text-zinc-400">Selecionar</span>
-                            <div className="flex items-center justify-end md:justify-center">
+                          <td className="px-5 py-4 table-cell print:hidden text-center w-12">
+                            <div className="flex items-center justify-center">
                               <label className="relative inline-flex items-center cursor-pointer">
                                 <input 
                                   type="checkbox" 
                                   className="sr-only peer" 
                                   checked={isSelected}
-                                  onChange={() => handleToggleSelection(tx.id)}
+                                  onChange={() => handleToggleSelection(txKey)}
                                 />
                                 <div className="w-4.5 h-4.5 bg-white/80 dark:bg-zinc-900 border-2 border-zinc-300 dark:border-zinc-700 rounded-md peer-checked:bg-indigo-600 peer-checked:border-indigo-600 flex items-center justify-center transition-colors shadow-xs">
                                   {isSelected && <Check className="w-3 h-3 text-white stroke-3" />}
@@ -1566,9 +1641,8 @@ export function TransactionsTable({
                           </td>
 
                           {/* Data / Vencimento Column */}
-                          <td className="px-4 py-3.5 md:px-5 md:py-4 flex justify-between items-center md:table-cell text-zinc-600 dark:text-zinc-400 border-b md:border-none border-zinc-100 dark:border-zinc-800/50 whitespace-nowrap relative">
-                            <span className="md:hidden font-bold uppercase text-[10px] text-zinc-400">Vencimento</span>
-                            {quickDueDayTxId === tx.id ? (
+                          <td className="px-5 py-4 table-cell text-zinc-600 dark:text-zinc-400 whitespace-nowrap relative">
+                            {quickDueDayTxId === txKey ? (
                               <div className="inline-flex items-center gap-1">
                                 <CustomSelect
                                   autoOpen
@@ -1586,17 +1660,14 @@ export function TransactionsTable({
                                   size="xs"
                                   menuMinWidth={135}
                                   title="Escolher dia do vencimento"
-                                  options={Array.from({ length: 31 }, (_, i) => i + 1).map(d => ({
-                                    value: d,
-                                    label: `Dia ${String(d).padStart(2, '0')}`,
-                                  }))}
+                                  options={DAY_OPTIONS}
                                 />
                               </div>
                             ) : (
                               <button
                                 type="button"
-                                onClick={() => setQuickDueDayTxId(tx.id)}
-                                className="group/date inline-flex items-center gap-1.5 px-2 py-1 -mx-2 rounded-lg hover:bg-indigo-500/10 text-right md:text-left font-bold font-mono-numbers text-xs text-zinc-800 dark:text-zinc-200 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all cursor-pointer"
+                                onClick={() => setQuickDueDayTxId(txKey)}
+                                className="group/date inline-flex items-center gap-1.5 px-2 py-1 -mx-2 rounded-lg hover:bg-indigo-500/10 text-left font-bold font-mono-numbers text-xs text-zinc-800 dark:text-zinc-200 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all cursor-pointer"
                                 title="Clique para escolher o dia de vencimento (1 a 31)"
                               >
                                 <Calendar className="w-3.5 h-3.5 text-zinc-400 group-hover/date:text-indigo-500 transition-colors shrink-0" />
@@ -1810,10 +1881,10 @@ export function TransactionsTable({
             </tbody>
             
             {/* Table Footer */}
-            <tfoot className="hidden md:table-footer-group bg-zinc-100/90 dark:bg-[#181b21]/90 border-t border-zinc-200/80 dark:border-white/10 print:bg-transparent print:border-t-2 print:border-zinc-900">
+            <tfoot className="bg-zinc-100/90 dark:bg-[#181b21]/90 border-t border-zinc-200/80 dark:border-white/10 print:bg-transparent print:border-t-2 print:border-zinc-900">
               <tr className="print:text-zinc-900">
                 <td colSpan={5} className="px-6 py-3.5 font-semibold text-zinc-600 dark:text-zinc-300 text-right uppercase tracking-wider text-xs">
-                  {hasSelection ? `Faturas (${selectedIds.size} selecionadas):` : 'Total Faturas (Despesas):'}
+                  {hasSelection ? `Faturas (${selectedTransactions.length} selecionadas):` : 'Total Faturas (Despesas):'}
                 </td>
                 <td className="px-4 py-3.5 font-bold text-indigo-600 dark:text-indigo-400 text-sm font-mono-numbers">
                   {formatCurrency(displayTotalInstallment)}
@@ -1827,6 +1898,7 @@ export function TransactionsTable({
           </table>
         </div>
       </div>
+      )}
 
       {/* Pagination & Row Stats Controls */}
       <TablePagination
@@ -1839,9 +1911,10 @@ export function TransactionsTable({
       />
       
       {/* Mobile Footer Card */}
-      <div className="md:hidden bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 mt-2 flex flex-col gap-3 shadow-xs">
+      {!renderDesktopTable && (
+      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 mt-2 flex flex-col gap-3 shadow-xs">
         <h4 className="font-semibold text-xs uppercase tracking-widest text-zinc-400 dark:text-zinc-400 mb-1">
-          {hasSelection ? `${selectedIds.size} SELECIONADA(S)` : 'RESUMO DE FATURAS'}
+          {hasSelection ? `${selectedTransactions.length} SELECIONADA(S)` : 'RESUMO DE FATURAS'}
         </h4>
         <div className="flex justify-between items-center">
           <span className="font-bold text-zinc-700 dark:text-zinc-300 text-sm">Total Faturas (Parcela):</span>
@@ -1852,11 +1925,12 @@ export function TransactionsTable({
           <span className="font-semibold text-zinc-900 dark:text-zinc-200 font-mono-numbers">{formatCurrency(displayTotalFull)}</span>
         </div>
       </div>
+      )}
       
       <DeleteConfirmModal
         isOpen={Boolean(deleteTx) || Boolean(bulkDeleteIds && bulkDeleteIds.length > 0)}
         entityLabel="fatura"
-        itemDescription={deleteTx?.description || ''}
+        itemDescription={deleteTx?.description || singleBulkDescription}
         count={bulkDeleteIds ? bulkDeleteIds.length : undefined}
         onCancel={() => {
           setDeleteTx(null);
@@ -1877,19 +1951,19 @@ export function TransactionsTable({
       <FolderAssignModal
         isOpen={isGroupModalOpen}
         entityPluralLabel="fatura"
-        selectedCount={selectedIds.size}
+        selectedCount={selectedTransactions.length}
         existingGroups={existingGroups}
         groupInput={groupInput}
         onGroupInputChange={setGroupInput}
         onClose={() => setIsGroupModalOpen(false)}
         onSaveFolder={(cleanGroup) => {
-          onBulkUpdate?.(Array.from(selectedIds), { group: cleanGroup || undefined });
+          onBulkUpdate?.(selectedKeys, { group: cleanGroup || '' });
           setIsGroupModalOpen(false);
           setSelectedIds(new Set());
           setGroupInput('');
         }}
         onClearFolder={() => {
-          onBulkUpdate?.(Array.from(selectedIds), { group: '' });
+          onBulkUpdate?.(selectedKeys, { group: '' });
           setIsGroupModalOpen(false);
           setSelectedIds(new Set());
           setGroupInput('');

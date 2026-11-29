@@ -42,7 +42,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
           ]}
         />
         <span className="hidden sm:inline text-zinc-400 dark:text-zinc-500 font-medium">
-          | Exibindo {pageSize <= 0 ? totalItems : Math.min((currentPage - 1) * pageSize + 1, totalItems)} - {pageSize <= 0 ? totalItems : Math.min(currentPage * pageSize, totalItems)} de {totalItems}
+          | Exibindo {pageSize <= 0 ? 1 : Math.min((currentPage - 1) * pageSize + 1, totalItems)} - {pageSize <= 0 ? totalItems : Math.min(currentPage * pageSize, totalItems)} de {totalItems}
         </span>
       </div>
 

@@ -1,9 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { categoryColors, categoryLabels, paymentMethodLabels, paymentMethodColors, categoryKeywords } from './constants';
-import { getStoredNotes, saveStoredNotes } from './notes';
+import { getStoredNotes, saveStoredNotes, fetchNotesFromDatabase } from './notes';
 import { getStoredFuturePurchases, saveStoredFuturePurchases, fetchFuturePurchasesFromDatabase } from './futurePurchases';
 import { getStoredSavingsGoals, saveStoredSavingsGoals, fetchSavingsGoalsFromDatabase } from './savingsGoals';
 import { getStoredFolders, saveStoredFolders, syncFoldersFromDatabase } from './folders';
+import { normalizeAvatarForStorage } from './avatars';
+import { getCurrentUserId, getUserScopedStorageKey, notifySessionExpired } from './session';
+
+export { getCurrentUserId };
 
 export interface CustomCategory {
   id: string;
@@ -35,27 +39,10 @@ let budgetsSyncTimer: ReturnType<typeof setTimeout> | null = null;
 let preferencesSyncTimer: ReturnType<typeof setTimeout> | null = null;
 
 /**
- * Obtém o ID do usuário atualmente autenticado para isolar as configurações e dados por conta.
- */
-export function getCurrentUserId(): string | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = localStorage.getItem('user_data');
-    if (!raw) return null;
-    const user = JSON.parse(raw);
-    return user?.id || user?._id || user?.userId || null;
-  } catch {
-    return null;
-  }
-}
-
-/**
  * Retorna uma chave do localStorage atrelada ao usuário atual.
- * Ex: customCategories_6717a... ou fallback customCategories se não autenticado.
  */
 export function getUserStorageKey(baseKey: string): string {
-  const userId = getCurrentUserId();
-  return userId ? `${baseKey}_${userId}` : baseKey;
+  return getUserScopedStorageKey(baseKey);
 }
 
 type DirtyTable = 'categories' | 'accounts' | 'budgets' | 'preferences' | 'profile';
@@ -73,7 +60,6 @@ export function clearSettingDirty(table: DirtyTable, maxTimestamp?: number): voi
   if (maxTimestamp !== undefined) {
     const current = Number(localStorage.getItem(key) || 0);
     if (current > maxTimestamp) {
-      // A newer local edit occurred while this request was in flight; keep dirty flag!
       return;
     }
   }
@@ -86,10 +72,26 @@ export function isSettingDirty(table: DirtyTable): boolean {
 }
 
 /**
- * Invalida todos os caches em memória de configurações para que a troca de usuário
- * ou desautenticação carregue de imediato as configurações exclusivas do novo usuário.
+ * Invalida todos os caches em memória e cancela timers pendentes de sincronização
+ * para evitar vazamento ou envio com token de outra sessão após logout/troca de usuário.
  */
 export function invalidateSettingsCache(): void {
+  if (categoriesSyncTimer) {
+    clearTimeout(categoriesSyncTimer);
+    categoriesSyncTimer = null;
+  }
+  if (accountsSyncTimer) {
+    clearTimeout(accountsSyncTimer);
+    accountsSyncTimer = null;
+  }
+  if (budgetsSyncTimer) {
+    clearTimeout(budgetsSyncTimer);
+    budgetsSyncTimer = null;
+  }
+  if (preferencesSyncTimer) {
+    clearTimeout(preferencesSyncTimer);
+    preferencesSyncTimer = null;
+  }
   cachedCategories = null;
   cachedAccounts = null;
   cachedBudgets = null;
@@ -129,12 +131,7 @@ export function getCategories(): CustomCategory[] {
   if (typeof window === 'undefined') return [];
 
   const scopedKey = getUserStorageKey('customCategories');
-  let saved = localStorage.getItem(scopedKey);
-
-  // Fallback para a chave legada genérica se o usuário ainda não tiver a chave com seu ID
-  if (!saved && scopedKey !== 'customCategories') {
-    saved = localStorage.getItem('customCategories');
-  }
+  const saved = localStorage.getItem(scopedKey);
 
   if (saved) {
     try {
@@ -148,10 +145,10 @@ export function getCategories(): CustomCategory[] {
     }
   }
 
-  const defaults = Object.keys(categoryLabels).map(key => ({
+  const defaults = Object.keys(categoryLabels).map((key) => ({
     id: key,
     label: categoryLabels[key],
-    color: categoryColors[key] || '#6b7280'
+    color: categoryColors[key] || '#6b7280',
   }));
   localStorage.setItem(scopedKey, JSON.stringify(defaults));
   updateCategoryCache(defaults);
@@ -162,11 +159,9 @@ export function saveCategories(newCategories: CustomCategory[], syncToDatabase =
   updateCategoryCache(newCategories);
   const scopedKey = getUserStorageKey('customCategories');
   localStorage.setItem(scopedKey, JSON.stringify(newCategories));
-  localStorage.setItem('customCategories', JSON.stringify(newCategories));
   markSettingDirty('categories');
   window.dispatchEvent(new Event('settings-updated'));
 
-  // Sincronização em segundo plano com debounce para evitar condições de corrida ao digitar
   if (syncToDatabase) {
     if (categoriesSyncTimer) clearTimeout(categoriesSyncTimer);
     categoriesSyncTimer = setTimeout(() => {
@@ -183,18 +178,13 @@ export function getAccounts(): CustomAccount[] {
   if (typeof window === 'undefined') return [];
 
   const scopedKey = getUserStorageKey('customAccounts');
-  let saved = localStorage.getItem(scopedKey);
-
-  // Fallback para chave legada se a chave específica do usuário ainda não existir
-  if (!saved && scopedKey !== 'customAccounts') {
-    saved = localStorage.getItem('customAccounts');
-  }
+  const saved = localStorage.getItem(scopedKey);
 
   if (saved) {
     try {
       const parsed = JSON.parse(saved);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        const normalized: CustomAccount[] = parsed.map((a: any) => ({
+        const normalized: CustomAccount[] = parsed.map((a: CustomAccount) => ({
           ...a,
           color: a.color || paymentMethodColors[a.id] || '#3b82f6',
         }));
@@ -206,7 +196,7 @@ export function getAccounts(): CustomAccount[] {
     }
   }
 
-  const defaults = Object.keys(paymentMethodLabels).map(key => ({
+  const defaults = Object.keys(paymentMethodLabels).map((key) => ({
     id: key,
     label: paymentMethodLabels[key],
     color: paymentMethodColors[key] || '#3b82f6',
@@ -220,7 +210,6 @@ export function saveAccounts(newAccounts: CustomAccount[], syncToDatabase = true
   updateAccountCache(newAccounts);
   const scopedKey = getUserStorageKey('customAccounts');
   localStorage.setItem(scopedKey, JSON.stringify(newAccounts));
-  localStorage.setItem('customAccounts', JSON.stringify(newAccounts));
   markSettingDirty('accounts');
   window.dispatchEvent(new Event('settings-updated'));
 
@@ -239,10 +228,7 @@ export function getBudgets(): Record<string, number> {
   if (cachedBudgets) return cachedBudgets;
   if (typeof window === 'undefined') return {};
   const scopedKey = getUserStorageKey('user_budgets');
-  let saved = localStorage.getItem(scopedKey);
-  if (!saved && scopedKey !== 'user_budgets') {
-    saved = localStorage.getItem('user_budgets');
-  }
+  const saved = localStorage.getItem(scopedKey);
   if (saved) {
     try {
       const parsed = JSON.parse(saved);
@@ -263,7 +249,6 @@ export function saveBudgets(budgets: Record<string, number>, syncToDatabase = tr
   cachedBudgets = { ...budgets };
   const scopedKey = getUserStorageKey('user_budgets');
   localStorage.setItem(scopedKey, JSON.stringify(budgets));
-  localStorage.setItem('user_budgets', JSON.stringify(budgets));
   markSettingDirty('budgets');
   window.dispatchEvent(new Event('settings-updated'));
 
@@ -278,6 +263,8 @@ export function saveBudgets(budgets: Record<string, number>, syncToDatabase = tr
   }
 }
 
+const SETTINGS_STORAGE_PREFIXES = ['customCategories', 'customAccounts', 'user_budgets', 'user_data'];
+
 export function useSettings() {
   const [categories, setCategories] = useState<CustomCategory[]>(() => getCategories());
   const [accounts, setAccounts] = useState<CustomAccount[]>(() => getAccounts());
@@ -288,13 +275,19 @@ export function useSettings() {
       setCategories(getCategories());
       setAccounts(getAccounts());
     };
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key && !SETTINGS_STORAGE_PREFIXES.some((prefix) => e.key!.startsWith(prefix))) {
+        return;
+      }
+      syncSettings();
+    };
     window.addEventListener('settings-updated', syncSettings);
     window.addEventListener('session-updated', syncSettings);
-    window.addEventListener('storage', syncSettings);
+    window.addEventListener('storage', handleStorage);
     return () => {
       window.removeEventListener('settings-updated', syncSettings);
       window.removeEventListener('session-updated', syncSettings);
-      window.removeEventListener('storage', syncSettings);
+      window.removeEventListener('storage', handleStorage);
     };
   }, []);
 
@@ -393,7 +386,6 @@ export async function fetchCategoriesFromDatabase(token?: string | null): Promis
 
     updateCategoryCache(loadedCats);
     localStorage.setItem(getUserStorageKey('customCategories'), JSON.stringify(loadedCats));
-    localStorage.setItem('customCategories', JSON.stringify(loadedCats));
     clearSettingDirty('categories');
     window.dispatchEvent(new Event('settings-updated'));
     return loadedCats;
@@ -496,7 +488,6 @@ export async function fetchAccountsFromDatabase(token?: string | null): Promise<
 
     updateAccountCache(loadedAccs);
     localStorage.setItem(getUserStorageKey('customAccounts'), JSON.stringify(loadedAccs));
-    localStorage.setItem('customAccounts', JSON.stringify(loadedAccs));
     clearSettingDirty('accounts');
     window.dispatchEvent(new Event('settings-updated'));
     return loadedAccs;
@@ -581,7 +572,6 @@ export async function fetchBudgetsFromDatabase(token?: string | null): Promise<R
     const map = data.budgets || {};
     cachedBudgets = { ...map };
     localStorage.setItem(getUserStorageKey('user_budgets'), JSON.stringify(map));
-    localStorage.setItem('user_budgets', JSON.stringify(map));
     clearSettingDirty('budgets');
     window.dispatchEvent(new Event('settings-updated'));
     return map;
@@ -666,7 +656,6 @@ export async function fetchPreferencesFromDatabase(token?: string | null): Promi
     cachedPreferences = merged;
     const scopedKey = getUserStorageKey('appPreferences');
     localStorage.setItem(scopedKey, JSON.stringify(merged));
-    localStorage.setItem('appPreferences', JSON.stringify(merged));
     clearSettingDirty('preferences');
     applyPreferences(merged);
     window.dispatchEvent(new Event('preferences-updated'));
@@ -693,12 +682,17 @@ export async function exportAllToDatabase(token?: string | null): Promise<{
   ]);
 
   const allSuccess = catRes.success && accRes.success && budRes.success && prefRes.success;
+  const failedTables: string[] = [];
+  if (!catRes.success) failedTables.push('Categorias');
+  if (!accRes.success) failedTables.push('Contas');
+  if (!budRes.success) failedTables.push('Orçamentos');
+  if (!prefRes.success) failedTables.push('Preferências');
 
   return {
     success: allSuccess,
     message: allSuccess
       ? 'Todas as tabelas (Categorias, Contas, Tetos e Preferências) foram exportadas e sincronizadas com sucesso no MongoDB Atlas!'
-      : 'Tabelas sincronizadas no banco.',
+      : `Falha parcial ao sincronizar: ${failedTables.join(', ')}. Verifique a conexão e tente novamente.`,
     details: {
       categories: catRes.count,
       accounts: accRes.count,
@@ -709,8 +703,8 @@ export async function exportAllToDatabase(token?: string | null): Promise<{
 }
 
 /**
- * Importa e sincroniza automaticamente todas as 4 tabelas do banco de dados (MongoDB Atlas)
- * para a memória e cache local, sem precisar clicar em nada.
+ * Importa e sincroniza automaticamente todas as tabelas do banco de dados (MongoDB Atlas)
+ * para a memória e cache local.
  */
 export async function syncAllFromDatabase(token?: string | null): Promise<boolean> {
   try {
@@ -722,6 +716,7 @@ export async function syncAllFromDatabase(token?: string | null): Promise<boolea
       fetchAccountsFromDatabase(authToken),
       fetchBudgetsFromDatabase(authToken),
       fetchPreferencesFromDatabase(authToken),
+      fetchNotesFromDatabase(),
       fetchFuturePurchasesFromDatabase(),
       fetchSavingsGoalsFromDatabase(),
       syncFoldersFromDatabase(authToken),
@@ -861,10 +856,7 @@ export function getPreferences(): AppPreferences {
   if (cachedPreferences) return cachedPreferences;
   if (typeof window === 'undefined') return DEFAULT_PREFERENCES;
   const scopedKey = getUserStorageKey('appPreferences');
-  let saved = localStorage.getItem(scopedKey);
-  if (!saved && scopedKey !== 'appPreferences') {
-    saved = localStorage.getItem('appPreferences');
-  }
+  const saved = localStorage.getItem(scopedKey);
   if (saved) {
     try {
       const parsedPrefs = sanitizePreferences(JSON.parse(saved));
@@ -884,7 +876,6 @@ export function savePreferences(prefs: AppPreferences, syncToDatabase = true) {
   cachedPreferences = cleanPrefs;
   const scopedKey = getUserStorageKey('appPreferences');
   localStorage.setItem(scopedKey, JSON.stringify(cleanPrefs));
-  localStorage.setItem('appPreferences', JSON.stringify(cleanPrefs));
   markSettingDirty('preferences');
   applyPreferences(cleanPrefs);
   window.dispatchEvent(new Event('preferences-updated'));
@@ -917,16 +908,14 @@ export function triggerThemeTransition() {
 
 export function applyPreferences(prefs = getPreferences()) {
   if (typeof window === 'undefined') return;
-  
-  // Set accent theme attribute with smooth transition if changed
+
   const accent = prefs.accentTheme || 'indigo';
   const currentAccent = document.documentElement.getAttribute('data-accent-theme');
   if (currentAccent && currentAccent !== accent) {
     triggerThemeTransition();
   }
   document.documentElement.setAttribute('data-accent-theme', accent);
-  
-  // Update meta theme-color for mobile header / PWA
+
   const metaThemeColor = document.querySelector('meta[name="theme-color"]');
   if (metaThemeColor) {
     const themeColors: Record<string, string> = {
@@ -938,20 +927,15 @@ export function applyPreferences(prefs = getPreferences()) {
     };
     metaThemeColor.setAttribute('content', themeColors[accent] || '#4f46e5');
   }
-
-  // Set animated bg toggle
-  if (prefs.animatedBg) {
-    document.documentElement.classList.remove('disable-liquid-bg');
-  } else {
-    document.documentElement.classList.add('disable-liquid-bg');
-  }
 }
 
 // Apply preferences immediately on module load in the browser
 if (typeof window !== 'undefined') {
   try {
     applyPreferences();
-  } catch {}
+  } catch {
+    // ignore
+  }
 }
 
 export function usePreferences() {
@@ -966,22 +950,28 @@ export function usePreferences() {
       setPrefs(fresh);
       applyPreferences(fresh);
     };
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key && !e.key.startsWith('appPreferences') && e.key !== 'user_data') {
+        return;
+      }
+      handleSync();
+    };
     window.addEventListener('preferences-updated', handleSync);
     window.addEventListener('session-updated', handleSync);
-    window.addEventListener('storage', handleSync);
+    window.addEventListener('storage', handleStorage);
     return () => {
       window.removeEventListener('preferences-updated', handleSync);
       window.removeEventListener('session-updated', handleSync);
-      window.removeEventListener('storage', handleSync);
+      window.removeEventListener('storage', handleStorage);
     };
   }, []);
 
-  const updatePreferences = (newPrefs: Partial<AppPreferences>) => {
+  const updatePreferences = useCallback((newPrefs: Partial<AppPreferences>) => {
     const current = getPreferences();
-    const updated = sanitizePreferences({ ...current, ...preferences, ...newPrefs });
+    const updated = sanitizePreferences({ ...current, ...newPrefs });
     setPrefs(updated);
     savePreferences(updated);
-  };
+  }, []);
 
   return { preferences, updatePreferences };
 }
@@ -989,6 +979,7 @@ export function usePreferences() {
 /* Backup & Data Management Utilities */
 export function exportBackupData() {
   const storedTxsRaw =
+    localStorage.getItem(getUserStorageKey('cached_transactions')) ||
     localStorage.getItem('cached_transactions') ||
     localStorage.getItem('transactions') ||
     '[]';
@@ -1000,7 +991,10 @@ export function exportBackupData() {
     parsedTransactions = [];
   }
 
-  const storedIncomesRaw = localStorage.getItem('cached_incomes') || '[]';
+  const storedIncomesRaw =
+    localStorage.getItem(getUserStorageKey('cached_incomes')) ||
+    localStorage.getItem('cached_incomes') ||
+    '[]';
   let parsedIncomes: unknown[] = [];
   try {
     const parsed = JSON.parse(storedIncomesRaw);
@@ -1056,11 +1050,10 @@ export async function importBackupData(jsonString: string): Promise<boolean> {
     }
 
     if (expenseList.length > 0) {
-      localStorage.setItem('transactions', JSON.stringify(expenseList));
-      localStorage.setItem('cached_transactions', JSON.stringify(expenseList));
+      localStorage.setItem(getUserStorageKey('cached_transactions'), JSON.stringify(expenseList));
     }
     if (incomeList.length > 0) {
-      localStorage.setItem('cached_incomes', JSON.stringify(incomeList));
+      localStorage.setItem(getUserStorageKey('cached_incomes'), JSON.stringify(incomeList));
     }
 
     if (isAuthenticated && (expenseList.length > 0 || incomeList.length > 0)) {
@@ -1204,12 +1197,18 @@ export async function updateUserProfile(profileData: {
   phone?: string;
   bio?: string;
   occupation?: string;
-}): Promise<{ success: boolean; user?: any; error?: string }> {
+}): Promise<{ success: boolean; user?: Record<string, unknown>; error?: string }> {
+  const normalizedPayload = {
+    ...profileData,
+    ...(profileData.avatar !== undefined ? { avatar: normalizeAvatarForStorage(profileData.avatar) } : {}),
+  };
+
+  const previousRaw = typeof window !== 'undefined' ? localStorage.getItem('user_data') : null;
+
   try {
     if (typeof window !== 'undefined') {
-      const local = localStorage.getItem('user_data');
-      const currentUser = local ? JSON.parse(local) : {};
-      const optimisticUser = { ...currentUser, ...profileData };
+      const currentUser = previousRaw ? JSON.parse(previousRaw) : {};
+      const optimisticUser = { ...currentUser, ...normalizedPayload };
       localStorage.setItem('user_data', JSON.stringify(optimisticUser));
       markSettingDirty('profile');
       window.dispatchEvent(new CustomEvent('user-profile-updated', { detail: optimisticUser }));
@@ -1219,20 +1218,33 @@ export async function updateUserProfile(profileData: {
     if (!token) {
       clearSettingDirty('profile');
       const local = localStorage.getItem('user_data');
-      return { success: true, user: local ? JSON.parse(local) : profileData };
+      return { success: true, user: local ? JSON.parse(local) : normalizedPayload };
     }
 
     const res = await fetch('/api/auth/profile', {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`,
+        Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify(profileData),
+      body: JSON.stringify(normalizedPayload),
     });
 
-    const data = await res.json();
+    if (res.status === 401 || res.status === 403) {
+      notifySessionExpired();
+      return { success: false, error: 'Sessão expirada. Faça login novamente.' };
+    }
+
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
+      // Se o servidor rejeitou por erro de validação (4xx), reverte o estado local e limpa dirty_profile
+      if (res.status >= 400 && res.status < 500 && typeof window !== 'undefined') {
+        clearSettingDirty('profile');
+        if (previousRaw) {
+          localStorage.setItem('user_data', previousRaw);
+          window.dispatchEvent(new CustomEvent('user-profile-updated', { detail: JSON.parse(previousRaw) }));
+        }
+      }
       return { success: false, error: data.error || 'Erro ao atualizar perfil' };
     }
 
@@ -1243,7 +1255,7 @@ export async function updateUserProfile(profileData: {
     }
 
     return { success: true, user: data.user };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'Falha na conexão com o servidor' };
+  } catch (err: unknown) {
+    return { success: false, error: err instanceof Error ? err.message : 'Falha na conexão com o servidor' };
   }
 }

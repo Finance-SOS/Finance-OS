@@ -19,6 +19,7 @@ export const FoldersSummaryCard: React.FC<FoldersSummaryCardProps> = ({
 }) => {
   const [renamingFolder, setRenamingFolder] = useState<string | null>(null);
   const [renameInput, setRenameInput] = useState('');
+  const [confirmDeleteFolder, setConfirmDeleteFolder] = useState<string | null>(null);
 
   const folderStats = useMemo(() => {
     const map = new Map<string, { name: string; expense: number; income: number; expenseCount: number; incomeCount: number }>();
@@ -139,7 +140,8 @@ export const FoldersSummaryCard: React.FC<FoldersSummaryCardProps> = ({
                       {onDeleteFolder && (
                         <button
                           type="button"
-                          onClick={() => onDeleteFolder(folder.name)}
+                          onClick={() => setConfirmDeleteFolder(folder.name)}
+                          aria-label={`Excluir pasta ${folder.name}`}
                           className="p-1 rounded-lg text-zinc-400 hover:text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer"
                           title="Excluir pasta e desvincular itens"
                         >
@@ -193,6 +195,48 @@ export const FoldersSummaryCard: React.FC<FoldersSummaryCardProps> = ({
           );
         })}
       </div>
+
+      {confirmDeleteFolder && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="folder-delete-title"
+          onClick={() => setConfirmDeleteFolder(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4"
+          >
+            <h4 id="folder-delete-title" className="text-sm font-semibold text-zinc-900 dark:text-white">
+              Excluir pasta "{confirmDeleteFolder}"?
+            </h4>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              Os lançamentos vinculados não serão apagados, apenas desvinculados desta pasta.
+            </p>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteFolder(null)}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-[#1c2028] text-zinc-700 dark:text-zinc-300 cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = confirmDeleteFolder;
+                  setConfirmDeleteFolder(null);
+                  onDeleteFolder?.(target);
+                }}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer"
+              >
+                Excluir pasta
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

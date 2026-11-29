@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { 
   User, 
   Mail, 
@@ -17,43 +17,11 @@ import {
 } from 'lucide-react';
 import { compressAvatarImage } from '../../../lib/imageUtils';
 import { updateUserProfile } from '../../../lib/settings';
-
-// Avatares predefinidos estilizados e modernos gerados via SVG vetorial de alta definição
-const PRESET_AVATARS = [
-  {
-    id: 'avatar-tech',
-    label: 'Executivo Tech',
-    svg: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%236366f1"/><stop offset="100%" stop-color="%234338ca"/></linearGradient></defs><rect width="100" height="100" rx="30" fill="url(%23g1)"/><circle cx="50" cy="38" r="18" fill="%23ffffff" fill-opacity="0.95"/><path d="M22 86 C24 64, 40 58, 50 58 C60 58, 76 64, 78 86 Z" fill="%23ffffff" fill-opacity="0.95"/><circle cx="50" cy="38" r="8" fill="%236366f1"/><rect x="44" y="58" width="12" height="24" rx="3" fill="%234338ca"/></svg>`
-  },
-  {
-    id: 'avatar-finance',
-    label: 'Finanças & Invest',
-    svg: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g2" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%2310b981"/><stop offset="100%" stop-color="%23047857"/></linearGradient></defs><rect width="100" height="100" rx="30" fill="url(%23g2)"/><circle cx="50" cy="38" r="18" fill="%23ffffff" fill-opacity="0.95"/><path d="M22 86 C24 64, 40 58, 50 58 C60 58, 76 64, 78 86 Z" fill="%23ffffff" fill-opacity="0.95"/><path d="M42 36 L47 41 L58 30" stroke="%2310b981" stroke-width="4" stroke-linecap="round" fill="none"/></svg>`
-  },
-  {
-    id: 'avatar-creative',
-    label: 'Criativo & Design',
-    svg: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g3" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%23ec4899"/><stop offset="100%" stop-color="%238b5cf6"/></linearGradient></defs><rect width="100" height="100" rx="30" fill="url(%23g3)"/><circle cx="50" cy="38" r="18" fill="%23ffffff" fill-opacity="0.95"/><path d="M22 86 C24 64, 40 58, 50 58 C60 58, 76 64, 78 86 Z" fill="%23ffffff" fill-opacity="0.95"/><circle cx="50" cy="38" r="7" fill="%23ec4899"/></svg>`
-  },
-  {
-    id: 'avatar-gold',
-    label: 'VIP Gold',
-    svg: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g4" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%23f59e0b"/><stop offset="100%" stop-color="%23b45309"/></linearGradient></defs><rect width="100" height="100" rx="30" fill="url(%23g4)"/><circle cx="50" cy="38" r="18" fill="%23ffffff" fill-opacity="0.95"/><path d="M22 86 C24 64, 40 58, 50 58 C60 58, 76 64, 78 86 Z" fill="%23ffffff" fill-opacity="0.95"/><polygon points="50,28 53,35 60,36 55,41 57,48 50,44 43,48 45,41 40,36 47,35" fill="%23f59e0b"/></svg>`
-  },
-  {
-    id: 'avatar-cyan',
-    label: 'Tech Neón',
-    svg: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g5" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%2306b6d4"/><stop offset="100%" stop-color="%230284c7"/></linearGradient></defs><rect width="100" height="100" rx="30" fill="url(%23g5)"/><circle cx="50" cy="38" r="18" fill="%23ffffff" fill-opacity="0.95"/><path d="M22 86 C24 64, 40 58, 50 58 C60 58, 76 64, 78 86 Z" fill="%23ffffff" fill-opacity="0.95"/><rect x="42" y="34" width="16" height="8" rx="2" fill="%230284c7"/></svg>`
-  },
-  {
-    id: 'avatar-dark',
-    label: 'Noite Profunda',
-    svg: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g6" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%23334155"/><stop offset="100%" stop-color="%230f172a"/></linearGradient></defs><rect width="100" height="100" rx="30" fill="url(%23g6)"/><circle cx="50" cy="38" r="18" fill="%23ffffff" fill-opacity="0.95"/><path d="M22 86 C24 64, 40 58, 50 58 C60 58, 76 64, 78 86 Z" fill="%23ffffff" fill-opacity="0.95"/><circle cx="50" cy="38" r="6" fill="%2338bdf8"/></svg>`
-  }
-];
+import { PRESET_AVATARS, resolveAvatarSrc } from '../../../lib/avatars';
+import type { UserProfile } from '../../../types';
 
 interface PerfilTabProps {
-  currentUser?: any;
+  currentUser?: UserProfile | null;
   profileData?: {
     name: string;
     avatar: string;
@@ -68,7 +36,7 @@ interface PerfilTabProps {
     bio: string;
     occupation: string;
   }>) => void;
-  onUpdateUser?: (updatedUser: any) => void;
+  onUpdateUser?: (updatedUser: UserProfile) => void;
   setHasUnsavedChanges?: (hasChanges: boolean) => void;
   onSave?: () => Promise<void>;
   isSavingGlobal?: boolean;
@@ -102,6 +70,15 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const saveSuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (saveSuccessTimerRef.current) clearTimeout(saveSuccessTimerRef.current);
+    };
+  }, []);
+
+  const resolvedAvatarSrc = resolveAvatarSrc(avatar);
 
   const handleFieldChange = (field: string, value: string) => {
     if (onProfileChange) {
@@ -136,8 +113,8 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
     }
   };
 
-  const handleSelectPreset = (svgData: string) => {
-    handleFieldChange('avatar', svgData);
+  const handleSelectPreset = (presetId: string) => {
+    handleFieldChange('avatar', presetId);
     setErrorMessage(null);
   };
 
@@ -151,7 +128,8 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
     if (onSave) {
       await onSave();
       setSaveSuccess(true);
-      setTimeout(() => setSaveSuccess(false), 3000);
+      if (saveSuccessTimerRef.current) clearTimeout(saveSuccessTimerRef.current);
+      saveSuccessTimerRef.current = setTimeout(() => setSaveSuccess(false), 3000);
       return;
     }
 
@@ -171,9 +149,10 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
 
     if (res.success && res.user) {
       setSaveSuccess(true);
-      if (onUpdateUser) onUpdateUser(res.user);
+      if (onUpdateUser) onUpdateUser(res.user as unknown as UserProfile);
       if (setHasUnsavedChanges) setHasUnsavedChanges(false);
-      setTimeout(() => setSaveSuccess(false), 3000);
+      if (saveSuccessTimerRef.current) clearTimeout(saveSuccessTimerRef.current);
+      saveSuccessTimerRef.current = setTimeout(() => setSaveSuccess(false), 3000);
     } else {
       setErrorMessage(res.error || 'Não foi possível salvar o perfil. Verifique a conexão.');
     }
@@ -240,9 +219,9 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
               {/* Foto Circular / Quadrada Arredondada */}
               <div className="relative group shrink-0">
                 <div className="w-24 h-24 rounded-2xl overflow-hidden bg-linear-to-tr from-indigo-600 via-indigo-500 to-violet-600 flex items-center justify-center text-white text-3xl font-bold shadow-lg border-2 border-white dark:border-[#242730]">
-                  {avatar ? (
+                  {resolvedAvatarSrc ? (
                     <img 
-                      src={avatar} 
+                      src={resolvedAvatarSrc} 
                       alt={displayName} 
                       className="w-full h-full object-cover"
                     />
@@ -314,12 +293,12 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
 
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
                 {PRESET_AVATARS.map((p) => {
-                  const isSelected = avatar === p.svg;
+                  const isSelected = avatar === p.id || avatar === p.svg;
                   return (
                     <button
                       key={p.id}
                       type="button"
-                      onClick={() => handleSelectPreset(p.svg)}
+                      onClick={() => handleSelectPreset(p.id)}
                       className={`relative flex flex-col items-center p-2 rounded-2xl border transition-all cursor-pointer group ${
                         isSelected 
                           ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 ring-2 ring-indigo-500/30' 
@@ -518,8 +497,8 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
             {/* Meio: Foto de Perfil & Dados Principais */}
             <div className="relative z-10 flex items-center gap-4 pt-1">
               <div className="w-16 h-16 rounded-2xl overflow-hidden bg-linear-to-tr from-indigo-600 via-indigo-500 to-violet-600 flex items-center justify-center text-white text-2xl font-bold shadow-md border-2 border-white/20 shrink-0">
-                {avatar ? (
-                  <img src={avatar} alt={displayName} className="w-full h-full object-cover" />
+                {resolvedAvatarSrc ? (
+                  <img src={resolvedAvatarSrc} alt={displayName} className="w-full h-full object-cover" />
                 ) : (
                   <span>{userInitial}</span>
                 )}

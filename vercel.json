@@ -1,5 +1,23 @@
 {
   "version": 2,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+      ]
+    },
+    {
+      "source": "/(index.html|sw.js|registerSW.js)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+      ]
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/transactions/bulk",
@@ -35,7 +53,7 @@
     },
     {
       "source": "/api/categories/sync",
-      "destination": "/api/categories"
+      "destination": "/api/categories?action=sync"
     },
     {
       "source": "/api/categories/:categoryId",
@@ -43,7 +61,7 @@
     },
     {
       "source": "/api/accounts/sync",
-      "destination": "/api/accounts"
+      "destination": "/api/accounts?action=sync"
     },
     {
       "source": "/api/accounts/:accountId",
@@ -51,7 +69,7 @@
     },
     {
       "source": "/api/budgets/sync",
-      "destination": "/api/budgets"
+      "destination": "/api/budgets?action=sync"
     }
   ]
 }

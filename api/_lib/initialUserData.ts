@@ -46,31 +46,31 @@ export async function seedInitialUserData(userId: string, isNewUser = false) {
     const [catCount, accCount, pref] = await Promise.all([
       CategoryModel.countDocuments({ userId }),
       AccountModel.countDocuments({ userId }),
-      PreferenceModel.findOne({ userId }),
+      PreferenceModel.findOne({ userId }).lean(),
     ]);
 
     const isFirstTimeSetup = isNewUser || (catCount === 0 && accCount === 0 && !pref);
 
-    if (catCount === 0) {
+    if (catCount === 0 && isFirstTimeSetup) {
       const catOps = DEFAULT_SYSTEM_CATEGORIES.map((c, index) => ({
         updateOne: {
           filter: { userId, categoryId: c.categoryId },
-          update: { $set: { userId, ...c, order: index } },
+          update: { $setOnInsert: { userId, ...c, order: index } },
           upsert: true,
         },
       }));
-      await CategoryModel.bulkWrite(catOps);
+      await CategoryModel.bulkWrite(catOps, { ordered: false });
     }
 
-    if (accCount === 0) {
+    if (accCount === 0 && isFirstTimeSetup) {
       const accOps = DEFAULT_SYSTEM_ACCOUNTS.map((a, index) => ({
         updateOne: {
           filter: { userId, accountId: a.accountId },
-          update: { $set: { userId, ...a, order: index } },
+          update: { $setOnInsert: { userId, ...a, order: index } },
           upsert: true,
         },
       }));
-      await AccountModel.bulkWrite(accOps);
+      await AccountModel.bulkWrite(accOps, { ordered: false });
     }
 
     if (isFirstTimeSetup) {
@@ -79,26 +79,33 @@ export async function seedInitialUserData(userId: string, isNewUser = false) {
         const budgetOps = Object.entries(DEFAULT_SYSTEM_BUDGETS).map(([categoryKey, limitAmount]) => ({
           updateOne: {
             filter: { userId, categoryKey, period: 'monthly' },
-            update: { $set: { userId, categoryKey, limitAmount, period: 'monthly' } },
+            update: { $setOnInsert: { userId, categoryKey, limitAmount, period: 'monthly' } },
             upsert: true,
           },
         }));
-        await BudgetModel.bulkWrite(budgetOps);
+        await BudgetModel.bulkWrite(budgetOps, { ordered: false });
       }
     }
 
     if (!pref) {
-      await PreferenceModel.create({
-        userId,
-        currency: 'BRL',
-        privacyMode: false,
-        accentTheme: 'indigo',
-        animatedBg: true,
-        reminderDays: 3,
-        sessionTimeoutMinutes: 30,
-        sessionWarningSeconds: 60,
-        maxSessionHours: 168,
-      });
+      // Upsert atômico evita E11000 em chamadas concorrentes no primeiro login
+      await PreferenceModel.findOneAndUpdate(
+        { userId },
+        {
+          $setOnInsert: {
+            userId,
+            currency: 'BRL',
+            privacyMode: false,
+            accentTheme: 'indigo',
+            animatedBg: true,
+            reminderDays: 3,
+            sessionTimeoutMinutes: 30,
+            sessionWarningSeconds: 60,
+            maxSessionHours: 168,
+          },
+        },
+        { upsert: true }
+      );
     }
   } catch (err) {
     console.error(`Erro ao criar dados iniciais para o usuário ${userId}:`, err);

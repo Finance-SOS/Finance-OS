@@ -1,7 +1,7 @@
 import React from 'react';
 import { CustomCategory, getCategoryBudget } from '../../../lib/settings';
 import { categoryLabels, categoryColors } from '../../../lib/constants';
-import { formatCurrency } from '../../../lib/utils';
+import { formatCurrency, getCurrencySymbol } from '../../../lib/utils';
 import { Target, AlertTriangle } from 'lucide-react';
 
 interface OrcamentosTabProps {
@@ -68,7 +68,7 @@ export const OrcamentosTab: React.FC<OrcamentosTabProps> = ({
           <div>
             <span className="text-[10px] font-bold uppercase text-zinc-400 dark:text-zinc-400">Disponível no Teto</span>
             <div className="text-sm font-bold text-emerald-600 dark:text-emerald-400 font-mono-numbers">
-              {formatCurrency(budgetSummary.remaining)} ({budgetSummary.percentage}%)
+              {formatCurrency(budgetSummary.remaining)} ({Math.max(0, 100 - budgetSummary.percentage)}%)
             </div>
           </div>
         </div>
@@ -105,7 +105,8 @@ export const OrcamentosTab: React.FC<OrcamentosTabProps> = ({
                 <input
                   type="number"
                   step="any"
-                  placeholder="Sem limite (R$ 0,00)"
+                  aria-label={`Teto mensal para ${label}`}
+                  placeholder={`Sem limite (${getCurrencySymbol()} 0,00)`}
                   value={budgetVal > 0 ? budgetVal : ''}
                   onChange={e => onUpdateBudget(catKey, e.target.value)}
                   className="flex-1 bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 py-1.5 text-xs font-semibold text-zinc-800 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"

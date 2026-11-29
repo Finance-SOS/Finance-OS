@@ -1,35 +1,58 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Auth } from './components/Auth';
 import { Header, type ViewMode, type AppTab } from './components/Header';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
-import { XIcon, CheckCircleIcon, AlertCircleIcon } from 'lucide-react';
+import {
+  XIcon,
+  CheckCircleIcon,
+  AlertCircleIcon,
+  StickyNote,
+  Calculator as CalcIcon,
+} from 'lucide-react';
 import { getLocalISODate } from './lib/utils';
-import { applyPreferences, usePreferences, syncAllFromDatabase, isSettingDirty, updateUserProfile, triggerThemeTransition } from './lib/settings';
+import {
+  applyPreferences,
+  usePreferences,
+  syncAllFromDatabase,
+  isSettingDirty,
+  updateUserProfile,
+  triggerThemeTransition,
+} from './lib/settings';
+import { getStoredNotes } from './lib/notes';
 import { InactivityWarningModal } from './components/InactivityWarningModal';
 import { useSessionManager } from './lib/useSessionManager';
 import { initSession, clearSession, SessionLogoutReason } from './lib/session';
 import { useTransactions } from './hooks/useTransactions';
+import type { UserProfile } from './types';
+import type { SettingsTab } from './components/Settings';
 
-const Dashboard = lazy(() => import('./components/Dashboard').then(m => ({ default: m.Dashboard })));
-const TransactionsTable = lazy(() => import('./components/TransactionsTable').then(m => ({ default: m.TransactionsTable })));
-const IncomesTable = lazy(() => import('./components/IncomesTable').then(m => ({ default: m.IncomesTable })));
-const FuturePurchases = lazy(() => import('./components/FuturePurchases').then(m => ({ default: m.FuturePurchases })));
-const SavingsGoals = lazy(() => import('./components/SavingsGoals').then(m => ({ default: m.SavingsGoals })));
-const Settings = lazy(() => import('./components/Settings').then(m => ({ default: m.Settings })));
-const NewTransactionModal = lazy(() => import('./components/NewTransactionModal').then(m => ({ default: m.NewTransactionModal })));
-const CalculatorWidget = lazy(() => import('./components/Calculator').then(m => ({ default: m.CalculatorWidget })));
-const NotesWidget = lazy(() => import('./components/NotesWidget').then(m => ({ default: m.NotesWidget })));
+const Auth = lazy(() => import('./components/Auth').then((m) => ({ default: m.Auth })));
+const Dashboard = lazy(() => import('./components/Dashboard').then((m) => ({ default: m.Dashboard })));
+const TransactionsTable = lazy(() => import('./components/TransactionsTable').then((m) => ({ default: m.TransactionsTable })));
+const IncomesTable = lazy(() => import('./components/IncomesTable').then((m) => ({ default: m.IncomesTable })));
+const FuturePurchases = lazy(() => import('./components/FuturePurchases').then((m) => ({ default: m.FuturePurchases })));
+const SavingsGoals = lazy(() => import('./components/SavingsGoals').then((m) => ({ default: m.SavingsGoals })));
+const Settings = lazy(() => import('./components/Settings').then((m) => ({ default: m.Settings })));
+const NewTransactionModal = lazy(() => import('./components/NewTransactionModal').then((m) => ({ default: m.NewTransactionModal })));
+const CalculatorWidget = lazy(() => import('./components/Calculator').then((m) => ({ default: m.CalculatorWidget })));
+const NotesWidget = lazy(() => import('./components/NotesWidget').then((m) => ({ default: m.NotesWidget })));
 
 const months = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
 ];
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<AppTab>('overview');
-  const [settingsTab, setSettingsTab] = useState<any>('perfil');
-  const [tableFilter, setTableFilter] = useState<{ status?: string; category?: string; folder?: string }>({ status: 'all', category: '', folder: '' });
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>('perfil');
+  const [tableFilter, setTableFilter] = useState<{ status?: string; category?: string; folder?: string }>({
+    status: 'all',
+    category: '',
+    folder: '',
+  });
+  const [isNotesOpen, setIsNotesOpen] = useState(false);
+  const [isCalculatorOpen, setIsCalculatorOpen] = useState(false);
+  const [notesCount, setNotesCount] = useState<number>(() => getStoredNotes().length);
 
   const handleNavigateToTransactions = useCallback((filters?: { status?: string; category?: string; folder?: string }) => {
     if (filters) {
@@ -38,16 +61,24 @@ export default function App() {
     setCurrentTab('transactions');
   }, []);
 
-  const handleNavigateToSettings = useCallback((tab: any = 'perfil') => {
+  const handleNavigateToIncomes = useCallback(() => {
+    setCurrentTab('incomes');
+  }, []);
+
+  const handleNavigateToPlanning = useCallback(() => {
+    setCurrentTab('planning');
+  }, []);
+
+  const handleNavigateToSettings = useCallback((tab: SettingsTab = 'perfil') => {
     setSettingsTab(tab);
     setCurrentTab('settings');
   }, []);
 
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
-  const [user, setUser] = useState<any>(() => {
+  const [user, setUser] = useState<UserProfile | null>(() => {
     try {
       const s = localStorage.getItem('user_data');
-      return s ? JSON.parse(s) : null;
+      return s ? (JSON.parse(s) as UserProfile) : null;
     } catch {
       return null;
     }
@@ -67,6 +98,15 @@ export default function App() {
     setIsModalOpen(true);
   }, []);
 
+  const handleOpenNewIncome = useCallback(() => {
+    setModalInitialType('income');
+    setIsModalOpen(true);
+  }, []);
+
+  const handleCloseModal = useCallback(() => {
+    setIsModalOpen(false);
+  }, []);
+
   const handleResetToCurrentMonth = useCallback(() => {
     const now = new Date();
     setSelectedMonth(now.getMonth());
@@ -83,13 +123,19 @@ export default function App() {
     setToken(null);
     setUser(null);
     setCurrentTab('overview');
-    setTableFilter({ status: 'all', category: '' });
+    setTableFilter({ status: 'all', category: '', folder: '' });
     setIsModalOpen(false);
+    setIsNotesOpen(false);
+    setIsCalculatorOpen(false);
     setSelectedMonth(new Date().getMonth());
     setSelectedYear(new Date().getFullYear());
     setViewMode('month');
     clearSession(reason);
   }, []);
+
+  const handleManualLogout = useCallback(() => {
+    handleLogout('manual');
+  }, [handleLogout]);
 
   const handleSessionExpired = useCallback(() => {
     handleLogout('server');
@@ -106,7 +152,10 @@ export default function App() {
     onLogout: handleLogout,
   });
 
-  // Load and manage transaction data with custom hook
+  const handleForceLogout = useCallback(() => {
+    forceLogout('manual');
+  }, [forceLogout]);
+
   const {
     transactions,
     isLoading,
@@ -143,14 +192,46 @@ export default function App() {
       const stored = localStorage.getItem('theme');
       if (stored === 'dark') return true;
       if (stored === 'light') return false;
-      return document.documentElement.classList.contains('dark') ||
-             window.matchMedia('(prefers-color-scheme: dark)').matches;
+      return (
+        document.documentElement.classList.contains('dark') ||
+        window.matchMedia('(prefers-color-scheme: dark)').matches
+      );
     }
     return false;
   });
 
+  const handleToggleDark = useCallback(() => {
+    setIsDark((prev) => !prev);
+  }, []);
+
+  const handleToggleNotes = useCallback(() => {
+    setIsNotesOpen((prev) => !prev);
+  }, []);
+
+  const handleToggleCalculator = useCallback(() => {
+    setIsCalculatorOpen((prev) => !prev);
+  }, []);
+
   useEffect(() => {
     applyPreferences();
+  }, []);
+
+  // Mantém a contagem de notas sincronizada sem precisar montar NotesWidget antecipadamente
+  useEffect(() => {
+    const refreshNotesCount = (e?: Event) => {
+      const custom = e as CustomEvent<unknown[]>;
+      if (custom?.detail && Array.isArray(custom.detail)) {
+        setNotesCount(custom.detail.length);
+      } else {
+        setNotesCount(getStoredNotes().length);
+      }
+    };
+    window.addEventListener('financial-notes-updated', refreshNotesCount);
+    window.addEventListener('session-updated', refreshNotesCount);
+    return () => {
+      window.removeEventListener('financial-notes-updated', refreshNotesCount);
+      window.removeEventListener('session-updated', refreshNotesCount);
+    };
   }, []);
 
   useEffect(() => {
@@ -160,49 +241,51 @@ export default function App() {
         return;
       }
       localStorage.setItem('token', token);
-      fetch('/api/auth/verify', { headers: { 'Authorization': `Bearer ${token}` } })
-        .then(res => {
+      fetch('/api/auth/verify', { headers: { Authorization: `Bearer ${token}` } })
+        .then((res) => {
           if (res.status === 401 || res.status === 403 || res.status === 404) {
-            const authErr: any = new Error('Invalid token');
+            const authErr = new Error('Invalid token') as Error & { isAuthError?: boolean };
             authErr.isAuthError = true;
             throw authErr;
           }
           if (!res.ok) throw new Error('Server temporarily unavailable');
           return res.json();
         })
-        .then(data => {
-          if (isSettingDirty('profile')) {
-            try {
-              const localRaw = localStorage.getItem('user_data');
-              const localUser = localRaw ? JSON.parse(localRaw) : null;
-              if (localUser) {
-                const mergedUser = { ...data.user, ...localUser };
-                setUser(mergedUser);
-                localStorage.setItem('user_data', JSON.stringify(mergedUser));
-                updateUserProfile({
-                  name: mergedUser.name,
-                  avatar: mergedUser.avatar,
-                  phone: mergedUser.phone,
-                  bio: mergedUser.bio,
-                  occupation: mergedUser.occupation,
-                }).catch(() => {});
-              } else {
+        .then((data: { user?: UserProfile }) => {
+          if (data.user) {
+            if (isSettingDirty('profile')) {
+              try {
+                const localRaw = localStorage.getItem('user_data');
+                const localUser = localRaw ? (JSON.parse(localRaw) as UserProfile) : null;
+                if (localUser) {
+                  const mergedUser: UserProfile = { ...data.user, ...localUser };
+                  setUser(mergedUser);
+                  localStorage.setItem('user_data', JSON.stringify(mergedUser));
+                  updateUserProfile({
+                    name: mergedUser.name,
+                    avatar: mergedUser.avatar,
+                    phone: mergedUser.phone,
+                    bio: mergedUser.bio,
+                    occupation: mergedUser.occupation,
+                  }).catch(() => {});
+                } else {
+                  setUser(data.user);
+                  localStorage.setItem('user_data', JSON.stringify(data.user));
+                }
+              } catch {
                 setUser(data.user);
                 localStorage.setItem('user_data', JSON.stringify(data.user));
               }
-            } catch {
+            } else {
               setUser(data.user);
               localStorage.setItem('user_data', JSON.stringify(data.user));
             }
-          } else {
-            setUser(data.user);
-            localStorage.setItem('user_data', JSON.stringify(data.user));
           }
           localStorage.setItem('db_online', 'true');
-          // Sincronização automática de todas as tabelas do banco ao iniciar sessão
+          // Sincronização única de todas as tabelas ao iniciar/validar sessão
           syncAllFromDatabase(token).catch(() => {});
         })
-        .catch((err: any) => {
+        .catch((err: Error & { isAuthError?: boolean }) => {
           if (err?.isAuthError) {
             handleLogout('server');
           } else {
@@ -216,17 +299,19 @@ export default function App() {
     }
   }, [token, handleLogout]);
 
-  // Listener para sincronização instantânea de atualização de perfil em tempo real
   useEffect(() => {
-    const handleProfileUpdate = (e: any) => {
-      const updated = e.detail || (() => {
-        try {
-          const raw = localStorage.getItem('user_data');
-          return raw ? JSON.parse(raw) : null;
-        } catch {
-          return null;
-        }
-      })();
+    const handleProfileUpdate = (e: Event) => {
+      const custom = e as CustomEvent<UserProfile | undefined>;
+      const updated =
+        custom.detail ||
+        (() => {
+          try {
+            const raw = localStorage.getItem('user_data');
+            return raw ? (JSON.parse(raw) as UserProfile) : null;
+          } catch {
+            return null;
+          }
+        })();
       if (updated) {
         setUser(updated);
       }
@@ -235,20 +320,19 @@ export default function App() {
     return () => window.removeEventListener('user-profile-updated', handleProfileUpdate);
   }, []);
 
-  const handleLogin = (newToken: string, userData: any, rememberMe = true) => {
+  const handleLogin = useCallback((newToken: string, userData: UserProfile, rememberMe = true) => {
     initSession(newToken, userData, rememberMe);
     setToken(newToken);
     setUser(userData);
     setCurrentTab('overview');
-    setTableFilter({ status: 'all', category: '' });
+    setTableFilter({ status: 'all', category: '', folder: '' });
     setIsModalOpen(false);
     setSelectedMonth(new Date().getMonth());
     setSelectedYear(new Date().getFullYear());
     setViewMode('month');
     localStorage.setItem('db_online', 'true');
-    // Sincronização automática de todas as tabelas do banco ao fazer login
-    syncAllFromDatabase(newToken).catch(() => {});
-  };
+    // syncAllFromDatabase será executado pelo useEffect de validação de token sem duplicar chamadas
+  }, []);
 
   useEffect(() => {
     if (toast) {
@@ -274,31 +358,36 @@ export default function App() {
     }
   }, [isDark]);
 
-  const handlePrevMonth = () => {
-    if (selectedMonth === 0) {
-      setSelectedMonth(11);
-      setSelectedYear(prev => prev - 1);
-    } else {
-      setSelectedMonth(prev => prev - 1);
-    }
-  };
+  const handlePrevMonth = useCallback(() => {
+    setSelectedMonth((prevMonth) => {
+      if (prevMonth === 0) {
+        setSelectedYear((prevYear) => prevYear - 1);
+        return 11;
+      }
+      return prevMonth - 1;
+    });
+  }, []);
 
-  const handleNextMonth = () => {
-    if (selectedMonth === 11) {
-      setSelectedMonth(0);
-      setSelectedYear(prev => prev + 1);
-    } else {
-      setSelectedMonth(prev => prev + 1);
-    }
-  };
+  const handleNextMonth = useCallback(() => {
+    setSelectedMonth((prevMonth) => {
+      if (prevMonth === 11) {
+        setSelectedYear((prevYear) => prevYear + 1);
+        return 0;
+      }
+      return prevMonth + 1;
+    });
+  }, []);
 
   if (!token) {
-    return <Auth onLogin={handleLogin} isDark={isDark} onToggleDark={() => setIsDark(prev => !prev)} />;
+    return (
+      <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-[#f7f8fa] dark:bg-[#0b0c0f] text-xs font-medium text-zinc-500">Carregando...</div>}>
+        <Auth onLogin={handleLogin} isDark={isDark} onToggleDark={handleToggleDark} />
+      </Suspense>
+    );
   }
 
   return (
     <div className="min-h-screen min-h-[100dvh] bg-[#f7f8fa] dark:bg-[#0b0c0f] text-zinc-900 dark:text-zinc-100 relative overflow-x-hidden antialiased flex flex-col">
-      {/* Top Header Component */}
       <Header
         currentTab={currentTab}
         setCurrentTab={setCurrentTab}
@@ -323,15 +412,15 @@ export default function App() {
         customEndDate={customEndDate}
         setCustomEndDate={setCustomEndDate}
         onOpenNewTransaction={handleOpenNewTransaction}
-        onLogout={() => handleLogout('manual')}
-        onToggleNotes={() => window.dispatchEvent(new CustomEvent('toggle-notes'))}
-        onToggleCalculator={() => window.dispatchEvent(new CustomEvent('toggle-calculator'))}
+        onLogout={handleManualLogout}
+        onToggleNotes={handleToggleNotes}
+        onToggleCalculator={handleToggleCalculator}
+        notesCount={notesCount}
       />
 
-      {/* Main Content Area */}
       <main className="flex-1 w-full max-w-350 mx-auto px-3.5 sm:px-6 lg:px-8 pb-24 lg:pb-10 flex flex-col gap-4 sm:gap-6 relative z-10">
         <AnimatePresence mode="wait">
-          <motion.div 
+          <motion.div
             key={currentTab}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
@@ -342,7 +431,7 @@ export default function App() {
             {currentTab === 'overview' && (
               <ErrorBoundary fallbackTitle="Erro ao carregar o Painel Geral">
                 <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-zinc-500">Carregando painel...</div>}>
-                  <Dashboard 
+                  <Dashboard
                     transactions={transactions}
                     filteredTransactions={filteredTransactions}
                     currentMonthIncome={currentMonthIncome}
@@ -351,11 +440,14 @@ export default function App() {
                     previousMonthsAverageExpense={previousMonthsAverageExpense}
                     selectedMonth={selectedMonth}
                     selectedYear={selectedYear}
+                    viewMode={viewMode}
+                    customStartDate={customStartDate}
+                    customEndDate={customEndDate}
                     onNavigateToTransactions={handleNavigateToTransactions}
-                    onNavigateToIncomes={() => setCurrentTab('incomes')}
+                    onNavigateToIncomes={handleNavigateToIncomes}
                     onUpdateTransaction={handleUpdateTransaction}
                     onOpenNewTransaction={handleOpenNewTransaction}
-                    onNavigateToPlanning={() => setCurrentTab('planning')}
+                    onNavigateToPlanning={handleNavigateToPlanning}
                     onRenameFolder={handleRenameFolder}
                     onDeleteFolder={handleDeleteFolder}
                   />
@@ -366,9 +458,9 @@ export default function App() {
             {currentTab === 'transactions' && (
               <ErrorBoundary fallbackTitle="Erro ao carregar a tela de Faturas">
                 <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-zinc-500">Carregando faturas...</div>}>
-                  <TransactionsTable 
-                    transactions={filteredExpenses} 
-                    onUpdate={handleUpdateTransaction} 
+                  <TransactionsTable
+                    transactions={filteredExpenses}
+                    onUpdate={handleUpdateTransaction}
                     onDelete={handleDeleteTransaction}
                     onDuplicate={handleDuplicateTransaction}
                     onBulkDelete={handleBulkDelete}
@@ -390,7 +482,7 @@ export default function App() {
                     onDuplicate={handleDuplicateTransaction}
                     onBulkDelete={handleBulkDelete}
                     onBulkUpdate={handleBulkUpdate}
-                    onOpenNewIncome={() => handleOpenNewTransaction('income')}
+                    onOpenNewIncome={handleOpenNewIncome}
                   />
                 </Suspense>
               </ErrorBoundary>
@@ -423,13 +515,14 @@ export default function App() {
             {currentTab === 'settings' && (
               <ErrorBoundary fallbackTitle="Erro ao carregar Configurações">
                 <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-zinc-500">Carregando configurações...</div>}>
-                  <Settings 
-                    transactions={transactions} 
-                    filteredTransactions={filteredTransactions} 
-                    onLogout={() => handleLogout('manual')} 
+                  <Settings
+                    transactions={transactions}
+                    filteredTransactions={filteredTransactions}
+                    onLogout={handleManualLogout}
                     currentUser={user}
                     onUpdateUser={setUser}
                     initialTab={settingsTab}
+                    isDatabaseConnected={isDatabaseConnected}
                   />
                 </Suspense>
               </ErrorBoundary>
@@ -438,7 +531,6 @@ export default function App() {
         </AnimatePresence>
       </main>
 
-      {/* Desktop Footer */}
       <footer className="hidden lg:flex w-full max-w-350 mx-auto px-8 py-4 border-t border-zinc-200/80 dark:border-[#20232b] items-center justify-between text-[11px] font-medium text-zinc-400 dark:text-zinc-500 print:hidden">
         <div className="flex items-center gap-3">
           <span className="text-zinc-500 dark:text-zinc-400 font-medium">Finanças</span>
@@ -446,14 +538,14 @@ export default function App() {
           <span>Controle financeiro pessoal</span>
         </div>
       </footer>
-      
+
       {isModalOpen && (
         <ErrorBoundary fallbackTitle="Erro no formulário de lançamento">
           <Suspense fallback={null}>
-            <NewTransactionModal 
-              isOpen={isModalOpen} 
-              onClose={() => setIsModalOpen(false)} 
-              onSave={handleSaveTransaction} 
+            <NewTransactionModal
+              isOpen={isModalOpen}
+              onClose={handleCloseModal}
+              onSave={handleSaveTransaction}
               initialType={modalInitialType}
               transactions={transactions}
             />
@@ -461,47 +553,102 @@ export default function App() {
         </ErrorBoundary>
       )}
 
-      {/* Inactivity Warning Modal */}
       <InactivityWarningModal
         isOpen={showWarningModal}
         countdownSeconds={countdownSeconds}
         totalWarningSeconds={preferences.sessionWarningSeconds || 60}
         onExtend={extendSession}
-        onLogout={() => forceLogout('manual')}
+        onLogout={handleForceLogout}
       />
 
       {/* Toast Notification */}
       <AnimatePresence>
         {toast && (
           <motion.div
+            role={toast.type === 'error' ? 'alert' : 'status'}
+            aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
             initial={{ opacity: 0, y: 20, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.96 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
             className={`fixed bottom-20 lg:bottom-6 left-3 right-3 sm:left-auto sm:right-6 sm:max-w-md z-50 flex flex-col overflow-hidden rounded-xl shadow-lg border bg-white dark:bg-[#13151a] ${
-              toast.type === 'success' 
-                ? 'border-emerald-500/35 text-emerald-950 dark:text-emerald-200' 
+              toast.type === 'success'
+                ? 'border-emerald-500/35 text-emerald-950 dark:text-emerald-200'
                 : 'border-rose-500/35 text-rose-950 dark:text-rose-200'
             }`}
           >
             <div className="flex items-center gap-3 px-4 py-3">
-              {toast.type === 'success' ? <CheckCircleIcon className="w-4.5 h-4.5 text-emerald-500 shrink-0" /> : <AlertCircleIcon className="w-4.5 h-4.5 text-rose-500 shrink-0" />}
+              {toast.type === 'success' ? (
+                <CheckCircleIcon className="w-4.5 h-4.5 text-emerald-500 shrink-0" />
+              ) : (
+                <AlertCircleIcon className="w-4.5 h-4.5 text-rose-500 shrink-0" />
+              )}
               <p className="text-xs font-medium flex-1 min-w-0 break-words sm:truncate pr-1">{toast.message}</p>
-              <button onClick={() => setToast(null)} className="ml-1 opacity-70 hover:opacity-100 transition-opacity bg-zinc-100 dark:bg-[#1c2028] rounded-md p-1 cursor-pointer shrink-0">
+              <button
+                type="button"
+                onClick={() => setToast(null)}
+                aria-label="Fechar notificação"
+                className="ml-1 opacity-70 hover:opacity-100 transition-opacity bg-zinc-100 dark:bg-[#1c2028] rounded-md p-1 cursor-pointer shrink-0"
+              >
                 <XIcon className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
               </button>
             </div>
             <div className="h-0.5 w-full bg-zinc-100 dark:bg-[#1f232c]">
-              <div className={`h-full ${toast.type === 'success' ? 'bg-emerald-500' : 'bg-rose-500'}`} style={{ animation: 'progress 3s linear forwards' }} />
+              <div
+                className={`h-full ${toast.type === 'success' ? 'bg-emerald-500' : 'bg-rose-500'}`}
+                style={{ animation: 'progress 3s linear forwards' }}
+              />
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <Suspense fallback={null}>
-        <NotesWidget />
-        <CalculatorWidget />
-      </Suspense>
+      {/* Desktop Floating Action Buttons (widgets são carregados sob demanda ao abrir) */}
+      <div className="hidden lg:flex flex-col gap-2.5 fixed bottom-6 right-6 z-40 print:hidden">
+        <button
+          type="button"
+          onClick={handleToggleNotes}
+          className={`w-11 h-11 rounded-xl flex items-center justify-center transition-colors shadow-md cursor-pointer relative border ${
+            isNotesOpen
+              ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100'
+              : 'bg-white dark:bg-[#161920] text-zinc-700 dark:text-zinc-200 border-zinc-200 dark:border-[#2a2d37] hover:bg-zinc-50 dark:hover:bg-[#1e222b]'
+          }`}
+          title="Bloco de Notas"
+          aria-label="Abrir Bloco de Notas"
+        >
+          <StickyNote className="w-4.5 h-4.5 stroke-[2]" />
+          {notesCount > 0 && (
+            <span className="absolute -top-1.5 -right-1.5 px-1 min-w-4.5 h-4.5 rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[10px] font-semibold flex items-center justify-center border border-white dark:border-[#0b0c0f]">
+              {notesCount}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={handleToggleCalculator}
+          className={`w-11 h-11 rounded-xl flex items-center justify-center transition-colors shadow-md cursor-pointer border ${
+            isCalculatorOpen
+              ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100'
+              : 'bg-white dark:bg-[#161920] text-zinc-700 dark:text-zinc-200 border-zinc-200 dark:border-[#2a2d37] hover:bg-zinc-50 dark:hover:bg-[#1e222b]'
+          }`}
+          title="Calculadora"
+          aria-label="Abrir Calculadora"
+        >
+          <CalcIcon className="w-4.5 h-4.5 stroke-[2]" />
+        </button>
+      </div>
+
+      {isNotesOpen && (
+        <Suspense fallback={null}>
+          <NotesWidget isOpen={isNotesOpen} onClose={() => setIsNotesOpen(false)} hideFab />
+        </Suspense>
+      )}
+      {isCalculatorOpen && (
+        <Suspense fallback={null}>
+          <CalculatorWidget isOpen={isCalculatorOpen} onClose={() => setIsCalculatorOpen(false)} hideFab />
+        </Suspense>
+      )}
     </div>
   );
 }

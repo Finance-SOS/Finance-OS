@@ -1,5 +1,5 @@
 import React from 'react';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, formatCompactCurrency } from '../../lib/utils';
 import { CustomTooltip } from './DashboardTooltip';
 import { CircleEllipsis } from 'lucide-react';
 import {
@@ -75,7 +75,10 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
                   paddingAngle={2}
                   dataKey="value"
                   stroke="none"
-                  onClick={(entry: any) => onNavigateToCategory?.(entry?.id || entry?.name)}
+                  onClick={(_data, index) => {
+                    const entry = pieData[index];
+                    if (entry) onNavigateToCategory?.(entry.id || entry.name);
+                  }}
                   className="cursor-pointer"
                 >
                   {pieData.map((entry, index) => (
@@ -167,7 +170,7 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
                 axisLine={false}
                 tickLine={false}
                 tick={{ fontSize: 11, fill: 'var(--chart-text)', fontWeight: 500 }}
-                tickFormatter={(val) => `R$${val >= 1000 ? `${(val / 1000).toFixed(0)}k` : val}`}
+                tickFormatter={(val) => formatCompactCurrency(Number(val))}
               />
               <Tooltip
                 cursor={{ fill: 'rgba(113, 113, 122, 0.06)' }}

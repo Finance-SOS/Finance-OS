@@ -5,7 +5,7 @@ import {
   Briefcase, Coffee, Music, ShoppingBag, Plane, Gamepad2, Wrench, Scissors, Zap,
   Receipt, CircleDollarSign
 } from 'lucide-react';
-import { resolveCategoryKey } from './settings';
+import { resolveCategoryKey, type CustomCategory } from './settings';
 import { formatDate } from './utils';
 
 export const CATEGORY_ICON_MAP: Record<string, React.ElementType> = {
@@ -39,7 +39,7 @@ export const CATEGORY_ICON_MAP: Record<string, React.ElementType> = {
   CircleEllipsis,
 };
 
-export function getCategoryIcon(category: string, customCats: any[] = []): React.ReactNode {
+export function getCategoryIcon(category: string, customCats: CustomCategory[] = []): React.ReactNode {
   const canonical = resolveCategoryKey(category, customCats);
   switch (canonical) {
     case 'alimentacao': return <Utensils className="w-4 h-4 text-orange-500" />;
@@ -58,8 +58,8 @@ export function getCategoryIcon(category: string, customCats: any[] = []): React
     case 'presentes': return <Gift className="w-4 h-4 text-amber-400" />;
     default: {
       const customCat = customCats.find((c) => c.id === canonical || c.id === category);
-      if (customCat && (customCat as any).icon && CATEGORY_ICON_MAP[(customCat as any).icon]) {
-        const Icon = CATEGORY_ICON_MAP[(customCat as any).icon];
+      if (customCat?.icon && CATEGORY_ICON_MAP[customCat.icon]) {
+        const Icon = CATEGORY_ICON_MAP[customCat.icon];
         return <Icon className="w-4 h-4" style={{ color: customCat.color }} />;
       }
       return <CircleEllipsis className="w-4 h-4 text-gray-500" />;

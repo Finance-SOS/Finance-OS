@@ -1,13 +1,20 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion } from 'motion/react';
-import { Transaction, TransactionCategory, PaymentMethod, TransactionType } from '../types';
+import { Transaction, TransactionType } from '../types';
 import { categoryKeywords } from '../lib/constants';
 import { useSettings } from '../lib/settings';
-import { getLocalISODate, formatCurrency } from '../lib/utils';
-import { setDayInDateString, getDayFromDateString } from '../lib/dateUtils';
+import { getLocalISODate, formatCurrency, getCurrencySymbol } from '../lib/utils';
+import { setDayInDateString, getDayFromDateString, addMonthsToDateString } from '../lib/dateUtils';
 import { getStoredFolders, createFolderOnServer } from '../lib/folders';
 import { compressImage } from '../lib/imageUtils';
+import { isSafeRasterDataImage } from '../lib/safeLinks';
+import { generateClientId } from '../lib/session';
 import { CustomSelect } from './ui/CustomSelect';
+
+const DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => ({
+  value: i + 1,
+  label: `Dia ${String(i + 1).padStart(2, '0')}`,
+}));
 import { 
   Camera, 
   X, 
@@ -42,7 +49,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
   const [txType, setTxType] = useState<TransactionType>(initialType);
   const [description, setDescription] = useState('');
   const [totalAmount, setTotalAmount] = useState('');
-  const [category, setCategory] = useState<TransactionCategory>('outros');
+  const [category, setCategory] = useState<string>('outros');
   const [date, setDate] = useState(getLocalISODate());
   const [isPaid, setIsPaid] = useState(true);
   const [isInstallment, setIsInstallment] = useState(false);
@@ -52,13 +59,15 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
   const [currentInstallment, setCurrentInstallment] = useState('1');
   const [userSelectedCategory, setUserSelectedCategory] = useState(false);
   const [autoDetected, setAutoDetected] = useState(false);
-  const [account, setAccount] = useState<PaymentMethod | ''>('');
+  const [account, setAccount] = useState<string>('');
   const [attachment, setAttachment] = useState('');
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [group, setGroup] = useState('');
   const [isCreatingNewFolder, setIsCreatingNewFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const currencySymbol = getCurrencySymbol();
 
   const { categories: customCats, accounts: customAccs } = useSettings();
 
@@ -114,9 +123,10 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setUploadError(null);
 
     if (!file.type.startsWith('image/')) {
-      alert('Por favor, envie apenas imagens (PNG, JPG, WEBP).');
+      setUploadError('Por favor, envie apenas imagens (PNG, JPG, WEBP).');
       return;
     }
 
@@ -126,7 +136,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
       setAttachment(base64);
     } catch (err) {
       console.error('Failed to compress image:', err);
-      alert('Falha ao processar a imagem.');
+      setUploadError('Falha ao processar a imagem. Tente outro arquivo.');
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -142,7 +152,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
       let foundCategory = false;
       for (const [cat, keywords] of Object.entries(categoryKeywords)) {
         if (keywords.some(kw => lowerVal.includes(kw))) {
-          setCategory(cat as TransactionCategory);
+          setCategory(cat);
           foundCategory = true;
           setAutoDetected(true);
           break;
@@ -202,22 +212,22 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
     const amountNum = parseFloat(totalAmount.replace(',', '.'));
     if (isNaN(amountNum) || amountNum <= 0) return;
 
-    let finalAmount = amountNum;
-    let finalTotalAmount = amountNum;
+    let finalAmount = Number(amountNum.toFixed(2));
+    const finalTotalAmount = Number(amountNum.toFixed(2));
     let finalCurrent = 1;
     let finalTotalInst = 1;
 
     if (isInstallment && !isIncome) {
-      const instCount = Math.max(1, parseInt(totalInstallments) || 1);
-      const currInst = Math.min(instCount, Math.max(1, parseInt(currentInstallment) || 1));
-      finalAmount = amountNum / instCount;
+      const instCount = Math.max(1, parseInt(totalInstallments, 10) || 1);
+      const currInst = Math.min(instCount, Math.max(1, parseInt(currentInstallment, 10) || 1));
+      finalAmount = Number((amountNum / instCount).toFixed(2));
       finalCurrent = currInst;
       finalTotalInst = instCount;
     }
 
-    const trimmedGroup = group.trim();
+    // Se o usuário digitou um nome de nova pasta sem clicar em "Usar", aplica automaticamente no submit
+    const trimmedGroup = (isCreatingNewFolder && newFolderName.trim() ? newFolderName : group).trim();
 
-    // Persistir nova pasta no banco de dados e no cache escopado por usuário
     if (trimmedGroup && !savedCustomFolders.includes(trimmedGroup)) {
       const updated = [...savedCustomFolders, trimmedGroup].sort((a, b) => a.localeCompare(b));
       setSavedCustomFolders(updated);
@@ -225,7 +235,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
     }
 
     const tx: Transaction = {
-      id: Math.random().toString(36).substring(2, 9),
+      id: generateClientId('tx'),
       description: description.trim() || (isIncome ? 'Receita sem título' : 'Fatura sem título'),
       amount: finalAmount,
       totalAmount: finalTotalAmount,
@@ -268,25 +278,37 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
   };
 
   const amountNum = parseFloat(totalAmount.replace(',', '.')) || 0;
-  const instCountNum = parseInt(totalInstallments) || 1;
-  const currentInstNum = parseInt(currentInstallment) || 1;
-  const installmentValue = isInstallment && !isIncome && instCountNum > 0 ? amountNum / instCountNum : amountNum;
+  const instCountNum = parseInt(totalInstallments, 10) || 1;
+  const currentInstNum = parseInt(currentInstallment, 10) || 1;
+  const installmentValue =
+    isInstallment && !isIncome && instCountNum > 0
+      ? Number((amountNum / instCountNum).toFixed(2))
+      : Number(amountNum.toFixed(2));
   
   const selectedCatObj = customCats.find(c => c.id === category) || { label: category, color: '#6b7280' };
   const selectedAccObj = customAccs.find(a => a.id === account);
 
   const getInstallmentDateSample = () => {
     if (!date) return '';
-    const [y, m, d] = date.split('-').map(Number);
-    const startDate = new Date(y, m - 1, d);
-    const endDate = new Date(y, m - 1 + (instCountNum - currentInstNum), d);
+    const endDateIso = addMonthsToDateString(date, Math.max(0, instCountNum - currentInstNum));
+    const [sy, sm, sd] = date.split('-').map(Number);
+    const [ey, em, ed] = endDateIso.split('-').map(Number);
+    const startDate = new Date(sy, sm - 1, sd);
+    const endDate = new Date(ey, em - 1, ed);
     const format = (dt: Date) => dt.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
     return `Início: ${format(startDate)} • Término: ${format(endDate)}`;
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-xs transition-all overflow-y-auto">
-      <motion.div 
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="new-transaction-modal-title"
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-xs transition-all overflow-y-auto"
+    >
+      <motion.div
+        onClick={(e) => e.stopPropagation()}
         initial={{ opacity: 0, scale: 0.98, y: 24 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.98, y: 24 }}
@@ -306,7 +328,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
                 {isIncome ? <TrendingUp className="w-5 h-5" /> : <TrendingDown className="w-5 h-5" />}
               </div>
               <div>
-                <h2 className="text-base sm:text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                <h2 id="new-transaction-modal-title" className="text-base sm:text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
                   {isIncome ? 'Nova receita' : 'Nova fatura'}
                 </h2>
                 <p className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
@@ -372,7 +394,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
                     type="button"
                     onClick={() => handleQuickAdd(preset)}
                     className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-[#262a35] transition-all cursor-pointer shadow-xs"
-                    title={`Adicionar +R$ ${preset}`}
+                    title={`Adicionar +${currencySymbol} ${preset}`}
                   >
                     +{preset}
                   </button>
@@ -393,7 +415,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
               <span className={`absolute left-4 font-semibold text-xl sm:text-2xl pointer-events-none ${
                 isIncome ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
               }`}>
-                R$
+                {currencySymbol}
               </span>
               <input 
                 required
@@ -443,7 +465,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
                 <CustomSelect
                   value={category}
                   onChange={val => {
-                    setCategory(val as TransactionCategory);
+                    setCategory(val);
                     setUserSelectedCategory(true);
                     setAutoDetected(false);
                   }}
@@ -465,7 +487,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
                 </label>
                 <CustomSelect
                   value={account}
-                  onChange={val => setAccount(val as PaymentMethod)}
+                  onChange={val => setAccount(val)}
                   icon={<CreditCard className="w-4 h-4 text-indigo-500" />}
                   size="lg"
                   className="w-full"
@@ -501,10 +523,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
                   className="shrink-0 w-25"
                   menuMinWidth={140}
                   title="Escolher o dia de vencimento (1 a 31)"
-                  options={Array.from({ length: 31 }, (_, i) => i + 1).map(d => ({
-                    value: d,
-                    label: `Dia ${String(d).padStart(2, '0')}`,
-                  }))}
+                  options={DAY_OPTIONS}
                 />
                 <input 
                   required
@@ -677,6 +696,7 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
                           setIsCreatingNewFolder(false);
                         }
                       } else if (e.key === 'Escape') {
+                        e.stopPropagation();
                         setIsCreatingNewFolder(false);
                       }
                     }}
@@ -915,7 +935,13 @@ export function NewTransactionModal({ isOpen, onClose, onSave, initialType = 'ex
               Comprovante / Recibo (Opcional)
             </label>
             
-            {attachment && attachment.startsWith('data:image') ? (
+            {uploadError && (
+              <p role="alert" className="text-xs font-semibold text-rose-600 dark:text-rose-400 mb-2">
+                {uploadError}
+              </p>
+            )}
+
+            {isSafeRasterDataImage(attachment) ? (
               <div className="relative w-fit group">
                 <img 
                   src={attachment} 

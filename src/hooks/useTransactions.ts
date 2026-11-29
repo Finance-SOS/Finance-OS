@@ -1,7 +1,14 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Transaction } from '../types';
-import { expandAndDeduplicateOccurrences, setDayInDateString, getDayFromDateString, isIncomeDue } from '../lib/dateUtils';
+import {
+  expandAndDeduplicateOccurrences,
+  setDayInDateString,
+  getDayFromDateString,
+  isIncomeDue,
+  getTransactionKey,
+} from '../lib/dateUtils';
 import { renameFolderOnServer, deleteFolderOnServer } from '../lib/folders';
+import { generateClientId, getUserScopedStorageKey } from '../lib/session';
 import { ViewMode } from '../components/Header';
 
 interface UseTransactionsOptions {
@@ -13,6 +20,14 @@ interface UseTransactionsOptions {
   viewMode: ViewMode;
   customStartDate: string;
   customEndDate: string;
+}
+
+const MONGO_OBJECT_ID_RE = /^[a-fA-F0-9]{24}$/;
+
+function isSeriesId(rec: string | undefined): rec is string {
+  if (!rec) return false;
+  const trimmed = rec.trim();
+  return MONGO_OBJECT_ID_RE.test(trimmed) || trimmed.startsWith('series:');
 }
 
 function buildFilteredOccurrences(
@@ -42,8 +57,10 @@ function buildFilteredOccurrences(
     start.setDate(start.getDate() - 30);
     start.setHours(0, 0, 0, 0);
   } else {
-    start = new Date(customStartDate + 'T00:00:00');
-    end = new Date(customEndDate + 'T23:59:59');
+    start = customStartDate ? new Date(`${customStartDate}T00:00:00`) : new Date(selectedYear, selectedMonth, 1);
+    end = customEndDate ? new Date(`${customEndDate}T23:59:59`) : new Date(selectedYear, selectedMonth + 1, 0, 23, 59, 59);
+    if (isNaN(start.getTime())) start = new Date(selectedYear, selectedMonth, 1, 0, 0, 0, 0);
+    if (isNaN(end.getTime())) end = new Date(selectedYear, selectedMonth + 1, 0, 23, 59, 59, 999);
     if (start > end) {
       const tmp = start;
       start = end;
@@ -53,6 +70,15 @@ function buildFilteredOccurrences(
 
   const result = expandAndDeduplicateOccurrences(items, start, end);
   return result.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+}
+
+function normalizeServerTransaction(raw: Record<string, unknown>, type: 'expense' | 'income', fallbackId?: string): Transaction {
+  const id = String(raw.id || raw._id || fallbackId || '');
+  return {
+    ...(raw as unknown as Transaction),
+    type,
+    id,
+  };
 }
 
 export function useTransactions({
@@ -71,10 +97,10 @@ export function useTransactions({
   const showToastRef = useRef(showToast);
   showToastRef.current = showToast;
 
-  // Faturas / Despesas (coleção 'transactions')
   const [expenses, setExpenses] = useState<Transaction[]>(() => {
     try {
-      const s = localStorage.getItem('cached_transactions');
+      const key = getUserScopedStorageKey('cached_transactions');
+      const s = localStorage.getItem(key);
       if (!s) return [];
       const parsed = JSON.parse(s);
       return Array.isArray(parsed) ? parsed.filter((t: Transaction) => t.type !== 'income') : [];
@@ -83,34 +109,29 @@ export function useTransactions({
     }
   });
 
-  // Receitas / Entradas (coleção separada 'incomes')
   const [incomes, setIncomes] = useState<Transaction[]>(() => {
     try {
-      const s = localStorage.getItem('cached_incomes');
-      if (s) {
-        const parsed = JSON.parse(s);
-        return Array.isArray(parsed)
-          ? parsed.map((t: Transaction) => ({ ...t, type: 'income' as const }))
-          : [];
-      }
-      // Fallback temporário para migração de cache local antigo
-      const legacy = localStorage.getItem('cached_transactions');
-      if (legacy) {
-        const parsed = JSON.parse(legacy);
-        if (Array.isArray(parsed)) {
-          return parsed
-            .filter((t: Transaction) => t.type === 'income')
-            .map((t: Transaction) => ({ ...t, type: 'income' as const }));
-        }
-      }
-      return [];
+      const key = getUserScopedStorageKey('cached_incomes');
+      const s = localStorage.getItem(key);
+      if (!s) return [];
+      const parsed = JSON.parse(s);
+      return Array.isArray(parsed)
+        ? parsed.map((t: Transaction) => ({ ...t, type: 'income' as const }))
+        : [];
     } catch {
       return [];
     }
   });
 
+  const expensesRef = useRef(expenses);
+  expensesRef.current = expenses;
+  const incomesRef = useRef(incomes);
+  incomesRef.current = incomes;
+
   const [isLoading, setIsLoading] = useState(() => {
-    return !Boolean(localStorage.getItem('cached_transactions') || localStorage.getItem('cached_incomes'));
+    const expKey = getUserScopedStorageKey('cached_transactions');
+    const incKey = getUserScopedStorageKey('cached_incomes');
+    return !(localStorage.getItem(expKey) || localStorage.getItem(incKey));
   });
 
   const [isDatabaseConnected, setIsDatabaseConnected] = useState<boolean>(() => {
@@ -139,9 +160,14 @@ export function useTransactions({
 
     const contentType = response.headers.get('content-type') || '';
     const bodyText = await response.text();
-    const parsedBody = contentType.includes('application/json') && bodyText
-      ? JSON.parse(bodyText)
-      : bodyText;
+    let parsedBody: unknown = bodyText;
+    if (contentType.includes('application/json') && bodyText) {
+      try {
+        parsedBody = JSON.parse(bodyText);
+      } catch {
+        parsedBody = bodyText;
+      }
+    }
 
     return { response, bodyText, parsedBody };
   }, [token]);
@@ -159,9 +185,14 @@ export function useTransactions({
         return;
       }
 
+      const expKey = getUserScopedStorageKey('cached_transactions');
+      const incKey = getUserScopedStorageKey('cached_incomes');
+      if (!localStorage.getItem(expKey) && !localStorage.getItem(incKey)) {
+        setIsLoading(true);
+      }
+
       try {
-        const authHeaders = { 'Authorization': `Bearer ${token}` };
-        // Fetch incomes first or in parallel (GET /api/incomes triggers legacy migration if needed)
+        const authHeaders = { Authorization: `Bearer ${token}` };
         const [incRes, txRes] = await Promise.all([
           fetch('/api/incomes', { headers: authHeaders, cache: 'no-store' }),
           fetch('/api/transactions', { headers: authHeaders, cache: 'no-store' }),
@@ -195,18 +226,14 @@ export function useTransactions({
               const data = JSON.parse(txText);
               if (Array.isArray(data)) {
                 const mapped = data
-                  .filter((d: any) => d.type !== 'income')
-                  .map((d: any) => ({
-                    ...d,
-                    type: 'expense' as const,
-                    id: d.id || d._id?.toString(),
-                  }));
+                  .filter((d: Record<string, unknown>) => d.type !== 'income')
+                  .map((d: Record<string, unknown>) => normalizeServerTransaction(d, 'expense'));
                 setExpenses(mapped);
-                localStorage.setItem('cached_transactions', JSON.stringify(mapped));
+                localStorage.setItem(expKey, JSON.stringify(mapped));
               } else {
                 setExpenses([]);
               }
-            } catch (e) {
+            } catch {
               console.error('Failed to parse transactions JSON:', txText.slice(0, 200));
               setExpenses([]);
             }
@@ -216,17 +243,15 @@ export function useTransactions({
             try {
               const data = JSON.parse(incText);
               if (Array.isArray(data)) {
-                const mapped = data.map((d: any) => ({
-                  ...d,
-                  type: 'income' as const,
-                  id: d.id || d._id?.toString(),
-                }));
+                const mapped = data.map((d: Record<string, unknown>) =>
+                  normalizeServerTransaction(d, 'income')
+                );
                 setIncomes(mapped);
-                localStorage.setItem('cached_incomes', JSON.stringify(mapped));
+                localStorage.setItem(incKey, JSON.stringify(mapped));
               } else {
                 setIncomes([]);
               }
-            } catch (e) {
+            } catch {
               console.error('Failed to parse incomes JSON:', incText.slice(0, 200));
               setIncomes([]);
             }
@@ -235,7 +260,7 @@ export function useTransactions({
           setIsDatabaseConnected(false);
           localStorage.setItem('db_online', 'false');
         }
-      } catch (error) {
+      } catch {
         if (!isCancelled) {
           setIsDatabaseConnected(false);
           localStorage.setItem('db_online', 'false');
@@ -260,288 +285,30 @@ export function useTransactions({
     };
   }, [token]);
 
-  // Keep local caches continuously synchronized when authenticated
+  // Keep user-scoped local caches continuously synchronized when authenticated
   useEffect(() => {
     if (!token) return;
     try {
-      localStorage.setItem('cached_transactions', JSON.stringify(expenses));
-    } catch {}
+      localStorage.setItem(getUserScopedStorageKey('cached_transactions'), JSON.stringify(expenses));
+    } catch {
+      // ignore quota errors
+    }
   }, [expenses, token]);
 
   useEffect(() => {
     if (!token) return;
     try {
-      localStorage.setItem('cached_incomes', JSON.stringify(incomes));
-    } catch {}
+      localStorage.setItem(getUserScopedStorageKey('cached_incomes'), JSON.stringify(incomes));
+    } catch {
+      // ignore quota errors
+    }
   }, [incomes, token]);
 
-  // Combined list (for Dashboard, FuturePurchases, Settings, folder suggestions)
   const transactions = useMemo(() => {
     return [...expenses, ...incomes].sort(
       (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
     );
   }, [expenses, incomes]);
-
-  const handleSaveTransaction = async (tx: Transaction) => {
-    const isIncome = tx.type === 'income';
-    const endpoint = isIncome ? '/api/incomes' : '/api/transactions';
-    const entityLabel = isIncome ? 'Receita' : 'Fatura';
-
-    try {
-      const { response, bodyText, parsedBody } = await fetchJson(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(tx),
-      });
-
-      if (response.ok && typeof parsedBody === 'object' && parsedBody !== null) {
-        const savedTx = {
-          ...parsedBody,
-          type: isIncome ? 'income' : 'expense',
-          id: (parsedBody as any).id || (parsedBody as any)._id?.toString() || tx.id,
-        } as Transaction;
-
-        if (isIncome) {
-          setIncomes(prev => [savedTx, ...prev].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
-        } else {
-          setExpenses(prev => [savedTx, ...prev].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
-        }
-        showToast(`${entityLabel} adicionada com sucesso!`, 'success');
-      } else {
-        const serverSnippet = bodyText.slice(0, 180).replace(/\s+/g, ' ').trim();
-        console.error(`POST ${endpoint} failed:`, response.status, response.statusText, serverSnippet);
-        if (response.status === 401 || response.status === 403) {
-          showToast('Acesso negado. Faça login novamente.', 'error');
-          return;
-        }
-        if (response.status === 503) {
-          showToast(`A API respondeu 503 e não conectou ao MongoDB. ${serverSnippet}`, 'error');
-          return;
-        }
-        showToast(`Falha ao salvar: HTTP ${response.status} ${response.statusText}. ${serverSnippet}`, 'error');
-      }
-    } catch (error) {
-      console.error(`Failed to save ${entityLabel.toLowerCase()}:`, error);
-      showToast(`Falha de rede ao salvar: ${error instanceof Error ? error.message : String(error)}`, 'error');
-    }
-  };
-
-  const handleUpdateTransaction = async (
-    updatedTx: Transaction,
-    options: { silent?: boolean } = {}
-  ): Promise<boolean> => {
-    const { silent = false } = options;
-    const txId = updatedTx.id || (updatedTx as any)._id?.toString();
-    const existsInIncomes = incomes.some(i => i.id === txId || (i as any)._id === txId);
-    const isIncome = updatedTx.type === 'income' || existsInIncomes;
-    const baseEndpoint = isIncome ? '/api/incomes' : '/api/transactions';
-    const entityLabel = isIncome ? 'Receita' : 'Fatura';
-
-    try {
-      // Se for uma projeção virtual e o dia de vencimento foi alterado, atualiza o dia na base para refletir na série
-      if (updatedTx.originalDate && updatedTx.originalDate !== updatedTx.date) {
-        const origDay = getDayFromDateString(updatedTx.originalDate);
-        const newDay = getDayFromDateString(updatedTx.date);
-        const dayChanged = origDay !== newDay;
-
-        if (!dayChanged) {
-          const parentSeriesId =
-            updatedTx.recurrence && !['mensal', 'semanal', 'anual'].includes(updatedTx.recurrence)
-              ? updatedTx.recurrence
-              : updatedTx.id;
-
-          const concreteTx: Transaction = {
-            ...updatedTx,
-            type: isIncome ? 'income' : 'expense',
-            id: Math.random().toString(36).substring(2, 9),
-            isFixed: false,
-            totalInstallments: undefined,
-            recurrence: parentSeriesId,
-          };
-          delete (concreteTx as any).originalDate;
-          delete (concreteTx as any).originalCurrentInstallment;
-
-          const { response, bodyText, parsedBody } = await fetchJson(baseEndpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(concreteTx),
-          });
-
-          if (response.ok && typeof parsedBody === 'object' && parsedBody !== null) {
-            const savedTx = {
-              ...parsedBody,
-              type: isIncome ? 'income' : 'expense',
-              id: (parsedBody as any).id || (parsedBody as any)._id?.toString() || concreteTx.id,
-            } as Transaction;
-            if (isIncome) {
-              setIncomes(prev => [savedTx, ...prev].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
-            } else {
-              setExpenses(prev => [savedTx, ...prev].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
-            }
-            if (!silent) showToast(`${entityLabel} atualizada com sucesso!`, 'success');
-            return true;
-          } else {
-            const serverSnippet = bodyText.slice(0, 180).replace(/\s+/g, ' ').trim();
-            if (!silent) showToast(`Falha ao salvar: ${serverSnippet}`, 'error');
-            return false;
-          }
-        }
-
-        const baseList = isIncome ? incomes : expenses;
-        const baseTx = baseList.find(t => t.id === txId || (t as any)._id === txId);
-        updatedTx = {
-          ...updatedTx,
-          date: setDayInDateString(updatedTx.originalDate, newDay),
-          currentInstallment: updatedTx.originalCurrentInstallment || updatedTx.currentInstallment,
-          isPaid: baseTx ? baseTx.isPaid : updatedTx.isPaid,
-        };
-        delete (updatedTx as any).originalDate;
-        delete (updatedTx as any).originalCurrentInstallment;
-      }
-
-      const { response, bodyText, parsedBody } = await fetchJson(`${baseEndpoint}/${txId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...updatedTx, type: isIncome ? 'income' : 'expense' }),
-      });
-
-      if (response.ok && typeof parsedBody === 'object' && parsedBody !== null) {
-        const savedTx = {
-          ...parsedBody,
-          type: isIncome ? 'income' : 'expense',
-          id: (parsedBody as any).id || (parsedBody as any)._id?.toString() || txId,
-        } as Transaction;
-        if (isIncome) {
-          setIncomes(prev => prev.map(tx => (tx.id === txId || (tx as any)._id === txId) ? savedTx : tx));
-        } else {
-          setExpenses(prev => prev.map(tx => (tx.id === txId || (tx as any)._id === txId) ? savedTx : tx));
-        }
-        if (!silent) showToast(`${entityLabel} atualizada com sucesso!`, 'success');
-        return true;
-      } else {
-        const serverSnippet = bodyText.slice(0, 180).replace(/\s+/g, ' ').trim();
-        console.error(`PUT ${baseEndpoint} failed:`, response.status, response.statusText, serverSnippet);
-        if (response.status === 401 || response.status === 403) {
-          if (!silent) showToast('Acesso negado. Faça login novamente.', 'error');
-          return false;
-        }
-        if (response.status === 503) {
-          if (!silent) showToast(`A API respondeu 503 e não conectou ao MongoDB. ${serverSnippet}`, 'error');
-          return false;
-        }
-        if (!silent) showToast(`Falha ao atualizar: HTTP ${response.status} ${response.statusText}. ${serverSnippet}`, 'error');
-        return false;
-      }
-    } catch (error) {
-      console.error(`Failed to update ${entityLabel.toLowerCase()}:`, error);
-      if (!silent) showToast(`Falha de rede ao atualizar: ${error instanceof Error ? error.message : String(error)}`, 'error');
-      return false;
-    }
-  };
-
-  const handleDuplicateTransaction = async (tx: Transaction) => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { id, createdAt, updatedAt, _id, originalDate, originalCurrentInstallment, ...rest } = tx as any;
-    const duplicatedTx = { ...rest, description: `${tx.description} (Cópia)` } as Transaction;
-    await handleSaveTransaction(duplicatedTx);
-  };
-
-  const handleDeleteTransaction = async (id: string) => {
-    const isIncome = incomes.some(tx => tx.id === id || (tx as any)._id === id);
-    const baseEndpoint = isIncome ? '/api/incomes' : '/api/transactions';
-    const entityLabel = isIncome ? 'Receita' : 'Fatura';
-
-    try {
-      const { response } = await fetchJson(`${baseEndpoint}/${id}`, {
-        method: 'DELETE',
-      });
-      if (!response.ok) {
-        if (response.status !== 401 && response.status !== 403) {
-          showToast(`Não foi possível excluir a ${entityLabel.toLowerCase()} no servidor.`, 'error');
-        }
-        return;
-      }
-    } catch (error) {
-      console.error('Backend delete network error:', error);
-      showToast(`Falha de rede ao excluir ${entityLabel.toLowerCase()}.`, 'error');
-      return;
-    }
-
-    const removeItem = (prev: Transaction[]) => {
-      const txToDelete = prev.find(tx => tx.id === id);
-      if (!txToDelete) {
-        return prev.filter(tx => tx.id !== id);
-      }
-      const rec = txToDelete.recurrence;
-      const isSeriesId = rec && !['mensal', 'semanal', 'anual'].includes(rec);
-      const baseId = isSeriesId ? rec : txToDelete.id;
-      return prev.filter(tx => tx.id !== id && tx.id !== baseId && tx.recurrence !== baseId);
-    };
-
-    if (isIncome) {
-      setIncomes(removeItem);
-    } else {
-      setExpenses(removeItem);
-    }
-    showToast(`${entityLabel} excluída com sucesso!`, 'success');
-  };
-
-  const handleBulkDelete = async (ids: string[]) => {
-    const incomeIds = ids.filter(id => incomes.some(tx => tx.id === id || (tx as any)._id === id));
-    const expenseIds = ids.filter(id => !incomeIds.includes(id));
-
-    try {
-      const [expRes, incRes] = await Promise.all([
-        expenseIds.length > 0
-          ? fetchJson('/api/transactions/bulk', {
-              method: 'DELETE',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ ids: expenseIds }),
-            })
-          : Promise.resolve(null),
-        incomeIds.length > 0
-          ? fetchJson('/api/incomes/bulk', {
-              method: 'DELETE',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ ids: incomeIds }),
-            })
-          : Promise.resolve(null),
-      ]);
-
-      const expFailed = expRes && !expRes.response.ok;
-      const incFailed = incRes && !incRes.response.ok;
-      if (expFailed || incFailed) {
-        const status = expFailed ? expRes.response.status : incRes?.response.status;
-        if (status !== 401 && status !== 403) {
-          showToast('Falha ao excluir itens selecionados no servidor.', 'error');
-        }
-        return;
-      }
-    } catch (error) {
-      console.error('Backend bulk delete error:', error);
-      showToast('Falha de rede ao excluir itens selecionados.', 'error');
-      return;
-    }
-
-    const filterBatch = (prev: Transaction[], batchIds: string[]) => {
-      if (batchIds.length === 0) return prev;
-      const txsToDelete = prev.filter(tx => batchIds.includes(tx.id));
-      const baseIds = new Set(
-        txsToDelete.map(tx => {
-          const rec = tx.recurrence;
-          return (rec && !['mensal', 'semanal', 'anual'].includes(rec)) ? rec : tx.id;
-        })
-      );
-      const idsSet = new Set(batchIds);
-      return prev.filter(tx => !idsSet.has(tx.id) && !baseIds.has(tx.id) && !(tx.recurrence && baseIds.has(tx.recurrence)));
-    };
-
-    if (expenseIds.length > 0) setExpenses(prev => filterBatch(prev, expenseIds));
-    if (incomeIds.length > 0) setIncomes(prev => filterBatch(prev, incomeIds));
-
-    const label = incomeIds.length > 0 && expenseIds.length === 0 ? 'receitas' : 'faturas';
-    showToast(`${ids.length} ${label} excluídas com sucesso!`, 'success');
-  };
 
   const filteredExpenses = useMemo(() => {
     return buildFilteredOccurrences(
@@ -571,26 +338,303 @@ export function useTransactions({
     );
   }, [filteredExpenses, filteredIncomes]);
 
-  const handleBulkUpdate = async (ids: string[], updates: Partial<Transaction>) => {
+  const filteredTransactionsRef = useRef(filteredTransactions);
+  filteredTransactionsRef.current = filteredTransactions;
+
+  const handleSaveTransaction = useCallback(async (tx: Transaction): Promise<boolean> => {
+    const isIncome = tx.type === 'income';
+    const endpoint = isIncome ? '/api/incomes' : '/api/transactions';
+    const entityLabel = isIncome ? 'Receita' : 'Fatura';
+
     try {
-      const txsToUpdate = filteredTransactions.filter(t => ids.includes(t.id));
-      const virtualItems = txsToUpdate.filter(t => t.originalDate && t.originalDate !== t.date);
-      const concreteExpenses = txsToUpdate.filter(t => (!t.originalDate || t.originalDate === t.date) && t.type !== 'income');
-      const concreteIncomes = txsToUpdate.filter(t => (!t.originalDate || t.originalDate === t.date) && t.type === 'income');
+      const { response, bodyText, parsedBody } = await fetchJson(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(tx),
+      });
+
+      if (response.ok && typeof parsedBody === 'object' && parsedBody !== null) {
+        const savedTx = normalizeServerTransaction(
+          parsedBody as Record<string, unknown>,
+          isIncome ? 'income' : 'expense',
+          tx.id
+        );
+
+        if (isIncome) {
+          setIncomes((prev) => [savedTx, ...prev].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+        } else {
+          setExpenses((prev) => [savedTx, ...prev].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+        }
+        showToastRef.current(`${entityLabel} adicionada com sucesso!`, 'success');
+        return true;
+      }
+
+      const serverSnippet = bodyText.slice(0, 180).replace(/\s+/g, ' ').trim();
+      console.error(`POST ${endpoint} failed:`, response.status, response.statusText, serverSnippet);
+      if (response.status === 401 || response.status === 403) {
+        showToastRef.current('Acesso negado. Faça login novamente.', 'error');
+        return false;
+      }
+      if (response.status === 503) {
+        showToastRef.current('Banco de dados indisponível no momento. Tente novamente.', 'error');
+        return false;
+      }
+      const errMsg =
+        typeof parsedBody === 'object' && parsedBody !== null && 'error' in parsedBody
+          ? String((parsedBody as { error?: string }).error)
+          : `HTTP ${response.status}`;
+      showToastRef.current(`Falha ao salvar: ${errMsg}`, 'error');
+      return false;
+    } catch (error) {
+      console.error(`Failed to save ${entityLabel.toLowerCase()}:`, error);
+      showToastRef.current(`Falha de rede ao salvar: ${error instanceof Error ? error.message : String(error)}`, 'error');
+      return false;
+    }
+  }, [fetchJson]);
+
+  const handleUpdateTransaction = useCallback(async (
+    updatedTx: Transaction,
+    options: { silent?: boolean } = {}
+  ): Promise<boolean> => {
+    const { silent = false } = options;
+    const txId = updatedTx.id;
+    const existsInIncomes = incomesRef.current.some((i) => i.id === txId);
+    const isIncome = updatedTx.type === 'income' || existsInIncomes;
+    const baseEndpoint = isIncome ? '/api/incomes' : '/api/transactions';
+    const entityLabel = isIncome ? 'Receita' : 'Fatura';
+
+    try {
+      let payloadTx: Transaction = { ...updatedTx };
+
+      if (payloadTx.originalDate && payloadTx.originalDate !== payloadTx.date) {
+        const origDay = getDayFromDateString(payloadTx.originalDate);
+        const newDay = getDayFromDateString(payloadTx.date);
+        const dayChanged = origDay !== newDay;
+
+        if (!dayChanged) {
+          const parentSeriesId = isSeriesId(payloadTx.recurrence) ? payloadTx.recurrence : payloadTx.id;
+
+          const { originalDate: _od, originalCurrentInstallment: _oci, ...rest } = payloadTx;
+          const concreteTx: Transaction = {
+            ...rest,
+            type: isIncome ? 'income' : 'expense',
+            id: generateClientId('tx'),
+            isFixed: false,
+            totalInstallments: undefined,
+            recurrence: parentSeriesId,
+          };
+
+          const { response, bodyText, parsedBody } = await fetchJson(baseEndpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(concreteTx),
+          });
+
+          if (response.ok && typeof parsedBody === 'object' && parsedBody !== null) {
+            const savedTx = normalizeServerTransaction(
+              parsedBody as Record<string, unknown>,
+              isIncome ? 'income' : 'expense',
+              concreteTx.id
+            );
+            if (isIncome) {
+              setIncomes((prev) => [savedTx, ...prev].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+            } else {
+              setExpenses((prev) => [savedTx, ...prev].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+            }
+            if (!silent) showToastRef.current(`${entityLabel} atualizada com sucesso!`, 'success');
+            return true;
+          }
+
+          const serverSnippet = bodyText.slice(0, 180).replace(/\s+/g, ' ').trim();
+          if (!silent) showToastRef.current(`Falha ao salvar: ${serverSnippet}`, 'error');
+          return false;
+        }
+
+        // Quando o dia de vencimento mudou na projeção virtual, atualiza o dia na base preservando o isPaid editado
+        const { originalDate, originalCurrentInstallment, ...rest } = payloadTx;
+        payloadTx = {
+          ...rest,
+          date: setDayInDateString(originalDate, newDay),
+          currentInstallment: originalCurrentInstallment || payloadTx.currentInstallment,
+        };
+      }
+
+      const { response, bodyText, parsedBody } = await fetchJson(`${baseEndpoint}/${encodeURIComponent(txId)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...payloadTx, type: isIncome ? 'income' : 'expense' }),
+      });
+
+      if (response.ok && typeof parsedBody === 'object' && parsedBody !== null) {
+        const savedTx = normalizeServerTransaction(
+          parsedBody as Record<string, unknown>,
+          isIncome ? 'income' : 'expense',
+          txId
+        );
+        if (isIncome) {
+          setIncomes((prev) => prev.map((tx) => (tx.id === txId ? savedTx : tx)));
+        } else {
+          setExpenses((prev) => prev.map((tx) => (tx.id === txId ? savedTx : tx)));
+        }
+        if (!silent) showToastRef.current(`${entityLabel} atualizada com sucesso!`, 'success');
+        return true;
+      }
+
+      const serverSnippet = bodyText.slice(0, 180).replace(/\s+/g, ' ').trim();
+      console.error(`PUT ${baseEndpoint} failed:`, response.status, response.statusText, serverSnippet);
+      if (response.status === 401 || response.status === 403) {
+        if (!silent) showToastRef.current('Acesso negado. Faça login novamente.', 'error');
+        return false;
+      }
+      if (response.status === 503) {
+        if (!silent) showToastRef.current('Banco de dados indisponível no momento.', 'error');
+        return false;
+      }
+      const errMsg =
+        typeof parsedBody === 'object' && parsedBody !== null && 'error' in parsedBody
+          ? String((parsedBody as { error?: string }).error)
+          : `HTTP ${response.status}`;
+      if (!silent) showToastRef.current(`Falha ao atualizar: ${errMsg}`, 'error');
+      return false;
+    } catch (error) {
+      console.error(`Failed to update ${entityLabel.toLowerCase()}:`, error);
+      if (!silent) {
+        showToastRef.current(`Falha de rede ao atualizar: ${error instanceof Error ? error.message : String(error)}`, 'error');
+      }
+      return false;
+    }
+  }, [fetchJson]);
+
+  const handleDuplicateTransaction = useCallback(async (tx: Transaction) => {
+    const {
+      id: _id,
+      originalDate: _od,
+      originalCurrentInstallment: _oci,
+      ...rest
+    } = tx;
+    const duplicatedTx: Transaction = {
+      ...rest,
+      id: generateClientId('tx'),
+      description: `${tx.description} (Cópia)`,
+    };
+    await handleSaveTransaction(duplicatedTx);
+  }, [handleSaveTransaction]);
+
+  const handleDeleteTransaction = useCallback(async (id: string) => {
+    const isIncome = incomesRef.current.some((tx) => tx.id === id);
+    const baseEndpoint = isIncome ? '/api/incomes' : '/api/transactions';
+    const entityLabel = isIncome ? 'Receita' : 'Fatura';
+
+    try {
+      const { response } = await fetchJson(`${baseEndpoint}/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) {
+        if (response.status !== 401 && response.status !== 403) {
+          showToastRef.current(`Não foi possível excluir a ${entityLabel.toLowerCase()} no servidor.`, 'error');
+        }
+        return;
+      }
+    } catch (error) {
+      console.error('Backend delete network error:', error);
+      showToastRef.current(`Falha de rede ao excluir ${entityLabel.toLowerCase()}.`, 'error');
+      return;
+    }
+
+    const removeItem = (prev: Transaction[]) => {
+      const txToDelete = prev.find((tx) => tx.id === id);
+      if (!txToDelete) return prev.filter((tx) => tx.id !== id);
+      const rec = txToDelete.recurrence;
+      const baseId = isSeriesId(rec) ? rec : txToDelete.id;
+      return prev.filter((tx) => tx.id !== id && tx.id !== baseId && tx.recurrence !== baseId);
+    };
+
+    if (isIncome) setIncomes(removeItem);
+    else setExpenses(removeItem);
+    showToastRef.current(`${entityLabel} excluída com sucesso!`, 'success');
+  }, [fetchJson]);
+
+  const handleBulkDelete = useCallback(async (ids: string[]) => {
+    // Aceita tanto IDs puros quanto chaves compostas (`id__date`) e deduplica para o backend
+    const uniqueRawIds = Array.from(new Set(ids.map((k) => k.split('__')[0])));
+    const incomeIds = uniqueRawIds.filter((id) => incomesRef.current.some((tx) => tx.id === id));
+    const expenseIds = uniqueRawIds.filter((id) => !incomeIds.includes(id));
+
+    try {
+      const [expRes, incRes] = await Promise.all([
+        expenseIds.length > 0
+          ? fetchJson('/api/transactions/bulk', {
+              method: 'DELETE',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ ids: expenseIds }),
+            })
+          : Promise.resolve(null),
+        incomeIds.length > 0
+          ? fetchJson('/api/incomes/bulk', {
+              method: 'DELETE',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ ids: incomeIds }),
+            })
+          : Promise.resolve(null),
+      ]);
+
+      const expFailed = expRes && !expRes.response.ok;
+      const incFailed = incRes && !incRes.response.ok;
+      if (expFailed || incFailed) {
+        const status = expFailed ? expRes.response.status : incRes?.response.status;
+        if (status !== 401 && status !== 403) {
+          showToastRef.current('Falha ao excluir itens selecionados no servidor.', 'error');
+        }
+        return;
+      }
+    } catch (error) {
+      console.error('Backend bulk delete error:', error);
+      showToastRef.current('Falha de rede ao excluir itens selecionados.', 'error');
+      return;
+    }
+
+    const filterBatch = (prev: Transaction[], batchIds: string[]) => {
+      if (batchIds.length === 0) return prev;
+      const txsToDelete = prev.filter((tx) => batchIds.includes(tx.id));
+      const baseIds = new Set(
+        txsToDelete.map((tx) => (isSeriesId(tx.recurrence) ? tx.recurrence : tx.id))
+      );
+      const idsSet = new Set(batchIds);
+      return prev.filter(
+        (tx) => !idsSet.has(tx.id) && !baseIds.has(tx.id) && !(tx.recurrence && baseIds.has(tx.recurrence))
+      );
+    };
+
+    if (expenseIds.length > 0) setExpenses((prev) => filterBatch(prev, expenseIds));
+    if (incomeIds.length > 0) setIncomes((prev) => filterBatch(prev, incomeIds));
+
+    const label = incomeIds.length > 0 && expenseIds.length === 0 ? 'receitas' : 'faturas';
+    showToastRef.current(`${uniqueRawIds.length} ${label} excluídas com sucesso!`, 'success');
+  }, [fetchJson]);
+
+  const handleBulkUpdate = useCallback(async (keysOrIds: string[], updates: Partial<Transaction>) => {
+    try {
+      const selectedSet = new Set(keysOrIds);
+      const txsToUpdate = filteredTransactionsRef.current.filter(
+        (t) => selectedSet.has(getTransactionKey(t)) || selectedSet.has(t.id)
+      );
+      const virtualItems = txsToUpdate.filter((t) => t.originalDate && t.originalDate !== t.date);
+      const concreteExpenses = txsToUpdate.filter((t) => (!t.originalDate || t.originalDate === t.date) && t.type !== 'income');
+      const concreteIncomes = txsToUpdate.filter((t) => (!t.originalDate || t.originalDate === t.date) && t.type === 'income');
 
       const [expRes, incRes] = await Promise.all([
         concreteExpenses.length > 0
           ? fetchJson('/api/transactions/bulk', {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ ids: concreteExpenses.map(t => t.id), updates }),
+              body: JSON.stringify({ ids: concreteExpenses.map((t) => t.id), updates }),
             })
           : Promise.resolve(null),
         concreteIncomes.length > 0
           ? fetchJson('/api/incomes/bulk', {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ ids: concreteIncomes.map(t => t.id), updates }),
+              body: JSON.stringify({ ids: concreteIncomes.map((t) => t.id), updates }),
             })
           : Promise.resolve(null),
       ]);
@@ -599,16 +643,16 @@ export function useTransactions({
 
       if (concreteExpenses.length > 0) {
         if (expRes && expRes.response.ok) {
-          const expIdSet = new Set(concreteExpenses.map(t => t.id));
-          setExpenses(prev => prev.map(tx => expIdSet.has(tx.id) ? { ...tx, ...updates } : tx));
+          const expIdSet = new Set(concreteExpenses.map((t) => t.id));
+          setExpenses((prev) => prev.map((tx) => (expIdSet.has(tx.id) ? { ...tx, ...updates } : tx)));
         } else {
           failedCount += concreteExpenses.length;
         }
       }
       if (concreteIncomes.length > 0) {
         if (incRes && incRes.response.ok) {
-          const incIdSet = new Set(concreteIncomes.map(t => t.id));
-          setIncomes(prev => prev.map(tx => incIdSet.has(tx.id) ? { ...tx, ...updates } : tx));
+          const incIdSet = new Set(concreteIncomes.map((t) => t.id));
+          setIncomes((prev) => prev.map((tx) => (incIdSet.has(tx.id) ? { ...tx, ...updates } : tx)));
         } else {
           failedCount += concreteIncomes.length;
         }
@@ -620,23 +664,26 @@ export function useTransactions({
       }
 
       const updatedCount = txsToUpdate.length - failedCount;
-      const allIncomes = txsToUpdate.length > 0 && txsToUpdate.every(t => t.type === 'income');
+      const allIncomes = txsToUpdate.length > 0 && txsToUpdate.every((t) => t.type === 'income');
       const entityPlural = allIncomes ? 'receitas' : 'faturas';
 
       if (failedCount === 0) {
-        showToast(`${updatedCount} ${entityPlural} atualizadas!`, 'success');
+        showToastRef.current(`${updatedCount} ${entityPlural} atualizadas!`, 'success');
       } else if (updatedCount > 0) {
-        showToast(`${updatedCount} ${entityPlural} atualizadas (${failedCount} falharam).`, 'error');
+        showToastRef.current(`${updatedCount} ${entityPlural} atualizadas (${failedCount} falharam).`, 'error');
       } else {
-        showToast('Falha ao atualizar itens selecionados.', 'error');
+        showToastRef.current('Falha ao atualizar itens selecionados.', 'error');
       }
     } catch {
-      showToast('Falha ao atualizar itens selecionados.', 'error');
+      showToastRef.current('Falha ao atualizar itens selecionados.', 'error');
     }
-  };
+  }, [fetchJson, handleUpdateTransaction]);
 
-  const handleBulkChangeDueDay = async (ids: string[], targetDay: number) => {
-    const txsToChange = filteredTransactions.filter(t => ids.includes(t.id));
+  const handleBulkChangeDueDay = useCallback(async (keysOrIds: string[], targetDay: number) => {
+    const selectedSet = new Set(keysOrIds);
+    const txsToChange = filteredTransactionsRef.current.filter(
+      (t) => selectedSet.has(getTransactionKey(t)) || selectedSet.has(t.id)
+    );
     if (txsToChange.length === 0) return;
 
     let successCount = 0;
@@ -649,57 +696,64 @@ export function useTransactions({
     }
 
     const dayLabel = String(targetDay).padStart(2, '0');
-    const allIncomes = txsToChange.every(t => t.type === 'income');
+    const allIncomes = txsToChange.every((t) => t.type === 'income');
     const entityPlural = allIncomes ? 'receitas' : 'faturas';
     if (successCount === txsToChange.length) {
-      showToast(`Vencimento alterado para o dia ${dayLabel} em ${successCount} ${entityPlural}!`, 'success');
+      showToastRef.current(`Vencimento alterado para o dia ${dayLabel} em ${successCount} ${entityPlural}!`, 'success');
     } else if (successCount > 0) {
-      showToast(`Vencimento atualizado em ${successCount} de ${txsToChange.length} ${entityPlural}.`, 'error');
+      showToastRef.current(`Vencimento atualizado em ${successCount} de ${txsToChange.length} ${entityPlural}.`, 'error');
     } else {
-      showToast('Não foi possível alterar o vencimento dos itens selecionados.', 'error');
+      showToastRef.current('Não foi possível alterar o vencimento dos itens selecionados.', 'error');
     }
-  };
+  }, [handleUpdateTransaction]);
 
-  const handleRenameFolder = async (oldName: string, newName: string) => {
+  const handleRenameFolder = useCallback(async (oldName: string, newName: string) => {
     const cleanOld = oldName.trim();
     const cleanNew = newName.trim();
     if (!cleanOld || !cleanNew || cleanOld === cleanNew) return;
 
-    await renameFolderOnServer(cleanOld, cleanNew);
-    setExpenses(prev => prev.map(tx => tx.group === cleanOld ? { ...tx, group: cleanNew } : tx));
-    setIncomes(prev => prev.map(tx => tx.group === cleanOld ? { ...tx, group: cleanNew } : tx));
-    showToast(`Pasta renomeada para "${cleanNew}"!`, 'success');
-  };
+    const ok = await renameFolderOnServer(cleanOld, cleanNew);
+    if (!ok) {
+      showToastRef.current('Não foi possível renomear a pasta no servidor.', 'error');
+      return;
+    }
+    setExpenses((prev) => prev.map((tx) => (tx.group === cleanOld ? { ...tx, group: cleanNew } : tx)));
+    setIncomes((prev) => prev.map((tx) => (tx.group === cleanOld ? { ...tx, group: cleanNew } : tx)));
+    showToastRef.current(`Pasta renomeada para "${cleanNew}"!`, 'success');
+  }, []);
 
-  const handleDeleteFolder = async (name: string) => {
+  const handleDeleteFolder = useCallback(async (name: string) => {
     const clean = name.trim();
     if (!clean) return;
 
-    await deleteFolderOnServer(clean);
-    setExpenses(prev => prev.map(tx => tx.group === clean ? { ...tx, group: undefined } : tx));
-    setIncomes(prev => prev.map(tx => tx.group === clean ? { ...tx, group: undefined } : tx));
-    showToast(`Pasta "${clean}" removida.`, 'success');
-  };
+    const ok = await deleteFolderOnServer(clean);
+    if (!ok) {
+      showToastRef.current('Não foi possível excluir a pasta no servidor.', 'error');
+      return;
+    }
+    setExpenses((prev) => prev.map((tx) => (tx.group === clean ? { ...tx, group: undefined } : tx)));
+    setIncomes((prev) => prev.map((tx) => (tx.group === clean ? { ...tx, group: undefined } : tx)));
+    showToastRef.current(`Pasta "${clean}" removida.`, 'success');
+  }, []);
 
-  // Só soma uma receita quando ela "vencer" na data de vencimento (ou se já foi marcada como recebida)
   const currentMonthIncome = useMemo(() => {
-    return filteredIncomes
-      .filter(tx => isIncomeDue(tx))
-      .reduce((acc, tx) => acc + (tx.amount || 0), 0);
-  }, [filteredIncomes]);
-
-  // Receitas agendadas para o mês que ainda não venceram
-  const currentMonthPendingIncome = useMemo(() => {
-    return filteredIncomes
-      .filter(tx => !isIncomeDue(tx))
-      .reduce((acc, tx) => acc + (tx.amount || 0), 0);
+    return Number(
+      filteredIncomes
+        .filter((tx) => isIncomeDue(tx))
+        .reduce((acc, tx) => acc + (tx.amount || 0), 0)
+        .toFixed(2)
+    );
   }, [filteredIncomes]);
 
   const currentMonthExpense = useMemo(() => {
-    return filteredExpenses.reduce((acc, tx) => acc + (tx.amount || 0), 0);
+    return Number(
+      filteredExpenses
+        .reduce((acc, tx) => acc + (tx.amount || 0), 0)
+        .toFixed(2)
+    );
   }, [filteredExpenses]);
 
-  const currentMonthBalance = currentMonthIncome - currentMonthExpense;
+  const currentMonthBalance = Number((currentMonthIncome - currentMonthExpense).toFixed(2));
 
   const previousMonthsAverageExpense = useMemo(() => {
     let totalPrevious = 0;
@@ -713,33 +767,13 @@ export function useTransactions({
       totalPrevious += monthTotal;
     }
 
-    return totalPrevious / monthsToCheck;
+    return Number((totalPrevious / monthsToCheck).toFixed(2));
   }, [expenses, selectedMonth, selectedYear]);
-
-  const diffPercentage = previousMonthsAverageExpense > 0
-    ? ((currentMonthExpense - previousMonthsAverageExpense) / previousMonthsAverageExpense) * 100
-    : 0;
-
-  const isHigherThanAverage = currentMonthExpense > previousMonthsAverageExpense;
-
-  const categoryTotals = useMemo(() => {
-    const totals: Record<string, number> = {};
-    filteredExpenses.forEach(tx => {
-      const cat = tx.category || 'outros';
-      totals[cat] = (totals[cat] || 0) + (tx.amount || 0);
-    });
-    return Object.entries(totals).sort(([, a], [, b]) => b - a);
-  }, [filteredExpenses]);
 
   return {
     transactions,
-    expenses,
-    incomes,
-    setExpenses,
-    setIncomes,
     isLoading,
     isDatabaseConnected,
-    fetchJson,
     handleSaveTransaction,
     handleUpdateTransaction,
     handleDuplicateTransaction,
@@ -753,12 +787,8 @@ export function useTransactions({
     filteredExpenses,
     filteredIncomes,
     currentMonthIncome,
-    currentMonthPendingIncome,
     currentMonthExpense,
     currentMonthBalance,
     previousMonthsAverageExpense,
-    diffPercentage,
-    isHigherThanAverage,
-    categoryTotals,
   };
 }

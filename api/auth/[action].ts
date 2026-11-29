@@ -1,44 +1,43 @@
-import type { IncomingMessage, ServerResponse } from 'http';
-import crypto from 'crypto';
-import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
-import { connectDB, parseRequestBody } from '../_lib/transactions.js';
-import { UserModel, authenticateToken, getJwtSecret, getOwnerEmail, isOwnerEmail } from '../_lib/auth.js';
-import { sendPasswordResetEmail } from '../_lib/emailService.js';
-import { sanitizeProfilePayload } from '../_lib/validators.js';
+import { connectDB, parseRequestBody } from '../_lib/db.js';
+import { authenticateToken } from '../_lib/auth.js';
+import {
+  checkServerlessRateLimit,
+  getQueryParam,
+  handleOptionsPreflight,
+  sendInternalError,
+  type VercelLikeRequest,
+  type VercelLikeResponse,
+} from '../_lib/http.js';
+import {
+  forgotPasswordService,
+  loginService,
+  resetPasswordService,
+  updateProfileService,
+  verifyUserService,
+} from '../_lib/services.js';
 
-type VercelLikeResponse = {
-  status: (code: number) => VercelLikeResponse;
-  json: (data: unknown) => void;
-};
-
-function extractAction(req: IncomingMessage & { query?: Record<string, string | string[]> }): string {
-  const queryAction = req.query?.action;
-  if (typeof queryAction === 'string' && queryAction.trim()) {
-    return queryAction.trim().toLowerCase();
-  }
-  if (Array.isArray(queryAction) && queryAction[0]) {
-    return queryAction[0].trim().toLowerCase();
-  }
-  const cleanUrl = (req.url || '').split('?')[0];
-  const parts = cleanUrl.split('/').filter(Boolean);
-  return (parts[parts.length - 1] || '').toLowerCase();
-}
-
-export default async function handler(
-  req: IncomingMessage & { method?: string; body?: unknown; query?: Record<string, string | string[]> },
-  res: ServerResponse & {
-    status: (code: number) => VercelLikeResponse;
-    json: (data: unknown) => void;
-  } & VercelLikeResponse
-) {
+export default async function handler(req: VercelLikeRequest, res: VercelLikeResponse) {
   try {
-    const method = (req.method || 'GET').toUpperCase();
-    const action = extractAction(req);
+    if (handleOptionsPreflight(req, res, 'GET,POST,PUT,PATCH,OPTIONS')) return;
 
-    if (method === 'OPTIONS') {
-      res.setHeader('Allow', 'GET,POST,PUT,PATCH,OPTIONS');
-      return res.status(204).json(null);
+    const method = (req.method || 'GET').toUpperCase();
+    const action = getQueryParam(req, 'action') || (req.url || '').split('?')[0].split('/').pop() || '';
+
+    if (action === 'register') {
+      return res.status(403).json({
+        error: 'Cadastro de novos usuários desativado. Acesso restrito ao proprietário.',
+      });
+    }
+
+    // Rate limiting em memória nas rotas públicas de autenticação na Vercel
+    if (action === 'login' || action === 'forgot-password' || action === 'reset-password') {
+      const rl = checkServerlessRateLimit(req, `auth:${action}`, 30, 15 * 60 * 1000);
+      if (!rl.allowed) {
+        if (rl.retryAfterSec) res.setHeader('Retry-After', String(rl.retryAfterSec));
+        return res.status(429).json({
+          error: 'Muitas tentativas de autenticação. Por favor, aguarde alguns minutos.',
+        });
+      }
     }
 
     const connected = await connectDB();
@@ -46,228 +45,45 @@ export default async function handler(
       return res.status(503).json({ error: 'Banco de dados desconectado' });
     }
 
-    // 1. LOGIN
-    if (action === 'login') {
-      if (method !== 'POST') {
-        res.setHeader('Allow', 'POST,OPTIONS');
-        return res.status(405).json({ error: 'Method not allowed' });
-      }
-
-      if (!getOwnerEmail()) {
-        return res.status(503).json({ error: 'Acesso bloqueado: OWNER_EMAIL não configurado no servidor.' });
-      }
-
-      const payload: any = parseRequestBody(req.body);
-      let { email, password, rememberMe } = payload || {};
-      if (!email || !password) {
-        return res.status(400).json({ error: 'Email e senha são obrigatórios' });
-      }
-
-      email = String(email).trim().toLowerCase();
-      if (!isOwnerEmail(email)) {
-        return res.status(403).json({ error: 'Acesso restrito ao proprietário desta conta.' });
-      }
-
-      const user = await UserModel.findOne({ email });
-      if (!user) {
-        return res.status(401).json({ error: 'E-mail ou senha incorretos' });
-      }
-
-      const isMatch = await bcrypt.compare(password, user.password);
-      if (!isMatch) {
-        return res.status(401).json({ error: 'E-mail ou senha incorretos' });
-      }
-
-      const expiresIn = rememberMe === false ? '12h' : '30d';
-      const token = jwt.sign({ userId: user._id, email: user.email }, getJwtSecret(), { expiresIn });
-      return res.status(200).json({ token, user: user.toJSON() });
+    if (action === 'login' && method === 'POST') {
+      const result = await loginService(parseRequestBody(req.body));
+      return res.status(result.status).json(result.body);
     }
 
-    // 2. REGISTER (Desativado — acesso exclusivo do proprietário)
-    if (action === 'register') {
-      return res.status(403).json({
-        error: 'Cadastro de novos usuários desativado. Acesso restrito ao proprietário.',
-      });
+    if (action === 'verify' && method === 'GET') {
+      const payload = authenticateToken(req);
+      if (!payload) return res.status(401).json({ error: 'Não autorizado' });
+      const result = await verifyUserService(payload);
+      return res.status(result.status).json(result.body);
     }
 
-    // 3. VERIFY TOKEN
-    if (action === 'verify') {
-      if (method !== 'GET') {
-        res.setHeader('Allow', 'GET,OPTIONS');
-        return res.status(405).json({ error: 'Method not allowed' });
-      }
-
-      const userPayload = authenticateToken(req);
-      if (!userPayload) {
-        return res.status(401).json({ error: 'Unauthorized' });
-      }
-
-      const user = await UserModel.findById(userPayload.userId);
-      if (!user || !isOwnerEmail(user.email)) {
-        return res.status(403).json({ error: 'Acesso não autorizado' });
-      }
-
-      return res.status(200).json({ user: user.toJSON() });
-    }
-
-    // 4. PROFILE
     if (action === 'profile') {
-      const userPayload = authenticateToken(req);
-      if (!userPayload) {
-        return res.status(401).json({ error: 'Unauthorized' });
-      }
+      const payload = authenticateToken(req);
+      if (!payload) return res.status(401).json({ error: 'Não autorizado' });
 
       if (method === 'GET') {
-        const user = await UserModel.findById(userPayload.userId);
-        if (!user || !isOwnerEmail(user.email)) return res.status(403).json({ error: 'Acesso não autorizado' });
-        return res.status(200).json({ user: user.toJSON() });
+        const result = await verifyUserService(payload);
+        return res.status(result.status).json(result.body);
       }
-
       if (method === 'PUT' || method === 'PATCH') {
-        const existingUser = await UserModel.findById(userPayload.userId).select('email');
-        if (!existingUser || !isOwnerEmail(existingUser.email)) {
-          return res.status(403).json({ error: 'Acesso restrito ao proprietário desta conta.' });
-        }
-
-        const body: any = parseRequestBody(req.body);
-        const { data: updateData, error: validationErr } = sanitizeProfilePayload(body || {});
-        if (validationErr || !updateData) {
-          return res.status(400).json({ error: validationErr || 'Dados de perfil inválidos' });
-        }
-
-        const user = await UserModel.findByIdAndUpdate(
-          userPayload.userId,
-          { $set: updateData },
-          { returnDocument: 'after', runValidators: true }
-        );
-
-        if (!user) return res.status(404).json({ error: 'Usuário não encontrado' });
-
-        return res.status(200).json({
-          success: true,
-          message: 'Perfil atualizado com sucesso!',
-          user: user.toJSON(),
-        });
+        const result = await updateProfileService(payload, parseRequestBody(req.body));
+        return res.status(result.status).json(result.body);
       }
-
-      res.setHeader('Allow', 'GET,PUT,PATCH,OPTIONS');
       return res.status(405).json({ error: 'Method not allowed' });
     }
 
-    // 5. FORGOT PASSWORD
-    if (action === 'forgot-password') {
-      if (method !== 'POST') {
-        res.setHeader('Allow', 'POST,OPTIONS');
-        return res.status(405).json({ error: 'Method not allowed' });
-      }
-
-      if (!getOwnerEmail()) {
-        return res.status(503).json({ error: 'Acesso bloqueado: OWNER_EMAIL não configurado no servidor.' });
-      }
-
-      const payload: any = parseRequestBody(req.body);
-      let { email } = payload || {};
-      if (!email) return res.status(400).json({ error: 'O e-mail é obrigatório' });
-
-      email = String(email).trim().toLowerCase();
-      if (!isOwnerEmail(email)) {
-        return res.status(403).json({ error: 'Acesso restrito ao proprietário desta conta.' });
-      }
-
-      const user = await UserModel.findOne({ email });
-      if (!user) {
-        return res.status(404).json({ error: 'Não encontramos nenhuma conta com este e-mail' });
-      }
-
-      const resetCode = crypto.randomInt(100000, 1000000).toString();
-      user.resetCode = resetCode;
-      user.resetCodeExpires = new Date(Date.now() + 15 * 60 * 1000);
-      await user.save();
-
-      const emailResult = await sendPasswordResetEmail(email, resetCode);
-      if (!emailResult.success) {
-        return res.status(502).json({
-          error: `Falha no envio de e-mail: ${emailResult.error || 'Não foi possível conectar ao servidor de e-mail'}`,
-          emailSent: false,
-        });
-      }
-
-      return res.status(200).json({
-        message: 'Código de verificação enviado para o seu e-mail! Verifique sua caixa de entrada e spam.',
-        emailSent: true,
-        provider: emailResult.provider,
-      });
+    if (action === 'forgot-password' && method === 'POST') {
+      const result = await forgotPasswordService(parseRequestBody(req.body));
+      return res.status(result.status).json(result.body);
     }
 
-    // 6. RESET PASSWORD
-    if (action === 'reset-password') {
-      if (method !== 'POST') {
-        res.setHeader('Allow', 'POST,OPTIONS');
-        return res.status(405).json({ error: 'Method not allowed' });
-      }
-
-      if (!getOwnerEmail()) {
-        return res.status(503).json({ error: 'Acesso bloqueado: OWNER_EMAIL não configurado no servidor.' });
-      }
-
-      const payload: any = parseRequestBody(req.body);
-      let { email, code, newPassword } = payload || {};
-
-      if (!email || !code || !newPassword) {
-        return res.status(400).json({ error: 'E-mail, código e nova senha são obrigatórios' });
-      }
-
-      email = String(email).trim().toLowerCase();
-      code = String(code).trim();
-
-      if (!isOwnerEmail(email)) {
-        return res.status(403).json({ error: 'Acesso restrito ao proprietário desta conta.' });
-      }
-
-      if (typeof newPassword !== 'string' || newPassword.length < 6) {
-        return res.status(400).json({ error: 'A nova senha deve ter no mínimo 6 caracteres' });
-      }
-
-      const user = await UserModel.findOne({ email });
-      if (!user) {
-        return res.status(404).json({ error: 'Usuário não encontrado' });
-      }
-
-      const storedCode = user.resetCode || '';
-      const storedBuf = Buffer.from(storedCode, 'utf8');
-      const providedBuf = Buffer.from(code, 'utf8');
-      const codesMatch =
-        storedBuf.length > 0 &&
-        storedBuf.length === providedBuf.length &&
-        crypto.timingSafeEqual(storedBuf, providedBuf);
-
-      if (!codesMatch) {
-        return res.status(400).json({ error: 'Código de recuperação inválido ou incorreto' });
-      }
-
-      if (!user.resetCodeExpires || new Date() > user.resetCodeExpires) {
-        return res.status(400).json({ error: 'Código de recuperação expirado. Solicite um novo código.' });
-      }
-
-      user.password = await bcrypt.hash(newPassword, 12);
-      user.resetCode = undefined;
-      user.resetCodeExpires = undefined;
-      await user.save();
-
-      const token = jwt.sign({ userId: user._id, email: user.email }, getJwtSecret(), { expiresIn: '7d' });
-      return res.status(200).json({
-        message: 'Senha redefinida com sucesso!',
-        token,
-        user: user.toJSON(),
-      });
+    if (action === 'reset-password' && method === 'POST') {
+      const result = await resetPasswordService(parseRequestBody(req.body));
+      return res.status(result.status).json(result.body);
     }
 
-    return res.status(404).json({ error: `Auth action '${action}' not found` });
-  } catch (error: any) {
-    console.error('[auth/[action]] Fatal Error:', error);
-    return res.status(500).json({
-      error: 'Erro interno no servidor',
-      details: error?.message || 'Erro desconhecido',
-    });
+    return res.status(404).json({ error: 'Auth endpoint not found' });
+  } catch (error) {
+    return sendInternalError(res, 'auth', error);
   }
 }

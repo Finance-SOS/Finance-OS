@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Trash2 } from 'lucide-react';
 
 interface DeleteConfirmModalProps {
@@ -18,29 +18,54 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
   onCancel,
   onConfirm,
 }) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCancel();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onCancel]);
+
   if (!isOpen) return null;
 
   const isBulk = typeof count === 'number' && count > 1;
-  const capitalized = entityLabel === 'receita' ? (isBulk ? 'Receitas' : 'Receita') : (isBulk ? 'Faturas' : 'Fatura');
+  const capitalized =
+    entityLabel === 'receita' ? (isBulk ? 'Receitas' : 'Receita') : isBulk ? 'Faturas' : 'Fatura';
   const pluralLabel = entityLabel === 'receita' ? 'receitas' : 'faturas';
+  const resolvedDescription = itemDescription.trim() || `${entityLabel} selecionada`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs transition-colors">
-      <div className="bg-white dark:bg-[#13151a] border-t sm:border border-zinc-200 dark:border-[#242730] rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-6 max-w-sm w-full relative animate-in fade-in zoom-in-95 duration-200 shadow-2xl">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="delete-confirm-title"
+      onClick={onCancel}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs transition-colors"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white dark:bg-[#13151a] border-t sm:border border-zinc-200 dark:border-[#242730] rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-6 max-w-sm w-full relative animate-in fade-in zoom-in-95 duration-200 shadow-2xl"
+      >
         <div className="w-11 h-11 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center border border-rose-500/20 mb-4">
           <Trash2 className="w-5 h-5 stroke-2" />
         </div>
-        <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 mb-1.5">Confirmar exclusão</h3>
+        <h3 id="delete-confirm-title" className="text-base font-semibold text-zinc-900 dark:text-zinc-100 mb-1.5">
+          Confirmar exclusão
+        </h3>
         <p className="text-zinc-600 dark:text-zinc-400 text-xs font-normal mb-6 leading-relaxed">
           {isBulk ? (
             <>
               Tem certeza que deseja excluir{' '}
-              <b className="text-zinc-900 dark:text-zinc-100 font-semibold">{count} {pluralLabel}</b> selecionadas? Esta ação não pode ser desfeita.
+              <b className="text-zinc-900 dark:text-zinc-100 font-semibold">
+                {count} {pluralLabel}
+              </b>{' '}
+              selecionadas? Esta ação não pode ser desfeita.
             </>
           ) : (
             <>
               Tem certeza que deseja excluir a {entityLabel}{' '}
-              <b className="text-zinc-900 dark:text-zinc-100 font-semibold">{itemDescription}</b>? Esta ação não pode ser desfeita.
+              <b className="text-zinc-900 dark:text-zinc-100 font-semibold">{resolvedDescription}</b>? Esta ação não pode ser desfeita.
             </>
           )}
         </p>

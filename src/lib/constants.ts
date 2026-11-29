@@ -70,7 +70,7 @@ export const categoryKeywords: Record<string, string[]> = {
 
 export const APP_INFO = {
   name: 'Finanças Pessoal',
-  version: '2.5.0',
+  version: '2.6.0',
   build: '2026.10',
   releaseName: 'Titanium',
   releaseDate: 'Outubro de 2026',

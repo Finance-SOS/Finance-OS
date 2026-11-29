@@ -28,9 +28,14 @@ import {
 interface NotesWidgetProps {
   isOpen?: boolean;
   onClose?: () => void;
+  hideFab?: boolean;
 }
 
-export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClose }: NotesWidgetProps = {}) {
+export function NotesWidget({
+  isOpen: controlledIsOpen,
+  onClose: controlledOnClose,
+  hideFab = false,
+}: NotesWidgetProps = {}) {
   const [internalIsOpen, setInternalIsOpen] = useState(false);
   const isOpen = controlledIsOpen !== undefined ? controlledIsOpen : internalIsOpen;
   const setIsOpen = (open: boolean) => {
@@ -41,6 +46,8 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
   };
 
   const [notes, setNotes] = useState<FinancialNote[]>(() => getStoredNotes());
+  const notesRef = useRef(notes);
+  notesRef.current = notes;
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<'all' | 'pinned' | NoteColor>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -48,11 +55,18 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
   const [activeColorPickerId, setActiveColorPickerId] = useState<string | null>(null);
   const updateTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const pendingUpdatesRef = useRef<Record<string, Partial<FinancialNote>>>({});
+  const pendingDeletesRef = useRef<Set<string>>(new Set());
   const idMapRef = useRef<Record<string, string>>({});
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Sync with storage and server on mount & session changes
   useEffect(() => {
-    const syncNotes = () => {
+    const resetRefsAndSync = () => {
+      Object.values(updateTimersRef.current).forEach(clearTimeout);
+      updateTimersRef.current = {};
+      pendingUpdatesRef.current = {};
+      pendingDeletesRef.current.clear();
+      idMapRef.current = {};
       fetchNotesFromDatabase().then((fetched) => {
         if (Array.isArray(fetched)) {
           setNotes(fetched);
@@ -60,10 +74,10 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
       });
     };
 
-    syncNotes();
+    resetRefsAndSync();
 
     const handleExternalToggle = () => {
-      setInternalIsOpen(prev => {
+      setInternalIsOpen((prev) => {
         const next = !prev;
         if (!next && controlledOnClose) {
           controlledOnClose();
@@ -72,9 +86,10 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
       });
     };
 
-    const handleStorageUpdate = (e: any) => {
-      if (e.detail) {
-        setNotes(e.detail);
+    const handleStorageUpdate = (e: Event) => {
+      const custom = e as CustomEvent<FinancialNote[] | undefined>;
+      if (custom.detail) {
+        setNotes(custom.detail);
       } else {
         setNotes(getStoredNotes());
       }
@@ -82,13 +97,14 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
 
     window.addEventListener('toggle-notes', handleExternalToggle);
     window.addEventListener('financial-notes-updated', handleStorageUpdate);
-    window.addEventListener('session-updated', syncNotes);
+    window.addEventListener('session-updated', resetRefsAndSync);
 
     return () => {
       window.removeEventListener('toggle-notes', handleExternalToggle);
       window.removeEventListener('financial-notes-updated', handleStorageUpdate);
-      window.removeEventListener('session-updated', syncNotes);
+      window.removeEventListener('session-updated', resetRefsAndSync);
       Object.values(updateTimersRef.current).forEach(clearTimeout);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     };
   }, [controlledOnClose]);
 
@@ -126,30 +142,34 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
       updatedAt: new Date().toISOString(),
     };
 
-    const nextList = [newNote, ...notes];
+    const nextList = [newNote, ...notesRef.current];
     saveAndSyncNotes(nextList);
 
-    // Sync to DB in background
-    createNoteInDatabase(newNote).then(saved => {
+    createNoteInDatabase(newNote).then((saved) => {
       if (saved && saved.id) {
+        // Se o usuário excluiu a nota enquanto o POST estava em andamento, exclui no servidor
+        if (pendingDeletesRef.current.has(tempId)) {
+          pendingDeletesRef.current.delete(tempId);
+          delete pendingUpdatesRef.current[tempId];
+          deleteNoteFromDatabase(saved.id);
+          return;
+        }
         idMapRef.current[tempId] = saved.id;
         const queued = pendingUpdatesRef.current[tempId];
         if (queued) {
           delete pendingUpdatesRef.current[tempId];
           updateNoteInDatabase(saved.id, queued);
         }
-        setNotes(prev => {
-          const withRealId = prev.map(n => n.id === tempId ? { ...n, id: saved.id } : n);
-          saveStoredNotes(withRealId);
-          return withRealId;
-        });
+        const withRealId = notesRef.current.map((n) => (n.id === tempId ? { ...n, id: saved.id } : n));
+        setNotes(withRealId);
+        saveStoredNotes(withRealId);
       }
     });
   };
 
   // Update note (debounced DB sync)
   const handleUpdateNote = (id: string, updates: Partial<FinancialNote>) => {
-    const updated = notes.map(n => {
+    const updated = notesRef.current.map((n) => {
       if (n.id === id) {
         return {
           ...n,
@@ -197,20 +217,27 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
       delete updateTimersRef.current[resolvedId];
     }
     delete pendingUpdatesRef.current[resolvedId];
-    const remaining = notes.filter(n => n.id !== id);
+    const remaining = notesRef.current.filter((n) => n.id !== id);
     saveAndSyncNotes(remaining);
-    if (!resolvedId.startsWith('note-')) {
+    if (resolvedId.startsWith('note-')) {
+      pendingDeletesRef.current.add(resolvedId);
+    } else {
       deleteNoteFromDatabase(resolvedId);
     }
     setDeleteConfirmId(null);
   };
 
   // Copy note content
-  const handleCopyNote = (note: FinancialNote) => {
+  const handleCopyNote = async (note: FinancialNote) => {
     const textToCopy = `${note.title ? `${note.title}\n\n` : ''}${note.content}`;
-    navigator.clipboard.writeText(textToCopy);
-    setCopiedId(note.id);
-    setTimeout(() => setCopiedId(null), 2000);
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      setCopiedId(note.id);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopiedId(null), 2000);
+    } catch {
+      // Clipboard blocked or unavailable
+    }
   };
 
   // Filter notes
@@ -239,34 +266,39 @@ export function NotesWidget({ isOpen: controlledIsOpen, onClose: controlledOnClo
 
   return (
     <>
-      {/* Floating Action Button (Desktop only — on mobile it lives in the top Header) */}
-      <div className="hidden lg:block fixed bottom-20 right-6 z-40">
-        <button
-          type="button"
-          onClick={() => setIsOpen(!isOpen)}
-          className={`w-11 h-11 rounded-xl flex items-center justify-center transition-colors shadow-md cursor-pointer relative border ${
-            isOpen 
-              ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100' 
-              : 'bg-white dark:bg-[#161920] text-zinc-700 dark:text-zinc-200 border-zinc-200 dark:border-[#2a2d37] hover:bg-zinc-50 dark:hover:bg-[#1e222b]'
-          }`}
-          title="Bloco de Notas (O)"
-          aria-label="Abrir Bloco de Notas"
-        >
-          <StickyNote className="w-4.5 h-4.5 stroke-[2]" />
-          
-          {/* Badge count */}
-          {notes.length > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 px-1 min-w-4.5 h-4.5 rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[10px] font-semibold flex items-center justify-center border border-white dark:border-[#0b0c0f]">
-              {notes.length}
-            </span>
-          )}
-        </button>
-      </div>
+      {!hideFab && (
+        <div className="hidden lg:block fixed bottom-20 right-6 z-40">
+          <button
+            type="button"
+            onClick={() => setIsOpen(!isOpen)}
+            className={`w-11 h-11 rounded-xl flex items-center justify-center transition-colors shadow-md cursor-pointer relative border ${
+              isOpen
+                ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100'
+                : 'bg-white dark:bg-[#161920] text-zinc-700 dark:text-zinc-200 border-zinc-200 dark:border-[#2a2d37] hover:bg-zinc-50 dark:hover:bg-[#1e222b]'
+            }`}
+            title="Bloco de Notas"
+            aria-label="Abrir Bloco de Notas"
+          >
+            <StickyNote className="w-4.5 h-4.5 stroke-[2]" />
+
+            {notes.length > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 px-1 min-w-4.5 h-4.5 rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[10px] font-semibold flex items-center justify-center border border-white dark:border-[#0b0c0f]">
+                {notes.length}
+              </span>
+            )}
+          </button>
+        </div>
+      )}
 
       {/* Slide-over / Bottom Sheet Modal */}
       <AnimatePresence>
         {isOpen && (
-          <div className="fixed inset-0 z-50 pointer-events-none flex items-end sm:items-center justify-end sm:p-6 p-0">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Bloco de Notas Financeiras"
+            className="fixed inset-0 z-50 pointer-events-none flex items-end sm:items-center justify-end sm:p-6 p-0"
+          >
             {/* Backdrop on mobile for focus */}
             <motion.div
               initial={{ opacity: 0 }}

@@ -3,9 +3,11 @@ import { AppPreferences } from '../../../lib/settings';
 import { SessionInfo, formatDuration, formatTimeAgo } from '../../../lib/session';
 import { ShieldCheck, Activity, LogOut, Clock, Timer } from 'lucide-react';
 
+import type { UserProfile } from '../../../types';
+
 interface SegurancaTabProps {
   sessionInfo: SessionInfo;
-  currentUser: any;
+  currentUser: UserProfile | null;
   preferences: AppPreferences;
   updatePreferences: (prefs: Partial<AppPreferences>) => void;
   setHasUnsavedChanges: (hasChanges: boolean) => void;
@@ -185,7 +187,7 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
                 className={`py-2.5 px-2 text-xs font-semibold rounded-xl transition-all cursor-pointer border text-center ${
                   preferences.sessionWarningSeconds === opt.value
                     ? 'bg-indigo-600 text-white shadow-md'
-                    : 'bg-zinc-50 dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-zinc-700 dark:text-zinc-300 hover:bg-white'
+                    : 'bg-zinc-50 dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-zinc-700 dark:text-zinc-300 hover:bg-white dark:hover:bg-[#262a35]'
                 }`}
               >
                 {opt.label}
@@ -227,7 +229,7 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
                 className={`py-2.5 px-1.5 text-xs font-semibold rounded-xl transition-all cursor-pointer border text-center ${
                   preferences.maxSessionHours === opt.value
                     ? 'bg-indigo-600 text-white shadow-md'
-                    : 'bg-zinc-50 dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-zinc-700 dark:text-zinc-300 hover:bg-white'
+                    : 'bg-zinc-50 dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-zinc-700 dark:text-zinc-300 hover:bg-white dark:hover:bg-[#262a35]'
                 }`}
               >
                 {opt.label}

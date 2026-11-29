@@ -1,35 +1,37 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 
-let cachedPromise: Promise<typeof mongoose> | null = (global as any).mongoosePromise || null;
+// Carrega .env primeiro e permite que .env.local sobrescreva localmente (precedência padrão)
+let envLoaded = false;
+function loadEnvOnce() {
+  if (envLoaded) return;
+  envLoaded = true;
+  if (process.env.VERCEL !== '1') {
+    dotenv.config();
+    dotenv.config({ path: '.env.local', override: true });
+  }
+}
+
+const globalWithMongoose = globalThis as typeof globalThis & {
+  mongoosePromise?: Promise<typeof mongoose | null> | null;
+};
+
+let cachedPromise: Promise<typeof mongoose | null> | null =
+  globalWithMongoose.mongoosePromise || null;
 
 export function getMongoUri(): string {
-  if (mongoose.connection.readyState !== 1) {
-    dotenv.config({ path: '.env.local', override: true });
-    dotenv.config({ override: true });
-  }
+  loadEnvOnce();
   return (
     process.env.MONGODB_URI ||
     process.env.MONGODB_URL ||
     process.env.MONGODB_CONNECTION_STRING ||
-    process.env._URL ||
-    process.env.URL ||
     ''
-  );
-}
-
-export function isDBConnected(): boolean {
-  return Number(mongoose.connection.readyState) === 1;
+  ).trim();
 }
 
 export async function connectDB(): Promise<boolean> {
   if (Number(mongoose.connection.readyState) === 1) {
     return true;
-  }
-
-  if (mongoose.connection.readyState === 0 || mongoose.connection.readyState === 3) {
-    cachedPromise = null;
-    (global as any).mongoosePromise = null;
   }
 
   const uri = getMongoUri();
@@ -38,38 +40,48 @@ export async function connectDB(): Promise<boolean> {
     return false;
   }
 
+  // Só recria a promessa se não houver nenhuma conexão em andamento
   if (!cachedPromise) {
+    const isServerless = process.env.VERCEL === '1';
     const opts: mongoose.ConnectOptions = {
-      maxPoolSize: 20,
-      minPoolSize: 2,
+      maxPoolSize: isServerless ? 5 : 20,
+      minPoolSize: isServerless ? 0 : 2,
       serverSelectionTimeoutMS: 5000,
       socketTimeoutMS: 45000,
       family: 4,
       compressors: ['zlib'],
     };
 
-    cachedPromise = mongoose
+    const connectAttempt = mongoose
       .connect(uri, opts)
       .then((m) => {
         console.log('✅ Connected to MongoDB');
         return m;
       })
       .catch((err) => {
-        cachedPromise = null;
-        (global as any).mongoosePromise = null;
+        if (cachedPromise === connectAttempt) {
+          cachedPromise = null;
+          globalWithMongoose.mongoosePromise = null;
+        }
         console.error('❌ Failed to connect to MongoDB:', err?.message || err);
-        return null as any;
+        return null;
       });
 
-    (global as any).mongoosePromise = cachedPromise;
+    cachedPromise = connectAttempt;
+    globalWithMongoose.mongoosePromise = connectAttempt;
   }
 
   try {
     const conn = await cachedPromise;
-    return Boolean(conn && Number(mongoose.connection.readyState) === 1);
+    const isConnected = Boolean(conn && Number(mongoose.connection.readyState) === 1);
+    if (!isConnected) {
+      cachedPromise = null;
+      globalWithMongoose.mongoosePromise = null;
+    }
+    return isConnected;
   } catch {
     cachedPromise = null;
-    (global as any).mongoosePromise = null;
+    globalWithMongoose.mongoosePromise = null;
     return false;
   }
 }
@@ -81,7 +93,13 @@ export function stripMongoOperators(value: unknown): unknown {
   if (value && typeof value === 'object') {
     const clean: Record<string, unknown> = {};
     for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
-      if (key.startsWith('$') || key === '__proto__' || key === 'constructor' || key === 'prototype') {
+      if (
+        key.startsWith('$') ||
+        key.includes('.') ||
+        key === '__proto__' ||
+        key === 'constructor' ||
+        key === 'prototype'
+      ) {
         continue;
       }
       clean[key] = stripMongoOperators(val);
@@ -95,11 +113,12 @@ export function parseRequestBody(body: unknown): Record<string, unknown> {
   if (typeof body === 'string') {
     try {
       const parsed = JSON.parse(body);
-      return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      if (Array.isArray(parsed)) {
+        return stripMongoOperators(parsed) as unknown as Record<string, unknown>;
+      }
+      return parsed && typeof parsed === 'object'
         ? (stripMongoOperators(parsed) as Record<string, unknown>)
-        : Array.isArray(parsed)
-          ? (stripMongoOperators(parsed) as unknown as Record<string, unknown>)
-          : {};
+        : {};
     } catch {
       return {};
     }

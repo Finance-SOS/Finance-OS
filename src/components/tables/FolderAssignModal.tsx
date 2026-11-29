@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Folder, FolderPlus, X } from 'lucide-react';
 import { createFolderOnServer } from '../../lib/folders';
 
@@ -25,6 +25,15 @@ export const FolderAssignModal: React.FC<FolderAssignModalProps> = ({
   onSaveFolder,
   onClearFolder,
 }) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const placeholder =
@@ -33,25 +42,36 @@ export const FolderAssignModal: React.FC<FolderAssignModalProps> = ({
       : 'Ex: Viagem Salvador, Reforma, IPVA 2026...';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-xs transition-colors">
-      <div className="bg-white dark:bg-[#13151a] border-t sm:border border-zinc-200 dark:border-[#242730] rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-6 max-w-md w-full relative animate-in fade-in zoom-in-95 duration-200 shadow-2xl">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="folder-assign-title"
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-xs transition-colors"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white dark:bg-[#13151a] border-t sm:border border-zinc-200 dark:border-[#242730] rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-6 max-w-md w-full relative animate-in fade-in zoom-in-95 duration-200 shadow-2xl"
+      >
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center border border-violet-500/20">
               <Folder className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-zinc-900 dark:text-white">
+              <h3 id="folder-assign-title" className="text-base font-semibold text-zinc-900 dark:text-white">
                 Agrupar em Pasta
               </h3>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                {selectedCount} {entityPluralLabel}{selectedCount !== 1 ? 's' : ''} selecionada{selectedCount !== 1 ? 's' : ''}
+                {selectedCount} {entityPluralLabel}
+                {selectedCount !== 1 ? 's' : ''} selecionada{selectedCount !== 1 ? 's' : ''}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
+            aria-label="Fechar modal de pasta"
             className="w-8 h-8 rounded-xl flex items-center justify-center text-zinc-400 hover:text-zinc-600 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-[#1f232c] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -70,12 +90,13 @@ export const FolderAssignModal: React.FC<FolderAssignModalProps> = ({
           className="space-y-4"
         >
           <div>
-            <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1.5">
+            <label htmlFor="folder-assign-input" className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1.5">
               Nome da Pasta ou Grupo
             </label>
             <div className="relative">
               <Folder className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
               <input
+                id="folder-assign-input"
                 type="text"
                 autoFocus
                 placeholder={placeholder}

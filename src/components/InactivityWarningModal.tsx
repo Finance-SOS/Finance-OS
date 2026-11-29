@@ -30,12 +30,9 @@ export function InactivityWarningModal({
     if (!isOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' || e.key === ' ') {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
         e.preventDefault();
         onExtend();
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        onLogout();
       }
     };
 

@@ -5,8 +5,7 @@ import dotenv from 'dotenv';
 import cors from 'cors';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
-import mongoSanitize from 'express-mongo-sanitize';
-import { connectDB } from './api/_lib/db.js';
+import { connectDB, stripMongoOperators } from './api/_lib/db.js';
 import { migrateLegacyIncomes } from './api/_lib/incomes.js';
 import { getJwtSecret, getOwnerEmail } from './api/_lib/auth.js';
 
@@ -17,10 +16,16 @@ import folderRoutes from './server/routes/folders.js';
 import settingsRoutes from './server/routes/settings.js';
 import workspaceRoutes from './server/routes/workspace.js';
 
-dotenv.config({ path: '.env.local', override: true });
-dotenv.config({ override: true });
+// Permite `npm start` ativar produção de forma portátil em Windows/Linux/macOS
+if (process.argv.includes('--prod') && !process.env.NODE_ENV) {
+  process.env.NODE_ENV = 'production';
+}
 
-// Fail fast in production if JWT_SECRET is missing
+// Precedência padrão: .env base, sobrescrito por .env.local
+dotenv.config();
+dotenv.config({ path: '.env.local', override: true });
+
+// Fail fast em produção se JWT_SECRET estiver ausente
 getJwtSecret();
 if (!getOwnerEmail()) {
   console.warn('⚠️ WARNING: OWNER_EMAIL não configurado. Todas as rotas autenticadas e de login permanecerão bloqueadas.');
@@ -32,41 +37,62 @@ app.disable('x-powered-by');
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 const isDev = process.env.NODE_ENV !== 'production';
 
-// Security Middlewares
+// Security Middlewares (CSP explícita compatível com Google Fonts, avatares externos e /theme-init.js)
 app.use(helmet({
-  contentSecurityPolicy: isDev ? false : undefined,
+  contentSecurityPolicy: isDev
+    ? false
+    : {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+          imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+          connectSrc: ["'self'", 'https:'],
+          objectSrc: ["'none'"],
+          baseUri: ["'self'"],
+          frameAncestors: ["'none'"],
+        },
+      },
   crossOriginResourcePolicy: { policy: 'cross-origin' },
   referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
 }));
 
 app.set('trust proxy', 1);
 
-// Strict CORS with allowlist in production
+// Strict CORS com allowlist em produção
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
   .split(',')
   .map((o) => o.trim())
   .filter(Boolean);
+
+function parseOriginSafe(raw?: string): string {
+  if (!raw) return '';
+  try {
+    return new URL(raw.trim()).origin;
+  } catch {
+    return '';
+  }
+}
 
 app.use(cors({
   origin(origin, callback) {
     if (!origin) return callback(null, true);
     if (isDev) return callback(null, true);
 
-    let isAllowed = false;
-    try {
-      const parsedOrigin = new URL(origin);
-      const frontendOrigin = process.env.FRONTEND_URL ? new URL(process.env.FRONTEND_URL).origin : '';
-      const vercelOrigin = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '';
-      isAllowed =
-        parsedOrigin.hostname === 'localhost' ||
-        parsedOrigin.hostname === '127.0.0.1' ||
-        (Boolean(vercelOrigin) && parsedOrigin.origin === vercelOrigin) ||
-        (Boolean(frontendOrigin) && parsedOrigin.origin === frontendOrigin) ||
-        allowedOrigins.includes(parsedOrigin.origin) ||
-        allowedOrigins.includes(origin);
-    } catch {
-      isAllowed = false;
+    const parsedOrigin = parseOriginSafe(origin);
+    if (!parsedOrigin) {
+      return callback(new Error(`CORS origin not allowed: ${origin}`));
     }
+
+    const frontendOrigin = parseOriginSafe(process.env.FRONTEND_URL);
+    const vercelOrigin = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '';
+
+    const isAllowed =
+      (Boolean(vercelOrigin) && parsedOrigin === vercelOrigin) ||
+      (Boolean(frontendOrigin) && parsedOrigin === frontendOrigin) ||
+      allowedOrigins.includes(parsedOrigin) ||
+      allowedOrigins.includes(origin);
 
     if (isAllowed) {
       return callback(null, true);
@@ -120,15 +146,16 @@ if (isDev) {
 
 app.use(express.json({ limit: '10mb' }));
 
-// Prevent NoSQL Injection (Express 5 compatible)
+// Prevent NoSQL Injection e Prototype Pollution (Express 5 compatible)
 app.use('/api', (req, _res, next) => {
-  if (req.body) mongoSanitize.sanitize(req.body);
-  if (req.params) mongoSanitize.sanitize(req.params);
+  if (req.body && typeof req.body === 'object') {
+    req.body = stripMongoOperators(req.body);
+  }
   next();
 });
 
-const isLocalhost = (req: any) => {
-  const ip = req.ip || req.connection?.remoteAddress || '';
+const isLocalhost = (req: express.Request) => {
+  const ip = req.ip || req.socket?.remoteAddress || '';
   return isDev && (
     ip === '127.0.0.1' ||
     ip === '::1' ||
@@ -165,7 +192,7 @@ app.all('/api/{*splat}', (_req, res) => {
 });
 
 // Express JSON / CORS / Payload error handler so API always returns valid JSON
-app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+app.use((err: { type?: string; message?: string }, req: express.Request, res: express.Response, next: express.NextFunction) => {
   if (res.headersSent) return next(err);
   if (err?.type === 'entity.too.large') {
     return res.status(413).json({ error: 'Payload muito grande (limite de 10MB excedido).' });
@@ -203,14 +230,22 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else if (staticDistPath) {
-    app.use(express.static(staticDistPath));
+    app.use(express.static(staticDistPath, {
+      setHeaders(res, filePath) {
+        const base = path.basename(filePath);
+        if (base === 'index.html' || base === 'sw.js' || base === 'registerSW.js') {
+          res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        }
+      },
+    }));
     app.get('{*splat}', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.sendFile(path.resolve(staticDistPath, 'index.html'));
     });
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server running on port ${PORT}`);
+    console.log(`Server running on port ${PORT} (${isDev ? 'development' : 'production'})`);
   });
 }
 

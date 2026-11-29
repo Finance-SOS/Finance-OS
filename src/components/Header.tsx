@@ -23,6 +23,9 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { AppPreferences } from '../lib/settings';
+import { resolveAvatarSrc } from '../lib/avatars';
+import type { UserProfile } from '../types';
+import type { SettingsTab } from './Settings';
 import { ThemeSwitch } from './ThemeSwitch';
 import { CustomSelect } from './ui/CustomSelect';
 
@@ -35,8 +38,8 @@ export interface HeaderProps {
 
   isDatabaseConnected: boolean;
   isLoading?: boolean;
-  user?: { email?: string; name?: string; avatar?: string; occupation?: string; phone?: string; bio?: string } | null;
-  onNavigateToSettings?: (tab?: any) => void;
+  user?: UserProfile | null;
+  onNavigateToSettings?: (tab?: SettingsTab) => void;
 
   preferences: AppPreferences;
   updatePreferences: (updates: Partial<AppPreferences>) => void;
@@ -184,6 +187,7 @@ export function Header({
                 <button
                   key={tab.id}
                   type="button"
+                  aria-current={isActive ? 'page' : undefined}
                   onClick={() => setCurrentTab(tab.id)}
                   className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     isActive
@@ -276,8 +280,8 @@ export function Header({
                 title={userDisplayName}
               >
                 <div className="w-6 h-6 rounded-md bg-zinc-900 dark:bg-zinc-200 flex items-center justify-center text-white dark:text-zinc-900 text-[11px] font-semibold overflow-hidden shrink-0">
-                  {user?.avatar ? (
-                    <img src={user.avatar} alt={userDisplayName} className="w-full h-full object-cover" />
+                  {resolveAvatarSrc(user?.avatar) ? (
+                    <img src={resolveAvatarSrc(user?.avatar)!} alt={userDisplayName} className="w-full h-full object-cover" />
                   ) : user ? (
                     <span>{userInitial}</span>
                   ) : (
@@ -414,6 +418,7 @@ export function Header({
                     <button
                       type="button"
                       onClick={onPrevMonth}
+                      aria-label="Mês anterior"
                       className="p-1.5 hover:bg-zinc-100 dark:hover:bg-[#1e212a] rounded-lg transition-colors text-zinc-600 dark:text-zinc-300 cursor-pointer shrink-0"
                       title="Mês anterior"
                     >
@@ -427,6 +432,7 @@ export function Header({
                     <button
                       type="button"
                       onClick={onNextMonth}
+                      aria-label="Próximo mês"
                       className="p-1.5 hover:bg-zinc-100 dark:hover:bg-[#1e212a] rounded-lg transition-colors text-zinc-600 dark:text-zinc-300 cursor-pointer shrink-0"
                       title="Próximo mês"
                     >
@@ -451,6 +457,7 @@ export function Header({
                   <div className="w-full sm:w-auto grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-1.5 sm:gap-2 bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#272a34] rounded-xl px-2.5 sm:px-3 py-1.5">
                     <input
                       type="date"
+                      aria-label="Data inicial do período"
                       value={customStartDate}
                       onChange={e => setCustomStartDate(e.target.value)}
                       className="min-w-0 bg-transparent text-[11px] sm:text-xs font-medium outline-none text-zinc-800 dark:text-zinc-200 cursor-pointer"
@@ -458,6 +465,7 @@ export function Header({
                     <span className="text-zinc-400 text-[11px] sm:text-xs">até</span>
                     <input
                       type="date"
+                      aria-label="Data final do período"
                       value={customEndDate}
                       onChange={e => setCustomEndDate(e.target.value)}
                       className="min-w-0 bg-transparent text-[11px] sm:text-xs font-medium outline-none text-zinc-800 dark:text-zinc-200 cursor-pointer"

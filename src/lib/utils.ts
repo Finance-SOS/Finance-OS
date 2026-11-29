@@ -1,25 +1,37 @@
-import { type ClassValue, clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
 import { getPreferences } from './settings';
 
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
+export function getCurrencySymbol(overrideCurrency?: string): string {
+  const currency =
+    overrideCurrency ||
+    (typeof window !== 'undefined' ? getPreferences().currency : 'BRL') ||
+    'BRL';
+  if (currency === 'USD') return '$';
+  if (currency === 'EUR') return '€';
+  if (currency === 'GBP') return '£';
+  return 'R$';
 }
 
-export function formatCurrency(value: number, overrideCurrency?: string) {
+export function formatCurrency(value: number, overrideCurrency?: string): string {
+  const safeVal = Number.isFinite(value) ? value : 0;
   if (typeof window !== 'undefined') {
     try {
       const prefs = getPreferences();
       const currency = overrideCurrency || prefs.currency || 'BRL';
       if (prefs.privacyMode) {
-        const symbol = currency === 'USD' ? '$' : currency === 'EUR' ? '€' : currency === 'GBP' ? '£' : 'R$';
-        return `${symbol} •••••`;
+        return `${getCurrencySymbol(currency)} •••••`;
       }
-      const locale = currency === 'BRL' ? 'pt-BR' : currency === 'USD' ? 'en-US' : currency === 'EUR' ? 'de-DE' : 'en-GB';
+      const locale =
+        currency === 'BRL'
+          ? 'pt-BR'
+          : currency === 'USD'
+            ? 'en-US'
+            : currency === 'EUR'
+              ? 'de-DE'
+              : 'en-GB';
       return new Intl.NumberFormat(locale, {
         style: 'currency',
         currency,
-      }).format(value);
+      }).format(safeVal);
     } catch {
       // Fallback below
     }
@@ -28,10 +40,37 @@ export function formatCurrency(value: number, overrideCurrency?: string) {
   return new Intl.NumberFormat('pt-BR', {
     style: 'currency',
     currency: 'BRL',
-  }).format(value);
+  }).format(safeVal);
 }
 
-export function formatDate(dateString: string) {
+/**
+ * Formata valores resumidos para eixos de gráficos respeitando a moeda configurada e o Modo Privacidade.
+ */
+export function formatCompactCurrency(value: number, overrideCurrency?: string): string {
+  const symbol = getCurrencySymbol(overrideCurrency);
+  if (typeof window !== 'undefined') {
+    try {
+      const prefs = getPreferences();
+      if (prefs.privacyMode) {
+        return `${symbol} •••`;
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  const abs = Math.abs(value);
+  const sign = value < 0 ? '-' : '';
+  if (abs >= 1_000_000) {
+    return `${sign}${symbol}${(abs / 1_000_000).toFixed(1)}M`;
+  }
+  if (abs >= 1000) {
+    return `${sign}${symbol}${(abs / 1000).toFixed(1)}k`;
+  }
+  return `${sign}${symbol}${Math.round(abs)}`;
+}
+
+export function formatDate(dateString: string): string {
   if (!dateString || typeof dateString !== 'string') return '-';
   const parts = dateString.split('-');
   if (parts.length === 3) {
@@ -42,11 +81,11 @@ export function formatDate(dateString: string) {
   if (isNaN(parsed.getTime())) return dateString;
   return new Intl.DateTimeFormat('pt-BR', {
     month: '2-digit',
-    year: '2-digit'
+    year: '2-digit',
   }).format(parsed);
 }
 
-export function getLocalISODate(date = new Date()) {
+export function getLocalISODate(date = new Date()): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');

@@ -1,10 +1,21 @@
 import React from 'react';
 import { Transaction } from '../../types';
-import { formatCurrency, formatDate } from '../../lib/utils';
-import { setDayInDateString, getDayFromDateString } from '../../lib/dateUtils';
+import { formatCurrency } from '../../lib/utils';
+import { formatFullDate } from '../../lib/categoryIcons';
+import { setDayInDateString, getDayFromDateString, getTransactionKey } from '../../lib/dateUtils';
 import { getCategoryLabel, getCategoryColor } from '../../lib/settings';
 import { AlertCircle, ChevronRight, Check, Calendar } from 'lucide-react';
 import { CustomSelect } from '../ui/CustomSelect';
+
+const DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => ({
+  value: i + 1,
+  label: `Dia ${String(i + 1).padStart(2, '0')}`,
+}));
+
+function stripAlertFields(item: UpcomingInvoiceItem): Transaction {
+  const { diffDays: _d, urgency: _u, ...tx } = item;
+  return tx;
+}
 
 export interface UpcomingInvoiceItem extends Transaction {
   diffDays: number;
@@ -93,7 +104,7 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
 
           return (
             <div
-              key={tx.id}
+              key={getTransactionKey(tx)}
               className="bg-zinc-50/70 dark:bg-[#181b21] border border-zinc-200/80 dark:border-[#272a34] p-3.5 rounded-xl flex flex-col justify-between gap-3"
             >
               <div>
@@ -112,7 +123,7 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
                 </h4>
                 <p className="text-[11px] text-zinc-500 dark:text-zinc-400 flex items-center gap-1 mt-1">
                   <Calendar className="w-3 h-3 shrink-0" />
-                  <span>{formatDate(tx.date)}</span>
+                  <span>{formatFullDate(tx.date)}</span>
                 </p>
               </div>
 
@@ -127,7 +138,7 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
                       onChange={(val) => {
                         const chosenDay = Number(val);
                         onUpdateTransaction({
-                          ...tx,
+                          ...stripAlertFields(tx),
                           date: setDayInDateString(tx.date, chosenDay),
                         });
                       }}
@@ -137,14 +148,11 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
                       className="shrink-0"
                       menuMinWidth={125}
                       title="Alterar dia de vencimento"
-                      options={Array.from({ length: 31 }, (_, i) => i + 1).map(d => ({
-                        value: d,
-                        label: `Dia ${String(d).padStart(2, '0')}`,
-                      }))}
+                      options={DAY_OPTIONS}
                     />
                     <button
                       type="button"
-                      onClick={() => onUpdateTransaction({ ...tx, isPaid: true })}
+                      onClick={() => onUpdateTransaction({ ...stripAlertFields(tx), isPaid: true })}
                       className="inline-flex items-center gap-1 px-2.5 py-1 min-h-7 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap"
                       title="Marcar como paga"
                     >

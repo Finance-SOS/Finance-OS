@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import type { UserProfile } from '../types';
 import {
   Mail,
   Lock,
@@ -24,9 +25,20 @@ import {
 import { getSessionLogoutReason, clearSessionLogoutReason } from '../lib/session';
 
 interface AuthProps {
-  onLogin: (token: string, user: any, rememberMe?: boolean) => void;
+  onLogin: (token: string, user: UserProfile, rememberMe?: boolean) => void;
   isDark?: boolean;
   onToggleDark?: () => void;
+}
+
+async function parseJsonSafe(response: Response): Promise<Record<string, unknown>> {
+  const text = await response.text();
+  if (!text) return {};
+  try {
+    const parsed = JSON.parse(text);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
+  } catch {
+    return { error: `Resposta inesperada do servidor (HTTP ${response.status}).` };
+  }
 }
 
 type AuthMode = 'login' | 'forgot' | 'reset';
@@ -59,6 +71,13 @@ export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const resetRedirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (resetRedirectTimerRef.current) clearTimeout(resetRedirectTimerRef.current);
+    };
+  }, []);
 
   const clearMessages = () => {
     setError('');
@@ -95,16 +114,16 @@ export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
         body: JSON.stringify({ email }),
       });
 
-      const data = await response.json();
+      const data = await parseJsonSafe(response);
 
       if (!response.ok) {
-        throw new Error(data.error || 'Falha ao solicitar código de recuperação.');
+        throw new Error(String(data.error || 'Falha ao solicitar código de recuperação.'));
       }
 
-      setSuccessMsg(data.message || 'Código enviado para o seu e-mail.');
+      setSuccessMsg(String(data.message || 'Código enviado para o seu e-mail.'));
       setMode('reset');
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Falha ao solicitar código de recuperação.');
     } finally {
       setIsLoading(false);
     }
@@ -143,16 +162,17 @@ export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
         }),
       });
 
-      const data = await response.json();
+      const data = await parseJsonSafe(response);
 
       if (!response.ok) {
-        throw new Error(data.error || 'Falha ao redefinir senha.');
+        throw new Error(String(data.error || 'Falha ao redefinir senha.'));
       }
 
       setSuccessMsg('Senha redefinida com sucesso. Conectando...');
-      setTimeout(() => {
-        if (data.token && data.user) {
-          onLogin(data.token, data.user);
+      if (resetRedirectTimerRef.current) clearTimeout(resetRedirectTimerRef.current);
+      resetRedirectTimerRef.current = setTimeout(() => {
+        if (typeof data.token === 'string' && data.user) {
+          onLogin(data.token, data.user as UserProfile, rememberMe);
         } else {
           setMode('login');
           setPassword('');
@@ -160,8 +180,8 @@ export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
           setResetCode('');
         }
       }, 1000);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Falha ao redefinir senha.');
     } finally {
       setIsLoading(false);
     }
@@ -181,16 +201,16 @@ export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
         body: JSON.stringify({ email, password, rememberMe }),
       });
 
-      const data = await response.json();
+      const data = await parseJsonSafe(response);
 
       if (!response.ok) {
-        throw new Error(data.error || 'Falha na autenticação.');
+        throw new Error(String(data.error || 'Falha na autenticação.'));
       }
 
       clearSessionLogoutReason();
-      onLogin(data.token, data.user, rememberMe);
-    } catch (err: any) {
-      setError(err.message);
+      onLogin(String(data.token), data.user as UserProfile, rememberMe);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Falha na autenticação.');
     } finally {
       setIsLoading(false);
     }
@@ -340,7 +360,7 @@ export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
 
           {/* Alerts */}
           {sessionExpiredNotice && !error && (
-            <div className="mb-5 p-3.5 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-xl text-amber-800 dark:text-amber-200 text-xs flex items-start justify-between gap-2.5">
+            <div role="status" aria-live="polite" className="mb-5 p-3.5 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-xl text-amber-800 dark:text-amber-200 text-xs flex items-start justify-between gap-2.5">
               <div className="flex items-start gap-2">
                 <Clock className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
                 <span className="leading-relaxed">{sessionExpiredNotice}</span>
@@ -360,14 +380,14 @@ export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
           )}
 
           {error && (
-            <div className="mb-5 p-3.5 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/50 rounded-xl text-rose-700 dark:text-rose-300 text-xs font-medium flex items-start gap-2">
+            <div role="alert" aria-live="assertive" className="mb-5 p-3.5 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/50 rounded-xl text-rose-700 dark:text-rose-300 text-xs font-medium flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span className="leading-relaxed">{error}</span>
             </div>
           )}
 
           {successMsg && (
-            <div className="mb-5 p-3.5 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50 rounded-xl text-emerald-800 dark:text-emerald-300 text-xs font-medium flex items-start gap-2">
+            <div role="status" aria-live="polite" className="mb-5 p-3.5 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50 rounded-xl text-emerald-800 dark:text-emerald-300 text-xs font-medium flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
               <span className="leading-relaxed">{successMsg}</span>
             </div>

@@ -9,6 +9,7 @@ interface DadosTabProps {
   showResetConfirm: boolean;
   setShowResetConfirm: (show: boolean) => void;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
+  isDatabaseConnected?: boolean;
 }
 
 export const DadosTab: React.FC<DadosTabProps> = ({
@@ -17,7 +18,12 @@ export const DadosTab: React.FC<DadosTabProps> = ({
   showResetConfirm,
   setShowResetConfirm,
   fileInputRef,
+  isDatabaseConnected,
 }) => {
+  const isOnline =
+    isDatabaseConnected !== undefined
+      ? isDatabaseConnected
+      : typeof window !== 'undefined' && localStorage.getItem('db_online') === 'true';
   return (
     <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-6 shadow-sm space-y-6 animate-in fade-in">
       <div className="flex items-center gap-3 pb-3 border-b border-zinc-200/50 dark:border-white/10">
@@ -129,20 +135,30 @@ export const DadosTab: React.FC<DadosTabProps> = ({
             <div>
               <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
                 Tabelas no Banco de Dados (MongoDB Atlas)
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Atlas Conectado
+                <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold border ${
+                  isOnline
+                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
+                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30'
+                }`}>
+                  <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
+                  {isOnline ? 'Atlas Conectado' : 'Modo Offline / Cache'}
                 </span>
               </h3>
               <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
-                Sincronização em tempo real ativada (Categorias, Contas, Tetos e Preferências)
+                {isOnline
+                  ? 'Sincronização em tempo real ativada (Categorias, Contas, Tetos e Preferências)'
+                  : 'Sem conexão com o banco no momento. Alterações ficam em cache local até reconectar.'}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 px-3.5 py-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 rounded-xl text-xs font-semibold shadow-xs shrink-0 self-start sm:self-auto">
-            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-            <span>Sincronização Automática Ativa</span>
+          <div className={`flex items-center gap-2 px-3.5 py-2 border rounded-xl text-xs font-semibold shadow-xs shrink-0 self-start sm:self-auto ${
+            isOnline
+              ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400'
+              : 'bg-amber-500/10 border-amber-500/20 text-amber-600 dark:text-amber-400'
+          }`}>
+            <CheckCircle2 className={`w-4 h-4 ${isOnline ? 'text-emerald-500' : 'text-amber-500'}`} />
+            <span>{isOnline ? 'Sincronização Automática Ativa' : 'Aguardando Reconexão'}</span>
           </div>
         </div>
 

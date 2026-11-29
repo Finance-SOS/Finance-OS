@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { AppPreferences, triggerThemeTransition } from '../../../lib/settings';
+import { getCurrencySymbol } from '../../../lib/utils';
 import { Palette, Sparkles, Globe, Eye, EyeOff, Bell, Check } from 'lucide-react';
 
 interface AparenciaTabProps {
@@ -166,7 +167,7 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
               </div>
             </div>
             <p className="text-xs text-zinc-600 dark:text-zinc-400 font-medium">
-              Substitui todos os saldos e lançamentos por <code className="text-indigo-600 dark:text-indigo-400 font-mono font-bold bg-indigo-500/10 px-1 py-0.5 rounded">R$ •••••••</code>, ideal para usar em locais públicos.
+              Substitui todos os saldos e lançamentos por <code className="text-indigo-600 dark:text-indigo-400 font-mono font-bold bg-indigo-500/10 px-1 py-0.5 rounded">{getCurrencySymbol(preferences.currency)} •••••</code>, ideal para usar em locais públicos.
             </p>
           </div>
 
@@ -176,6 +177,9 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
             </span>
             <button
               type="button"
+              role="switch"
+              aria-checked={preferences.privacyMode}
+              aria-label="Alternar Modo Privacidade"
               onClick={() => {
                 updatePreferences({ privacyMode: !preferences.privacyMode });
                 setHasUnsavedChanges(true);

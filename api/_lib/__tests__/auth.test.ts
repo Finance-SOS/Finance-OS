@@ -1,7 +1,16 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import jwt from 'jsonwebtoken';
 import type { IncomingMessage } from 'http';
-import { getOwnerEmail, isOwnerEmail, authenticateToken, getJwtSecret } from '../auth';
+import {
+  getOwnerEmail,
+  isOwnerEmail,
+  authenticateToken,
+  getJwtSecret,
+  signAuthToken,
+  hashResetCode,
+  verifyResetCode,
+  isTokenVersionValid,
+} from '../auth';
 
 describe('Single-owner access control (OWNER_EMAIL)', () => {
   const originalOwner = process.env.OWNER_EMAIL;
@@ -56,5 +65,31 @@ describe('Single-owner access control (OWNER_EMAIL)', () => {
     const ownerPayload = authenticateToken(ownerReq);
     expect(ownerPayload?.email).toBe('dono@exemplo.com');
     expect(authenticateToken(otherReq)).toBeNull();
+  });
+
+  it('exige esquema Bearer estrito e algoritmo HS256', () => {
+    process.env.OWNER_EMAIL = 'dono@exemplo.com';
+    const validToken = signAuthToken({ userId: 'owner-1', email: 'dono@exemplo.com', tokenVersion: 2 });
+
+    expect(authenticateToken({ headers: { authorization: `Basic ${validToken}` } } as IncomingMessage)).toBeNull();
+    expect(authenticateToken({ headers: { authorization: validToken } } as IncomingMessage)).toBeNull();
+    expect(authenticateToken({ headers: { authorization: `Bearer ${validToken}` } } as IncomingMessage)?.tokenVersion).toBe(2);
+
+    const hs512Token = jwt.sign({ userId: 'owner-1', email: 'dono@exemplo.com' }, getJwtSecret(), { algorithm: 'HS512' });
+    expect(authenticateToken({ headers: { authorization: `Bearer ${hs512Token}` } } as IncomingMessage)).toBeNull();
+  });
+
+  it('gera/verifica hash HMAC-SHA256 de OTP e valida tokenVersion', () => {
+    const hash = hashResetCode('123456');
+    expect(hash).not.toBe('123456');
+    expect(verifyResetCode('123456', hash)).toBe(true);
+    expect(verifyResetCode(' 123456 ', hash)).toBe(true);
+    expect(verifyResetCode('654321', hash)).toBe(false);
+    expect(verifyResetCode('123456', '')).toBe(false);
+
+    expect(isTokenVersionValid({ userId: '1', email: 'a@b.com', tokenVersion: 3 }, 3)).toBe(true);
+    expect(isTokenVersionValid({ userId: '1', email: 'a@b.com', tokenVersion: 2 }, 3)).toBe(false);
+    expect(isTokenVersionValid({ userId: '1', email: 'a@b.com' }, 0)).toBe(true);
+    expect(isTokenVersionValid({ userId: '1', email: 'a@b.com' }, 1)).toBe(false);
   });
 });

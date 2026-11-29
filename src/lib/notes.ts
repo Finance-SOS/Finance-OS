@@ -1,72 +1,70 @@
 import { FinancialNote, NoteColor } from '../types';
+import { getCurrentUserId, notifySessionExpired } from './session';
 
-export const NOTE_COLORS: { id: NoteColor; label: string; bgClass: string; borderClass: string; badgeClass: string; textClass: string; dotClass: string }[] = [
-  { 
-    id: 'amber', 
-    label: 'Âmbar / Post-It', 
-    bgClass: 'bg-amber-500/10 dark:bg-amber-950/30', 
+export const NOTE_COLORS: {
+  id: NoteColor;
+  label: string;
+  bgClass: string;
+  borderClass: string;
+  badgeClass: string;
+  textClass: string;
+  dotClass: string;
+}[] = [
+  {
+    id: 'amber',
+    label: 'Âmbar / Post-It',
+    bgClass: 'bg-amber-500/10 dark:bg-amber-950/30',
     borderClass: 'border-amber-400/40 dark:border-amber-500/30',
     badgeClass: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
     textClass: 'text-amber-950 dark:text-amber-100',
-    dotClass: 'bg-amber-500'
+    dotClass: 'bg-amber-500',
   },
-  { 
-    id: 'emerald', 
-    label: 'Esmeralda / Metas', 
-    bgClass: 'bg-emerald-500/10 dark:bg-emerald-950/30', 
+  {
+    id: 'emerald',
+    label: 'Esmeralda / Metas',
+    bgClass: 'bg-emerald-500/10 dark:bg-emerald-950/30',
     borderClass: 'border-emerald-400/40 dark:border-emerald-500/30',
     badgeClass: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
     textClass: 'text-emerald-950 dark:text-emerald-100',
-    dotClass: 'bg-emerald-500'
+    dotClass: 'bg-emerald-500',
   },
-  { 
-    id: 'indigo', 
-    label: 'Índigo / Essencial', 
-    bgClass: 'bg-indigo-500/10 dark:bg-indigo-950/30', 
+  {
+    id: 'indigo',
+    label: 'Índigo / Essencial',
+    bgClass: 'bg-indigo-500/10 dark:bg-indigo-950/30',
     borderClass: 'border-indigo-400/40 dark:border-indigo-500/30',
     badgeClass: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30',
     textClass: 'text-indigo-950 dark:text-indigo-100',
-    dotClass: 'bg-indigo-500'
+    dotClass: 'bg-indigo-500',
   },
-  { 
-    id: 'rose', 
-    label: 'Rosa / Urgente', 
-    bgClass: 'bg-rose-500/10 dark:bg-rose-950/30', 
+  {
+    id: 'rose',
+    label: 'Rosa / Urgente',
+    bgClass: 'bg-rose-500/10 dark:bg-rose-950/30',
     borderClass: 'border-rose-400/40 dark:border-rose-500/30',
     badgeClass: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30',
     textClass: 'text-rose-950 dark:text-rose-100',
-    dotClass: 'bg-rose-500'
+    dotClass: 'bg-rose-500',
   },
-  { 
-    id: 'purple', 
-    label: 'Violeta / Sonhos', 
-    bgClass: 'bg-purple-500/10 dark:bg-purple-950/30', 
+  {
+    id: 'purple',
+    label: 'Violeta / Sonhos',
+    bgClass: 'bg-purple-500/10 dark:bg-purple-950/30',
     borderClass: 'border-purple-400/40 dark:border-purple-500/30',
     badgeClass: 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30',
     textClass: 'text-purple-950 dark:text-purple-100',
-    dotClass: 'bg-purple-500'
+    dotClass: 'bg-purple-500',
   },
-  { 
-    id: 'slate', 
-    label: 'Grafite / Neutro', 
-    bgClass: 'bg-zinc-500/10 dark:bg-[#13151a]/40', 
+  {
+    id: 'slate',
+    label: 'Grafite / Neutro',
+    bgClass: 'bg-zinc-500/10 dark:bg-[#13151a]/40',
     borderClass: 'border-zinc-300 dark:border-[#2f333e]',
     badgeClass: 'bg-zinc-500/15 text-zinc-700 dark:text-zinc-300 border-zinc-500/30',
     textClass: 'text-zinc-900 dark:text-zinc-100',
-    dotClass: 'bg-zinc-500'
+    dotClass: 'bg-zinc-500',
   },
 ];
-
-function getCurrentUserId(): string | null {
-  try {
-    const raw = localStorage.getItem('user_data');
-    if (!raw) return null;
-    const user = JSON.parse(raw);
-    return user?.id || user?._id || user?.userId || null;
-  } catch {
-    return null;
-  }
-}
 
 function getStorageKey(): string {
   const userId = getCurrentUserId();
@@ -74,12 +72,10 @@ function getStorageKey(): string {
 }
 
 export function getStoredNotes(): FinancialNote[] {
+  if (typeof window === 'undefined') return [];
   try {
-    const key = getStorageKey();
-    const raw = localStorage.getItem(key);
-    if (!raw) {
-      return [];
-    }
+    const raw = localStorage.getItem(getStorageKey());
+    if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
   } catch (error) {
@@ -89,9 +85,9 @@ export function getStoredNotes(): FinancialNote[] {
 }
 
 export function saveStoredNotes(notes: FinancialNote[]): void {
+  if (typeof window === 'undefined') return;
   try {
-    const key = getStorageKey();
-    localStorage.setItem(key, JSON.stringify(notes));
+    localStorage.setItem(getStorageKey(), JSON.stringify(notes));
     window.dispatchEvent(new CustomEvent('financial-notes-updated', { detail: notes }));
   } catch (error) {
     console.error('Failed to save notes to storage', error);
@@ -104,14 +100,15 @@ export async function fetchNotesFromDatabase(): Promise<FinancialNote[]> {
     if (!token) return getStoredNotes();
 
     const response = await fetch('/api/notes', {
-      headers: {
-        'Authorization': `Bearer ${token}`
-      }
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
     });
 
-    if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
+      notifySessionExpired();
       return getStoredNotes();
     }
+    if (!response.ok) return getStoredNotes();
 
     const data = await response.json();
     if (Array.isArray(data)) {
@@ -134,14 +131,16 @@ export async function createNoteInDatabase(note: Partial<FinancialNote>): Promis
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
+        Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify(note)
+      body: JSON.stringify(note),
     });
 
-    if (response.ok) {
-      return await response.json();
+    if (response.status === 401 || response.status === 403) {
+      notifySessionExpired();
+      return null;
     }
+    if (response.ok) return await response.json();
     return null;
   } catch (error) {
     console.error('Failed to create note in database', error);
@@ -154,18 +153,20 @@ export async function updateNoteInDatabase(id: string, updates: Partial<Financia
     const token = localStorage.getItem('token');
     if (!token) return null;
 
-    const response = await fetch(`/api/notes/${id}`, {
+    const response = await fetch(`/api/notes/${encodeURIComponent(id)}`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
+        Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify(updates)
+      body: JSON.stringify(updates),
     });
 
-    if (response.ok) {
-      return await response.json();
+    if (response.status === 401 || response.status === 403) {
+      notifySessionExpired();
+      return null;
     }
+    if (response.ok) return await response.json();
     return null;
   } catch (error) {
     console.error('Failed to update note in database', error);
@@ -178,13 +179,15 @@ export async function deleteNoteFromDatabase(id: string): Promise<boolean> {
     const token = localStorage.getItem('token');
     if (!token) return true;
 
-    const response = await fetch(`/api/notes/${id}`, {
+    const response = await fetch(`/api/notes/${encodeURIComponent(id)}`, {
       method: 'DELETE',
-      headers: {
-        'Authorization': `Bearer ${token}`
-      }
+      headers: { Authorization: `Bearer ${token}` },
     });
 
+    if (response.status === 401 || response.status === 403) {
+      notifySessionExpired();
+      return false;
+    }
     return response.ok;
   } catch (error) {
     console.error('Failed to delete note from database', error);

@@ -1,352 +1,182 @@
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import { connectDB } from '../../api/_lib/db.js';
-import { CategoryModel, BudgetModel, AccountModel, PreferenceModel } from '../../api/_lib/models.js';
-import { seedInitialUserData } from '../../api/_lib/initialUserData.js';
-import { sanitizePreferencesPayload } from '../../api/_lib/validators.js';
-import { authenticateToken } from '../middleware/auth.js';
+import {
+  deleteAccountService,
+  deleteCategoryService,
+  getPreferencesService,
+  listAccountsService,
+  listBudgetsService,
+  listCategoriesService,
+  syncAccountsService,
+  syncBudgetsService,
+  syncCategoriesService,
+  updatePreferencesService,
+  upsertAccountService,
+  upsertBudgetService,
+  upsertCategoryService,
+} from '../../api/_lib/services.js';
+import { authenticateToken, type AuthenticatedRequest } from '../middleware/auth.js';
 
 const router = Router();
 router.use(authenticateToken);
 
-// --- Categories ---
-router.get('/categories', async (req: any, res: any) => {
-  try {
-    const connected = await connectDB();
-    if (!connected) return res.status(503).json({ error: 'Database not connected' });
+async function ensureConnected(res: Response): Promise<boolean> {
+  const connected = await connectDB();
+  if (!connected) {
+    res.status(503).json({ error: 'Database not connected' });
+    return false;
+  }
+  return true;
+}
 
-    let categories = await CategoryModel.find({ userId: req.user.userId }).sort({ order: 1, label: 1 }).lean();
-    if (!categories || categories.length === 0) {
-      await seedInitialUserData(req.user.userId);
-      categories = await CategoryModel.find({ userId: req.user.userId }).sort({ order: 1, label: 1 }).lean();
-    }
-    res.json(categories.map((c: any) => ({ ...c, id: c.categoryId || c.id || c._id?.toString() })));
-  } catch {
+// --- Categories ---
+router.get('/categories', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    if (!(await ensureConnected(res)) || !req.user) return;
+    const result = await listCategoriesService(req.user.userId);
+    res.status(result.status).json(result.body);
+  } catch (error) {
+    console.error('[GET /api/categories]', error);
     res.status(500).json({ error: 'Failed to fetch categories' });
   }
 });
 
-router.post('/categories/sync', async (req: any, res: any) => {
+router.post('/categories/sync', async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const connected = await connectDB();
-    if (!connected) return res.status(503).json({ error: 'Database not connected' });
-
-    const rawList = Array.isArray(req.body) ? req.body : req.body.categories;
-    if (!Array.isArray(rawList) || rawList.length === 0) {
-      return res.status(400).json({ error: 'Lista de categorias vazia ou formato inválido.' });
-    }
-
-    const userId = req.user.userId;
-    const bulkOps = rawList.map((cat: any, index: number) => {
-      const categoryId = String(cat.id || cat.categoryId || cat.label).toLowerCase().trim().replace(/\s+/g, '_');
-      return {
-        updateOne: {
-          filter: { userId, categoryId },
-          update: {
-            $set: {
-              userId,
-              categoryId,
-              label: cat.label || cat.id || categoryId,
-              color: cat.color || '#6b7280',
-              icon: cat.icon || undefined,
-              keywords: Array.isArray(cat.keywords) ? cat.keywords : undefined,
-              isDefault: Boolean(cat.isDefault),
-              order: index,
-            },
-          },
-          upsert: true,
-        },
-      };
-    });
-
-    const result = await CategoryModel.bulkWrite(bulkOps);
-    const sentCategoryIds = rawList.map((cat: any) =>
-      String(cat.id || cat.categoryId || cat.label).toLowerCase().trim().replace(/\s+/g, '_')
-    );
-    await CategoryModel.deleteMany({ userId, categoryId: { $nin: sentCategoryIds } });
-
-    const totalCount = await CategoryModel.countDocuments({ userId });
-    res.json({
-      message: `${rawList.length} categorias sincronizadas com sucesso para a tabela no banco de dados!`,
-      upsertedCount: result.upsertedCount,
-      modifiedCount: result.modifiedCount,
-      totalCount,
-    });
-  } catch (error: any) {
-    console.error('Error exporting categories to DB:', error);
-    res.status(500).json({ error: `Falha ao exportar categorias: ${error?.message || error}` });
+    if (!(await ensureConnected(res)) || !req.user) return;
+    const result = await syncCategoriesService(req.user.userId, req.body);
+    res.status(result.status).json(result.body);
+  } catch (error) {
+    console.error('[POST /api/categories/sync]', error);
+    res.status(500).json({ error: 'Falha ao sincronizar categorias' });
   }
 });
 
-router.post('/categories', async (req: any, res: any) => {
+router.post('/categories', async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const connected = await connectDB();
-    if (!connected) return res.status(503).json({ error: 'Database not connected' });
-
-    const { id, categoryId, label, color, icon, keywords, isDefault } = req.body;
-    const resolvedId = String(categoryId || id || label).toLowerCase().trim().replace(/\s+/g, '_');
-
-    const cat = await CategoryModel.findOneAndUpdate(
-      { userId: req.user.userId, categoryId: resolvedId },
-      {
-        userId: req.user.userId,
-        categoryId: resolvedId,
-        label: label || resolvedId,
-        color: color || '#6b7280',
-        icon,
-        keywords,
-        isDefault: Boolean(isDefault),
-      },
-      { upsert: true, returnDocument: 'after' }
-    );
-    res.status(201).json(cat);
-  } catch {
+    if (!(await ensureConnected(res)) || !req.user) return;
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const result = await upsertCategoryService(req.user.userId, body);
+    res.status(result.status).json(result.body);
+  } catch (error) {
+    console.error('[POST /api/categories]', error);
     res.status(500).json({ error: 'Failed to save category' });
   }
 });
 
-router.delete('/categories/:categoryId', async (req: any, res: any) => {
+router.delete('/categories/:categoryId', async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const connected = await connectDB();
-    if (!connected) return res.json({ message: 'Category deleted (fallback)' });
-
-    await CategoryModel.findOneAndDelete({ userId: req.user.userId, categoryId: req.params.categoryId });
-    res.json({ message: 'Category deleted from database successfully' });
-  } catch {
+    if (!(await ensureConnected(res)) || !req.user) return;
+    const result = await deleteCategoryService(req.user.userId, String(req.params.categoryId || ''));
+    res.status(result.status).json(result.body);
+  } catch (error) {
+    console.error('[DELETE /api/categories/:categoryId]', error);
     res.status(500).json({ error: 'Failed to delete category' });
   }
 });
 
 // --- Budgets ---
-router.get('/budgets', async (req: any, res: any) => {
+router.get('/budgets', async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const connected = await connectDB();
-    if (!connected) return res.status(503).json({ error: 'Database not connected' });
-
-    const budgets = await BudgetModel.find({ userId: req.user.userId }).lean();
-    const budgetMap: Record<string, number> = {};
-    budgets.forEach((b: any) => {
-      if (b.categoryKey && Number(b.limitAmount) > 0) {
-        budgetMap[b.categoryKey] = Number(b.limitAmount);
-      }
-    });
-    res.json({ budgets: budgetMap, items: budgets });
-  } catch {
+    if (!(await ensureConnected(res)) || !req.user) return;
+    const result = await listBudgetsService(req.user.userId);
+    res.status(result.status).json(result.body);
+  } catch (error) {
+    console.error('[GET /api/budgets]', error);
     res.status(500).json({ error: 'Failed to fetch budgets' });
   }
 });
 
-router.post('/budgets/sync', async (req: any, res: any) => {
+router.post('/budgets/sync', async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const connected = await connectDB();
-    if (!connected) return res.status(503).json({ error: 'Database not connected' });
-
-    const rawBudgets = req.body.budgets !== undefined ? req.body.budgets : req.body;
-    if (!rawBudgets || typeof rawBudgets !== 'object') {
-      return res.status(400).json({ error: 'Formato de orçamentos inválido' });
-    }
-
-    const userId = req.user.userId;
-    const entries = Array.isArray(rawBudgets)
-      ? rawBudgets.map((b: any) => [b.categoryKey || b.category, Number(b.limitAmount || b.amount) || 0])
-      : Object.entries(rawBudgets);
-
-    const validEntries = entries.filter(([catKey, amount]: any) => catKey && Number(amount) > 0);
-    const bulkOps = validEntries.map(([catKey, limitAmount]: any) => ({
-      updateOne: {
-        filter: { userId, categoryKey: String(catKey).trim().toLowerCase(), period: 'monthly' },
-        update: {
-          $set: {
-            userId,
-            categoryKey: String(catKey).trim().toLowerCase(),
-            limitAmount: Number(limitAmount) || 0,
-            period: 'monthly',
-          },
-        },
-        upsert: true,
-      },
-    }));
-
-    if (bulkOps.length > 0) {
-      await BudgetModel.bulkWrite(bulkOps);
-    }
-
-    const sentBudgetKeys = validEntries.map(([catKey]: any) => String(catKey).trim().toLowerCase());
-    await BudgetModel.deleteMany({ userId, categoryKey: { $nin: sentBudgetKeys } });
-
-    const totalCount = await BudgetModel.countDocuments({ userId });
-    res.json({
-      message: `${validEntries.length} tetos orçamentários sincronizados com sucesso para a tabela do banco de dados!`,
-      totalCount,
-    });
+    if (!(await ensureConnected(res)) || !req.user) return;
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const result = await syncBudgetsService(req.user.userId, body);
+    res.status(result.status).json(result.body);
   } catch (error) {
-    console.error('Error syncing budgets:', error);
+    console.error('[POST /api/budgets/sync]', error);
     res.status(500).json({ error: 'Falha ao sincronizar orçamentos' });
   }
 });
 
-router.post('/budgets', async (req: any, res: any) => {
+router.post('/budgets', async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const connected = await connectDB();
-    if (!connected) return res.status(503).json({ error: 'Database not connected' });
-
-    const { categoryKey, limitAmount } = req.body;
-    if (!categoryKey) return res.status(400).json({ error: 'Categoria obrigatória' });
-
-    const key = String(categoryKey).trim().toLowerCase();
-    const updated = await BudgetModel.findOneAndUpdate(
-      { userId: req.user.userId, categoryKey: key, period: 'monthly' },
-      { userId: req.user.userId, categoryKey: key, limitAmount: Number(limitAmount) || 0, period: 'monthly' },
-      { upsert: true, returnDocument: 'after' }
-    );
-    res.json(updated);
-  } catch {
+    if (!(await ensureConnected(res)) || !req.user) return;
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const result = await upsertBudgetService(req.user.userId, body);
+    res.status(result.status).json(result.body);
+  } catch (error) {
+    console.error('[POST /api/budgets]', error);
     res.status(500).json({ error: 'Failed to update budget' });
   }
 });
 
 // --- Accounts ---
-router.get('/accounts', async (req: any, res: any) => {
+router.get('/accounts', async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const connected = await connectDB();
-    if (!connected) return res.status(503).json({ error: 'Database not connected' });
-
-    let accounts = await AccountModel.find({ userId: req.user.userId }).sort({ order: 1, label: 1 }).lean();
-    if (!accounts || accounts.length === 0) {
-      await seedInitialUserData(req.user.userId);
-      accounts = await AccountModel.find({ userId: req.user.userId }).sort({ order: 1, label: 1 }).lean();
-    }
-    res.json(accounts.map((acc: any) => ({ ...acc, id: acc.accountId || acc.id || acc._id?.toString() })));
-  } catch {
+    if (!(await ensureConnected(res)) || !req.user) return;
+    const result = await listAccountsService(req.user.userId);
+    res.status(result.status).json(result.body);
+  } catch (error) {
+    console.error('[GET /api/accounts]', error);
     res.status(500).json({ error: 'Failed to fetch accounts' });
   }
 });
 
-router.post('/accounts/sync', async (req: any, res: any) => {
+router.post('/accounts/sync', async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const connected = await connectDB();
-    if (!connected) return res.status(503).json({ error: 'Database not connected' });
-
-    const rawAccounts = Array.isArray(req.body) ? req.body : req.body.accounts;
-    if (!Array.isArray(rawAccounts) || rawAccounts.length === 0) {
-      return res.status(400).json({ error: 'Lista de contas bancárias inválida ou vazia' });
-    }
-
-    const userId = req.user.userId;
-    const bulkOps = rawAccounts.map((acc: any, index: number) => {
-      const accountId = String(acc.id || acc.accountId || acc.label).toLowerCase().trim().replace(/\s+/g, '_');
-      return {
-        updateOne: {
-          filter: { userId, accountId },
-          update: {
-            $set: {
-              userId,
-              accountId,
-              label: acc.label || acc.id || accountId,
-              type: acc.type || 'checking',
-              color: acc.color || '#3b82f6',
-              institution: acc.institution,
-              isDefault: Boolean(acc.isDefault),
-              order: index,
-            },
-          },
-          upsert: true,
-        },
-      };
-    });
-
-    const result = await AccountModel.bulkWrite(bulkOps);
-    const sentAccountIds = rawAccounts.map((acc: any) =>
-      String(acc.id || acc.accountId || acc.label).toLowerCase().trim().replace(/\s+/g, '_')
-    );
-    await AccountModel.deleteMany({ userId, accountId: { $nin: sentAccountIds } });
-
-    const totalCount = await AccountModel.countDocuments({ userId });
-    res.json({
-      message: `${rawAccounts.length} contas bancárias sincronizadas com sucesso para a tabela do banco!`,
-      upsertedCount: result.upsertedCount,
-      totalCount,
-    });
+    if (!(await ensureConnected(res)) || !req.user) return;
+    const result = await syncAccountsService(req.user.userId, req.body);
+    res.status(result.status).json(result.body);
   } catch (error) {
-    console.error('Error syncing accounts:', error);
+    console.error('[POST /api/accounts/sync]', error);
     res.status(500).json({ error: 'Falha ao sincronizar contas bancárias' });
   }
 });
 
-router.post('/accounts', async (req: any, res: any) => {
+router.post('/accounts', async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const connected = await connectDB();
-    if (!connected) return res.status(503).json({ error: 'Database not connected' });
-
-    const { id, accountId, label, type, color, institution, isDefault } = req.body;
-    const resolvedId = String(accountId || id || label).toLowerCase().trim().replace(/\s+/g, '_');
-
-    const account = await AccountModel.findOneAndUpdate(
-      { userId: req.user.userId, accountId: resolvedId },
-      {
-        userId: req.user.userId,
-        accountId: resolvedId,
-        label: label || resolvedId,
-        type: type || 'checking',
-        color: color || '#3b82f6',
-        institution,
-        isDefault: Boolean(isDefault),
-      },
-      { upsert: true, returnDocument: 'after' }
-    );
-    res.status(201).json(account);
-  } catch {
+    if (!(await ensureConnected(res)) || !req.user) return;
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const result = await upsertAccountService(req.user.userId, body);
+    res.status(result.status).json(result.body);
+  } catch (error) {
+    console.error('[POST /api/accounts]', error);
     res.status(500).json({ error: 'Failed to save account' });
   }
 });
 
-router.delete('/accounts/:accountId', async (req: any, res: any) => {
+router.delete('/accounts/:accountId', async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const connected = await connectDB();
-    if (!connected) return res.json({ message: 'Account deleted (fallback)' });
-
-    await AccountModel.findOneAndDelete({ userId: req.user.userId, accountId: req.params.accountId });
-    res.json({ message: 'Conta bancária excluída com sucesso do banco de dados' });
-  } catch {
+    if (!(await ensureConnected(res)) || !req.user) return;
+    const result = await deleteAccountService(req.user.userId, String(req.params.accountId || ''));
+    res.status(result.status).json(result.body);
+  } catch (error) {
+    console.error('[DELETE /api/accounts/:accountId]', error);
     res.status(500).json({ error: 'Failed to delete account' });
   }
 });
 
 // --- Preferences ---
-router.get('/preferences', async (req: any, res: any) => {
+router.get('/preferences', async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const connected = await connectDB();
-    if (!connected) return res.status(503).json({ error: 'Database not connected' });
-
-    let prefs = await PreferenceModel.findOne({ userId: req.user.userId }).lean();
-    if (!prefs) {
-      await seedInitialUserData(req.user.userId);
-      prefs = await PreferenceModel.findOne({ userId: req.user.userId }).lean();
-    }
-    res.json(prefs || {});
-  } catch {
+    if (!(await ensureConnected(res)) || !req.user) return;
+    const result = await getPreferencesService(req.user.userId);
+    res.status(result.status).json(result.body);
+  } catch (error) {
+    console.error('[GET /api/preferences]', error);
     res.status(500).json({ error: 'Failed to fetch preferences' });
   }
 });
 
-const handlePreferencesUpdate = async (req: any, res: any) => {
+const handlePreferencesUpdate = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const connected = await connectDB();
-    if (!connected) return res.status(503).json({ error: 'Database not connected' });
-
-    const sanitizedPrefs = sanitizePreferencesPayload(req.body || {});
-
-    const updated = await PreferenceModel.findOneAndUpdate(
-      { userId: req.user.userId },
-      {
-        $set: {
-          userId: req.user.userId,
-          ...sanitizedPrefs,
-        },
-      },
-      { upsert: true, returnDocument: 'after' }
-    );
-    res.json(updated);
-  } catch {
+    if (!(await ensureConnected(res)) || !req.user) return;
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const result = await updatePreferencesService(req.user.userId, body);
+    res.status(result.status).json(result.body);
+  } catch (error) {
+    console.error('[PUT /api/preferences]', error);
     res.status(500).json({ error: 'Failed to update preferences' });
   }
 };

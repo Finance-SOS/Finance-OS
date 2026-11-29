@@ -1,26 +1,21 @@
-import type { IncomingMessage, ServerResponse } from 'http';
 import { connectDB, parseRequestBody } from './_lib/db.js';
-import { BudgetModel } from './_lib/models.js';
 import { authenticateToken } from './_lib/auth.js';
+import {
+  getQueryParam,
+  handleOptionsPreflight,
+  sendInternalError,
+  type VercelLikeRequest,
+  type VercelLikeResponse,
+} from './_lib/http.js';
+import {
+  listBudgetsService,
+  syncBudgetsService,
+  upsertBudgetService,
+} from './_lib/services.js';
 
-type VercelLikeResponse = {
-  status: (code: number) => VercelLikeResponse;
-  json: (data: unknown) => void;
-};
-
-export default async function handler(
-  req: IncomingMessage & { method?: string; body?: unknown },
-  res: ServerResponse & {
-    status: (code: number) => VercelLikeResponse;
-    json: (data: unknown) => void;
-  } & VercelLikeResponse
-) {
+export default async function handler(req: VercelLikeRequest, res: VercelLikeResponse) {
   try {
-    const method = (req.method || 'GET').toUpperCase();
-    if (method === 'OPTIONS') {
-      res.setHeader('Allow', 'GET,POST,DELETE,OPTIONS');
-      return res.status(204).json(null);
-    }
+    if (handleOptionsPreflight(req, res, 'GET,POST,OPTIONS')) return;
 
     const userPayload = authenticateToken(req);
     if (!userPayload) return res.status(401).json({ error: 'Unauthorized' });
@@ -28,61 +23,27 @@ export default async function handler(
     const connected = await connectDB();
     if (!connected) return res.status(503).json({ error: 'Database not connected' });
 
+    const method = (req.method || 'GET').toUpperCase();
+    const action = getQueryParam(req, 'action');
+    const isSyncRoute = action === 'sync' || (req.url || '').split('?')[0].endsWith('/sync');
+
     if (method === 'GET') {
-      const budgets = await BudgetModel.find({ userId: userPayload.userId }).lean();
-      const budgetMap: Record<string, number> = {};
-      budgets.forEach((b: any) => {
-        if (b.categoryKey && Number(b.limitAmount) > 0) {
-          budgetMap[b.categoryKey] = Number(b.limitAmount);
-        }
-      });
-      return res.status(200).json({ budgets: budgetMap, items: budgets });
+      const result = await listBudgetsService(userPayload.userId);
+      return res.status(result.status).json(result.body);
     }
 
     if (method === 'POST') {
-      const payload: any = parseRequestBody(req.body) || {};
-      const rawBudgets = payload.budgets !== undefined ? payload.budgets : payload;
-
-      const entries = Array.isArray(rawBudgets)
-        ? rawBudgets.map((b: any) => [b.categoryKey || b.category, Number(b.limitAmount || b.amount) || 0])
-        : Object.entries(rawBudgets || {});
-
-      const validEntries = entries.filter(([catKey, amount]: any) => catKey && Number(amount) > 0);
-
-      const bulkOps = validEntries.map(([catKey, limitAmount]: any) => ({
-        updateOne: {
-          filter: { userId: userPayload.userId, categoryKey: String(catKey).trim().toLowerCase(), period: 'monthly' },
-          update: {
-            $set: {
-              userId: userPayload.userId,
-              categoryKey: String(catKey).trim().toLowerCase(),
-              limitAmount: Number(limitAmount) || 0,
-              period: 'monthly',
-            },
-          },
-          upsert: true,
-        },
-      }));
-
-      if (bulkOps.length > 0) {
-        await BudgetModel.bulkWrite(bulkOps);
+      const payload = parseRequestBody(req.body);
+      if (isSyncRoute || payload.budgets !== undefined || Array.isArray(payload)) {
+        const result = await syncBudgetsService(userPayload.userId, payload);
+        return res.status(result.status).json(result.body);
       }
-
-      const sentBudgetKeys = validEntries.map(([catKey]: any) => String(catKey).trim().toLowerCase());
-      await BudgetModel.deleteMany({
-        userId: userPayload.userId,
-        categoryKey: { $nin: sentBudgetKeys },
-      });
-
-      const totalCount = await BudgetModel.countDocuments({ userId: userPayload.userId });
-      return res.status(200).json({
-        message: `${validEntries.length} tetos orçamentários sincronizados com sucesso!`,
-        totalCount,
-      });
+      const result = await upsertBudgetService(userPayload.userId, payload);
+      return res.status(result.status).json(result.body);
     }
 
     return res.status(405).json({ error: 'Method not allowed' });
-  } catch (error: any) {
-    return res.status(500).json({ error: error?.message || 'Internal server error' });
+  } catch (error) {
+    return sendInternalError(res, 'budgets', error);
   }
 }

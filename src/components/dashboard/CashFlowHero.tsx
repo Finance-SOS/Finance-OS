@@ -9,7 +9,7 @@ interface CashFlowHeroProps {
   netBalance: number;
   savingsRate: number;
   monthName: string;
-  year: number;
+  year?: number;
   onOpenNewIncome?: () => void;
   onNavigateToPlanning?: () => void;
 }
@@ -30,7 +30,7 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
       <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 sm:gap-4 shadow-2xs">
         <div>
           <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-            Adicione suas receitas de {monthName} {year}
+            Adicione suas receitas de {monthName}{year && !monthName.includes(String(year)) ? ` ${year}` : ''}
           </h3>
           <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
             Registre salário ou entradas para calcular saldo líquido, taxa de poupança e margem disponível.

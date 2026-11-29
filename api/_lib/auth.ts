@@ -7,6 +7,14 @@ export { UserModel };
 
 const FALLBACK_DEV_SECRET = 'fallback_default_secret_key_change_me';
 
+export interface AuthTokenPayload {
+  userId: string;
+  email: string;
+  tokenVersion?: number;
+  iat?: number;
+  exp?: number;
+}
+
 export function getJwtSecret(): string {
   const secret = process.env.JWT_SECRET;
   if (!secret) {
@@ -43,19 +51,87 @@ export function isOwnerEmail(email: unknown): boolean {
   return crypto.timingSafeEqual(ownerBuf, candidateBuf);
 }
 
-export function authenticateToken(req: IncomingMessage): any | null {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
+/**
+ * Gera um hash SHA-256 determinístico para armazenar o código OTP de recuperação sem expô-lo em texto plano no banco.
+ */
+export function hashResetCode(code: string): string {
+  return crypto
+    .createHmac('sha256', getJwtSecret())
+    .update(code.trim())
+    .digest('hex');
+}
 
+/**
+ * Compara o código OTP informado pelo usuário contra o hash salvo (ou legado em texto plano de 6 dígitos) em tempo constante.
+ */
+export function verifyResetCode(candidateCode: string, storedCode?: string): boolean {
+  if (!candidateCode || !storedCode) return false;
+  const trimmed = candidateCode.trim();
+  const expected = storedCode.length === 64 ? hashResetCode(trimmed) : trimmed;
+  const a = Buffer.from(expected, 'utf8');
+  const b = Buffer.from(storedCode, 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+export function signAuthToken(
+  payload: { userId: string; email: string; tokenVersion?: number },
+  expiresIn: jwt.SignOptions['expiresIn'] = '30d'
+): string {
+  return jwt.sign(
+    {
+      userId: payload.userId,
+      email: payload.email,
+      tokenVersion: payload.tokenVersion ?? 0,
+    },
+    getJwtSecret(),
+    { algorithm: 'HS256', expiresIn }
+  );
+}
+
+export function extractBearerToken(req: IncomingMessage): string | null {
+  const rawHeader = req.headers['authorization'];
+  const authHeader = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
+  if (!authHeader || typeof authHeader !== 'string') return null;
+
+  const match = /^Bearer\s+(\S+)$/i.exec(authHeader.trim());
+  return match ? match[1] : null;
+}
+
+export function authenticateToken(req: IncomingMessage): AuthTokenPayload | null {
+  const token = extractBearerToken(req);
   if (!token) return null;
 
   try {
-    const payload = jwt.verify(token, getJwtSecret()) as Record<string, unknown>;
-    if (!isOwnerEmail(payload?.email)) {
+    const payload = jwt.verify(token, getJwtSecret(), {
+      algorithms: ['HS256'],
+    }) as Record<string, unknown>;
+
+    if (!payload || typeof payload.userId !== 'string' || !isOwnerEmail(payload.email)) {
       return null;
     }
-    return payload;
+
+    return {
+      userId: payload.userId,
+      email: String(payload.email),
+      tokenVersion: typeof payload.tokenVersion === 'number' ? payload.tokenVersion : 0,
+      iat: typeof payload.iat === 'number' ? payload.iat : undefined,
+      exp: typeof payload.exp === 'number' ? payload.exp : undefined,
+    };
   } catch {
     return null;
   }
+}
+
+/**
+ * Valida se o tokenVersion do JWT ainda corresponde ao registro atual do usuário no banco
+ * (revoga tokens emitidos antes de uma redefinição de senha).
+ */
+export function isTokenVersionValid(
+  payload: AuthTokenPayload,
+  userTokenVersion?: number
+): boolean {
+  const dbVersion = typeof userTokenVersion === 'number' ? userTokenVersion : 0;
+  const tokenVersion = typeof payload.tokenVersion === 'number' ? payload.tokenVersion : 0;
+  return tokenVersion === dbVersion;
 }

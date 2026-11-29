@@ -31,22 +31,6 @@ export interface Transaction {
   group?: string; // Pasta ou grupo para agrupar faturas (ex: "Viagem", "Reforma")
 }
 
-export interface MonthlyChartData {
-  month: string;
-  receitas: number;
-  despesas: number;
-}
-
-export interface CategoryChartData {
-  name: string;
-  value: number;
-}
-
-export interface Budget {
-  category: TransactionCategory;
-  limit: number;
-}
-
 export interface UserProfile {
   id?: string;
   email: string;

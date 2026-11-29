@@ -51,8 +51,68 @@ import {
   getAccountLabel,
 } from '../lib/settings';
 import { categoryKeywords } from '../lib/constants';
-import { formatCurrency, getLocalISODate } from '../lib/utils';
+import { formatCurrency, formatCompactCurrency, getCurrencySymbol, getLocalISODate } from '../lib/utils';
 import { getSafeExternalUrl } from '../lib/safeLinks';
+import { generateClientId, getUserScopedStorageKey } from '../lib/session';
+
+function ForecastTooltip({ active, payload }: { active?: boolean; payload?: Array<{ payload: MonthlyForecastPoint }> }) {
+  if (!active || !payload || !payload.length) return null;
+  const point = payload[0].payload;
+  return (
+    <div className="bg-white/95 dark:bg-[#13151a]/95 backdrop-blur-md border border-zinc-200 dark:border-[#2f333e] rounded-2xl p-3.5 shadow-xl text-xs space-y-2 min-w-56">
+      <div className="font-semibold text-zinc-900 dark:text-white border-b border-zinc-100 dark:border-[#242730] pb-1.5 flex items-center justify-between">
+        <span>{point.fullLabel}</span>
+        <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-[#1c2028] text-zinc-600 dark:text-zinc-300">
+          {point.commitmentPercentage.toFixed(0)}% da renda
+        </span>
+      </div>
+      <div className="space-y-1 font-semibold">
+        <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+          <span>Receita Prevista:</span>
+          <span>{formatCurrency(point.projectedIncome)}</span>
+        </div>
+        <div className="flex justify-between text-zinc-600 dark:text-zinc-300">
+          <span>Já Comprometido:</span>
+          <span>{formatCurrency(point.committedExpenses)}</span>
+        </div>
+        <div className="flex justify-between text-violet-600 dark:text-violet-400 font-bold">
+          <span>+ Compras Futuras:</span>
+          <span>{formatCurrency(point.simulatedPurchasesAmount)}</span>
+        </div>
+        <div className="border-t border-zinc-100 dark:border-[#242730] pt-1.5 flex justify-between font-semibold">
+          <span className="text-zinc-700 dark:text-zinc-200">Saldo Livre Final:</span>
+          <span
+            className={
+              point.freeBalanceAfterSimulation >= 0
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : 'text-rose-600 dark:text-rose-400'
+            }
+          >
+            {formatCurrency(point.freeBalanceAfterSimulation)}
+          </span>
+        </div>
+      </div>
+      {point.activePlannedItems.length > 0 && (
+        <div className="pt-1 border-t border-zinc-100 dark:border-[#242730]">
+          <p className="text-[10px] font-semibold uppercase text-violet-500 mb-1">
+            Compras neste mês:
+          </p>
+          <div className="space-y-0.5 max-h-28 overflow-y-auto">
+            {point.activePlannedItems.map((ap) => (
+              <div key={ap.id} className="flex justify-between text-[11px] text-zinc-600 dark:text-zinc-300">
+                <span className="truncate max-w-36">
+                  • {ap.title}{' '}
+                  {ap.totalInstallments > 1 ? `(${ap.installmentNumber}/${ap.totalInstallments})` : ''}
+                </span>
+                <span className="font-bold">{formatCurrency(ap.monthlyImpact)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 interface FuturePurchasesProps {
   transactions: Transaction[];
@@ -60,7 +120,7 @@ interface FuturePurchasesProps {
   currentMonthExpense: number;
   selectedMonth: number;
   selectedYear: number;
-  onConvertToTransaction: (tx: Transaction) => Promise<void>;
+  onConvertToTransaction: (tx: Transaction) => Promise<boolean>;
   showToast: (message: string, type: 'success' | 'error') => void;
 }
 
@@ -73,27 +133,17 @@ export function FuturePurchases({
   showToast,
 }: FuturePurchasesProps) {
   const { categories, accounts } = useSettings();
+  const currencySymbol = getCurrencySymbol();
 
   const [items, setItems] = useState<FuturePurchase[]>(() => getStoredFuturePurchases());
+  const [confirmDeleteItem, setConfirmDeleteItem] = useState<FuturePurchase | null>(null);
 
-  const baseIncomeStorageKey = useMemo(() => {
-    try {
-      const raw = localStorage.getItem('user_data');
-      const parsed = raw ? JSON.parse(raw) : null;
-      const uid = parsed?.id || parsed?._id || parsed?.email || 'guest';
-      return `future_purchases_base_income_${uid}`;
-    } catch {
-      return 'future_purchases_base_income_guest';
-    }
-  }, []);
+  const baseIncomeStorageKey = useMemo(() => getUserScopedStorageKey('future_purchases_base_income'), []);
 
   // Forecast Controls
   const [horizonMonths, setHorizonMonths] = useState<6 | 12>(6);
   const [customBaseIncome, setCustomBaseIncome] = useState<string>(() => {
-    const saved =
-      localStorage.getItem(baseIncomeStorageKey) ||
-      localStorage.getItem('future_purchases_base_income');
-    return saved || '';
+    return localStorage.getItem(baseIncomeStorageKey) || '';
   });
 
   // Filters
@@ -303,6 +353,7 @@ export function FuturePurchases({
     const numericInstallments = Math.max(1, Math.min(48, parseInt(installments, 10) || 1));
 
     if (editingId) {
+      const targetEditId = editingId;
       const updates: Partial<FuturePurchase> = {
         title: title.trim(),
         amount: numericAmount,
@@ -316,20 +367,26 @@ export function FuturePurchases({
         link: link.trim(),
       };
 
-      const nextList = items.map(it => (it.id === editingId ? { ...it, ...updates } : it));
-      setItems(nextList);
-      saveStoredFuturePurchases(nextList);
+      setItems((prev) => {
+        const nextList = prev.map((it) => (it.id === targetEditId ? { ...it, ...updates } : it));
+        saveStoredFuturePurchases(nextList);
+        return nextList;
+      });
       setIsFormOpen(false);
 
-      const dbUpdated = await updateFuturePurchaseInDatabase(editingId, updates);
+      const dbUpdated = await updateFuturePurchaseInDatabase(targetEditId, updates);
       if (dbUpdated) {
-        const synced = nextList.map(it => (it.id === editingId ? { ...it, ...dbUpdated } : it));
-        setItems(synced);
-        saveStoredFuturePurchases(synced);
+        setItems((prev) => {
+          const synced = prev.map((it) => (it.id === targetEditId ? { ...it, ...dbUpdated } : it));
+          saveStoredFuturePurchases(synced);
+          return synced;
+        });
+        showToast('Compra planejada atualizada!', 'success');
+      } else {
+        showToast('Atualizado localmente, mas falhou ao sincronizar com o servidor.', 'error');
       }
-      showToast('Compra planejada atualizada!', 'success');
     } else {
-      const tempId = 'fp_' + Math.random().toString(36).substring(2, 10);
+      const tempId = generateClientId('fp');
       const newItem: FuturePurchase = {
         id: tempId,
         title: title.trim(),
@@ -346,26 +403,34 @@ export function FuturePurchases({
         createdAt: new Date().toISOString(),
       };
 
-      const nextList = [newItem, ...items];
-      setItems(nextList);
-      saveStoredFuturePurchases(nextList);
+      setItems((prev) => {
+        const nextList = [newItem, ...prev];
+        saveStoredFuturePurchases(nextList);
+        return nextList;
+      });
       setIsFormOpen(false);
 
       const savedDb = await createFuturePurchaseInDatabase(newItem);
       if (savedDb) {
-        const replaced = nextList.map(it => (it.id === tempId ? savedDb : it));
-        setItems(replaced);
-        saveStoredFuturePurchases(replaced);
+        setItems((prev) => {
+          const replaced = prev.map((it) => (it.id === tempId ? savedDb : it));
+          saveStoredFuturePurchases(replaced);
+          return replaced;
+        });
+        showToast('Compra futura adicionada ao planejamento!', 'success');
+      } else {
+        showToast('Salvo localmente, mas falhou ao sincronizar com o servidor.', 'error');
       }
-      showToast('Compra futura adicionada ao planejamento!', 'success');
     }
   };
 
   const handleToggleSimulation = async (item: FuturePurchase) => {
     const nextVal = !item.includeInSimulation;
-    const nextList = items.map(it => (it.id === item.id ? { ...it, includeInSimulation: nextVal } : it));
-    setItems(nextList);
-    saveStoredFuturePurchases(nextList);
+    setItems((prev) => {
+      const nextList = prev.map((it) => (it.id === item.id ? { ...it, includeInSimulation: nextVal } : it));
+      saveStoredFuturePurchases(nextList);
+      return nextList;
+    });
     await updateFuturePurchaseInDatabase(item.id, { includeInSimulation: nextVal });
   };
 
@@ -373,12 +438,14 @@ export function FuturePurchases({
     const parts = item.targetDate.split('-').map(Number);
     if (parts.length < 3) return;
     const [y, m, d] = parts;
-    const nextDateObj = new Date(y, m, Math.min(d, 28)); // +1 month safely
+    const nextDateObj = new Date(y, m, Math.min(d, 28));
     const nextDateStr = getLocalISODate(nextDateObj);
 
-    const nextList = items.map(it => (it.id === item.id ? { ...it, targetDate: nextDateStr } : it));
-    setItems(nextList);
-    saveStoredFuturePurchases(nextList);
+    setItems((prev) => {
+      const nextList = prev.map((it) => (it.id === item.id ? { ...it, targetDate: nextDateStr } : it));
+      saveStoredFuturePurchases(nextList);
+      return nextList;
+    });
     await updateFuturePurchaseInDatabase(item.id, { targetDate: nextDateStr });
     showToast(`"${item.title}" adiada em +1 mês (${nextDateStr.split('-').reverse().join('/')}).`, 'success');
   };
@@ -386,20 +453,29 @@ export function FuturePurchases({
   const handleChangeStatus = async (item: FuturePurchase, status: PurchaseStatus) => {
     const updates: Partial<FuturePurchase> = {
       status,
-      includeInSimulation: status === 'planned' ? true : false,
+      includeInSimulation: status === 'planned',
     };
-    const nextList = items.map(it => (it.id === item.id ? { ...it, ...updates } : it));
-    setItems(nextList);
-    saveStoredFuturePurchases(nextList);
+    setItems((prev) => {
+      const nextList = prev.map((it) => (it.id === item.id ? { ...it, ...updates } : it));
+      saveStoredFuturePurchases(nextList);
+      return nextList;
+    });
     await updateFuturePurchaseInDatabase(item.id, updates);
   };
 
   const handleDelete = async (id: string) => {
-    const nextList = items.filter(it => it.id !== id);
-    setItems(nextList);
-    saveStoredFuturePurchases(nextList);
-    await deleteFuturePurchaseFromDatabase(id);
-    showToast('Compra planejada removida.', 'success');
+    setConfirmDeleteItem(null);
+    setItems((prev) => {
+      const nextList = prev.filter((it) => it.id !== id);
+      saveStoredFuturePurchases(nextList);
+      return nextList;
+    });
+    const ok = await deleteFuturePurchaseFromDatabase(id);
+    if (ok) {
+      showToast('Compra planejada removida.', 'success');
+    } else {
+      showToast('Removido localmente, mas falhou ao excluir no servidor.', 'error');
+    }
   };
 
   const handleConvertPurchase = async (item: FuturePurchase) => {
@@ -407,7 +483,7 @@ export function FuturePurchases({
     const installmentAmount = Number((item.amount / totalInst).toFixed(2));
 
     const newTx: Transaction = {
-      id: Math.random().toString(36).substring(2, 9),
+      id: generateClientId('tx'),
       date: item.targetDate || getLocalISODate(),
       description: item.title,
       amount: installmentAmount,
@@ -418,12 +494,14 @@ export function FuturePurchases({
       type: 'expense',
       account: item.account || 'cartao_credito',
       isPaid: false,
-      attachment: item.link || item.notes || undefined,
+      attachment: getSafeExternalUrl(item.link) || undefined,
       group: 'Compras Planejadas',
     };
 
-    await onConvertToTransaction(newTx);
-    await handleChangeStatus(item, 'purchased');
+    const ok = await onConvertToTransaction(newTx);
+    if (ok) {
+      await handleChangeStatus(item, 'purchased');
+    }
   };
 
   // Preview calculation inside the Form Modal
@@ -631,68 +709,11 @@ export function FuturePurchases({
                 axisLine={false}
                 tickLine={false}
                 tick={{ fontSize: 11, fontWeight: 700, fill: '#94a3b8' }}
-                tickFormatter={v => `R$${v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v}`}
+                tickFormatter={(v) => formatCompactCurrency(Number(v))}
               />
               <Tooltip
                 cursor={{ fill: 'rgba(99, 102, 241, 0.06)' }}
-                content={({ active, payload }) => {
-                  if (!active || !payload || !payload.length) return null;
-                  const point: MonthlyForecastPoint = payload[0].payload;
-                  return (
-                    <div className="bg-white/95 dark:bg-[#13151a]/95 backdrop-blur-md border border-zinc-200 dark:border-[#2f333e] rounded-2xl p-3.5 shadow-xl text-xs space-y-2 min-w-56">
-                      <div className="font-semibold text-zinc-900 dark:text-white border-b border-zinc-100 dark:border-[#242730] pb-1.5 flex items-center justify-between">
-                        <span>{point.fullLabel}</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-[#1c2028] text-zinc-600 dark:text-zinc-300">
-                          {point.commitmentPercentage.toFixed(0)}% da renda
-                        </span>
-                      </div>
-                      <div className="space-y-1 font-semibold">
-                        <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
-                          <span>Receita Prevista:</span>
-                          <span>{formatCurrency(point.projectedIncome)}</span>
-                        </div>
-                        <div className="flex justify-between text-zinc-600 dark:text-zinc-300">
-                          <span>Já Comprometido:</span>
-                          <span>{formatCurrency(point.committedExpenses)}</span>
-                        </div>
-                        <div className="flex justify-between text-violet-600 dark:text-violet-400 font-bold">
-                          <span>+ Compras Futuras:</span>
-                          <span>{formatCurrency(point.simulatedPurchasesAmount)}</span>
-                        </div>
-                        <div className="border-t border-zinc-100 dark:border-[#242730] pt-1.5 flex justify-between font-semibold">
-                          <span className="text-zinc-700 dark:text-zinc-200">Saldo Livre Final:</span>
-                          <span
-                            className={
-                              point.freeBalanceAfterSimulation >= 0
-                                ? 'text-emerald-600 dark:text-emerald-400'
-                                : 'text-rose-600 dark:text-rose-400'
-                            }
-                          >
-                            {formatCurrency(point.freeBalanceAfterSimulation)}
-                          </span>
-                        </div>
-                      </div>
-                      {point.activePlannedItems.length > 0 && (
-                        <div className="pt-1 border-t border-zinc-100 dark:border-[#242730]">
-                          <p className="text-[10px] font-semibold uppercase text-violet-500 mb-1">
-                            Compras neste mês:
-                          </p>
-                          <div className="space-y-0.5 max-h-28 overflow-y-auto">
-                            {point.activePlannedItems.map(ap => (
-                              <div key={ap.id} className="flex justify-between text-[11px] text-zinc-600 dark:text-zinc-300">
-                                <span className="truncate max-w-36">
-                                  • {ap.title}{' '}
-                                  {ap.totalInstallments > 1 ? `(${ap.installmentNumber}/${ap.totalInstallments})` : ''}
-                                </span>
-                                <span className="font-bold">{formatCurrency(ap.monthlyImpact)}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                }}
+                content={<ForecastTooltip />}
               />
               {fallbackMonthlyIncome > 0 && (
                 <ReferenceLine
@@ -815,7 +836,7 @@ export function FuturePurchases({
               {/* Status Filter */}
               <CustomSelect
                 value={statusFilter}
-                onChange={val => setStatusFilter(val as any)}
+                onChange={val => setStatusFilter(val as PurchaseStatus | 'all')}
                 size="md"
                 className="w-full sm:w-auto"
                 menuMinWidth={185}
@@ -830,7 +851,7 @@ export function FuturePurchases({
               {/* Priority Filter */}
               <CustomSelect
                 value={priorityFilter}
-                onChange={val => setPriorityFilter(val as any)}
+                onChange={val => setPriorityFilter(val as PurchasePriority | 'all')}
                 size="md"
                 className="w-full sm:w-auto"
                 menuMinWidth={195}
@@ -1034,7 +1055,8 @@ export function FuturePurchases({
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDelete(item.id)}
+                        onClick={() => setConfirmDeleteItem(item)}
+                        aria-label={`Excluir ${item.title}`}
                         className="p-1.5 rounded-xl text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-[#1f232c] transition-colors cursor-pointer"
                         title="Excluir compra planejada"
                       >
@@ -1049,17 +1071,65 @@ export function FuturePurchases({
         )}
       </div>
 
+      {/* Modal de confirmação de exclusão */}
+      {confirmDeleteItem && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="fp-delete-title"
+          onClick={() => setConfirmDeleteItem(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4"
+          >
+            <h3 id="fp-delete-title" className="text-sm font-semibold text-zinc-900 dark:text-white">
+              Excluir compra planejada?
+            </h3>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              Tem certeza que deseja remover <strong className="text-zinc-800 dark:text-zinc-200">"{confirmDeleteItem.title}"</strong> do planejamento?
+            </p>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteItem(null)}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-[#1c2028] text-zinc-700 dark:text-zinc-300 cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDelete(confirmDeleteItem.id)}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer"
+              >
+                Excluir
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 4. MODAL DE CADASTRO / EDIÇÃO DE COMPRA FUTURA */}
       {isFormOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white dark:bg-[#13151a] border-t sm:border border-zinc-200 dark:border-[#242730] rounded-t-2xl sm:rounded-2xl max-w-lg w-full p-4 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl space-y-4 sm:space-y-5 max-h-[92dvh] overflow-y-auto">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="fp-form-title"
+          onClick={() => setIsFormOpen(false)}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-[#13151a] border-t sm:border border-zinc-200 dark:border-[#242730] rounded-t-2xl sm:rounded-2xl max-w-lg w-full p-4 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl space-y-4 sm:space-y-5 max-h-[92dvh] overflow-y-auto"
+          >
             <div className="flex items-center justify-between border-b border-zinc-100 dark:border-[#242730] pb-4">
               <div className="flex items-center gap-2.5">
                 <div className="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
                   <ShoppingBag className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-semibold text-zinc-900 dark:text-white">
+                  <h3 id="fp-form-title" className="text-base font-semibold text-zinc-900 dark:text-white">
                     {editingId ? 'Editar Compra Planejada' : 'Planejar Nova Compra Futura'}
                   </h3>
                   <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
@@ -1070,6 +1140,7 @@ export function FuturePurchases({
               <button
                 type="button"
                 onClick={() => setIsFormOpen(false)}
+                aria-label="Fechar formulário"
                 className="p-2 rounded-xl bg-zinc-100 dark:bg-[#1c2028] text-zinc-500 hover:text-zinc-900 dark:hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -1078,10 +1149,11 @@ export function FuturePurchases({
 
             <form onSubmit={handleSaveItem} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-300 mb-1.5">
+                <label htmlFor="fp-title-input" className="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-300 mb-1.5">
                   O que você planeja comprar? *
                 </label>
                 <input
+                  id="fp-title-input"
                   type="text"
                   required
                   placeholder="Ex: Notebook, Geladeira, Viagem, Pneus..."
@@ -1093,10 +1165,11 @@ export function FuturePurchases({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-300 mb-1.5">
-                    Valor Total Estimado (R$) *
+                  <label htmlFor="fp-amount-input" className="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-300 mb-1.5">
+                    Valor Total Estimado ({currencySymbol}) *
                   </label>
                   <input
+                    id="fp-amount-input"
                     type="number"
                     step="0.01"
                     min="0.01"
@@ -1244,7 +1317,8 @@ export function FuturePurchases({
                       </span>
                       <div
                         className={`text-xs font-semibold ${
-                          formPreview.matchingPoint.freeBalanceAfterSimulation - formPreview.monthlyValue >= 0
+                          formPreview.matchingPoint.freeBalanceAfterSimulation -
+                            (editingId ? 0 : formPreview.monthlyValue) >= 0
                             ? 'text-emerald-600 dark:text-emerald-400'
                             : 'text-rose-600 dark:text-rose-400'
                         }`}

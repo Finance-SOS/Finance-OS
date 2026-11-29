@@ -5,6 +5,8 @@ import {
   getDayFromDateString,
   getOccurrences,
   expandAndDeduplicateOccurrences,
+  getTransactionKey,
+  addMonthsToDateString,
 } from '../dateUtils';
 import type { Transaction } from '../../types';
 
@@ -151,6 +153,33 @@ describe('dateUtils', () => {
       expect(nov9?.isPaid).toBe(true);
       const nov16 = occs.find((o) => o.date === '2026-11-16');
       expect(nov16?.isPaid).toBe(false);
+    });
+  });
+
+  describe('getTransactionKey & addMonthsToDateString', () => {
+    it('gera chave composta para ocorrências virtuais e ID simples para reais', () => {
+      const concrete: Transaction = {
+        id: 'tx-1',
+        date: '2026-11-05',
+        description: 'Internet',
+        amount: 120,
+        category: 'moradia',
+        type: 'expense',
+      };
+      const virtual: Transaction = {
+        ...concrete,
+        date: '2026-12-05',
+        originalDate: '2026-11-05',
+      };
+      expect(getTransactionKey(concrete)).toBe('tx-1');
+      expect(getTransactionKey(virtual)).toBe('tx-1__2026-12-05');
+    });
+
+    it('soma meses preservando o último dia válido do mês (ex: 31 jan + 1 mês -> 28 fev)', () => {
+      expect(addMonthsToDateString('2026-01-31', 1)).toBe('2026-02-28');
+      expect(addMonthsToDateString('2028-01-31', 1)).toBe('2028-02-29');
+      expect(addMonthsToDateString('2026-01-31', 3)).toBe('2026-04-30');
+      expect(addMonthsToDateString('2026-11-15', 2)).toBe('2027-01-15');
     });
   });
 });

@@ -25,7 +25,7 @@ export interface BudgetMetrics {
 interface BudgetMonitoringWidgetProps {
   budgetMetrics: BudgetMetrics;
   monthName: string;
-  year: number;
+  year?: number;
   onNavigateToCategory?: (category: string) => void;
 }
 
@@ -68,7 +68,7 @@ export const BudgetMonitoringWidget: React.FC<BudgetMonitoringWidgetProps> = ({
         </div>
 
         <span className="text-xs font-medium text-zinc-400 dark:text-zinc-500">
-          {monthName} {year}
+          {monthName}{year ? ` ${year}` : ''}
         </span>
       </div>
 
@@ -120,8 +120,11 @@ export const BudgetMonitoringWidget: React.FC<BudgetMonitoringWidgetProps> = ({
               {displayedAlerts.map((cat) => (
                 <div
                   key={cat.catKey}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => onNavigateToCategory?.(cat.catKey)}
-                  className="p-3 sm:p-3.5 rounded-xl bg-zinc-50/70 dark:bg-[#181b21] border border-zinc-200/80 dark:border-[#272a34] hover:border-zinc-300 dark:hover:border-[#363a47] transition-colors cursor-pointer min-w-0"
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNavigateToCategory?.(cat.catKey); } }}
+                  className="p-3 sm:p-3.5 rounded-xl bg-zinc-50/70 dark:bg-[#181b21] border border-zinc-200/80 dark:border-[#272a34] hover:border-zinc-300 dark:hover:border-[#363a47] transition-colors cursor-pointer min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                   title="Filtrar transações desta categoria"
                 >
                   <div className="flex items-center justify-between gap-1.5 mb-1.5">
