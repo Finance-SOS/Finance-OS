@@ -5,19 +5,15 @@ import {
   CustomCategory, 
   CustomAccount, 
   usePreferences,
+  useSettingsSyncStatus,
   importBackupData,
   resolveCategoryKey,
   getCategoryBudget,
-  exportBudgetsToDatabase,
-  exportCategoriesToDatabase,
-  exportAccountsToDatabase,
-  exportPreferencesToDatabase,
   fetchBudgetsFromDatabase,
   getBudgets,
   saveBudgets,
-  savePreferences,
-  updateUserProfile,
-  markSettingDirty
+  saveProfileAuto,
+  flushPendingSettingsSync,
 } from '../lib/settings';
 import { APP_INFO } from '../lib/constants';
 import { expandAndDeduplicateOccurrences } from '../lib/dateUtils';
@@ -25,7 +21,6 @@ import { resolveAvatarSrc } from '../lib/avatars';
 import { generateClientId, getSessionInfo, clearSession, SessionInfo } from '../lib/session';
 import { Transaction, UserProfile } from '../types';
 import { 
-  SaveIcon, 
   Palette, 
   CreditCard, 
   Target, 
@@ -35,7 +30,9 @@ import {
   CheckCircle2, 
   LogOut,
   Loader2,
-  AlertCircle
+  AlertCircle,
+  CloudOff,
+  RefreshCw
 } from 'lucide-react';
 
 import { 
@@ -98,16 +95,14 @@ export function Settings({
   // Budgets state
   const [budgets, setBudgets] = useState<Record<string, number>>(() => getBudgets());
 
-  const [savedSuccess, setSavedSuccess] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const syncStatus = useSettingsSyncStatus();
   const [statusMessage, setStatusMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isEditingCatsOrAccsRef = useRef(false);
   const isEditingProfileRef = useRef(false);
+  const profileTypingResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastProfileUserIdRef = useRef<string | undefined>(propCurrentUser?.id);
 
   // Estado compartilhado de edição de perfil
@@ -141,13 +136,11 @@ export function Settings({
     });
   }, [propCurrentUser]);
 
-  const profileSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const savedSuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
+  // Ao desmontar a tela de Configurações, garante envio imediato de qualquer debounce pendente
   useEffect(() => {
     return () => {
-      if (profileSaveTimerRef.current) clearTimeout(profileSaveTimerRef.current);
-      if (savedSuccessTimerRef.current) clearTimeout(savedSuccessTimerRef.current);
+      if (profileTypingResetRef.current) clearTimeout(profileTypingResetRef.current);
+      void flushPendingSettingsSync();
     };
   }, []);
 
@@ -155,36 +148,17 @@ export function Settings({
     isEditingProfileRef.current = true;
     const next = { ...editingProfile, ...updates };
     setEditingProfile(next);
-    setSaveError(null);
-    setHasUnsavedChanges(true);
 
-    try {
-      const stored = localStorage.getItem('user_data');
-      const parsed = stored ? JSON.parse(stored) : (propCurrentUser || {});
-      const mergedUser = { ...parsed, ...next };
-      localStorage.setItem('user_data', JSON.stringify(mergedUser));
-      markSettingDirty('profile');
-    } catch {
-      // ignore storage errors
+    if (onUpdateUser && propCurrentUser) {
+      onUpdateUser({ ...propCurrentUser, ...next });
     }
 
-    if (profileSaveTimerRef.current) {
-      clearTimeout(profileSaveTimerRef.current);
-    }
-    profileSaveTimerRef.current = setTimeout(() => {
-      updateUserProfile(next)
-        .then((res) => {
-          isEditingProfileRef.current = false;
-          if (res.success && res.user && onUpdateUser) {
-            onUpdateUser(res.user as unknown as UserProfile);
-          } else if (!res.success && res.error) {
-            setSaveError(res.error);
-          }
-        })
-        .catch(() => {
-          isEditingProfileRef.current = false;
-        });
-    }, 400);
+    saveProfileAuto(next);
+
+    if (profileTypingResetRef.current) clearTimeout(profileTypingResetRef.current);
+    profileTypingResetRef.current = setTimeout(() => {
+      isEditingProfileRef.current = false;
+    }, 900);
   };
 
   // Auto-fetch fresh budgets from database on mount and keep in sync with background updates
@@ -295,67 +269,6 @@ export function Settings({
     };
   }, [budgets, currentMonthSpent, editingCats]);
 
-  const handleSave = async () => {
-    const validCats = editingCats.filter(c => c.label.trim() !== '');
-    const validAccs = editingAccs.filter(a => a.label.trim() !== '');
-    isEditingCatsOrAccsRef.current = false;
-    setEditingCats(validCats);
-    setEditingAccs(validAccs);
-
-    setIsSaving(true);
-    setSaveError(null);
-    try {
-      saveCategories(validCats, false);
-      saveAccounts(validAccs, false);
-      saveBudgets(budgets, false);
-      savePreferences(preferences, false);
-
-      const token = localStorage.getItem('token');
-      const syncJobs: Array<{ label: string; promise: Promise<{ success: boolean; error?: string; message?: string; user?: Record<string, unknown> }> }> = [];
-
-      if (token) {
-        syncJobs.push(
-          { label: 'Categorias', promise: exportCategoriesToDatabase(validCats, token) },
-          { label: 'Contas', promise: exportAccountsToDatabase(validAccs, token) },
-          { label: 'Orçamentos', promise: exportBudgetsToDatabase(budgets, token) },
-          { label: 'Preferências', promise: exportPreferencesToDatabase(preferences, token) }
-        );
-      }
-
-      syncJobs.push({ label: 'Perfil', promise: updateUserProfile(editingProfile) });
-
-      const results = await Promise.allSettled(syncJobs.map((j) => j.promise));
-      const failures: string[] = [];
-
-      results.forEach((res, idx) => {
-        const job = syncJobs[idx];
-        if (res.status === 'rejected') {
-          failures.push(job.label);
-        } else if (!res.value.success) {
-          failures.push(`${job.label}: ${res.value.error || res.value.message || 'falha'}`);
-        } else if (job.label === 'Perfil' && res.value.user && onUpdateUser) {
-          isEditingProfileRef.current = false;
-          onUpdateUser(res.value.user as unknown as UserProfile);
-        }
-      });
-
-      if (failures.length > 0) {
-        setSaveError(`Não foi possível sincronizar: ${failures.join(' • ')}`);
-        setSavedSuccess(false);
-      } else {
-        setSavedSuccess(true);
-        setHasUnsavedChanges(false);
-        if (savedSuccessTimerRef.current) clearTimeout(savedSuccessTimerRef.current);
-        savedSuccessTimerRef.current = setTimeout(() => setSavedSuccess(false), 2800);
-      }
-    } catch (err) {
-      console.error('Erro na sincronização síncrona com o banco:', err);
-      setSaveError('Erro inesperado ao sincronizar com o servidor.');
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
   const addCategory = () => {
     isEditingCatsOrAccsRef.current = false;
     const id = generateClientId('cat');
@@ -369,7 +282,6 @@ export function Settings({
     const nextCats = [newCat, ...editingCats];
     setEditingCats(nextCats);
     saveCategories(nextCats.filter(c => c.label.trim() !== ''));
-    setHasUnsavedChanges(true);
   };
 
   const removeCategory = (id: string) => {
@@ -383,7 +295,6 @@ export function Settings({
       setBudgets(nextBudgets);
       saveBudgets(nextBudgets);
     }
-    setHasUnsavedChanges(true);
   };
 
   const updateCategory = (id: string, field: keyof CustomCategory, value: string) => {
@@ -394,7 +305,6 @@ export function Settings({
     if (!hasEmptyLabel) {
       saveCategories(nextCats);
     }
-    setHasUnsavedChanges(true);
   };
 
   const addAccount = (label: string = '') => {
@@ -403,7 +313,6 @@ export function Settings({
     const nextAccs = [...editingAccs, { id, label: label || 'Nova Conta' }];
     setEditingAccs(nextAccs);
     saveAccounts(nextAccs.filter(a => a.label.trim() !== ''));
-    setHasUnsavedChanges(true);
   };
 
   const removeAccount = (id: string) => {
@@ -411,7 +320,6 @@ export function Settings({
     const nextAccs = editingAccs.filter(a => a.id !== id);
     setEditingAccs(nextAccs);
     saveAccounts(nextAccs.filter(a => a.label.trim() !== ''));
-    setHasUnsavedChanges(true);
   };
 
   const updateAccount = (id: string, label: string) => {
@@ -422,7 +330,6 @@ export function Settings({
     if (!hasEmptyLabel) {
       saveAccounts(nextAccs);
     }
-    setHasUnsavedChanges(true);
   };
 
   const updateBudget = (catKey: string, value: string) => {
@@ -447,7 +354,6 @@ export function Settings({
       updated[normalizedKey] = num;
     }
     setBudgets(updated);
-    setHasUnsavedChanges(true);
     saveBudgets(updated);
   };
 
@@ -569,17 +475,12 @@ export function Settings({
   const selectedCategoryForColor = editingCats.find(c => c.id === colorPickerCatId) || null;
   const selectedCategoryForIcon = editingCats.find(c => c.id === iconPickerCatId) || null;
 
+  const lastSyncedTimeLabel = syncStatus.lastSyncedAt
+    ? new Date(syncStatus.lastSyncedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+    : null;
+
   return (
     <div className="flex flex-col gap-4 sm:gap-6 w-full max-w-6xl mx-auto pb-8 sm:pb-16 animate-in fade-in slide-in-from-bottom-2 relative antialiased">
-      
-      {/* Toast Notification */}
-      {savedSuccess && (
-        <div className="fixed bottom-20 lg:bottom-6 left-3 right-3 sm:left-auto sm:right-6 z-50 flex items-center justify-center gap-2.5 bg-emerald-600 text-white font-semibold text-xs px-5 py-3.5 rounded-2xl shadow-2xl animate-in slide-in-from-bottom-4 backdrop-blur-xl">
-          <CheckCircle2 className="w-4 h-4 stroke-[2.5] shrink-0" />
-          <span>Configurações salvas com sucesso!</span>
-        </div>
-      )}
-
       {/* Top Banner Header */}
       <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-4 sm:p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
         <div>
@@ -592,46 +493,39 @@ export function Settings({
             </span>
           </div>
           <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-            Personalize aparência, categorias, contas, limites mensais e segurança.
+            Todas as alterações são salvas e sincronizadas automaticamente com o banco de dados.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 w-full sm:w-auto">
-          {hasUnsavedChanges && (
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-xs font-medium">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-              Alterações pendentes
+        <div className="flex items-center gap-2 w-full sm:w-auto justify-start sm:justify-end" aria-live="polite">
+          {syncStatus.phase === 'saving' ? (
+            <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300 text-xs font-semibold shrink-0">
+              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+              <span>Salvando no banco...</span>
+            </span>
+          ) : syncStatus.phase === 'offline' ? (
+            <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 text-amber-700 dark:text-amber-300 text-xs font-semibold shrink-0">
+              <CloudOff className="w-3.5 h-3.5 shrink-0" />
+              <span>Offline • salvo localmente</span>
+            </span>
+          ) : syncStatus.phase === 'error' ? (
+            <button
+              type="button"
+              onClick={() => void flushPendingSettingsSync()}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+              title="Tentar sincronizar novamente com o banco"
+            >
+              <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+              <span>Falha ao sincronizar • Tentar novamente</span>
+            </button>
+          ) : (
+            <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 text-xs font-semibold shrink-0">
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                {lastSyncedTimeLabel ? `Salvo às ${lastSyncedTimeLabel}` : 'Salvamento automático ativo'}
+              </span>
             </span>
           )}
-
-          <button 
-            type="button"
-            onClick={handleSave}
-            disabled={isSaving}
-            className={`w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 rounded-xl font-medium text-xs transition-colors cursor-pointer shrink-0 ${
-              savedSuccess 
-                ? 'bg-emerald-600 text-white'
-                : 'bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-60'
-            }`}
-            title="Salvar alterações"
-          >
-            {isSaving ? (
-              <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Salvando...</span>
-              </>
-            ) : savedSuccess ? (
-              <>
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Salvo</span>
-              </>
-            ) : (
-              <>
-                <SaveIcon className="w-3.5 h-3.5" />
-                <span>Salvar alterações</span>
-              </>
-            )}
-          </button>
         </div>
       </div>
 
@@ -773,10 +667,19 @@ export function Settings({
 
         {/* RIGHT MAIN CONTENT AREA */}
         <div className="space-y-6 min-w-0">
-          {saveError && (
-            <div role="alert" className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{saveError}</span>
+          {syncStatus.phase === 'error' && syncStatus.error && (
+            <div role="alert" className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span className="truncate">{syncStatus.error}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => void flushPendingSettingsSync()}
+                className="shrink-0 px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer"
+              >
+                Tentar novamente
+              </button>
             </div>
           )}
           {statusMessage && (
@@ -802,10 +705,6 @@ export function Settings({
                   currentUser={currentUser} 
                   profileData={editingProfile}
                   onProfileChange={handleProfileChange}
-                  onUpdateUser={onUpdateUser} 
-                  setHasUnsavedChanges={setHasUnsavedChanges} 
-                  onSave={handleSave}
-                  isSavingGlobal={isSaving}
                 />
               )}
 
@@ -813,7 +712,6 @@ export function Settings({
                 <AparenciaTab 
                   preferences={preferences} 
                   updatePreferences={updatePreferences} 
-                  setHasUnsavedChanges={setHasUnsavedChanges} 
                 />
               )}
 
@@ -857,7 +755,6 @@ export function Settings({
                   currentUser={currentUser}
                   preferences={preferences}
                   updatePreferences={updatePreferences}
-                  setHasUnsavedChanges={setHasUnsavedChanges}
                   onTerminateSession={handleTerminateSession}
                 />
               )}

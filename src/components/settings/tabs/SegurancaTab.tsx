@@ -10,7 +10,6 @@ interface SegurancaTabProps {
   currentUser: UserProfile | null;
   preferences: AppPreferences;
   updatePreferences: (prefs: Partial<AppPreferences>) => void;
-  setHasUnsavedChanges: (hasChanges: boolean) => void;
   onTerminateSession: () => void;
 }
 
@@ -19,7 +18,6 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
   currentUser,
   preferences,
   updatePreferences,
-  setHasUnsavedChanges,
   onTerminateSession,
 }) => {
   const remainingInactivityMs = useMemo(() => {
@@ -132,7 +130,6 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
                 type="button"
                 onClick={() => {
                   updatePreferences({ sessionTimeoutMinutes: opt.value });
-                  setHasUnsavedChanges(true);
                 }}
                 className={`p-3 rounded-2xl flex flex-col items-center justify-center text-center transition-all cursor-pointer border ${
                   isSelected
@@ -182,7 +179,6 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
                 type="button"
                 onClick={() => {
                   updatePreferences({ sessionWarningSeconds: opt.value });
-                  setHasUnsavedChanges(true);
                 }}
                 className={`py-2.5 px-2 text-xs font-semibold rounded-xl transition-all cursor-pointer border text-center ${
                   preferences.sessionWarningSeconds === opt.value
@@ -224,7 +220,6 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
                 type="button"
                 onClick={() => {
                   updatePreferences({ maxSessionHours: opt.value });
-                  setHasUnsavedChanges(true);
                 }}
                 className={`py-2.5 px-1.5 text-xs font-semibold rounded-xl transition-all cursor-pointer border text-center ${
                   preferences.maxSessionHours === opt.value

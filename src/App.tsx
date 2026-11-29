@@ -15,6 +15,8 @@ import {
   applyPreferences,
   usePreferences,
   syncAllFromDatabase,
+  flushPendingSettingsSync,
+  hasDirtySettings,
   isSettingDirty,
   updateUserProfile,
   triggerThemeTransition,
@@ -320,6 +322,54 @@ export default function App() {
     window.addEventListener('user-profile-updated', handleProfileUpdate);
     return () => window.removeEventListener('user-profile-updated', handleProfileUpdate);
   }, []);
+
+  // Sincronização automática com o banco ao reconectar, retornar à aba ou fechar a página
+  useEffect(() => {
+    if (!token || token === 'local-offline-mode') return;
+
+    let lastVisibilitySyncAt = 0;
+
+    const handleOnline = () => {
+      flushPendingSettingsSync(token)
+        .then(() => syncAllFromDatabase(token))
+        .catch(() => {});
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        if (hasDirtySettings()) {
+          void flushPendingSettingsSync(token, { keepalive: true });
+        }
+        return;
+      }
+
+      if (document.visibilityState === 'visible') {
+        const now = Date.now();
+        if (hasDirtySettings()) {
+          void flushPendingSettingsSync(token);
+        }
+        if (now - lastVisibilitySyncAt > 30_000) {
+          lastVisibilitySyncAt = now;
+          void syncAllFromDatabase(token);
+        }
+      }
+    };
+
+    const handlePageHide = () => {
+      if (hasDirtySettings()) {
+        void flushPendingSettingsSync(token, { keepalive: true });
+      }
+    };
+
+    window.addEventListener('online', handleOnline);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', handlePageHide);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', handlePageHide);
+    };
+  }, [token]);
 
   const handleLogin = useCallback((newToken: string, userData: UserProfile, rememberMe = true) => {
     initSession(newToken, userData, rememberMe);

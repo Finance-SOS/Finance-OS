@@ -7,13 +7,11 @@ import { Palette, Sparkles, Globe, Eye, EyeOff, Bell, Check } from 'lucide-react
 interface AparenciaTabProps {
   preferences: AppPreferences;
   updatePreferences: (prefs: Partial<AppPreferences>) => void;
-  setHasUnsavedChanges: (hasChanges: boolean) => void;
 }
 
 export const AparenciaTab: React.FC<AparenciaTabProps> = ({
   preferences,
   updatePreferences,
-  setHasUnsavedChanges,
 }) => {
   return (
     <div className="space-y-6 animate-in fade-in">
@@ -62,8 +60,7 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
                 type="button"
                 onClick={() => {
                   triggerThemeTransition();
-                  updatePreferences({ accentTheme: t.id as any });
-                  setHasUnsavedChanges(true);
+                  updatePreferences({ accentTheme: t.id as AppPreferences['accentTheme'] });
                 }}
                 className={`relative p-3.5 rounded-2xl text-center flex flex-col items-center gap-2 transition-all duration-300 cursor-pointer border overflow-hidden group ${
                   isSelected
@@ -125,8 +122,7 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
                 key={c.id}
                 type="button"
                 onClick={() => {
-                  updatePreferences({ currency: c.id as any });
-                  setHasUnsavedChanges(true);
+                  updatePreferences({ currency: c.id as AppPreferences['currency'] });
                 }}
                 className={`p-4 text-center rounded-2xl transition-all cursor-pointer border ${
                   isSelected
@@ -182,7 +178,6 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
               aria-label="Alternar Modo Privacidade"
               onClick={() => {
                 updatePreferences({ privacyMode: !preferences.privacyMode });
-                setHasUnsavedChanges(true);
               }}
               className={`w-14 h-7 rounded-full transition-all relative p-1 cursor-pointer shrink-0 ${
                 preferences.privacyMode ? 'bg-indigo-600' : 'bg-zinc-300 dark:bg-zinc-700'
@@ -221,7 +216,6 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
                 type="button"
                 onClick={() => {
                   updatePreferences({ reminderDays: days });
-                  setHasUnsavedChanges(true);
                 }}
                 className={`py-2 px-2 text-xs font-semibold rounded-xl transition-all cursor-pointer whitespace-nowrap text-center ${
                   preferences.reminderDays === days

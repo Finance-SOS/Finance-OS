@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { 
   User, 
   Mail, 
@@ -10,13 +10,14 @@ import {
   Sparkles, 
   ShieldCheck, 
   Loader2, 
-  Save, 
+  CloudOff,
+  AlertCircle,
   Quote,
   UploadCloud,
   Check
 } from 'lucide-react';
 import { compressAvatarImage } from '../../../lib/imageUtils';
-import { updateUserProfile } from '../../../lib/settings';
+import { saveProfileAuto, flushPendingSettingsSync, useSettingsSyncStatus } from '../../../lib/settings';
 import { PRESET_AVATARS, resolveAvatarSrc } from '../../../lib/avatars';
 import type { UserProfile } from '../../../types';
 
@@ -36,20 +37,12 @@ interface PerfilTabProps {
     bio: string;
     occupation: string;
   }>) => void;
-  onUpdateUser?: (updatedUser: UserProfile) => void;
-  setHasUnsavedChanges?: (hasChanges: boolean) => void;
-  onSave?: () => Promise<void>;
-  isSavingGlobal?: boolean;
 }
 
 export const PerfilTab: React.FC<PerfilTabProps> = ({
   currentUser,
   profileData,
   onProfileChange,
-  onUpdateUser,
-  setHasUnsavedChanges,
-  onSave,
-  isSavingGlobal = false,
 }) => {
   // Estado local com fallback caso não seja controlado externamente
   const [localName, setLocalName] = useState(currentUser?.name || '');
@@ -65,18 +58,9 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
   const occupation = profileData ? profileData.occupation : localOccupation;
   const email = currentUser?.email || '';
 
-  const [isSavingLocal, setIsSavingLocal] = useState(false);
-  const isSaving = isSavingLocal || isSavingGlobal;
-  const [saveSuccess, setSaveSuccess] = useState(false);
+  const syncStatus = useSettingsSyncStatus();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const saveSuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (saveSuccessTimerRef.current) clearTimeout(saveSuccessTimerRef.current);
-    };
-  }, []);
 
   const resolvedAvatarSrc = resolveAvatarSrc(avatar);
 
@@ -84,14 +68,15 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
     if (onProfileChange) {
       onProfileChange({ [field]: value });
     } else {
+      const next = { name, avatar, phone, bio, occupation, [field]: value };
       if (field === 'name') setLocalName(value);
       if (field === 'phone') setLocalPhone(value);
       if (field === 'bio') setLocalBio(value);
       if (field === 'occupation') setLocalOccupation(value);
       if (field === 'avatar') setLocalAvatar(value);
+      saveProfileAuto(next);
     }
     setErrorMessage(null);
-    if (setHasUnsavedChanges) setHasUnsavedChanges(true);
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -123,39 +108,9 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
     setErrorMessage(null);
   };
 
-  const handleSaveProfile = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (onSave) {
-      await onSave();
-      setSaveSuccess(true);
-      if (saveSuccessTimerRef.current) clearTimeout(saveSuccessTimerRef.current);
-      saveSuccessTimerRef.current = setTimeout(() => setSaveSuccess(false), 3000);
-      return;
-    }
-
-    setIsSavingLocal(true);
-    setErrorMessage(null);
-
-    const dataToSave = profileData || {
-      name: name.trim(),
-      avatar: avatar || '',
-      phone: phone.trim(),
-      bio: bio.trim(),
-      occupation: occupation.trim(),
-    };
-
-    const res = await updateUserProfile(dataToSave);
-    setIsSavingLocal(false);
-
-    if (res.success && res.user) {
-      setSaveSuccess(true);
-      if (onUpdateUser) onUpdateUser(res.user as unknown as UserProfile);
-      if (setHasUnsavedChanges) setHasUnsavedChanges(false);
-      if (saveSuccessTimerRef.current) clearTimeout(saveSuccessTimerRef.current);
-      saveSuccessTimerRef.current = setTimeout(() => setSaveSuccess(false), 3000);
-    } else {
-      setErrorMessage(res.error || 'Não foi possível salvar o perfil. Verifique a conexão.');
-    }
+  const handleFormSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void flushPendingSettingsSync();
   };
 
   const userInitial = (name?.[0] || email?.[0] || 'U').toUpperCase();
@@ -172,17 +127,9 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
             Personalização do Perfil
           </h2>
           <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400">
-            Configure seu nome de exibição, foto ou avatar ilustrado e informações de contato salvos diretamente no banco de dados.
+            Configure seu nome de exibição, foto ou avatar ilustrado e informações de contato salvos automaticamente no banco de dados.
           </p>
         </div>
-
-        {/* Feedback Rápido */}
-        {saveSuccess && (
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold animate-in fade-in">
-            <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
-            <span>Salvo no Banco!</span>
-          </div>
-        )}
       </div>
 
       {errorMessage && (
@@ -327,7 +274,7 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
           </div>
 
           {/* Card: Dados Textuais do Perfil */}
-          <form onSubmit={handleSaveProfile} className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-6 shadow-sm space-y-4">
+          <form onSubmit={handleFormSubmit} className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-6 shadow-sm space-y-4">
             <div className="flex items-center gap-3 pb-3 border-b border-zinc-200/50 dark:border-white/10">
               <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
                 <Sparkles className="w-5 h-5 stroke-[2.5]" />
@@ -426,30 +373,36 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
               </div>
             </div>
 
-            {/* Botão de Salvar Alterações */}
-            <div className="pt-4 flex items-center justify-end gap-3 border-t border-zinc-100 dark:border-[#242730]">
-              <button
-                type="submit"
-                disabled={isSaving}
-                className="flex items-center gap-2 px-6 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-semibold shadow-md transition-all cursor-pointer active:scale-95"
-              >
-                {isSaving ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Salvando Alterações...</span>
-                  </>
-                ) : saveSuccess ? (
-                  <>
-                    <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
-                    <span>Salvo com Sucesso!</span>
-                  </>
-                ) : (
-                  <>
-                    <Save className="w-4 h-4 stroke-[2.5]" />
-                    <span>Salvar Alterações</span>
-                  </>
-                )}
-              </button>
+            {/* Rodapé de Salvamento Automático */}
+            <div className="pt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 dark:border-[#242730] text-xs">
+              <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                Cada alteração é salva e sincronizada automaticamente.
+              </span>
+              {syncStatus.phase === 'saving' ? (
+                <span className="inline-flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400 font-semibold">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Sincronizando...</span>
+                </span>
+              ) : syncStatus.phase === 'offline' ? (
+                <span className="inline-flex items-center gap-1.5 text-amber-600 dark:text-amber-400 font-semibold">
+                  <CloudOff className="w-3.5 h-3.5" />
+                  <span>Salvo localmente (offline)</span>
+                </span>
+              ) : syncStatus.phase === 'error' ? (
+                <button
+                  type="button"
+                  onClick={() => void flushPendingSettingsSync()}
+                  className="inline-flex items-center gap-1.5 text-rose-600 dark:text-rose-400 hover:underline font-semibold cursor-pointer"
+                >
+                  <AlertCircle className="w-3.5 h-3.5" />
+                  <span>Tentar sincronizar novamente</span>
+                </button>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Sincronizado com o banco</span>
+                </span>
+              )}
             </div>
           </form>
         </div>

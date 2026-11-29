@@ -37,6 +37,154 @@ let categoriesSyncTimer: ReturnType<typeof setTimeout> | null = null;
 let accountsSyncTimer: ReturnType<typeof setTimeout> | null = null;
 let budgetsSyncTimer: ReturnType<typeof setTimeout> | null = null;
 let preferencesSyncTimer: ReturnType<typeof setTimeout> | null = null;
+let profileSyncTimer: ReturnType<typeof setTimeout> | null = null;
+let retrySyncTimer: ReturnType<typeof setTimeout> | null = null;
+
+export type SettingsSyncPhase = 'idle' | 'saving' | 'synced' | 'error' | 'offline';
+
+export interface SettingsSyncStatus {
+  phase: SettingsSyncPhase;
+  pendingCount: number;
+  lastSyncedAt: number | null;
+  error: string | null;
+}
+
+const ALL_DIRTY_TABLES: DirtyTable[] = ['categories', 'accounts', 'budgets', 'preferences', 'profile'];
+let inFlightSyncCount = 0;
+let lastSyncedTimestamp: number | null = null;
+let lastSyncError: string | null = null;
+
+function isBrowserOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+function getPendingTimerCount(): number {
+  let count = 0;
+  if (categoriesSyncTimer) count++;
+  if (accountsSyncTimer) count++;
+  if (budgetsSyncTimer) count++;
+  if (preferencesSyncTimer) count++;
+  if (profileSyncTimer) count++;
+  return count;
+}
+
+export function getDirtyTables(): DirtyTable[] {
+  if (typeof window === 'undefined') return [];
+  return ALL_DIRTY_TABLES.filter((table) => isSettingDirty(table));
+}
+
+export function hasDirtySettings(): boolean {
+  return getDirtyTables().length > 0 || getPendingTimerCount() > 0;
+}
+
+export function getSettingsSyncStatus(): SettingsSyncStatus {
+  const dirtyCount = getDirtyTables().length;
+  const pendingCount = Math.max(dirtyCount, getPendingTimerCount(), inFlightSyncCount);
+
+  if (isBrowserOffline()) {
+    return {
+      phase: 'offline',
+      pendingCount,
+      lastSyncedAt: lastSyncedTimestamp,
+      error: null,
+    };
+  }
+
+  if (inFlightSyncCount > 0 || getPendingTimerCount() > 0) {
+    return {
+      phase: 'saving',
+      pendingCount,
+      lastSyncedAt: lastSyncedTimestamp,
+      error: null,
+    };
+  }
+
+  if (lastSyncError && dirtyCount > 0) {
+    return {
+      phase: 'error',
+      pendingCount: dirtyCount,
+      lastSyncedAt: lastSyncedTimestamp,
+      error: lastSyncError,
+    };
+  }
+
+  if (lastSyncedTimestamp !== null) {
+    return {
+      phase: 'synced',
+      pendingCount: 0,
+      lastSyncedAt: lastSyncedTimestamp,
+      error: null,
+    };
+  }
+
+  return {
+    phase: 'idle',
+    pendingCount: dirtyCount,
+    lastSyncedAt: null,
+    error: null,
+  };
+}
+
+function emitSyncStatus(): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent<SettingsSyncStatus>('settings-sync-status', { detail: getSettingsSyncStatus() }));
+}
+
+function scheduleRetryIfNeeded(): void {
+  if (typeof window === 'undefined' || isBrowserOffline() || retrySyncTimer) return;
+  if (getDirtyTables().length === 0) return;
+  retrySyncTimer = setTimeout(() => {
+    retrySyncTimer = null;
+    if (!isBrowserOffline() && getDirtyTables().length > 0) {
+      void flushPendingSettingsSync();
+    }
+  }, 5000);
+}
+
+function markSyncStart(): void {
+  inFlightSyncCount++;
+  lastSyncError = null;
+  emitSyncStatus();
+}
+
+function markSyncEnd(success: boolean, errorMessage?: string): void {
+  inFlightSyncCount = Math.max(0, inFlightSyncCount - 1);
+  if (success) {
+    lastSyncedTimestamp = Date.now();
+    if (getDirtyTables().length === 0) {
+      lastSyncError = null;
+    }
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('db_online', 'true');
+    }
+  } else {
+    lastSyncError = errorMessage || 'Falha ao sincronizar configurações com o banco de dados.';
+    if (!isBrowserOffline()) {
+      scheduleRetryIfNeeded();
+    }
+  }
+  emitSyncStatus();
+}
+
+export function useSettingsSyncStatus(): SettingsSyncStatus {
+  const [status, setStatus] = useState<SettingsSyncStatus>(() => getSettingsSyncStatus());
+
+  useEffect(() => {
+    const update = () => setStatus(getSettingsSyncStatus());
+    window.addEventListener('settings-sync-status', update);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    window.addEventListener('session-updated', update);
+    return () => {
+      window.removeEventListener('settings-sync-status', update);
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+      window.removeEventListener('session-updated', update);
+    };
+  }, []);
+
+  return status;
+}
 
 /**
  * Retorna uma chave do localStorage atrelada ao usuário atual.
@@ -92,6 +240,17 @@ export function invalidateSettingsCache(): void {
     clearTimeout(preferencesSyncTimer);
     preferencesSyncTimer = null;
   }
+  if (profileSyncTimer) {
+    clearTimeout(profileSyncTimer);
+    profileSyncTimer = null;
+  }
+  if (retrySyncTimer) {
+    clearTimeout(retrySyncTimer);
+    retrySyncTimer = null;
+  }
+  inFlightSyncCount = 0;
+  lastSyncedTimestamp = null;
+  lastSyncError = null;
   cachedCategories = null;
   cachedAccounts = null;
   cachedBudgets = null;
@@ -99,6 +258,7 @@ export function invalidateSettingsCache(): void {
   categoryLabelMap.clear();
   categoryColorMap.clear();
   accountLabelMap.clear();
+  emitSyncStatus();
 }
 
 function updateCategoryCache(cats: CustomCategory[]) {
@@ -165,11 +325,15 @@ export function saveCategories(newCategories: CustomCategory[], syncToDatabase =
   if (syncToDatabase) {
     if (categoriesSyncTimer) clearTimeout(categoriesSyncTimer);
     categoriesSyncTimer = setTimeout(() => {
+      categoriesSyncTimer = null;
       const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
       if (token) {
         exportCategoriesToDatabase(getCategories(), token).catch(() => {});
+      } else {
+        emitSyncStatus();
       }
-    }, 300);
+    }, 350);
+    emitSyncStatus();
   }
 }
 
@@ -216,11 +380,15 @@ export function saveAccounts(newAccounts: CustomAccount[], syncToDatabase = true
   if (syncToDatabase) {
     if (accountsSyncTimer) clearTimeout(accountsSyncTimer);
     accountsSyncTimer = setTimeout(() => {
+      accountsSyncTimer = null;
       const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
       if (token) {
         exportAccountsToDatabase(getAccounts(), token).catch(() => {});
+      } else {
+        emitSyncStatus();
       }
-    }, 300);
+    }, 350);
+    emitSyncStatus();
   }
 }
 
@@ -255,11 +423,15 @@ export function saveBudgets(budgets: Record<string, number>, syncToDatabase = tr
   if (syncToDatabase) {
     if (budgetsSyncTimer) clearTimeout(budgetsSyncTimer);
     budgetsSyncTimer = setTimeout(() => {
+      budgetsSyncTimer = null;
       const token = localStorage.getItem('token');
       if (token) {
         exportBudgetsToDatabase(getBudgets(), token).catch(() => {});
+      } else {
+        emitSyncStatus();
       }
-    }, 300);
+    }, 350);
+    emitSyncStatus();
   }
 }
 
@@ -299,14 +471,16 @@ export function useSettings() {
  */
 export async function exportCategoriesToDatabase(
   customCats: CustomCategory[] = getCategories(),
-  token?: string | null
+  token?: string | null,
+  options?: { keepalive?: boolean }
 ): Promise<{ success: boolean; message: string; count?: number }> {
-  try {
-    const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
-    if (!authToken) {
-      return { success: false, message: 'Usuário não autenticado para sincronizar com o banco.' };
-    }
+  const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
+  if (!authToken) {
+    return { success: false, message: 'Usuário não autenticado para sincronizar com o banco.' };
+  }
 
+  markSyncStart();
+  try {
     const requestStartTs = Date.now();
     const payload = customCats.map(cat => ({
       id: cat.id,
@@ -316,6 +490,7 @@ export async function exportCategoriesToDatabase(
       isDefault: Object.prototype.hasOwnProperty.call(categoryLabels, cat.id),
       keywords: categoryKeywords[cat.id] || [],
     }));
+    const body = JSON.stringify({ categories: payload });
 
     const res = await fetch('/api/categories/sync', {
       method: 'POST',
@@ -323,8 +498,15 @@ export async function exportCategoriesToDatabase(
         'Content-Type': 'application/json',
         Authorization: `Bearer ${authToken}`,
       },
-      body: JSON.stringify({ categories: payload }),
+      body,
+      keepalive: Boolean(options?.keepalive && body.length < 60_000),
     });
+
+    if (res.status === 401 || res.status === 403) {
+      notifySessionExpired();
+      markSyncEnd(false, 'Sessão expirada.');
+      return { success: false, message: 'Sessão expirada.' };
+    }
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
@@ -332,6 +514,7 @@ export async function exportCategoriesToDatabase(
     }
 
     clearSettingDirty('categories', requestStartTs);
+    markSyncEnd(true);
     const data = await res.json();
     return {
       success: true,
@@ -340,9 +523,11 @@ export async function exportCategoriesToDatabase(
     };
   } catch (error: any) {
     console.error('Falha ao exportar categorias para o banco de dados:', error);
+    const msg = error?.message || 'Falha ao conectar com o banco de dados.';
+    markSyncEnd(false, msg);
     return {
       success: false,
-      message: error.message || 'Falha ao conectar com o banco de dados.',
+      message: msg,
     };
   }
 }
@@ -399,14 +584,16 @@ export async function fetchCategoriesFromDatabase(token?: string | null): Promis
  */
 export async function exportAccountsToDatabase(
   customAccs: CustomAccount[] = getAccounts(),
-  token?: string | null
+  token?: string | null,
+  options?: { keepalive?: boolean }
 ): Promise<{ success: boolean; message: string; count?: number }> {
-  try {
-    const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
-    if (!authToken) {
-      return { success: false, message: 'Usuário não autenticado para sincronizar com o banco.' };
-    }
+  const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
+  if (!authToken) {
+    return { success: false, message: 'Usuário não autenticado para sincronizar com o banco.' };
+  }
 
+  markSyncStart();
+  try {
     const requestStartTs = Date.now();
     const payload = customAccs.map(acc => ({
       id: acc.id,
@@ -416,6 +603,7 @@ export async function exportAccountsToDatabase(
       institution: acc.institution,
       isDefault: Object.prototype.hasOwnProperty.call(paymentMethodLabels, acc.id),
     }));
+    const body = JSON.stringify({ accounts: payload });
 
     const res = await fetch('/api/accounts/sync', {
       method: 'POST',
@@ -423,8 +611,15 @@ export async function exportAccountsToDatabase(
         'Content-Type': 'application/json',
         Authorization: `Bearer ${authToken}`,
       },
-      body: JSON.stringify({ accounts: payload }),
+      body,
+      keepalive: Boolean(options?.keepalive && body.length < 60_000),
     });
+
+    if (res.status === 401 || res.status === 403) {
+      notifySessionExpired();
+      markSyncEnd(false, 'Sessão expirada.');
+      return { success: false, message: 'Sessão expirada.' };
+    }
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
@@ -432,6 +627,7 @@ export async function exportAccountsToDatabase(
     }
 
     clearSettingDirty('accounts', requestStartTs);
+    markSyncEnd(true);
     const data = await res.json();
     return {
       success: true,
@@ -440,9 +636,11 @@ export async function exportAccountsToDatabase(
     };
   } catch (error: any) {
     console.error('Falha ao exportar contas para o banco de dados:', error);
+    const msg = error?.message || 'Falha ao conectar com o banco de dados.';
+    markSyncEnd(false, msg);
     return {
       success: false,
-      message: error.message || 'Falha ao conectar com o banco de dados.',
+      message: msg,
     };
   }
 }
@@ -501,16 +699,19 @@ export async function fetchAccountsFromDatabase(token?: string | null): Promise<
  */
 export async function exportBudgetsToDatabase(
   budgetsMap?: Record<string, number>,
-  token?: string | null
+  token?: string | null,
+  options?: { keepalive?: boolean }
 ): Promise<{ success: boolean; message: string; count?: number }> {
-  try {
-    const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
-    if (!authToken) {
-      return { success: false, message: 'Usuário não autenticado para sincronizar orçamentos.' };
-    }
+  const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
+  if (!authToken) {
+    return { success: false, message: 'Usuário não autenticado para sincronizar orçamentos.' };
+  }
 
+  markSyncStart();
+  try {
     const requestStartTs = Date.now();
     const budgetsToUse = budgetsMap !== undefined ? budgetsMap : getBudgets();
+    const body = JSON.stringify({ budgets: budgetsToUse });
 
     const res = await fetch('/api/budgets/sync', {
       method: 'POST',
@@ -518,8 +719,15 @@ export async function exportBudgetsToDatabase(
         'Content-Type': 'application/json',
         Authorization: `Bearer ${authToken}`,
       },
-      body: JSON.stringify({ budgets: budgetsToUse }),
+      body,
+      keepalive: Boolean(options?.keepalive && body.length < 60_000),
     });
+
+    if (res.status === 401 || res.status === 403) {
+      notifySessionExpired();
+      markSyncEnd(false, 'Sessão expirada.');
+      return { success: false, message: 'Sessão expirada.' };
+    }
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
@@ -527,6 +735,7 @@ export async function exportBudgetsToDatabase(
     }
 
     clearSettingDirty('budgets', requestStartTs);
+    markSyncEnd(true);
     const data = await res.json();
     return {
       success: true,
@@ -535,9 +744,11 @@ export async function exportBudgetsToDatabase(
     };
   } catch (error: any) {
     console.error('Falha ao exportar orçamentos para o banco:', error);
+    const msg = error?.message || 'Falha ao sincronizar orçamentos.';
+    markSyncEnd(false, msg);
     return {
       success: false,
-      message: error.message || 'Falha ao sincronizar orçamentos.',
+      message: msg,
     };
   }
 }
@@ -585,16 +796,19 @@ export async function fetchBudgetsFromDatabase(token?: string | null): Promise<R
  */
 export async function exportPreferencesToDatabase(
   prefs: AppPreferences = getPreferences(),
-  token?: string | null
+  token?: string | null,
+  options?: { keepalive?: boolean }
 ): Promise<{ success: boolean; message: string }> {
-  try {
-    const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
-    if (!authToken) {
-      return { success: false, message: 'Usuário não autenticado.' };
-    }
+  const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
+  if (!authToken) {
+    return { success: false, message: 'Usuário não autenticado.' };
+  }
 
+  markSyncStart();
+  try {
     const requestStartTs = Date.now();
     const cleanPrefs = sanitizePreferences(prefs);
+    const body = JSON.stringify(cleanPrefs);
 
     const res = await fetch('/api/preferences', {
       method: 'PUT',
@@ -602,8 +816,15 @@ export async function exportPreferencesToDatabase(
         'Content-Type': 'application/json',
         Authorization: `Bearer ${authToken}`,
       },
-      body: JSON.stringify(cleanPrefs),
+      body,
+      keepalive: Boolean(options?.keepalive && body.length < 60_000),
     });
+
+    if (res.status === 401 || res.status === 403) {
+      notifySessionExpired();
+      markSyncEnd(false, 'Sessão expirada.');
+      return { success: false, message: 'Sessão expirada.' };
+    }
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
@@ -611,15 +832,18 @@ export async function exportPreferencesToDatabase(
     }
 
     clearSettingDirty('preferences', requestStartTs);
+    markSyncEnd(true);
     return {
       success: true,
       message: 'Preferências salvas com sucesso no banco de dados!',
     };
   } catch (error: any) {
     console.error('Falha ao exportar preferências para o banco:', error);
+    const msg = error?.message || 'Falha ao sincronizar preferências.';
+    markSyncEnd(false, msg);
     return {
       success: false,
-      message: error.message || 'Falha ao sincronizar preferências.',
+      message: msg,
     };
   }
 }
@@ -711,7 +935,7 @@ export async function syncAllFromDatabase(token?: string | null): Promise<boolea
     const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
     if (!authToken) return false;
 
-    await Promise.allSettled([
+    const tasks: Promise<unknown>[] = [
       fetchCategoriesFromDatabase(authToken),
       fetchAccountsFromDatabase(authToken),
       fetchBudgetsFromDatabase(authToken),
@@ -720,7 +944,29 @@ export async function syncAllFromDatabase(token?: string | null): Promise<boolea
       fetchFuturePurchasesFromDatabase(),
       fetchSavingsGoalsFromDatabase(),
       syncFoldersFromDatabase(authToken),
-    ]);
+    ];
+
+    if (isSettingDirty('profile') && typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem('user_data');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          tasks.push(
+            updateUserProfile({
+              name: parsed.name,
+              avatar: parsed.avatar,
+              phone: parsed.phone,
+              bio: parsed.bio,
+              occupation: parsed.occupation,
+            })
+          );
+        }
+      } catch {
+        // ignore invalid local user_data
+      }
+    }
+
+    await Promise.allSettled(tasks);
 
     window.dispatchEvent(new Event('settings-updated'));
     window.dispatchEvent(new Event('preferences-updated'));
@@ -883,11 +1129,15 @@ export function savePreferences(prefs: AppPreferences, syncToDatabase = true) {
   if (syncToDatabase) {
     if (preferencesSyncTimer) clearTimeout(preferencesSyncTimer);
     preferencesSyncTimer = setTimeout(() => {
+      preferencesSyncTimer = null;
       const token = localStorage.getItem('token');
       if (token) {
         exportPreferencesToDatabase(getPreferences(), token).catch(() => {});
+      } else {
+        emitSyncStatus();
       }
-    }, 300);
+    }, 250);
+    emitSyncStatus();
   }
 }
 
@@ -1191,19 +1441,23 @@ export async function importBackupData(jsonString: string): Promise<boolean> {
  * Atualiza os dados de personalização de perfil do usuário (nome, avatar, telefone, bio, ocupação)
  * tanto no MongoDB Atlas quanto no estado local.
  */
-export async function updateUserProfile(profileData: {
-  name?: string;
-  avatar?: string;
-  phone?: string;
-  bio?: string;
-  occupation?: string;
-}): Promise<{ success: boolean; user?: Record<string, unknown>; error?: string }> {
+export async function updateUserProfile(
+  profileData: {
+    name?: string;
+    avatar?: string;
+    phone?: string;
+    bio?: string;
+    occupation?: string;
+  },
+  options?: { keepalive?: boolean }
+): Promise<{ success: boolean; user?: Record<string, unknown>; error?: string }> {
   const normalizedPayload = {
     ...profileData,
     ...(profileData.avatar !== undefined ? { avatar: normalizeAvatarForStorage(profileData.avatar) } : {}),
   };
 
   const previousRaw = typeof window !== 'undefined' ? localStorage.getItem('user_data') : null;
+  const requestStartTs = Date.now();
 
   try {
     if (typeof window !== 'undefined') {
@@ -1216,22 +1470,26 @@ export async function updateUserProfile(profileData: {
 
     const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
     if (!token) {
-      clearSettingDirty('profile');
+      clearSettingDirty('profile', requestStartTs);
       const local = localStorage.getItem('user_data');
       return { success: true, user: local ? JSON.parse(local) : normalizedPayload };
     }
 
+    markSyncStart();
+    const body = JSON.stringify(normalizedPayload);
     const res = await fetch('/api/auth/profile', {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify(normalizedPayload),
+      body,
+      keepalive: Boolean(options?.keepalive && body.length < 60_000),
     });
 
     if (res.status === 401 || res.status === 403) {
       notifySessionExpired();
+      markSyncEnd(false, 'Sessão expirada. Faça login novamente.');
       return { success: false, error: 'Sessão expirada. Faça login novamente.' };
     }
 
@@ -1245,17 +1503,181 @@ export async function updateUserProfile(profileData: {
           window.dispatchEvent(new CustomEvent('user-profile-updated', { detail: JSON.parse(previousRaw) }));
         }
       }
-      return { success: false, error: data.error || 'Erro ao atualizar perfil' };
+      const errMsg = data.error || 'Erro ao atualizar perfil';
+      markSyncEnd(false, errMsg);
+      return { success: false, error: errMsg };
     }
 
-    clearSettingDirty('profile');
+    clearSettingDirty('profile', requestStartTs);
     if (data.user) {
       localStorage.setItem('user_data', JSON.stringify(data.user));
       window.dispatchEvent(new CustomEvent('user-profile-updated', { detail: data.user }));
     }
+    markSyncEnd(true);
 
     return { success: true, user: data.user };
   } catch (err: unknown) {
-    return { success: false, error: err instanceof Error ? err.message : 'Falha na conexão com o servidor' };
+    const errMsg = err instanceof Error ? err.message : 'Falha na conexão com o servidor';
+    markSyncEnd(false, errMsg);
+    return { success: false, error: errMsg };
   }
+}
+
+/**
+ * Salva o perfil localmente de imediato e agenda sincronização automática (debounced)
+ * em nível de módulo — continua sincronizando mesmo se o usuário sair da tela de Configurações.
+ */
+export function saveProfileAuto(
+  profileData: {
+    name?: string;
+    avatar?: string;
+    phone?: string;
+    bio?: string;
+    occupation?: string;
+  },
+  delayMs = 450
+): void {
+  if (typeof window === 'undefined') return;
+  const normalizedPayload = {
+    ...profileData,
+    ...(profileData.avatar !== undefined ? { avatar: normalizeAvatarForStorage(profileData.avatar) } : {}),
+  };
+
+  try {
+    const previousRaw = localStorage.getItem('user_data');
+    const currentUser = previousRaw ? JSON.parse(previousRaw) : {};
+    const mergedUser = { ...currentUser, ...normalizedPayload };
+    localStorage.setItem('user_data', JSON.stringify(mergedUser));
+    markSettingDirty('profile');
+    window.dispatchEvent(new CustomEvent('user-profile-updated', { detail: mergedUser }));
+  } catch {
+    // ignore storage errors
+  }
+
+  if (profileSyncTimer) clearTimeout(profileSyncTimer);
+  profileSyncTimer = setTimeout(() => {
+    profileSyncTimer = null;
+    try {
+      const raw = localStorage.getItem('user_data');
+      const parsed = raw ? JSON.parse(raw) : normalizedPayload;
+      void updateUserProfile({
+        name: parsed.name ?? '',
+        avatar: parsed.avatar ?? '',
+        phone: parsed.phone ?? '',
+        bio: parsed.bio ?? '',
+        occupation: parsed.occupation ?? '',
+      });
+    } catch {
+      void updateUserProfile(normalizedPayload);
+    }
+  }, delayMs);
+  emitSyncStatus();
+}
+
+/**
+ * Descarrega imediatamente todos os timers de debounce e sincroniza todas as tabelas
+ * marcadas como pendentes (dirty) com o banco de dados.
+ */
+export async function flushPendingSettingsSync(
+  token?: string | null,
+  options?: { keepalive?: boolean }
+): Promise<{ success: boolean; syncedTables: DirtyTable[]; failedTables: DirtyTable[] }> {
+  if (typeof window === 'undefined') {
+    return { success: true, syncedTables: [], failedTables: [] };
+  }
+
+  const pendingTables = new Set<DirtyTable>(getDirtyTables());
+  if (categoriesSyncTimer) {
+    clearTimeout(categoriesSyncTimer);
+    categoriesSyncTimer = null;
+    pendingTables.add('categories');
+  }
+  if (accountsSyncTimer) {
+    clearTimeout(accountsSyncTimer);
+    accountsSyncTimer = null;
+    pendingTables.add('accounts');
+  }
+  if (budgetsSyncTimer) {
+    clearTimeout(budgetsSyncTimer);
+    budgetsSyncTimer = null;
+    pendingTables.add('budgets');
+  }
+  if (preferencesSyncTimer) {
+    clearTimeout(preferencesSyncTimer);
+    preferencesSyncTimer = null;
+    pendingTables.add('preferences');
+  }
+  if (profileSyncTimer) {
+    clearTimeout(profileSyncTimer);
+    profileSyncTimer = null;
+    pendingTables.add('profile');
+  }
+  if (retrySyncTimer) {
+    clearTimeout(retrySyncTimer);
+    retrySyncTimer = null;
+  }
+
+  const authToken = token || localStorage.getItem('token');
+  if (!authToken || pendingTables.size === 0) {
+    emitSyncStatus();
+    return { success: true, syncedTables: [], failedTables: [] };
+  }
+
+  const jobs: Array<{ table: DirtyTable; promise: Promise<{ success: boolean }> }> = [];
+
+  if (pendingTables.has('categories')) {
+    jobs.push({ table: 'categories', promise: exportCategoriesToDatabase(getCategories(), authToken, options) });
+  }
+  if (pendingTables.has('accounts')) {
+    jobs.push({ table: 'accounts', promise: exportAccountsToDatabase(getAccounts(), authToken, options) });
+  }
+  if (pendingTables.has('budgets')) {
+    jobs.push({ table: 'budgets', promise: exportBudgetsToDatabase(getBudgets(), authToken, options) });
+  }
+  if (pendingTables.has('preferences')) {
+    jobs.push({ table: 'preferences', promise: exportPreferencesToDatabase(getPreferences(), authToken, options) });
+  }
+  if (pendingTables.has('profile')) {
+    try {
+      const raw = localStorage.getItem('user_data');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        jobs.push({
+          table: 'profile',
+          promise: updateUserProfile(
+            {
+              name: parsed.name ?? '',
+              avatar: parsed.avatar ?? '',
+              phone: parsed.phone ?? '',
+              bio: parsed.bio ?? '',
+              occupation: parsed.occupation ?? '',
+            },
+            options
+          ),
+        });
+      }
+    } catch {
+      // ignore invalid user_data
+    }
+  }
+
+  const results = await Promise.allSettled(jobs.map((j) => j.promise));
+  const syncedTables: DirtyTable[] = [];
+  const failedTables: DirtyTable[] = [];
+
+  results.forEach((res, idx) => {
+    const table = jobs[idx].table;
+    if (res.status === 'fulfilled' && res.value.success) {
+      syncedTables.push(table);
+    } else {
+      failedTables.push(table);
+    }
+  });
+
+  emitSyncStatus();
+  return {
+    success: failedTables.length === 0,
+    syncedTables,
+    failedTables,
+  };
 }
