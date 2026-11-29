@@ -27,7 +27,7 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
 }) => {
   if (!hasIncome) {
     return (
-      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 sm:gap-4 shadow-2xs">
+      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 sm:gap-4 shadow-[0_1px_3px_rgba(15,23,42,0.05),0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none">
         <div>
           <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
             Adicione suas receitas de {monthName}{year && !monthName.includes(String(year)) ? ` ${year}` : ''}
@@ -63,9 +63,9 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
   const expenseRatio = income > 0 ? Math.min(100, Math.max(0, (expense / income) * 100)) : 0;
 
   return (
-    <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl shadow-2xs overflow-hidden">
+    <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.05),0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none overflow-hidden">
       {/* Header Row */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-zinc-100 dark:border-[#20232b]">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-6 py-3.5 sm:py-4 bg-zinc-50/70 dark:bg-transparent border-b border-zinc-200/70 dark:border-[#20232b]">
         <div className="flex items-center gap-2 flex-wrap">
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
             Balanço do período

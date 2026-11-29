@@ -381,14 +381,14 @@ export default function App() {
 
   if (!token) {
     return (
-      <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-[#f7f8fa] dark:bg-[#0b0c0f] text-xs font-medium text-zinc-500">Carregando...</div>}>
+      <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-(--surface-canvas) text-xs font-medium text-zinc-500">Carregando...</div>}>
         <Auth onLogin={handleLogin} isDark={isDark} onToggleDark={handleToggleDark} />
       </Suspense>
     );
   }
 
   return (
-    <div className="min-h-screen min-h-[100dvh] bg-[#f7f8fa] dark:bg-[#0b0c0f] text-zinc-900 dark:text-zinc-100 relative overflow-x-hidden antialiased flex flex-col">
+    <div className="min-h-screen min-h-[100dvh] bg-transparent text-zinc-900 dark:text-zinc-100 relative overflow-x-hidden antialiased flex flex-col">
       <Header
         currentTab={currentTab}
         setCurrentTab={setCurrentTab}

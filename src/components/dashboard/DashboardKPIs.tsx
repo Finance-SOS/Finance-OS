@@ -47,7 +47,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
         tabIndex={0}
         onClick={onNavigateToAll}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNavigateToAll?.(); } }}
-        className="card-hover-fx bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between group cursor-pointer shadow-2xs min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+        className="card-hover-fx bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between group cursor-pointer shadow-[0_1px_3px_rgba(15,23,42,0.05),0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
         title="Ver todos os lançamentos"
       >
         <div>
@@ -93,7 +93,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
         tabIndex={0}
         onClick={onNavigateToPending}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNavigateToPending?.(); } }}
-        className="card-hover-fx bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between group cursor-pointer shadow-2xs min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+        className="card-hover-fx bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between group cursor-pointer shadow-[0_1px_3px_rgba(15,23,42,0.05),0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
         title="Filtrar faturas pendentes"
       >
         <div>
@@ -137,7 +137,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
         tabIndex={0}
         onClick={onNavigateToPaid}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNavigateToPaid?.(); } }}
-        className="card-hover-fx bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between group cursor-pointer shadow-2xs min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+        className="card-hover-fx bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between group cursor-pointer shadow-[0_1px_3px_rgba(15,23,42,0.05),0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
         title="Filtrar faturas pagas"
       >
         <div>
@@ -172,7 +172,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
       </div>
 
       {/* Card 4: Média Trimestral */}
-      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between shadow-2xs min-w-0">
+      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between shadow-[0_1px_3px_rgba(15,23,42,0.05),0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none min-w-0">
         <div>
           <div className="flex items-center justify-between gap-1.5 mb-1.5 sm:mb-2.5">
             <span className="text-[11px] sm:text-xs font-medium text-zinc-500 dark:text-zinc-400 truncate">

@@ -322,7 +322,7 @@ export function CustomSelect({
                           }}
                           className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-lg text-xs transition-colors cursor-pointer text-left group/opt ${
                             isSelected
-                              ? 'bg-zinc-100 dark:bg-[#20232c] text-zinc-900 dark:text-white font-semibold'
+                              ? 'bg-indigo-50/90 dark:bg-[#20232c] text-indigo-700 dark:text-white font-semibold'
                               : isHighlighted
                               ? 'bg-zinc-50 dark:bg-[#1a1d24] text-zinc-900 dark:text-white font-medium'
                               : 'text-zinc-700 dark:text-zinc-300 font-medium hover:bg-zinc-50 dark:hover:bg-[#1a1d24]'

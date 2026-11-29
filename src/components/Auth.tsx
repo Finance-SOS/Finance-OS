@@ -309,12 +309,12 @@ export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
       </aside>
 
       {/* RIGHT PANEL — Clean Focused Authentication Form */}
-      <main className="lg:col-span-7 xl:col-span-7 flex flex-col justify-between min-h-screen px-5 sm:px-10 py-6 sm:py-8">
+      <main className="lg:col-span-7 xl:col-span-7 flex flex-col justify-between min-h-screen px-5 sm:px-10 py-6 sm:py-8 bg-[#eef2f7] dark:bg-[#0b0c0f]">
         {/* Top Utility Row */}
         <div className="flex items-center justify-between">
           {/* Mobile Brand */}
           <div className="flex lg:hidden items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-indigo-600 dark:bg-zinc-100 text-white dark:text-zinc-900 flex items-center justify-center shadow-xs shadow-indigo-600/20 dark:shadow-none">
               <WalletIcon className="w-4 h-4 stroke-[2.2]" />
             </div>
             <span className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
@@ -331,7 +331,7 @@ export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
               onClick={onToggleDark}
               aria-label={isDark ? 'Alternar para tema claro' : 'Alternar para tema escuro'}
               title={isDark ? 'Tema claro' : 'Tema escuro'}
-              className="w-9 h-9 rounded-lg flex items-center justify-center bg-white dark:bg-[#161920] border border-zinc-200 dark:border-[#2a2d37] text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-[#1e222b] transition-colors cursor-pointer"
+              className="w-9 h-9 rounded-lg flex items-center justify-center bg-white dark:bg-[#161920] border border-zinc-200 dark:border-[#2a2d37] text-indigo-600 dark:text-amber-400 hover:bg-zinc-50 dark:hover:bg-[#1e222b] shadow-2xs dark:shadow-none transition-colors cursor-pointer"
             >
               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -339,7 +339,7 @@ export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
         </div>
 
         {/* Center Auth Form Container */}
-        <div className="w-full max-w-[390px] mx-auto my-auto py-8">
+        <div className="w-full max-w-[420px] mx-auto my-auto py-8 px-6 sm:px-8 rounded-2xl bg-white dark:bg-transparent border border-zinc-200/90 dark:border-transparent shadow-[0_10px_32px_-12px_rgba(15,23,42,0.1)] dark:shadow-none">
           {/* Heading */}
           <div className="mb-6">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-[#181b21] border border-zinc-200 dark:border-[#272a34] text-[11px] font-medium text-zinc-600 dark:text-zinc-300 mb-4">

@@ -139,7 +139,7 @@ export function Header({
   return (
     <div className="w-full print:hidden">
       {/* 1. TOP NAVBAR */}
-      <nav className="sticky top-0 z-40 pt-safe bg-white/95 dark:bg-[#0e1015]/95 border-b border-zinc-200/80 dark:border-[#22252e] backdrop-blur-md">
+      <nav className="sticky top-0 z-40 pt-safe bg-white/90 dark:bg-[#0e1015]/95 border-b border-zinc-200/90 dark:border-[#22252e] shadow-[0_1px_3px_rgba(15,23,42,0.04)] dark:shadow-none backdrop-blur-md">
         <div className="w-full max-w-350 mx-auto px-3.5 sm:px-6 lg:px-8 h-14 sm:h-15 flex items-center justify-between gap-2 sm:gap-4">
 
           {/* Left: Clean Brand Mark & Subtle Sync Indicator */}
@@ -149,7 +149,7 @@ export function Header({
               onClick={() => setCurrentTab('overview')}
               className="flex items-center gap-2 sm:gap-2.5 cursor-pointer group shrink-0 text-left"
             >
-              <div className="relative w-8 h-8 rounded-lg bg-zinc-900 dark:bg-zinc-100 flex items-center justify-center text-white dark:text-zinc-900 shrink-0">
+              <div className="relative w-8 h-8 rounded-lg bg-indigo-600 dark:bg-zinc-100 flex items-center justify-center text-white dark:text-zinc-900 shadow-xs shadow-indigo-600/20 dark:shadow-none shrink-0">
                 <WalletIcon className="w-4 h-4 stroke-[2.2]" />
                 <span
                   className={`xl:hidden absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-[#0e1015] ${
@@ -189,10 +189,10 @@ export function Header({
                   type="button"
                   aria-current={isActive ? 'page' : undefined}
                   onClick={() => setCurrentTab(tab.id)}
-                  className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 border ${
                     isActive
-                      ? 'text-zinc-900 dark:text-white bg-zinc-100 dark:bg-[#1c1f27]'
-                      : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-zinc-100/60 dark:hover:bg-[#171a21]'
+                      ? 'text-indigo-700 dark:text-white bg-indigo-50/90 dark:bg-[#1c1f27] border-indigo-200/70 dark:border-transparent shadow-2xs dark:shadow-none'
+                      : 'text-zinc-600 dark:text-zinc-400 border-transparent hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-zinc-100/80 dark:hover:bg-[#171a21]'
                   }`}
                   title={tab.label}
                 >
@@ -414,7 +414,7 @@ export function Header({
                 />
 
                 {viewMode === 'month' && (
-                  <div className="flex-1 sm:flex-initial flex items-center justify-between gap-0.5 bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#272a34] rounded-xl p-1 min-w-0">
+                  <div className="flex-1 sm:flex-initial flex items-center justify-between gap-0.5 bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#272a34] rounded-xl p-1 shadow-2xs dark:shadow-none min-w-0">
                     <button
                       type="button"
                       onClick={onPrevMonth}
@@ -480,7 +480,7 @@ export function Header({
               <button
                 type="button"
                 onClick={() => onOpenNewTransaction('income')}
-                className="flex items-center justify-center gap-1.5 bg-white dark:bg-[#181b21] hover:bg-zinc-50 dark:hover:bg-[#20242c] active:scale-[0.99] text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-[#2b2f3a] px-3 sm:px-3.5 py-2 rounded-xl font-medium text-xs transition-all cursor-pointer whitespace-nowrap"
+                className="flex items-center justify-center gap-1.5 bg-white dark:bg-[#181b21] hover:bg-emerald-50/70 dark:hover:bg-[#20242c] hover:border-emerald-300/80 dark:hover:border-[#363a47] active:scale-[0.99] text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-[#2b2f3a] shadow-2xs dark:shadow-none px-3 sm:px-3.5 py-2 rounded-xl font-medium text-xs transition-all cursor-pointer whitespace-nowrap"
                 title="Registrar nova receita"
               >
                 <ArrowUpRight className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
@@ -502,7 +502,7 @@ export function Header({
       </div>
 
       {/* 3. MOBILE FIXED BOTTOM NAVIGATION BAR */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0e1015]/95 backdrop-blur-xl border-t border-zinc-200/90 dark:border-[#22252e] px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.04)] dark:shadow-none">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0e1015]/95 backdrop-blur-xl border-t border-zinc-200/90 dark:border-[#22252e] px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-4px_18px_rgba(15,23,42,0.07)] dark:shadow-none">
         <div className="grid grid-cols-7 items-center max-w-lg mx-auto">
           {navTabs.slice(0, 3).map((tab) => {
             const Icon = tab.icon;

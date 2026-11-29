@@ -36,7 +36,7 @@ export default defineConfig(() => {
           description: 'Gerencie suas finanças pessoais de forma simples.',
           lang: 'pt-BR',
           theme_color: '#4f46e5',
-          background_color: '#fafafa',
+          background_color: '#eef2f7',
           display: 'standalone',
           icons: [
             {
