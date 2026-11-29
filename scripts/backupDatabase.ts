@@ -66,7 +66,7 @@ async function runBackup() {
 
   const snapshot = {
     createdAt: new Date().toISOString(),
-    schemaVersion: '2.6.0',
+    schemaVersion: '3.0.0',
     counts: {
       users: users.length,
       transactions: transactions.length,

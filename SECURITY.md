@@ -4,8 +4,8 @@
 
 | Versão | Status de Segurança |
 | ------ | ------------------- |
-| `2.6.x` | Suportada ativamente |
-| `< 2.6.0` | Sem suporte — atualize para a versão mais recente |
+| `3.0.x` | Suportada ativamente |
+| `< 3.0.0` | Sem suporte — atualize para a versão mais recente |
 
 ## 2. Como Reportar uma Vulnerabilidade
 

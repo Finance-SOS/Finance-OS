@@ -1269,7 +1269,7 @@ export function exportBackupData() {
   }
 
   const backup = {
-    version: '2.6',
+    version: '3.0',
     exportDate: new Date().toISOString(),
     lgpdPortabilityExport: true,
     userId: getCurrentUserId(),

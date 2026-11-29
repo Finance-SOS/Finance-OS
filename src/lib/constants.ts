@@ -70,10 +70,10 @@ export const categoryKeywords: Record<string, string[]> = {
 
 export const APP_INFO = {
   name: 'Finanças Pessoal',
-  version: '2.6.0',
-  build: '2026.10',
-  releaseName: 'Titanium',
-  releaseDate: 'Outubro de 2026',
+  version: '3.0.0',
+  build: '2026.11',
+  releaseName: 'Editorial',
+  releaseDate: 'Novembro de 2026',
   policyVersion: '2026.11',
   providerName: (import.meta.env?.VITE_PROVIDER_NAME || 'Finanças Pessoal (Projeto Independente)').trim(),
   providerDoc: (import.meta.env?.VITE_PROVIDER_DOC || 'Controlador pessoa física / projeto independente — consulte canal de contato para identificação cadastral completa').trim(),
