@@ -541,12 +541,12 @@ export function Header({
             <button
               type="button"
               onClick={() => onOpenNewTransaction(currentTab === 'incomes' ? 'income' : 'expense')}
-              className={`w-10.5 h-10.5 -mt-3.5 rounded-2xl text-white flex items-center justify-center shadow-md border-2 border-white dark:border-[#0e1015] active:scale-95 transition-transform cursor-pointer shrink-0 ${
+              className={`w-10 h-10 rounded-xl text-white flex items-center justify-center shadow-sm active:scale-95 transition-transform cursor-pointer shrink-0 ${
                 currentTab === 'incomes' ? 'bg-emerald-600 shadow-emerald-600/25' : 'bg-indigo-600 shadow-indigo-600/25'
               }`}
               aria-label={currentTab === 'incomes' ? 'Nova receita' : 'Nova fatura'}
             >
-              <PlusIcon className="w-5 h-5 stroke-[2.6]" />
+              <PlusIcon className="w-5 h-5 stroke-[2.5]" />
             </button>
           </div>
 

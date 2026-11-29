@@ -7,6 +7,7 @@ import {
   deleteFuturePurchaseService,
   deleteNoteService,
   deleteSavingsGoalService,
+  getSyncStateService,
   listFuturePurchasesService,
   listNotesService,
   listSavingsGoalsService,
@@ -166,6 +167,19 @@ router.delete('/savings-goals/:id', async (req: AuthenticatedRequest, res: Respo
   } catch (error) {
     console.error('[DELETE /api/savings-goals/:id]', error);
     res.status(500).json({ error: 'Failed to delete savings goal' });
+  }
+});
+
+// --- Cross-Device Sync State ---
+router.get('/sync', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!(await ensureConnected(res)) || !req.user) return;
+    const result = await getSyncStateService(req.user);
+    res.status(result.status).json(result.body);
+  } catch (error) {
+    console.error('[GET /api/sync]', error);
+    res.status(500).json({ error: 'Failed to fetch sync state' });
   }
 });
 

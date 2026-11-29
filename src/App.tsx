@@ -15,8 +15,6 @@ import {
   applyPreferences,
   usePreferences,
   syncAllFromDatabase,
-  flushPendingSettingsSync,
-  hasDirtySettings,
   isSettingDirty,
   updateUserProfile,
   triggerThemeTransition,
@@ -26,6 +24,7 @@ import { InactivityWarningModal } from './components/InactivityWarningModal';
 import { useSessionManager } from './lib/useSessionManager';
 import { initSession, clearSession, SessionLogoutReason } from './lib/session';
 import { useTransactions } from './hooks/useTransactions';
+import { useRealtimeSync } from './hooks/useRealtimeSync';
 import { ADSENSE_SLOTS, getPublicPageFromPath, type PublicPageSlug } from './lib/adsense';
 import { AdSlot } from './components/ui/AdSlot';
 import type { UserProfile } from './types';
@@ -188,6 +187,7 @@ export default function App() {
     transactions,
     isLoading,
     isDatabaseConnected,
+    refreshTransactionsAndIncomes,
     handleSaveTransaction,
     handleUpdateTransaction,
     handleDuplicateTransaction,
@@ -348,53 +348,12 @@ export default function App() {
     return () => window.removeEventListener('user-profile-updated', handleProfileUpdate);
   }, []);
 
-  // Sincronização automática com o banco ao reconectar, retornar à aba ou fechar a página
-  useEffect(() => {
-    if (!token || token === 'local-offline-mode') return;
-
-    let lastVisibilitySyncAt = 0;
-
-    const handleOnline = () => {
-      flushPendingSettingsSync(token)
-        .then(() => syncAllFromDatabase(token))
-        .catch(() => {});
-    };
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') {
-        if (hasDirtySettings()) {
-          void flushPendingSettingsSync(token, { keepalive: true });
-        }
-        return;
-      }
-
-      if (document.visibilityState === 'visible') {
-        const now = Date.now();
-        if (hasDirtySettings()) {
-          void flushPendingSettingsSync(token);
-        }
-        if (now - lastVisibilitySyncAt > 30_000) {
-          lastVisibilitySyncAt = now;
-          void syncAllFromDatabase(token);
-        }
-      }
-    };
-
-    const handlePageHide = () => {
-      if (hasDirtySettings()) {
-        void flushPendingSettingsSync(token, { keepalive: true });
-      }
-    };
-
-    window.addEventListener('online', handleOnline);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('pagehide', handlePageHide);
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('pagehide', handlePageHide);
-    };
-  }, [token]);
+  // Sincronização automática contínua entre dispositivos (Desktop <-> Mobile)
+  useRealtimeSync({
+    token,
+    onSessionExpired: handleSessionExpired,
+    refreshTransactionsAndIncomes,
+  });
 
   const handleLogin = useCallback((newToken: string, userData: UserProfile, rememberMe = true) => {
     initSession(newToken, userData, rememberMe);

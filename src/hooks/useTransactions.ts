@@ -127,6 +127,16 @@ export function useTransactions({
   expensesRef.current = expenses;
   const incomesRef = useRef(incomes);
   incomesRef.current = incomes;
+  const inFlightMutationsRef = useRef(0);
+
+  const withMutationLock = useCallback(async <T,>(fn: () => Promise<T>): Promise<T> => {
+    inFlightMutationsRef.current += 1;
+    try {
+      return await fn();
+    } finally {
+      inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);
+    }
+  }, []);
 
   const [isLoading, setIsLoading] = useState(() => {
     const expKey = getUserScopedStorageKey('cached_transactions');
@@ -172,6 +182,110 @@ export function useTransactions({
     return { response, bodyText, parsedBody };
   }, [token]);
 
+  const refreshTransactionsAndIncomes = useCallback(
+    async (
+      targets: { expenses?: boolean; incomes?: boolean; silent?: boolean } = {}
+    ): Promise<boolean> => {
+      const { expenses: shouldFetchExpenses = true, incomes: shouldFetchIncomes = true, silent = true } = targets;
+      if (!token || token === 'local-offline-mode') return false;
+      if (!shouldFetchExpenses && !shouldFetchIncomes) return true;
+      if (silent && inFlightMutationsRef.current > 0) return false;
+
+      const expKey = getUserScopedStorageKey('cached_transactions');
+      const incKey = getUserScopedStorageKey('cached_incomes');
+      const authHeaders = { Authorization: `Bearer ${token}` };
+
+      try {
+        const [incRes, txRes] = await Promise.all([
+          shouldFetchIncomes
+            ? fetch('/api/incomes', { headers: authHeaders, cache: 'no-store' })
+            : Promise.resolve(null),
+          shouldFetchExpenses
+            ? fetch('/api/transactions', { headers: authHeaders, cache: 'no-store' })
+            : Promise.resolve(null),
+        ]);
+
+        if (
+          txRes?.status === 401 ||
+          txRes?.status === 403 ||
+          incRes?.status === 401 ||
+          incRes?.status === 403
+        ) {
+          onSessionExpiredRef.current();
+          if (!silent) {
+            showToastRef.current('Sua sessão expirou no servidor. Faça login novamente.', 'error');
+          }
+          return false;
+        }
+
+        if (txRes?.status === 429 || incRes?.status === 429) {
+          console.warn('API rate limit hit (429). Aguarde alguns instantes.');
+          return false;
+        }
+
+        const [txText, incText] = await Promise.all([
+          txRes ? txRes.text() : Promise.resolve(''),
+          incRes ? incRes.text() : Promise.resolve(''),
+        ]);
+
+        // Não sobrescreve estado otimista caso o usuário tenha iniciado uma edição enquanto o GET estava em voo
+        if (silent && inFlightMutationsRef.current > 0) {
+          return false;
+        }
+
+        const anyOk = Boolean((txRes && txRes.ok) || (incRes && incRes.ok));
+        if (anyOk) {
+          setIsDatabaseConnected(true);
+          localStorage.setItem('db_online', 'true');
+
+          if (txRes?.ok) {
+            try {
+              const data = JSON.parse(txText);
+              if (Array.isArray(data)) {
+                const mapped = data
+                  .filter((d: Record<string, unknown>) => d.type !== 'income')
+                  .map((d: Record<string, unknown>) => normalizeServerTransaction(d, 'expense'));
+                setExpenses(mapped);
+                localStorage.setItem(expKey, JSON.stringify(mapped));
+              }
+            } catch {
+              console.error('Failed to parse transactions JSON:', txText.slice(0, 200));
+            }
+          }
+
+          if (incRes?.ok) {
+            try {
+              const data = JSON.parse(incText);
+              if (Array.isArray(data)) {
+                const mapped = data.map((d: Record<string, unknown>) =>
+                  normalizeServerTransaction(d, 'income')
+                );
+                setIncomes(mapped);
+                localStorage.setItem(incKey, JSON.stringify(mapped));
+              }
+            } catch {
+              console.error('Failed to parse incomes JSON:', incText.slice(0, 200));
+            }
+          }
+          return true;
+        }
+
+        if (!silent) {
+          setIsDatabaseConnected(false);
+          localStorage.setItem('db_online', 'false');
+        }
+        return false;
+      } catch {
+        if (!silent) {
+          setIsDatabaseConnected(false);
+          localStorage.setItem('db_online', 'false');
+        }
+        return false;
+      }
+    },
+    [token]
+  );
+
   // Fetch expenses (/api/transactions) and incomes (/api/incomes) in parallel on token change
   useEffect(() => {
     let isCancelled = false;
@@ -192,79 +306,7 @@ export function useTransactions({
       }
 
       try {
-        const authHeaders = { Authorization: `Bearer ${token}` };
-        const [incRes, txRes] = await Promise.all([
-          fetch('/api/incomes', { headers: authHeaders, cache: 'no-store' }),
-          fetch('/api/transactions', { headers: authHeaders, cache: 'no-store' }),
-        ]);
-
-        if (isCancelled) return;
-
-        if (
-          txRes.status === 401 || txRes.status === 403 ||
-          incRes.status === 401 || incRes.status === 403
-        ) {
-          onSessionExpiredRef.current();
-          showToastRef.current('Sua sessão expirou no servidor. Faça login novamente.', 'error');
-          return;
-        }
-
-        if (txRes.status === 429 || incRes.status === 429) {
-          console.warn('API rate limit hit (429). Aguarde alguns instantes.');
-          return;
-        }
-
-        const [txText, incText] = await Promise.all([txRes.text(), incRes.text()]);
-        if (isCancelled) return;
-
-        if (txRes.ok || incRes.ok) {
-          setIsDatabaseConnected(true);
-          localStorage.setItem('db_online', 'true');
-
-          if (txRes.ok) {
-            try {
-              const data = JSON.parse(txText);
-              if (Array.isArray(data)) {
-                const mapped = data
-                  .filter((d: Record<string, unknown>) => d.type !== 'income')
-                  .map((d: Record<string, unknown>) => normalizeServerTransaction(d, 'expense'));
-                setExpenses(mapped);
-                localStorage.setItem(expKey, JSON.stringify(mapped));
-              } else {
-                setExpenses([]);
-              }
-            } catch {
-              console.error('Failed to parse transactions JSON:', txText.slice(0, 200));
-              setExpenses([]);
-            }
-          }
-
-          if (incRes.ok) {
-            try {
-              const data = JSON.parse(incText);
-              if (Array.isArray(data)) {
-                const mapped = data.map((d: Record<string, unknown>) =>
-                  normalizeServerTransaction(d, 'income')
-                );
-                setIncomes(mapped);
-                localStorage.setItem(incKey, JSON.stringify(mapped));
-              } else {
-                setIncomes([]);
-              }
-            } catch {
-              console.error('Failed to parse incomes JSON:', incText.slice(0, 200));
-              setIncomes([]);
-            }
-          }
-        } else {
-          setIsDatabaseConnected(false);
-          localStorage.setItem('db_online', 'false');
-        }
-      } catch {
-        if (!isCancelled) {
-          setIsDatabaseConnected(false);
-          localStorage.setItem('db_online', 'false');
-        }
+        await refreshTransactionsAndIncomes({ expenses: true, incomes: true, silent: false });
       } finally {
         if (!isCancelled) {
           setIsLoading(false);
@@ -275,7 +317,7 @@ export function useTransactions({
     fetchAllData();
 
     const handleImported = () => {
-      fetchAllData();
+      void fetchAllData();
     };
     window.addEventListener('transactions-imported', handleImported);
 
@@ -283,7 +325,7 @@ export function useTransactions({
       isCancelled = true;
       window.removeEventListener('transactions-imported', handleImported);
     };
-  }, [token]);
+  }, [token, refreshTransactionsAndIncomes]);
 
   // Keep user-scoped local caches continuously synchronized when authenticated
   useEffect(() => {
@@ -342,6 +384,7 @@ export function useTransactions({
   filteredTransactionsRef.current = filteredTransactions;
 
   const handleSaveTransaction = useCallback(async (tx: Transaction): Promise<boolean> => {
+    return withMutationLock(async () => {
     const isIncome = tx.type === 'income';
     const endpoint = isIncome ? '/api/incomes' : '/api/transactions';
     const entityLabel = isIncome ? 'Receita' : 'Fatura';
@@ -390,12 +433,14 @@ export function useTransactions({
       showToastRef.current(`Falha de rede ao salvar: ${error instanceof Error ? error.message : String(error)}`, 'error');
       return false;
     }
-  }, [fetchJson]);
+    });
+  }, [fetchJson, withMutationLock]);
 
   const handleUpdateTransaction = useCallback(async (
     updatedTx: Transaction,
     options: { silent?: boolean } = {}
   ): Promise<boolean> => {
+    return withMutationLock(async () => {
     const { silent = false } = options;
     const txId = updatedTx.id;
     const existsInIncomes = incomesRef.current.some((i) => i.id === txId);
@@ -503,7 +548,8 @@ export function useTransactions({
       }
       return false;
     }
-  }, [fetchJson]);
+    });
+  }, [fetchJson, withMutationLock]);
 
   const handleDuplicateTransaction = useCallback(async (tx: Transaction) => {
     const {
@@ -521,6 +567,7 @@ export function useTransactions({
   }, [handleSaveTransaction]);
 
   const handleDeleteTransaction = useCallback(async (id: string) => {
+    await withMutationLock(async () => {
     const isIncome = incomesRef.current.some((tx) => tx.id === id);
     const baseEndpoint = isIncome ? '/api/incomes' : '/api/transactions';
     const entityLabel = isIncome ? 'Receita' : 'Fatura';
@@ -552,9 +599,11 @@ export function useTransactions({
     if (isIncome) setIncomes(removeItem);
     else setExpenses(removeItem);
     showToastRef.current(`${entityLabel} excluída com sucesso!`, 'success');
-  }, [fetchJson]);
+    });
+  }, [fetchJson, withMutationLock]);
 
   const handleBulkDelete = useCallback(async (ids: string[]) => {
+    await withMutationLock(async () => {
     // Aceita tanto IDs puros quanto chaves compostas (`id__date`) e deduplica para o backend
     const uniqueRawIds = Array.from(new Set(ids.map((k) => k.split('__')[0])));
     const incomeIds = uniqueRawIds.filter((id) => incomesRef.current.some((tx) => tx.id === id));
@@ -610,9 +659,11 @@ export function useTransactions({
 
     const label = incomeIds.length > 0 && expenseIds.length === 0 ? 'receitas' : 'faturas';
     showToastRef.current(`${uniqueRawIds.length} ${label} excluídas com sucesso!`, 'success');
-  }, [fetchJson]);
+    });
+  }, [fetchJson, withMutationLock]);
 
   const handleBulkUpdate = useCallback(async (keysOrIds: string[], updates: Partial<Transaction>) => {
+    await withMutationLock(async () => {
     try {
       const selectedSet = new Set(keysOrIds);
       const txsToUpdate = filteredTransactionsRef.current.filter(
@@ -677,7 +728,8 @@ export function useTransactions({
     } catch {
       showToastRef.current('Falha ao atualizar itens selecionados.', 'error');
     }
-  }, [fetchJson, handleUpdateTransaction]);
+    });
+  }, [fetchJson, handleUpdateTransaction, withMutationLock]);
 
   const handleBulkChangeDueDay = useCallback(async (keysOrIds: string[], targetDay: number) => {
     const selectedSet = new Set(keysOrIds);
@@ -708,6 +760,7 @@ export function useTransactions({
   }, [handleUpdateTransaction]);
 
   const handleRenameFolder = useCallback(async (oldName: string, newName: string) => {
+    await withMutationLock(async () => {
     const cleanOld = oldName.trim();
     const cleanNew = newName.trim();
     if (!cleanOld || !cleanNew || cleanOld === cleanNew) return;
@@ -720,9 +773,11 @@ export function useTransactions({
     setExpenses((prev) => prev.map((tx) => (tx.group === cleanOld ? { ...tx, group: cleanNew } : tx)));
     setIncomes((prev) => prev.map((tx) => (tx.group === cleanOld ? { ...tx, group: cleanNew } : tx)));
     showToastRef.current(`Pasta renomeada para "${cleanNew}"!`, 'success');
-  }, []);
+    });
+  }, [withMutationLock]);
 
   const handleDeleteFolder = useCallback(async (name: string) => {
+    await withMutationLock(async () => {
     const clean = name.trim();
     if (!clean) return;
 
@@ -734,7 +789,8 @@ export function useTransactions({
     setExpenses((prev) => prev.map((tx) => (tx.group === clean ? { ...tx, group: undefined } : tx)));
     setIncomes((prev) => prev.map((tx) => (tx.group === clean ? { ...tx, group: undefined } : tx)));
     showToastRef.current(`Pasta "${clean}" removida.`, 'success');
-  }, []);
+    });
+  }, [withMutationLock]);
 
   const currentMonthIncome = useMemo(() => {
     return Number(
@@ -774,6 +830,7 @@ export function useTransactions({
     transactions,
     isLoading,
     isDatabaseConnected,
+    refreshTransactionsAndIncomes,
     handleSaveTransaction,
     handleUpdateTransaction,
     handleDuplicateTransaction,

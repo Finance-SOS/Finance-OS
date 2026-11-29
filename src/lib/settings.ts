@@ -551,6 +551,7 @@ export async function fetchCategoriesFromDatabase(token?: string | null): Promis
       headers: {
         Authorization: `Bearer ${authToken}`,
       },
+      cache: 'no-store',
     });
 
     if (!res.ok) return null;
@@ -662,6 +663,7 @@ export async function fetchAccountsFromDatabase(token?: string | null): Promise<
 
     const res = await fetch('/api/accounts', {
       headers: { Authorization: `Bearer ${authToken}` },
+      cache: 'no-store',
     });
 
     if (!res.ok) return null;
@@ -770,6 +772,7 @@ export async function fetchBudgetsFromDatabase(token?: string | null): Promise<R
 
     const res = await fetch('/api/budgets', {
       headers: { Authorization: `Bearer ${authToken}` },
+      cache: 'no-store',
     });
 
     if (!res.ok) return null;
@@ -865,6 +868,7 @@ export async function fetchPreferencesFromDatabase(token?: string | null): Promi
 
     const res = await fetch('/api/preferences', {
       headers: { Authorization: `Bearer ${authToken}` },
+      cache: 'no-store',
     });
 
     if (!res.ok) return null;
@@ -1671,4 +1675,48 @@ export async function flushPendingSettingsSync(
     syncedTables,
     failedTables,
   };
+}
+
+/**
+ * Busca o perfil atualizado do usuário no servidor (respeitando edições locais pendentes)
+ * e notifica a interface via evento 'user-profile-updated'.
+ */
+export async function fetchUserProfileFromDatabase(
+  token?: string | null
+): Promise<Record<string, unknown> | null> {
+  if (typeof window === 'undefined') return null;
+  try {
+    const authToken = token || localStorage.getItem('token');
+    if (!authToken || authToken === 'local-offline-mode') return null;
+
+    if (isSettingDirty('profile')) {
+      return null;
+    }
+
+    const res = await fetch('/api/auth/profile', {
+      headers: { Authorization: `Bearer ${authToken}` },
+      cache: 'no-store',
+    });
+
+    if (res.status === 401 || res.status === 403) {
+      notifySessionExpired();
+      return null;
+    }
+    if (!res.ok) return null;
+
+    const data = await res.json();
+    if (!data?.user || typeof data.user !== 'object') return null;
+
+    // Garante que nenhuma edição local começou enquanto a requisição estava em voo
+    if (isSettingDirty('profile')) {
+      return null;
+    }
+
+    localStorage.setItem('user_data', JSON.stringify(data.user));
+    clearSettingDirty('profile');
+    window.dispatchEvent(new CustomEvent('user-profile-updated', { detail: data.user }));
+    return data.user as Record<string, unknown>;
+  } catch {
+    return null;
+  }
 }
