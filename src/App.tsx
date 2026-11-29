@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import { useState, useEffect, useCallback, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Header, type ViewMode, type AppTab } from './components/Header';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
+import { lazyWithRetry } from './lib/chunkRecovery';
 import {
   XIcon,
   CheckCircleIcon,
@@ -26,16 +27,16 @@ import { useTransactions } from './hooks/useTransactions';
 import type { UserProfile } from './types';
 import type { SettingsTab } from './components/Settings';
 
-const Auth = lazy(() => import('./components/Auth').then((m) => ({ default: m.Auth })));
-const Dashboard = lazy(() => import('./components/Dashboard').then((m) => ({ default: m.Dashboard })));
-const TransactionsTable = lazy(() => import('./components/TransactionsTable').then((m) => ({ default: m.TransactionsTable })));
-const IncomesTable = lazy(() => import('./components/IncomesTable').then((m) => ({ default: m.IncomesTable })));
-const FuturePurchases = lazy(() => import('./components/FuturePurchases').then((m) => ({ default: m.FuturePurchases })));
-const SavingsGoals = lazy(() => import('./components/SavingsGoals').then((m) => ({ default: m.SavingsGoals })));
-const Settings = lazy(() => import('./components/Settings').then((m) => ({ default: m.Settings })));
-const NewTransactionModal = lazy(() => import('./components/NewTransactionModal').then((m) => ({ default: m.NewTransactionModal })));
-const CalculatorWidget = lazy(() => import('./components/Calculator').then((m) => ({ default: m.CalculatorWidget })));
-const NotesWidget = lazy(() => import('./components/NotesWidget').then((m) => ({ default: m.NotesWidget })));
+const Auth = lazyWithRetry(() => import('./components/Auth').then((m) => ({ default: m.Auth })));
+const Dashboard = lazyWithRetry(() => import('./components/Dashboard').then((m) => ({ default: m.Dashboard })));
+const TransactionsTable = lazyWithRetry(() => import('./components/TransactionsTable').then((m) => ({ default: m.TransactionsTable })));
+const IncomesTable = lazyWithRetry(() => import('./components/IncomesTable').then((m) => ({ default: m.IncomesTable })));
+const FuturePurchases = lazyWithRetry(() => import('./components/FuturePurchases').then((m) => ({ default: m.FuturePurchases })));
+const SavingsGoals = lazyWithRetry(() => import('./components/SavingsGoals').then((m) => ({ default: m.SavingsGoals })));
+const Settings = lazyWithRetry(() => import('./components/Settings').then((m) => ({ default: m.Settings })));
+const NewTransactionModal = lazyWithRetry(() => import('./components/NewTransactionModal').then((m) => ({ default: m.NewTransactionModal })));
+const CalculatorWidget = lazyWithRetry(() => import('./components/Calculator').then((m) => ({ default: m.CalculatorWidget })));
+const NotesWidget = lazyWithRetry(() => import('./components/NotesWidget').then((m) => ({ default: m.NotesWidget })));
 
 const months = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',

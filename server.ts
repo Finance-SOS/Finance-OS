@@ -233,12 +233,17 @@ async function startServer() {
     app.use(express.static(staticDistPath, {
       setHeaders(res, filePath) {
         const base = path.basename(filePath);
-        if (base === 'index.html' || base === 'sw.js' || base === 'registerSW.js') {
+        if (base === 'index.html' || base === 'sw.js' || base === 'registerSW.js' || base === 'manifest.webmanifest') {
           res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
         }
       },
     }));
-    app.get('{*splat}', (_req, res) => {
+    app.get('{*splat}', (req, res) => {
+      if (req.path.startsWith('/assets/')) {
+        return res.status(404).type('text/plain').send('Asset not found');
+      }
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.sendFile(path.resolve(staticDistPath, 'index.html'));
     });

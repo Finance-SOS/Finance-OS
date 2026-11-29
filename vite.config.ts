@@ -13,7 +13,22 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         workbox: {
-          navigateFallbackDenylist: [/^\/api\//],
+          cleanupOutdatedCaches: true,
+          navigateFallback: null,
+          globIgnores: ['**/index.html'],
+          runtimeCaching: [
+            {
+              urlPattern: ({ request, url }) =>
+                request.mode === 'navigate' &&
+                !url.pathname.startsWith('/api/') &&
+                !url.pathname.startsWith('/assets/'),
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'html-navigation',
+                networkTimeoutSeconds: 3,
+              },
+            },
+          ],
         },
         manifest: {
           name: 'Planilha de Finanças',
