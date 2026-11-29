@@ -1,3 +1,4 @@
 # Google AdSense ads.txt
 # Após criar/aprovar sua conta no Google AdSense, substitua o valor abaixo pelo seu Publisher ID real:
 # google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
+google.com, pub-8979759704604157, DIRECT, f08c47fec0942fa0
