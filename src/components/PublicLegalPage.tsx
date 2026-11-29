@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, ShieldCheck, FileText, Info, Cookie, WalletIcon, Sun, Moon, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, ShieldCheck, FileText, Info, Cookie, Sun, Moon, SlidersHorizontal } from 'lucide-react';
 import { APP_INFO } from '../lib/constants';
 import { ADSENSE_SLOTS, getPublicPageFromPath, type PublicPageSlug } from '../lib/adsense';
 import { openCookiePreferencesModal } from '../lib/consent';
@@ -29,16 +29,16 @@ export const PublicLegalPage: React.FC<PublicLegalPageProps> = ({
 
   return (
     <div className="min-h-screen bg-(--surface-canvas) text-zinc-900 dark:text-zinc-100 antialiased flex flex-col">
-      <header className="sticky top-0 z-30 bg-white/90 dark:bg-[#0e1015]/95 border-b border-zinc-200/90 dark:border-[#22252e] backdrop-blur-md">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-15 flex items-center justify-between gap-3">
+      <header className="sticky top-0 z-30 bg-(--surface-sidebar)/90 border-b border-zinc-200/80 dark:border-zinc-800/80 backdrop-blur-md">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => onNavigate(null)}
             className="flex items-center gap-2.5 cursor-pointer group"
           >
-            <div className="w-8 h-8 rounded-lg bg-indigo-600 dark:bg-zinc-100 text-white dark:text-zinc-900 flex items-center justify-center shadow-xs">
-              <WalletIcon className="w-4 h-4 stroke-[2.2]" />
-            </div>
+            <span className="w-7 h-7 rounded-md border border-zinc-900 dark:border-zinc-200 flex items-center justify-center font-editorial text-lg leading-none text-zinc-900 dark:text-zinc-100 select-none">
+              F
+            </span>
             <span className="text-sm font-semibold tracking-tight">{APP_INFO.name}</span>
           </button>
 
@@ -54,8 +54,8 @@ export const PublicLegalPage: React.FC<PublicLegalPageProps> = ({
                     onClick={() => onNavigate(item.id)}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                       active
-                        ? 'bg-indigo-50 dark:bg-[#1c1f27] text-indigo-700 dark:text-white border border-indigo-200/70 dark:border-transparent'
-                        : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-[#171a21]'
+                        ? 'bg-zinc-200/75 dark:bg-zinc-800 text-zinc-950 dark:text-white font-semibold'
+                        : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/50'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
@@ -70,7 +70,7 @@ export const PublicLegalPage: React.FC<PublicLegalPageProps> = ({
                 type="button"
                 onClick={onToggleDark}
                 aria-label={isDark ? 'Tema claro' : 'Tema escuro'}
-                className="w-8.5 h-8.5 rounded-lg flex items-center justify-center bg-white dark:bg-[#181b21] border border-zinc-200 dark:border-[#2a2d37] text-indigo-600 dark:text-amber-400 cursor-pointer"
+                className="w-8.5 h-8.5 rounded-lg flex items-center justify-center bg-white dark:bg-[#181715] border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 cursor-pointer"
               >
                 {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
@@ -79,7 +79,7 @@ export const PublicLegalPage: React.FC<PublicLegalPageProps> = ({
             <button
               type="button"
               onClick={() => onNavigate(null)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs font-semibold transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Voltar ao app</span>
@@ -106,7 +106,7 @@ export const PublicLegalPage: React.FC<PublicLegalPageProps> = ({
           ))}
         </div>
 
-        <article className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-6 sm:p-10 shadow-sm space-y-6 leading-relaxed">
+        <article className="bg-white dark:bg-[#181715] border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 sm:p-10 space-y-6 leading-relaxed">
           {/* ==================== POLÍTICA DE PRIVACIDADE (LGPD) ==================== */}
           {page === 'privacidade' && (
             <>
@@ -114,7 +114,7 @@ export const PublicLegalPage: React.FC<PublicLegalPageProps> = ({
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
                   Transparência & Conformidade LGPD (Lei nº 13.709/2018)
                 </span>
-                <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 mt-1">
+                <h1 className="font-editorial text-3xl sm:text-4xl text-zinc-900 dark:text-zinc-100 mt-1">
                   Política de Privacidade
                 </h1>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
@@ -271,7 +271,7 @@ export const PublicLegalPage: React.FC<PublicLegalPageProps> = ({
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
                   Gestão de Consentimento & Armazenamento Local
                 </span>
-                <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 mt-1">
+                <h1 className="font-editorial text-3xl sm:text-4xl text-zinc-900 dark:text-zinc-100 mt-1">
                   Política de Cookies
                 </h1>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
@@ -364,7 +364,7 @@ export const PublicLegalPage: React.FC<PublicLegalPageProps> = ({
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
                   Condições Gerais, CDC & Transparência
                 </span>
-                <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 mt-1">
+                <h1 className="font-editorial text-3xl sm:text-4xl text-zinc-900 dark:text-zinc-100 mt-1">
                   Termos de Uso
                 </h1>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
@@ -450,7 +450,7 @@ export const PublicLegalPage: React.FC<PublicLegalPageProps> = ({
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
                   Conheça a Plataforma
                 </span>
-                <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 mt-1">
+                <h1 className="font-editorial text-3xl sm:text-4xl text-zinc-900 dark:text-zinc-100 mt-1">
                   Sobre o {APP_INFO.name}
                 </h1>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">

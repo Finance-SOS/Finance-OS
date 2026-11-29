@@ -16,7 +16,7 @@ describe('accentPalette', () => {
   });
 
   it('resolve hex corretamente e gera escala completa de 11 tons válidos', () => {
-    expect(getAccentHex('indigo')).toBe('#4c6ef5');
+    expect(getAccentHex('indigo')).toBe('#1f5c42');
     expect(getAccentHex('#9333ea')).toBe('#9333ea');
 
     const scale = buildAccentScale('#9333ea');

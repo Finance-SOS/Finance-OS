@@ -13,11 +13,11 @@ export interface AccentPaletteSwatch {
 }
 
 export const ACCENT_PRESETS: AccentPreset[] = [
-  { id: 'indigo', label: 'Índigo Real', desc: 'Moderno & Fintech', color: '#4c6ef5' },
+  { id: 'indigo', label: 'Verde Floresta', desc: 'Editorial & Private Banking', color: '#1f5c42' },
   { id: 'emerald', label: 'Esmeralda', desc: 'Orgânico & Finanças', color: '#059669' },
-  { id: 'cyan', label: 'Ciano Neón', desc: 'Vibrante & Tech', color: '#0284c7' },
-  { id: 'rose', label: 'Rosa Elétrico', desc: 'Elegante & Quente', color: '#e11d48' },
-  { id: 'amber', label: 'Âmbar Dourado', desc: 'Premium & Gold', color: '#d97706' },
+  { id: 'cyan', label: 'Azul Petróleo', desc: 'Clássico & Sóbrio', color: '#1f5c7a' },
+  { id: 'rose', label: 'Bordô', desc: 'Elegante & Quente', color: '#b82d43' },
+  { id: 'amber', label: 'Ocre Dourado', desc: 'Editorial & Quente', color: '#a85b18' },
 ];
 
 export const ACCENT_PALETTE_SWATCHES: AccentPaletteSwatch[] = [
@@ -44,11 +44,11 @@ export const ACCENT_PALETTE_SWATCHES: AccentPaletteSwatch[] = [
 ];
 
 const NAMED_ACCENT_COLORS: Record<NamedAccentTheme, string> = {
-  indigo: '#4c6ef5',
+  indigo: '#1f5c42',
   emerald: '#059669',
-  cyan: '#0284c7',
-  rose: '#e11d48',
-  amber: '#d97706',
+  cyan: '#1f5c7a',
+  rose: '#b82d43',
+  amber: '#a85b18',
 };
 
 const HEX_6_RE = /^#[0-9a-f]{6}$/i;

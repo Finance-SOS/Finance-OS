@@ -54,27 +54,22 @@ export const FoldersSummaryCard: React.FC<FoldersSummaryCardProps> = ({
   };
 
   return (
-    <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl sm:rounded-2xl p-4 sm:p-6 shadow-2xs">
-      <div className="flex items-center justify-between gap-3 pb-4 border-b border-zinc-100 dark:border-[#20232b]">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center border border-violet-500/20">
-            <Folder className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="text-sm sm:text-base font-semibold text-zinc-900 dark:text-zinc-100">
-              Resumo por Pasta / Projeto
-            </h3>
-            <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
-              Faturas e receitas agrupadas em pastas — renomeie, exclua ou filtre com 1 clique
-            </p>
-          </div>
+    <div className="bg-white dark:bg-[#181715] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 sm:p-6">
+      <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-zinc-200/70 dark:border-zinc-800/70">
+        <div>
+          <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+            Pastas e projetos
+          </h3>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+            Faturas e receitas agrupadas — renomeie, exclua ou filtre com um clique
+          </p>
         </div>
-        <span className="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/20">
+        <span className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 shrink-0">
           {folderStats.length} {folderStats.length === 1 ? 'pasta' : 'pastas'}
         </span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 pt-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-4">
         {folderStats.map((folder) => {
           const isRenaming = renamingFolder === folder.name;
           const totalItems = folder.expenseCount + folder.incomeCount;
@@ -82,7 +77,7 @@ export const FoldersSummaryCard: React.FC<FoldersSummaryCardProps> = ({
           return (
             <div
               key={folder.name}
-              className="p-4 rounded-2xl bg-zinc-50/80 dark:bg-[#0e1118] border border-zinc-200/80 dark:border-[#232631] flex flex-col justify-between gap-3"
+              className="p-4 rounded-lg bg-zinc-50/70 dark:bg-[#141412] border border-zinc-200/80 dark:border-zinc-800 flex flex-col justify-between gap-3"
             >
               <div className="flex items-center justify-between gap-2">
                 {isRenaming ? (

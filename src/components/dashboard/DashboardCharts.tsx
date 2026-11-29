@@ -46,8 +46,8 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
       {/* Categories Donut Chart */}
-      <div className="lg:col-span-7 bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.05),0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none p-4 sm:p-6 flex flex-col justify-between">
-        <div className="flex items-center justify-between gap-2 pb-3.5 sm:pb-4 mb-2 border-b border-zinc-100 dark:border-[#20232b]">
+      <div className="lg:col-span-7 bg-white dark:bg-[#181715] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 sm:p-6 flex flex-col justify-between">
+        <div className="flex items-center justify-between gap-2 pb-3.5 sm:pb-4 mb-2 border-b border-zinc-200/70 dark:border-zinc-800/70">
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
               Despesas por categoria
@@ -132,8 +132,8 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
       </div>
 
       {/* 6-Month Dual Bar Chart */}
-      <div className="lg:col-span-5 bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.05),0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none p-4 sm:p-6 flex flex-col justify-between">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3.5 sm:pb-4 mb-2 border-b border-zinc-100 dark:border-[#20232b]">
+      <div className="lg:col-span-5 bg-white dark:bg-[#181715] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 sm:p-6 flex flex-col justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3.5 sm:pb-4 mb-2 border-b border-zinc-200/70 dark:border-zinc-800/70">
           <div>
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
               Evolução semestral

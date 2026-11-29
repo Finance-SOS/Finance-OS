@@ -41,8 +41,8 @@ export const BudgetMonitoringWidget: React.FC<BudgetMonitoringWidgetProps> = ({
     : budgetMetrics.categoryAlerts.slice(0, 4);
 
   return (
-    <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl shadow-2xs p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 sm:pb-4 border-b border-zinc-100 dark:border-[#20232b]">
+    <div className="bg-white dark:bg-[#181715] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 sm:pb-4 border-b border-zinc-200/70 dark:border-zinc-800/70">
         <div>
           <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
             <span>Orçamento mensal</span>

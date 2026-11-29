@@ -7,8 +7,6 @@ import {
   XIcon,
   CheckCircleIcon,
   AlertCircleIcon,
-  StickyNote,
-  Calculator as CalcIcon,
 } from 'lucide-react';
 import { getLocalISODate } from './lib/utils';
 import {
@@ -448,7 +446,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen min-h-[100dvh] bg-transparent text-zinc-900 dark:text-zinc-100 relative overflow-x-hidden antialiased flex flex-col">
+    <div className="min-h-screen min-h-[100dvh] lg:pl-[240px] bg-(--surface-canvas) text-zinc-900 dark:text-zinc-100 relative overflow-x-hidden antialiased flex flex-col">
       <Header
         currentTab={currentTab}
         setCurrentTab={setCurrentTab}
@@ -479,7 +477,7 @@ export default function App() {
         notesCount={notesCount}
       />
 
-      <main className="flex-1 w-full max-w-350 mx-auto px-3.5 sm:px-6 lg:px-8 pb-24 lg:pb-10 flex flex-col gap-4 sm:gap-6 relative z-10">
+      <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 pb-24 lg:pb-12 flex flex-col gap-5 sm:gap-6 relative z-10">
         <AnimatePresence mode="wait">
           <motion.div
             key={currentTab}
@@ -594,7 +592,7 @@ export default function App() {
         <AdSlot slot={ADSENSE_SLOTS.footer} className="mt-6" />
       </main>
 
-      <footer className="hidden lg:flex w-full max-w-350 mx-auto px-8 py-4 border-t border-zinc-200/80 dark:border-[#20232b] items-center justify-between text-[11px] font-medium text-zinc-400 dark:text-zinc-500 print:hidden">
+      <footer className="hidden lg:flex w-full max-w-[1280px] mx-auto px-10 py-5 border-t border-zinc-200/80 dark:border-zinc-800/80 items-center justify-between text-[11px] font-medium text-zinc-400 dark:text-zinc-500 print:hidden">
         <div className="flex items-center gap-3">
           <span className="text-zinc-500 dark:text-zinc-400 font-medium">Finanças</span>
           <span>•</span>
@@ -702,42 +700,6 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* Desktop Floating Action Buttons (widgets são carregados sob demanda ao abrir) */}
-      <div className="hidden lg:flex flex-col gap-2.5 fixed bottom-6 right-6 z-40 print:hidden">
-        <button
-          type="button"
-          onClick={handleToggleNotes}
-          className={`w-11 h-11 rounded-xl flex items-center justify-center transition-colors shadow-md cursor-pointer relative border ${
-            isNotesOpen
-              ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100'
-              : 'bg-white dark:bg-[#161920] text-zinc-700 dark:text-zinc-200 border-zinc-200 dark:border-[#2a2d37] hover:bg-zinc-50 dark:hover:bg-[#1e222b]'
-          }`}
-          title="Bloco de Notas"
-          aria-label="Abrir Bloco de Notas"
-        >
-          <StickyNote className="w-4.5 h-4.5 stroke-[2]" />
-          {notesCount > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 px-1 min-w-4.5 h-4.5 rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[10px] font-semibold flex items-center justify-center border border-white dark:border-[#0b0c0f]">
-              {notesCount}
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={handleToggleCalculator}
-          className={`w-11 h-11 rounded-xl flex items-center justify-center transition-colors shadow-md cursor-pointer border ${
-            isCalculatorOpen
-              ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100'
-              : 'bg-white dark:bg-[#161920] text-zinc-700 dark:text-zinc-200 border-zinc-200 dark:border-[#2a2d37] hover:bg-zinc-50 dark:hover:bg-[#1e222b]'
-          }`}
-          title="Calculadora"
-          aria-label="Abrir Calculadora"
-        >
-          <CalcIcon className="w-4.5 h-4.5 stroke-[2]" />
-        </button>
-      </div>
 
       {isNotesOpen && (
         <Suspense fallback={null}>

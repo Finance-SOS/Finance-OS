@@ -37,11 +37,11 @@
         var accent = prefs.accentTheme.trim().toLowerCase();
         var meta = document.querySelector('meta[name="theme-color"]');
         var colors = {
-          indigo: '#4c6ef5',
+          indigo: '#1f5c42',
           emerald: '#059669',
-          cyan: '#0284c7',
-          rose: '#e11d48',
-          amber: '#d97706'
+          cyan: '#1f5c7a',
+          rose: '#b82d43',
+          amber: '#a85b18'
         };
         if (colors[accent]) {
           document.documentElement.setAttribute('data-accent-theme', accent);

@@ -2,21 +2,22 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@property --accent-50 { syntax: '<color>'; inherits: true; initial-value: #eef2ff; }
-@property --accent-100 { syntax: '<color>'; inherits: true; initial-value: #e0e7ff; }
-@property --accent-200 { syntax: '<color>'; inherits: true; initial-value: #c7d2fe; }
-@property --accent-300 { syntax: '<color>'; inherits: true; initial-value: #a5b4fc; }
-@property --accent-400 { syntax: '<color>'; inherits: true; initial-value: #818cf8; }
-@property --accent-500 { syntax: '<color>'; inherits: true; initial-value: #4f46e5; }
-@property --accent-600 { syntax: '<color>'; inherits: true; initial-value: #4338ca; }
-@property --accent-700 { syntax: '<color>'; inherits: true; initial-value: #3730a3; }
-@property --accent-800 { syntax: '<color>'; inherits: true; initial-value: #312e81; }
-@property --accent-900 { syntax: '<color>'; inherits: true; initial-value: #1e1b4b; }
-@property --accent-950 { syntax: '<color>'; inherits: true; initial-value: #17153b; }
+@property --accent-50 { syntax: '<color>'; inherits: true; initial-value: #f0f5f2; }
+@property --accent-100 { syntax: '<color>'; inherits: true; initial-value: #dce9e2; }
+@property --accent-200 { syntax: '<color>'; inherits: true; initial-value: #b8d3c5; }
+@property --accent-300 { syntax: '<color>'; inherits: true; initial-value: #89b59f; }
+@property --accent-400 { syntax: '<color>'; inherits: true; initial-value: #569176; }
+@property --accent-500 { syntax: '<color>'; inherits: true; initial-value: #2f6f55; }
+@property --accent-600 { syntax: '<color>'; inherits: true; initial-value: #225943; }
+@property --accent-700 { syntax: '<color>'; inherits: true; initial-value: #1b4736; }
+@property --accent-800 { syntax: '<color>'; inherits: true; initial-value: #16392c; }
+@property --accent-900 { syntax: '<color>'; inherits: true; initial-value: #122e24; }
+@property --accent-950 { syntax: '<color>'; inherits: true; initial-value: #091b15; }
 
 @theme {
-  --font-sans: var(--font-app-sans, "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
-  --font-display: var(--font-app-display, "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  --font-sans: var(--font-app-sans, "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  --font-display: var(--font-app-display, "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  --font-serif: var(--font-app-serif, "Instrument Serif", Georgia, "Times New Roman", serif);
   --font-mono: var(--font-app-mono, "JetBrains Mono", ui-monospace, SFMono-Regular, monospace);
 
   --color-indigo-50: var(--accent-50);
@@ -44,20 +45,21 @@
   --color-accent-950: var(--accent-950);
 }
 
+/* Preset padrão refinado: Verde Floresta Editorial (Private Banking) */
 :root,
 :root[data-accent-theme="indigo"],
 [data-accent-theme="indigo"] {
-  --accent-50: #f0f4ff;
-  --accent-100: #e0e8ff;
-  --accent-200: #c7d6fe;
-  --accent-300: #a0b8fc;
-  --accent-400: #7390f8;
-  --accent-500: #4c6ef5;
-  --accent-600: #3b5bdb;
-  --accent-700: #364fc7;
-  --accent-800: #2b3fa0;
-  --accent-900: #1e2d78;
-  --accent-950: #141e52;
+  --accent-50: #eff6f2;
+  --accent-100: #d8eae0;
+  --accent-200: #b2d5c2;
+  --accent-300: #7eb89a;
+  --accent-400: #4c9573;
+  --accent-500: #2d7354;
+  --accent-600: #1f5c42;
+  --accent-700: #194a36;
+  --accent-800: #153c2c;
+  --accent-900: #113024;
+  --accent-950: #081c14;
 }
 
 :root[data-accent-theme="emerald"],
@@ -77,94 +79,110 @@
 
 :root[data-accent-theme="cyan"],
 [data-accent-theme="cyan"] {
-  --accent-50: #f0f9ff;
-  --accent-100: #e0f2fe;
-  --accent-200: #bae6fd;
-  --accent-300: #7dd3fc;
-  --accent-400: #38bdf8;
-  --accent-500: #0284c7;
-  --accent-600: #0369a1;
-  --accent-700: #075985;
-  --accent-800: #0c4a6e;
-  --accent-900: #082f49;
-  --accent-950: #051e30;
+  --accent-50: #f0f7fa;
+  --accent-100: #dcecf3;
+  --accent-200: #bad8e7;
+  --accent-300: #87bbd4;
+  --accent-400: #4e98bb;
+  --accent-500: #2b7598;
+  --accent-600: #1f5c7a;
+  --accent-700: #1a4b64;
+  --accent-800: #183e53;
+  --accent-900: #163445;
+  --accent-950: #0d212d;
 }
 
 :root[data-accent-theme="rose"],
 [data-accent-theme="rose"] {
-  --accent-50: #fff1f2;
-  --accent-100: #ffe4e6;
-  --accent-200: #fecdd3;
-  --accent-300: #fda4af;
-  --accent-400: #fb7185;
-  --accent-500: #e11d48;
-  --accent-600: #be123c;
-  --accent-700: #9f1239;
-  --accent-800: #881337;
-  --accent-900: #6b0f2b;
-  --accent-950: #4c0519;
+  --accent-50: #fdf2f3;
+  --accent-100: #fce5e7;
+  --accent-200: #f9cdd2;
+  --accent-300: #f4a4ae;
+  --accent-400: #ea7080;
+  --accent-500: #d44257;
+  --accent-600: #b82d43;
+  --accent-700: #9a2237;
+  --accent-800: #811f32;
+  --accent-900: #6e1e2e;
+  --accent-950: #3d0c16;
 }
 
 :root[data-accent-theme="amber"],
 [data-accent-theme="amber"] {
-  --accent-50: #fffbeb;
-  --accent-100: #fef3c7;
-  --accent-200: #fde68a;
-  --accent-300: #fcd34d;
-  --accent-400: #f59e0b;
-  --accent-500: #d97706;
-  --accent-600: #b45309;
-  --accent-700: #92400e;
-  --accent-800: #78350f;
-  --accent-900: #5c280b;
-  --accent-950: #451a03;
+  --accent-50: #fdf8ef;
+  --accent-100: #faedd6;
+  --accent-200: #f3d7ab;
+  --accent-300: #e9b975;
+  --accent-400: #de943e;
+  --accent-500: #c87622;
+  --accent-600: #a85b18;
+  --accent-700: #884516;
+  --accent-800: #6e3718;
+  --accent-900: #5a2e16;
+  --accent-950: #321608;
 }
 
+/* Tema Claro: Papel Alabastro Quente & Tinta Grafite */
 :root {
-  --font-app-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-app-display: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-app-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-app-display: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-app-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
   --font-app-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --surface-canvas: #eef2f7;
+  --surface-canvas: #f6f4ef;
+  --surface-sidebar: #fbfaf7;
   --surface-card: #ffffff;
-  --surface-subtle: #f4f7fb;
+  --surface-subtle: #f1eee7;
   --surface-elevated: #ffffff;
-  --border-hairline: #d5dfec;
-  --border-strong: #bccad9;
-  --chart-grid: rgba(188, 202, 217, 0.7);
-  --chart-text: #4c5c75;
+  --border-hairline: #e4e0d8;
+  --border-strong: #cfc9bc;
+  --chart-grid: rgba(207, 201, 188, 0.72);
+  --chart-text: #6b655c;
   --tooltip-bg: #ffffff;
-  --tooltip-border: #cdd9e8;
-  --tooltip-text: #0f172a;
+  --tooltip-border: #dcd7cc;
+  --tooltip-text: #1c1917;
   color-scheme: light;
 }
 
-/* Paleta Cool-Slate refinada exclusiva para o Tema Claro (preserva o Tema Escuro 100%) */
+/* Remapeamento global da escala zinc -> Pedra Quente Editorial no Tema Claro */
 :root:not(.dark) {
-  --color-zinc-50: #f4f7fb;
-  --color-zinc-100: #e8eef6;
-  --color-zinc-200: #d5dfec;
-  --color-zinc-300: #bccad9;
-  --color-zinc-400: #667790;
-  --color-zinc-500: #4c5c75;
-  --color-zinc-600: #38475e;
-  --color-zinc-700: #283548;
-  --color-zinc-800: #1a2436;
-  --color-zinc-900: #0f172a;
-  --color-zinc-950: #080d18;
+  --color-zinc-50: #f7f5f0;
+  --color-zinc-100: #efece5;
+  --color-zinc-200: #e2ddd3;
+  --color-zinc-300: #ccc5b8;
+  --color-zinc-400: #8c857a;
+  --color-zinc-500: #666057;
+  --color-zinc-600: #4c4740;
+  --color-zinc-700: #36322d;
+  --color-zinc-800: #25221f;
+  --color-zinc-900: #181614;
+  --color-zinc-950: #0f0e0c;
 }
 
+/* Tema Escuro: Carvão Quente / Grafite Editorial (sem azulado genérico) */
 .dark {
-  --surface-canvas: #0b0c0f;
-  --surface-card: #13151a;
-  --surface-subtle: #181b21;
-  --surface-elevated: #1c2028;
-  --border-hairline: #242730;
-  --border-strong: #2f333e;
-  --chart-grid: rgba(39, 39, 42, 0.85);
-  --chart-text: #a1a1aa;
-  --tooltip-bg: #14161b;
-  --tooltip-border: #27272a;
-  --tooltip-text: #f4f4f5;
+  --surface-canvas: #0f0f0e;
+  --surface-sidebar: #141412;
+  --surface-card: #181715;
+  --surface-subtle: #1f1e1b;
+  --surface-elevated: #252420;
+  --border-hairline: #2a2824;
+  --border-strong: #393630;
+  --chart-grid: rgba(57, 54, 48, 0.75);
+  --chart-text: #a39e93;
+  --tooltip-bg: #181715;
+  --tooltip-border: #302d28;
+  --tooltip-text: #f4f1ea;
+  --color-zinc-50: #faf8f5;
+  --color-zinc-100: #f2efe9;
+  --color-zinc-200: #e2ddd4;
+  --color-zinc-300: #c8c2b6;
+  --color-zinc-400: #999387;
+  --color-zinc-500: #757066;
+  --color-zinc-600: #55514a;
+  --color-zinc-700: #3c3934;
+  --color-zinc-800: #272522;
+  --color-zinc-900: #181715;
+  --color-zinc-950: #0f0f0e;
   color-scheme: dark;
 }
 
@@ -180,23 +198,17 @@ html.theme-transitioning *:not(.no-theme-transition) {
 body {
   font-family: var(--font-app-sans);
   background-color: var(--surface-canvas);
-  background-image: radial-gradient(
-    ellipse 85% 42% at 50% -8%,
-    color-mix(in srgb, var(--accent-500) 8%, transparent),
-    transparent 70%
-  );
-  background-attachment: fixed;
-  color: #0f172a;
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  background-image: none;
+  color: #181614;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
-  @apply antialiased min-h-screen min-h-[100dvh] selection:bg-indigo-500/15 selection:text-indigo-700 dark:selection:text-indigo-300 relative overflow-x-hidden;
+  @apply antialiased min-h-screen min-h-[100dvh] selection:bg-indigo-500/15 selection:text-indigo-800 dark:selection:text-indigo-300 relative overflow-x-hidden;
 }
 
 .dark body {
   background-color: var(--surface-canvas);
   background-image: none;
-  color: #f4f4f5;
+  color: #f2efe9;
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -204,27 +216,52 @@ h1, h2, h3, h4, h5, h6 {
   letter-spacing: -0.02em;
 }
 
-/* Monospace Numbers Utility */
-@utility font-mono-numbers {
-  font-family: var(--font-app-sans);
-  font-variant-numeric: tabular-nums;
+/* Editorial Display Serif Utility */
+@utility font-editorial {
+  font-family: var(--font-app-serif);
+  font-weight: 400;
   letter-spacing: -0.015em;
 }
 
-/* Clean Mercury/Linear Card Surface Utilities */
+/* Tabular Numbers Utility */
+@utility font-mono-numbers {
+  font-family: var(--font-app-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+
+/* Flat Hairline Editorial Surface */
 @utility surface-card {
   background-color: var(--surface-card);
   border: 1px solid var(--border-hairline);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px -6px rgba(15, 23, 42, 0.06);
-}
-
-.dark .surface-card {
-  box-shadow: none;
 }
 
 @utility surface-subtle {
   background-color: var(--surface-subtle);
   border: 1px solid var(--border-hairline);
+}
+
+/* Unifica superfícies dark legadas (#13151a / #181b21 / #242730) para o carvão quente editorial */
+.dark [class*="dark:bg-[#13151a]"] {
+  background-color: var(--surface-card);
+}
+.dark [class*="dark:bg-[#181b21]"],
+.dark [class*="dark:bg-[#0e1118]"] {
+  background-color: var(--surface-subtle);
+}
+.dark [class*="dark:bg-[#1c2028]"],
+.dark [class*="dark:bg-[#1c1f27]"] {
+  background-color: var(--surface-elevated);
+}
+.dark [class*="dark:border-[#242730]"],
+.dark [class*="dark:border-[#20232b]"],
+.dark [class*="dark:border-[#22252e]"],
+.dark [class*="dark:border-[#232631]"] {
+  border-color: var(--border-hairline);
+}
+.dark [class*="dark:border-[#2f333e]"],
+.dark [class*="dark:border-[#2a2d37]"] {
+  border-color: var(--border-strong);
 }
 
 input[type="number"]::-webkit-outer-spin-button,
@@ -238,7 +275,7 @@ input[type="number"] {
   appearance: textfield;
 }
 
-/* Clean Minimal Scrollbar */
+/* Minimal Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -249,20 +286,20 @@ input[type="number"] {
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: #c2cfe0;
+  background-color: #d0c9bc;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: #94a6be;
+  background-color: #afa798;
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background-color: #2e323c;
+  background-color: #34312c;
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {
-  background-color: #3f4451;
+  background-color: #4a463f;
 }
 
 @keyframes progress {
@@ -270,37 +307,29 @@ input[type="number"] {
   100% { width: 0%; }
 }
 
-/* Subtle, restrained card hover (no jumpy elevation or neon glow) */
+/* Understated hairline hover */
 .card-hover-fx {
-  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
 .card-hover-fx:hover {
-  border-color: #bccad9;
-  box-shadow: 0 2px 6px -1px rgba(15, 23, 42, 0.07), 0 8px 20px -10px rgba(15, 23, 42, 0.09);
+  border-color: var(--border-strong);
 }
 
-.dark .card-hover-fx:hover {
-  border-color: #343844;
-  box-shadow: none;
-}
-
-/* Clean button transition (no artificial shimmer sweep) */
+/* Clean button transition */
 .btn-shimmer {
   transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.12s ease;
 }
 
 .btn-shimmer:active {
-  transform: scale(0.985);
+  transform: scale(0.99);
 }
 
-/* Clean toolbar control button */
 .header-tactile-btn {
   position: relative;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-/* Hide scrollbars cleanly on mobile horizontal pill strips */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -309,7 +338,6 @@ input[type="number"] {
   scrollbar-width: none;
 }
 
-/* Mobile safe-area helpers for notched phones & gesture bars */
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
