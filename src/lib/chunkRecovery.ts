@@ -3,6 +3,8 @@ import { lazy, type ComponentType } from 'react';
 const RELOAD_GUARD_KEY = 'financas_chunk_reload_at';
 const RELOAD_COOLDOWN_MS = 15_000;
 
+let reloadInFlight = false;
+
 export function isChunkLoadError(error: unknown): boolean {
   const message =
     error instanceof Error
@@ -29,6 +31,10 @@ export function isChunkLoadError(error: unknown): boolean {
  */
 export function recoverFromChunkError(): boolean {
   if (typeof window === 'undefined') return false;
+  // Se um reload já foi disparado nesta mesma sessão (ex: vite:preloadError + React.lazy simultâneos),
+  // retorna true para manter o Suspense ativo sem piscar o ErrorBoundary.
+  if (reloadInFlight) return true;
+
   try {
     const now = Date.now();
     const lastReload = Number(sessionStorage.getItem(RELOAD_GUARD_KEY) || '0');
@@ -40,12 +46,13 @@ export function recoverFromChunkError(): boolean {
     // sessionStorage indisponível: ainda tenta recarregar uma vez via flag em memória
   }
 
+  reloadInFlight = true;
   void forceHardReload();
   return true;
 }
 
 /**
- * Limpa caches antigos do Service Worker (se houver) e recarrega a página
+ * Remove Service Workers antigos e limpa caches locais antes de recarregar,
  * garantindo o download do index.html e dos assets mais recentes.
  */
 export async function forceHardReload(): Promise<void> {
@@ -53,7 +60,7 @@ export async function forceHardReload(): Promise<void> {
   try {
     if ('serviceWorker' in navigator) {
       const registrations = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(registrations.map((reg) => reg.update().catch(() => {})));
+      await Promise.all(registrations.map((reg) => reg.unregister().catch(() => false)));
     }
     if ('caches' in window) {
       const keys = await caches.keys();
