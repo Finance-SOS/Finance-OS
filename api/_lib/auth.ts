@@ -27,9 +27,25 @@ export function getJwtSecret(): string {
   return secret;
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 /**
- * Retorna o e-mail exclusivo autorizado a acessar e modificar o banco de dados (via OWNER_EMAIL).
- * Fail-closed: retorna string vazia se não estiver configurado, bloqueando qualquer acesso.
+ * Indica se o servidor está explicitamente restrito ao modo de proprietário único
+ * (opt-in via `SINGLE_OWNER_ONLY=true`). Por padrão o app opera em modo multiusuário.
+ */
+export function isSingleOwnerMode(): boolean {
+  return String(process.env.SINGLE_OWNER_ONLY || '').trim().toLowerCase() === 'true';
+}
+
+export function isValidEmail(email: unknown): email is string {
+  if (typeof email !== 'string') return false;
+  const trimmed = email.trim().toLowerCase();
+  return trimmed.length >= 5 && trimmed.length <= 254 && EMAIL_RE.test(trimmed);
+}
+
+/**
+ * Retorna o e-mail do proprietário configurado em OWNER_EMAIL (usado por scripts CLI
+ * ou quando SINGLE_OWNER_ONLY=true está ativo).
  */
 export function getOwnerEmail(): string {
   const raw = process.env.OWNER_EMAIL || '';
@@ -49,6 +65,18 @@ export function isOwnerEmail(email: unknown): boolean {
   const candidateBuf = Buffer.from(candidate, 'utf8');
   if (ownerBuf.length !== candidateBuf.length) return false;
   return crypto.timingSafeEqual(ownerBuf, candidateBuf);
+}
+
+/**
+ * Valida se o e-mail tem permissão para autenticar na configuração atual
+ * (qualquer e-mail válido no modo multiusuário; apenas OWNER_EMAIL quando SINGLE_OWNER_ONLY=true).
+ */
+export function isEmailAuthorized(email: unknown): boolean {
+  if (!isValidEmail(email)) return false;
+  if (isSingleOwnerMode()) {
+    return isOwnerEmail(email);
+  }
+  return true;
 }
 
 /**
@@ -107,7 +135,7 @@ export function authenticateToken(req: IncomingMessage): AuthTokenPayload | null
       algorithms: ['HS256'],
     }) as Record<string, unknown>;
 
-    if (!payload || typeof payload.userId !== 'string' || !isOwnerEmail(payload.email)) {
+    if (!payload || typeof payload.userId !== 'string' || !isEmailAuthorized(payload.email)) {
       return null;
     }
 

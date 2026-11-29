@@ -4,6 +4,8 @@ import type { IncomingMessage } from 'http';
 import {
   getOwnerEmail,
   isOwnerEmail,
+  isSingleOwnerMode,
+  isEmailAuthorized,
   authenticateToken,
   getJwtSecret,
   signAuthToken,
@@ -12,63 +14,72 @@ import {
   isTokenVersionValid,
 } from '../auth';
 
-describe('Single-owner access control (OWNER_EMAIL)', () => {
+describe('Auth access control (Multi-user padrão & SINGLE_OWNER_ONLY opcional)', () => {
   const originalOwner = process.env.OWNER_EMAIL;
+  const originalSingle = process.env.SINGLE_OWNER_ONLY;
   const originalSecret = process.env.JWT_SECRET;
 
   beforeEach(() => {
     process.env.JWT_SECRET = 'test_secret_for_unit_tests_only';
+    delete process.env.SINGLE_OWNER_ONLY;
+    delete process.env.OWNER_EMAIL;
   });
 
   afterEach(() => {
-    if (originalOwner === undefined) {
-      delete process.env.OWNER_EMAIL;
-    } else {
-      process.env.OWNER_EMAIL = originalOwner;
-    }
-    if (originalSecret === undefined) {
-      delete process.env.JWT_SECRET;
-    } else {
-      process.env.JWT_SECRET = originalSecret;
-    }
+    if (originalOwner === undefined) delete process.env.OWNER_EMAIL;
+    else process.env.OWNER_EMAIL = originalOwner;
+
+    if (originalSingle === undefined) delete process.env.SINGLE_OWNER_ONLY;
+    else process.env.SINGLE_OWNER_ONLY = originalSingle;
+
+    if (originalSecret === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = originalSecret;
   });
 
-  it('bloqueia acesso (fail-closed) quando OWNER_EMAIL não está configurado', () => {
-    delete process.env.OWNER_EMAIL;
+  it('opera em modo multiusuário por padrão, aceitando qualquer e-mail válido com JWT assinado', () => {
+    expect(isSingleOwnerMode()).toBe(false);
+    expect(isEmailAuthorized('maria@exemplo.com')).toBe(true);
+    expect(isEmailAuthorized('joao@dominio.com.br')).toBe(true);
+    expect(isEmailAuthorized('invalido')).toBe(false);
+
+    const token = signAuthToken({ userId: 'u-42', email: 'maria@exemplo.com', tokenVersion: 1 });
+    const req = { headers: { authorization: `Bearer ${token}` } } as IncomingMessage;
+    const payload = authenticateToken(req);
+    expect(payload?.userId).toBe('u-42');
+    expect(payload?.email).toBe('maria@exemplo.com');
+    expect(payload?.tokenVersion).toBe(1);
+  });
+
+  it('bloqueia acesso (fail-closed) quando SINGLE_OWNER_ONLY=true e OWNER_EMAIL não está configurado', () => {
+    process.env.SINGLE_OWNER_ONLY = 'true';
+    expect(isSingleOwnerMode()).toBe(true);
     expect(getOwnerEmail()).toBe('');
     expect(isOwnerEmail('dono@exemplo.com')).toBe(false);
+    expect(isEmailAuthorized('dono@exemplo.com')).toBe(false);
 
-    const token = jwt.sign({ userId: '1', email: 'dono@exemplo.com' }, getJwtSecret());
+    const token = signAuthToken({ userId: '1', email: 'dono@exemplo.com' });
     const req = { headers: { authorization: `Bearer ${token}` } } as IncomingMessage;
     expect(authenticateToken(req)).toBeNull();
   });
 
-  it('autoriza apenas o e-mail exato do proprietário (ignorando caixa e espaços)', () => {
+  it('no modo SINGLE_OWNER_ONLY=true autoriza apenas OWNER_EMAIL (ignorando caixa e espaços)', () => {
+    process.env.SINGLE_OWNER_ONLY = 'true';
     process.env.OWNER_EMAIL = '  Dono@Exemplo.com ';
     expect(getOwnerEmail()).toBe('dono@exemplo.com');
     expect(isOwnerEmail('dono@exemplo.com')).toBe(true);
     expect(isOwnerEmail('DONO@EXEMPLO.COM')).toBe(true);
     expect(isOwnerEmail('outro@exemplo.com')).toBe(false);
-    expect(isOwnerEmail('')).toBe(false);
-    expect(isOwnerEmail(null)).toBe(false);
-  });
 
-  it('aceita JWT válido do proprietário e rejeita JWT assinado de qualquer outro e-mail', () => {
-    process.env.OWNER_EMAIL = 'dono@exemplo.com';
+    const ownerToken = signAuthToken({ userId: 'owner-1', email: 'dono@exemplo.com' });
+    const otherToken = signAuthToken({ userId: 'other-2', email: 'invasor@exemplo.com' });
 
-    const ownerToken = jwt.sign({ userId: 'owner-1', email: 'dono@exemplo.com' }, getJwtSecret());
-    const otherToken = jwt.sign({ userId: 'other-2', email: 'invasor@exemplo.com' }, getJwtSecret());
-
-    const ownerReq = { headers: { authorization: `Bearer ${ownerToken}` } } as IncomingMessage;
-    const otherReq = { headers: { authorization: `Bearer ${otherToken}` } } as IncomingMessage;
-
-    const ownerPayload = authenticateToken(ownerReq);
-    expect(ownerPayload?.email).toBe('dono@exemplo.com');
-    expect(authenticateToken(otherReq)).toBeNull();
+    expect(authenticateToken({ headers: { authorization: `Bearer ${ownerToken}` } } as IncomingMessage)?.email).toBe(
+      'dono@exemplo.com'
+    );
+    expect(authenticateToken({ headers: { authorization: `Bearer ${otherToken}` } } as IncomingMessage)).toBeNull();
   });
 
   it('exige esquema Bearer estrito e algoritmo HS256', () => {
-    process.env.OWNER_EMAIL = 'dono@exemplo.com';
     const validToken = signAuthToken({ userId: 'owner-1', email: 'dono@exemplo.com', tokenVersion: 2 });
 
     expect(authenticateToken({ headers: { authorization: `Basic ${validToken}` } } as IncomingMessage)).toBeNull();

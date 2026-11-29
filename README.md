@@ -22,7 +22,7 @@
     <img src="https://img.shields.io/badge/Tailwind_CSS-v4-38bdf8?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
     <img src="https://img.shields.io/badge/Express-5.3-18181b?style=flat-square&logo=express&logoColor=white" alt="Express 5" />
     <img src="https://img.shields.io/badge/MongoDB-Mongoose_9-16a34a?style=flat-square&logo=mongodb&logoColor=white" alt="MongoDB" />
-    <img src="https://img.shields.io/badge/Vitest-5.1_(45_testes)-65a30d?style=flat-square&logo=vitest&logoColor=white" alt="Vitest" />
+    <img src="https://img.shields.io/badge/Vitest-5.1_(47_testes)-65a30d?style=flat-square&logo=vitest&logoColor=white" alt="Vitest" />
     <img src="https://img.shields.io/badge/licença-MIT-10b981?style=flat-square" alt="Licença MIT" />
   </p>
 </div>
@@ -82,8 +82,9 @@ O backend compartilha **uma única camada de serviços, validação e modelos** 
 - **Configurações sem botão "Salvar":** todas as alterações em Perfil, Aparência, Moeda (`BRL`, `USD`, `EUR`, `GBP`), Modo Privacidade (`R$ •••••`), Categorias, Contas, Orçamentos e Segurança exibem status em tempo real (*Salvando no banco...*, *Salvo às HH:mm*, *Offline* ou botão de retry) e sincronizam automaticamente.
 - **Utilitários e acessibilidade:** calculadora flutuante arrastável e bloco de notas sincronizado (`notes`) carregados sob demanda, avatares seguros (`preset:*`, upload comprimido ou URL HTTPS) e modais com ARIA, foco e fechamento por `Escape`/backdrop.
 
-### 7. Segurança, Acesso Exclusivo & Backup
-- **Acesso exclusivo do proprietário (`OWNER_EMAIL`):** apenas o e-mail definido em `OWNER_EMAIL` pode autenticar, recuperar senha ou consumir qualquer rota da API; `/api/auth/register` retorna `403` permanentemente e qualquer token de outro e-mail é rejeitado (*fail-closed*).
+### 7. Segurança, Multiusuário, Google AdSense & Backup
+- **Acesso multiusuário com isolamento por conta:** qualquer pessoa pode criar uma conta gratuita (`POST /api/auth/register`) com seed automático de categorias, contas e preferências; todos os documentos no MongoDB e o cache local são isolados por `userId`. Se desejar restringir a instância a um único proprietário, basta definir `SINGLE_OWNER_ONLY=true` e `OWNER_EMAIL`.
+- **Estrutura pronta para Google AdSense:** páginas públicas acessíveis sem login (`/sobre`, `/privacidade` com transparência LGPD + Google AdSense e `/termos`), arquivo [`public/ads.txt`](public/ads.txt), componente [`AdSlot.tsx`](src/components/ui/AdSlot.tsx) carregado sob demanda apenas quando `VITE_ADSENSE_CLIENT` e os slots estão preenchidos, injeção automática da `<meta name="google-adsense-account">` no HTML e CSP adaptativa em [`server.ts`](server.ts).
 - **Autenticação endurecida:** `bcryptjs` (salt 12), validação estrita de `Bearer`, algoritmo JWT `HS256` fixo, revogação imediata de sessões via `tokenVersion` após redefinição de senha, e códigos OTP gerados com `crypto.randomInt`, armazenados como hash HMAC-SHA256, verificados em tempo constante (`crypto.timingSafeEqual`), com cooldown de reenvio e bloqueio por tentativas — enviados via **Resend** ou **SMTP** sem expor o código no assunto do e-mail.
 - **Proteções de API, headers e frontend:** `Helmet` com CSP explícita, headers de segurança na Vercel (`HSTS`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Permissions-Policy`), CORS estrito em produção (`FRONTEND_URL` / `ALLOWED_ORIGINS`), sanitização recursiva de operadores NoSQL e prototype pollution (`stripMongoOperators`), rate limiting (Express e Vercel), allowlist de payloads em [`api/_lib/validators.ts`](api/_lib/validators.ts) e isolamento do bundle do servidor em `dist-server/server.cjs` fora da pasta pública `dist/`.
 - **Sessão e backup:** monitoramento de inatividade com modal regressivo (`InactivityWarningModal`) e exportação/importação completa em JSON sincronizada com o MongoDB.
@@ -234,11 +235,15 @@ Financas/
    | Variável | Obrigatória | Descrição |
    | :--- | :---: | :--- |
    | `PORT` | Não | Porta HTTP do servidor Express (padrão: `3000`). |
-   | `OWNER_EMAIL` | **Sim** | E-mail exclusivo autorizado a fazer login e alterar o banco de dados (modo *fail-closed*). |
+   | `SINGLE_OWNER_ONLY` | Não | Se `true`, restringe login/cadastro apenas ao `OWNER_EMAIL` (padrão: `false`, multiusuário aberto). |
+   | `OWNER_EMAIL` | Opcional | Usado por scripts CLI e quando `SINGLE_OWNER_ONLY=true`. |
    | `JWT_SECRET` | Sim (produção) | Chave secreta usada para assinar e verificar tokens JWT (`HS256`) e hashes HMAC de OTP. |
    | `MONGODB_URI` | Sim | String de conexão do MongoDB local ou Atlas. |
    | `FRONTEND_URL` | Produção | Origem principal permitida pelo CORS. |
    | `ALLOWED_ORIGINS` | Opcional | Lista separada por vírgula de origens extras permitidas no CORS. |
+   | `VITE_ADSENSE_CLIENT` | Opcional | Publisher ID do Google AdSense (`ca-pub-XXXXXXXXXXXXXXXX`). Quando vazio, nenhum anúncio é carregado. |
+   | `VITE_ADSENSE_SLOT_FOOTER`, `VITE_ADSENSE_SLOT_PUBLIC` | Opcional | IDs dos blocos de anúncio do Google AdSense para rodapé e páginas públicas. |
+   | `VITE_ADSENSE_TEST_MODE` | Opcional | Ativa `data-adtest="on"` em ambientes de teste. |
    | `RESEND_API_KEY` | Opcional | Chave da API Resend para envio de e-mails de recuperação (recomendado). |
    | `RESEND_FROM` | Opcional | Remetente configurado no Resend (ex.: `"Finanças <noreply@seudominio.com>"`). |
    | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Opcional | Alternativa via servidor SMTP tradicional (ex.: Gmail com senha de aplicativo). |
@@ -258,12 +263,12 @@ Todas as rotas protegidas exigem o cabeçalho `Authorization: Bearer <token>` (J
 ### Autenticação & Perfil (`/api/auth`)
 | Método | Endpoint | Auth | Descrição |
 | :--- | :--- | :---: | :--- |
-| `POST` | `/api/auth/register` | Bloqueado | Sempre retorna `403` (cadastro público desativado) |
-| `POST` | `/api/auth/login` | Proprietário | Autentica somente `OWNER_EMAIL` e retorna JWT + dados do usuário |
-| `GET` | `/api/auth/verify` | Sim | Valida o token atual, `tokenVersion` e confirma `OWNER_EMAIL` |
+| `POST` | `/api/auth/register` | Público | Cria nova conta com seed inicial de categorias/contas/preferências (retorna `403` se `SINGLE_OWNER_ONLY=true`) |
+| `POST` | `/api/auth/login` | Público | Autentica o usuário e retorna JWT + dados da conta |
+| `GET` | `/api/auth/verify` | Sim | Valida o token atual e `tokenVersion` |
 | `GET` / `PUT` / `PATCH` | `/api/auth/profile` | Sim | Consulta ou atualiza nome, cargo, telefone, bio e avatar (`preset:*`, raster ou HTTPS) |
-| `POST` | `/api/auth/forgot-password` | Proprietário | Gera e envia código OTP de 6 dígitos (com cooldown) apenas para `OWNER_EMAIL` |
-| `POST` | `/api/auth/reset-password` | Proprietário | Valida OTP (com limite de tentativas), redefine senha e incrementa `tokenVersion` |
+| `POST` | `/api/auth/forgot-password` | Público | Gera e envia código OTP de 6 dígitos (com cooldown) para o e-mail cadastrado |
+| `POST` | `/api/auth/reset-password` | Público | Valida OTP (com limite de tentativas), redefine senha e incrementa `tokenVersion` |
 
 ### Faturas (`/api/transactions`) e Receitas (`/api/incomes`)
 | Método | Endpoint | Auth | Descrição |
@@ -290,15 +295,16 @@ Todas as rotas protegidas exigem o cabeçalho `Authorization: Bearer <token>` (J
 
 ## Testes Automatizados
 
-A suíte utiliza **Vitest** e cobre atualmente **10 arquivos (45 testes)**:
+A suíte utiliza **Vitest** e cobre atualmente **11 arquivos (47 testes)**:
 
 ```bash
 npm test
 ```
 
-- [`api/_lib/__tests__/auth.test.ts`](api/_lib/__tests__/auth.test.ts): controle de acesso `OWNER_EMAIL` (*fail-closed*), esquema `Bearer` estrito, algoritmo `HS256`, hash HMAC-SHA256 de OTP e validação de `tokenVersion`.
+- [`api/_lib/__tests__/auth.test.ts`](api/_lib/__tests__/auth.test.ts): modo multiusuário padrão, trava opcional `SINGLE_OWNER_ONLY=true`, esquema `Bearer` estrito, algoritmo `HS256`, hash HMAC-SHA256 de OTP e validação de `tokenVersion`.
 - [`api/_lib/__tests__/validators.test.ts`](api/_lib/__tests__/validators.test.ts): sanitização de lançamentos (incluindo formato `1.500,50`), notas, compras futuras, preferências (presets e HEX), perfil (`preset:*`), anexos, metas de economia, `isRecurringSeriesId` e remoção de operadores NoSQL.
 - [`src/lib/__tests__/accentPalette.test.ts`](src/lib/__tests__/accentPalette.test.ts): validação de temas nomeados/HEX e geração da escala de 11 tons (`--accent-50` a `--accent-950`).
+- [`src/lib/__tests__/adsense.test.ts`](src/lib/__tests__/adsense.test.ts): validação de Publisher ID / Slot IDs do Google AdSense e resolução das rotas públicas (`/sobre`, `/privacidade`, `/termos`).
 - [`src/lib/__tests__/avatars.test.ts`](src/lib/__tests__/avatars.test.ts): normalização de presets legados e bloqueio de XSS/SVG arbitrário em avatares.
 - [`src/lib/__tests__/chunkRecovery.test.ts`](src/lib/__tests__/chunkRecovery.test.ts): detecção cross-browser de falhas de importação dinâmica e CSS pré-carregado após deploys.
 - [`src/lib/__tests__/dateUtils.test.ts`](src/lib/__tests__/dateUtils.test.ts): `isIncomeDue`, projeções fixas/parceladas/semanais/anuais (`getOccurrences`), deduplicação $O(N)$, `getTransactionKey`, `addMonthsToDateString` e meses curtos/bissextos.

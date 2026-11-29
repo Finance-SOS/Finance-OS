@@ -5,11 +5,24 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
+  const adsenseClient = (process.env.VITE_ADSENSE_CLIENT || '').trim();
+  const hasValidAdsenseClient = /^ca-pub-\d{10,20}$/.test(adsenseClient);
+
   return {
     root: path.resolve(import.meta.dirname, '.'),
     plugins: [
       react(),
       tailwindcss(),
+      {
+        name: 'inject-adsense-meta',
+        transformIndexHtml(html) {
+          if (!hasValidAdsenseClient) return html;
+          return html.replace(
+            '</head>',
+            `    <meta name="google-adsense-account" content="${adsenseClient}" />\n  </head>`
+          );
+        },
+      },
       VitePWA({
         registerType: 'autoUpdate',
         workbox: {

@@ -3,6 +3,7 @@ import { connectDB } from '../../api/_lib/db.js';
 import {
   forgotPasswordService,
   loginService,
+  registerService,
   resetPasswordService,
   updateProfileService,
   verifyUserService,
@@ -11,11 +12,17 @@ import { authenticateToken, type AuthenticatedRequest } from '../middleware/auth
 
 const router = Router();
 
-// Cadastro público permanentemente desativado (acesso exclusivo do proprietário)
-router.post('/register', (_req, res) => {
-  return res.status(403).json({
-    error: 'Cadastro de novos usuários desativado. Acesso restrito ao proprietário.',
-  });
+router.post('/register', async (req, res) => {
+  try {
+    const connected = await connectDB();
+    if (!connected) return res.status(503).json({ error: 'Banco de dados desconectado' });
+
+    const result = await registerService((req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>);
+    return res.status(result.status).json(result.body);
+  } catch (error) {
+    console.error('[POST /api/auth/register]', error);
+    return res.status(500).json({ error: 'Falha ao criar conta' });
+  }
 });
 
 router.post('/login', async (req, res) => {

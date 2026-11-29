@@ -16,7 +16,9 @@ import {
 } from './models.js';
 import {
   getOwnerEmail,
-  isOwnerEmail,
+  isEmailAuthorized,
+  isSingleOwnerMode,
+  isValidEmail,
   hashResetCode,
   verifyResetCode,
   signAuthToken,
@@ -63,8 +65,75 @@ function stripLeanMeta<T extends Record<string, unknown>>(doc: T): Omit<T, '_id'
 // AUTH SERVICES
 // ============================================================
 
+export async function registerService(body: Record<string, unknown>): Promise<ServiceResponse> {
+  if (isSingleOwnerMode()) {
+    return {
+      status: 403,
+      body: { error: 'Cadastro de novos usuários desativado neste servidor.' },
+    };
+  }
+
+  const rawEmail = body.email;
+  const rawPassword = body.password;
+  const rawName = body.name;
+  const rememberMe = body.rememberMe;
+
+  if (!isValidEmail(rawEmail)) {
+    return { status: 400, body: { error: 'Informe um endereço de e-mail válido.' } };
+  }
+
+  if (typeof rawPassword !== 'string' || rawPassword.length < 6 || rawPassword.length > MAX_PASSWORD_LEN) {
+    return { status: 400, body: { error: `A senha deve ter entre 6 e ${MAX_PASSWORD_LEN} caracteres.` } };
+  }
+
+  const email = rawEmail.trim().toLowerCase();
+  const cleanName = typeof rawName === 'string' ? rawName.trim().slice(0, 100) : '';
+
+  const existing = await UserModel.findOne({ email }).select('_id').lean();
+  if (existing) {
+    return { status: 409, body: { error: 'Este e-mail já está cadastrado. Faça login ou recupere sua senha.' } };
+  }
+
+  const hashedPassword = await bcrypt.hash(rawPassword, 12);
+  let user;
+  try {
+    user = await UserModel.create({
+      email,
+      password: hashedPassword,
+      name: cleanName || email.split('@')[0],
+      tokenVersion: 0,
+    });
+  } catch (err: unknown) {
+    const mongoErr = err as { code?: number };
+    if (mongoErr?.code === 11000) {
+      return { status: 409, body: { error: 'Este e-mail já está cadastrado. Faça login ou recupere sua senha.' } };
+    }
+    throw err;
+  }
+
+  // Inicializa categorias, contas e preferências padrão para o novo usuário
+  await seedInitialUserData(user._id.toString()).catch((seedErr) => {
+    console.warn('[register] Falha ao semear dados iniciais do usuário:', seedErr);
+  });
+
+  const expiresIn = rememberMe === false ? '12h' : '30d';
+  const token = signAuthToken(
+    { userId: user._id.toString(), email: user.email, tokenVersion: user.tokenVersion ?? 0 },
+    expiresIn
+  );
+
+  return {
+    status: 201,
+    body: {
+      message: 'Conta criada com sucesso!',
+      token,
+      user: user.toJSON(),
+    },
+  };
+}
+
 export async function loginService(body: Record<string, unknown>): Promise<ServiceResponse> {
-  if (!getOwnerEmail()) {
+  if (isSingleOwnerMode() && !getOwnerEmail()) {
     return { status: 503, body: { error: 'Acesso bloqueado: OWNER_EMAIL não configurado no servidor.' } };
   }
 
@@ -80,8 +149,7 @@ export async function loginService(body: Record<string, unknown>): Promise<Servi
   }
 
   const email = String(rawEmail).trim().toLowerCase();
-  if (!isOwnerEmail(email)) {
-    // Resposta uniforme para não vazar se um e-mail é o OWNER_EMAIL
+  if (!isEmailAuthorized(email)) {
     return { status: 401, body: { error: 'E-mail ou senha incorretos' } };
   }
 
@@ -110,7 +178,7 @@ export async function loginService(body: Record<string, unknown>): Promise<Servi
 
 export async function verifyUserService(payload: AuthTokenPayload): Promise<ServiceResponse> {
   const user = await UserModel.findById(payload.userId);
-  if (!user || !isOwnerEmail(user.email) || !isTokenVersionValid(payload, user.tokenVersion)) {
+  if (!user || !isEmailAuthorized(user.email) || !isTokenVersionValid(payload, user.tokenVersion)) {
     return { status: 401, body: { error: 'Sessão inválida ou expirada.' } };
   }
   return { status: 200, body: { user: user.toJSON() } };
@@ -126,7 +194,7 @@ export async function updateProfileService(
   }
 
   const existingUser = await UserModel.findById(payload.userId).select('email tokenVersion');
-  if (!existingUser || !isOwnerEmail(existingUser.email) || !isTokenVersionValid(payload, existingUser.tokenVersion)) {
+  if (!existingUser || !isEmailAuthorized(existingUser.email) || !isTokenVersionValid(payload, existingUser.tokenVersion)) {
     return { status: 401, body: { error: 'Sessão inválida ou expirada.' } };
   }
 
@@ -148,7 +216,7 @@ export async function updateProfileService(
 }
 
 export async function forgotPasswordService(body: Record<string, unknown>): Promise<ServiceResponse> {
-  if (!getOwnerEmail()) {
+  if (isSingleOwnerMode() && !getOwnerEmail()) {
     return { status: 503, body: { error: 'Acesso bloqueado: OWNER_EMAIL não configurado no servidor.' } };
   }
 
@@ -157,11 +225,11 @@ export async function forgotPasswordService(body: Record<string, unknown>): Prom
 
   const email = String(rawEmail).trim().toLowerCase();
   const genericOk = {
-    message: 'Se este e-mail estiver autorizado, um código de verificação foi enviado. Verifique sua caixa de entrada e spam.',
+    message: 'Se este e-mail estiver cadastrado, um código de verificação foi enviado. Verifique sua caixa de entrada e spam.',
     emailSent: true,
   };
 
-  if (!isOwnerEmail(email)) {
+  if (!isEmailAuthorized(email)) {
     return { status: 200, body: genericOk };
   }
 
@@ -220,7 +288,7 @@ export async function forgotPasswordService(body: Record<string, unknown>): Prom
 }
 
 export async function resetPasswordService(body: Record<string, unknown>): Promise<ServiceResponse> {
-  if (!getOwnerEmail()) {
+  if (isSingleOwnerMode() && !getOwnerEmail()) {
     return { status: 503, body: { error: 'Acesso bloqueado: OWNER_EMAIL não configurado no servidor.' } };
   }
 
@@ -239,7 +307,7 @@ export async function resetPasswordService(body: Record<string, unknown>): Promi
   const email = String(rawEmail).trim().toLowerCase();
   const code = String(rawCode).trim();
 
-  if (!isOwnerEmail(email)) {
+  if (!isEmailAuthorized(email)) {
     return { status: 400, body: { error: 'Código de recuperação inválido ou expirado' } };
   }
 

@@ -26,10 +26,13 @@ import { InactivityWarningModal } from './components/InactivityWarningModal';
 import { useSessionManager } from './lib/useSessionManager';
 import { initSession, clearSession, SessionLogoutReason } from './lib/session';
 import { useTransactions } from './hooks/useTransactions';
+import { ADSENSE_SLOTS, getPublicPageFromPath, type PublicPageSlug } from './lib/adsense';
+import { AdSlot } from './components/ui/AdSlot';
 import type { UserProfile } from './types';
 import type { SettingsTab } from './components/Settings';
 
 const Auth = lazyWithRetry(() => import('./components/Auth').then((m) => ({ default: m.Auth })));
+const PublicLegalPage = lazyWithRetry(() => import('./components/PublicLegalPage').then((m) => ({ default: m.PublicLegalPage })));
 const Dashboard = lazyWithRetry(() => import('./components/Dashboard').then((m) => ({ default: m.Dashboard })));
 const TransactionsTable = lazyWithRetry(() => import('./components/TransactionsTable').then((m) => ({ default: m.TransactionsTable })));
 const IncomesTable = lazyWithRetry(() => import('./components/IncomesTable').then((m) => ({ default: m.IncomesTable })));
@@ -46,7 +49,29 @@ const months = [
 ];
 
 export default function App() {
+  const [publicPage, setPublicPage] = useState<PublicPageSlug | null>(() =>
+    typeof window !== 'undefined' ? getPublicPageFromPath(window.location.pathname) : null
+  );
   const [currentTab, setCurrentTab] = useState<AppTab>('overview');
+
+  const handleNavigatePublicPage = useCallback((page: PublicPageSlug | null) => {
+    setPublicPage(page);
+    if (typeof window !== 'undefined') {
+      const targetPath = page ? `/${page}` : '/';
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setPublicPage(getPublicPageFromPath(window.location.pathname));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('perfil');
   const [tableFilter, setTableFilter] = useState<{ status?: string; category?: string; folder?: string }>({
     status: 'all',
@@ -429,10 +454,28 @@ export default function App() {
     });
   }, []);
 
+  if (publicPage) {
+    return (
+      <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-(--surface-canvas) text-xs font-medium text-zinc-500">Carregando...</div>}>
+        <PublicLegalPage
+          page={publicPage}
+          onNavigate={handleNavigatePublicPage}
+          isDark={isDark}
+          onToggleDark={handleToggleDark}
+        />
+      </Suspense>
+    );
+  }
+
   if (!token) {
     return (
       <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-(--surface-canvas) text-xs font-medium text-zinc-500">Carregando...</div>}>
-        <Auth onLogin={handleLogin} isDark={isDark} onToggleDark={handleToggleDark} />
+        <Auth
+          onLogin={handleLogin}
+          isDark={isDark}
+          onToggleDark={handleToggleDark}
+          onOpenPublicPage={handleNavigatePublicPage}
+        />
       </Suspense>
     );
   }
@@ -579,6 +622,8 @@ export default function App() {
             )}
           </motion.div>
         </AnimatePresence>
+
+        <AdSlot slot={ADSENSE_SLOTS.footer} className="mt-6" />
       </main>
 
       <footer className="hidden lg:flex w-full max-w-350 mx-auto px-8 py-4 border-t border-zinc-200/80 dark:border-[#20232b] items-center justify-between text-[11px] font-medium text-zinc-400 dark:text-zinc-500 print:hidden">
@@ -586,6 +631,29 @@ export default function App() {
           <span className="text-zinc-500 dark:text-zinc-400 font-medium">Finanças</span>
           <span>•</span>
           <span>Controle financeiro pessoal</span>
+        </div>
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => handleNavigatePublicPage('sobre')}
+            className="hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+          >
+            Sobre
+          </button>
+          <button
+            type="button"
+            onClick={() => handleNavigatePublicPage('privacidade')}
+            className="hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+          >
+            Privacidade
+          </button>
+          <button
+            type="button"
+            onClick={() => handleNavigatePublicPage('termos')}
+            className="hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+          >
+            Termos de Uso
+          </button>
         </div>
       </footer>
 

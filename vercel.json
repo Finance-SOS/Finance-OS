@@ -18,7 +18,7 @@
       ]
     },
     {
-      "source": "/(index.html|sw.js|registerSW.js|manifest.webmanifest)",
+      "source": "/(index.html|sw.js|registerSW.js|manifest.webmanifest|ads.txt)",
       "headers": [
         { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
       ]
@@ -82,6 +82,10 @@
     {
       "source": "/api/budgets/sync",
       "destination": "/api/budgets?action=sync"
+    },
+    {
+      "source": "/(privacidade|privacy|termos|terms|sobre|about)",
+      "destination": "/index.html"
     }
   ]
 }

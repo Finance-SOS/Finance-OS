@@ -7,7 +7,7 @@ import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { connectDB, stripMongoOperators } from './api/_lib/db.js';
 import { migrateLegacyIncomes } from './api/_lib/incomes.js';
-import { getJwtSecret, getOwnerEmail } from './api/_lib/auth.js';
+import { getJwtSecret, getOwnerEmail, isSingleOwnerMode } from './api/_lib/auth.js';
 
 import authRoutes from './server/routes/auth.js';
 import transactionRoutes from './server/routes/transactions.js';
@@ -27,8 +27,8 @@ dotenv.config({ path: '.env.local', override: true });
 
 // Fail fast em produção se JWT_SECRET estiver ausente
 getJwtSecret();
-if (!getOwnerEmail()) {
-  console.warn('⚠️ WARNING: OWNER_EMAIL não configurado. Todas as rotas autenticadas e de login permanecerão bloqueadas.');
+if (isSingleOwnerMode() && !getOwnerEmail()) {
+  console.warn('⚠️ WARNING: SINGLE_OWNER_ONLY=true sem OWNER_EMAIL configurado. O login permanecerá bloqueado.');
 }
 
 const app = express();
@@ -36,19 +36,41 @@ app.disable('x-powered-by');
 
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 const isDev = process.env.NODE_ENV !== 'production';
+const adsenseEnabled = /^ca-pub-\d{10,20}$/.test((process.env.VITE_ADSENSE_CLIENT || '').trim());
 
-// Security Middlewares (CSP explícita compatível com Google Fonts, avatares externos e /theme-init.js)
+// Security Middlewares (CSP explícita compatível com Google Fonts, /theme-init.js e Google AdSense opcional)
 app.use(helmet({
   contentSecurityPolicy: isDev
     ? false
     : {
         directives: {
           defaultSrc: ["'self'"],
-          scriptSrc: ["'self'"],
+          scriptSrc: adsenseEnabled
+            ? [
+                "'self'",
+                'https://pagead2.googlesyndication.com',
+                'https://googleads.g.doubleclick.net',
+                'https://tpc.googlesyndication.com',
+                'https://ep1.adtrafficquality.google',
+                'https://ep2.adtrafficquality.google',
+                'https://fundingchoicesmessages.google.com',
+                'https://www.googletagservices.com',
+              ]
+            : ["'self'"],
           styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
           fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
           imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
           connectSrc: ["'self'", 'https:'],
+          frameSrc: adsenseEnabled
+            ? [
+                "'self'",
+                'https://googleads.g.doubleclick.net',
+                'https://tpc.googlesyndication.com',
+                'https://ep2.adtrafficquality.google',
+                'https://www.google.com',
+                'https://fundingchoicesmessages.google.com',
+              ]
+            : ["'self'"],
           objectSrc: ["'none'"],
           baseUri: ["'self'"],
           frameAncestors: ["'none'"],

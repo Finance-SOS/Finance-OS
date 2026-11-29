@@ -11,6 +11,7 @@ import {
 import {
   forgotPasswordService,
   loginService,
+  registerService,
   resetPasswordService,
   updateProfileService,
   verifyUserService,
@@ -23,15 +24,10 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
     const method = (req.method || 'GET').toUpperCase();
     const action = getQueryParam(req, 'action') || (req.url || '').split('?')[0].split('/').pop() || '';
 
-    if (action === 'register') {
-      return res.status(403).json({
-        error: 'Cadastro de novos usuários desativado. Acesso restrito ao proprietário.',
-      });
-    }
-
     // Rate limiting em memória nas rotas públicas de autenticação na Vercel
-    if (action === 'login' || action === 'forgot-password' || action === 'reset-password') {
-      const rl = checkServerlessRateLimit(req, `auth:${action}`, 30, 15 * 60 * 1000);
+    if (action === 'register' || action === 'login' || action === 'forgot-password' || action === 'reset-password') {
+      const limit = action === 'register' ? 10 : 30;
+      const rl = checkServerlessRateLimit(req, `auth:${action}`, limit, 15 * 60 * 1000);
       if (!rl.allowed) {
         if (rl.retryAfterSec) res.setHeader('Retry-After', String(rl.retryAfterSec));
         return res.status(429).json({
@@ -43,6 +39,11 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
     const connected = await connectDB();
     if (!connected) {
       return res.status(503).json({ error: 'Banco de dados desconectado' });
+    }
+
+    if (action === 'register' && method === 'POST') {
+      const result = await registerService(parseRequestBody(req.body));
+      return res.status(result.status).json(result.body);
     }
 
     if (action === 'login' && method === 'POST') {

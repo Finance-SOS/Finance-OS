@@ -1,8 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import type { UserProfile } from '../types';
+import type { PublicPageSlug } from './PublicLegalPage';
 import {
   Mail,
   Lock,
+  User,
   ArrowRight,
   ArrowLeft,
   Loader2,
@@ -28,6 +30,7 @@ interface AuthProps {
   onLogin: (token: string, user: UserProfile, rememberMe?: boolean) => void;
   isDark?: boolean;
   onToggleDark?: () => void;
+  onOpenPublicPage?: (page: PublicPageSlug) => void;
 }
 
 async function parseJsonSafe(response: Response): Promise<Record<string, unknown>> {
@@ -41,15 +44,17 @@ async function parseJsonSafe(response: Response): Promise<Record<string, unknown
   }
 }
 
-type AuthMode = 'login' | 'forgot' | 'reset';
+type AuthMode = 'login' | 'register' | 'forgot' | 'reset';
 
-export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
+export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthProps) {
   const [mode, setMode] = useState<AuthMode>('login');
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [resetCode, setResetCode] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
+  const [acceptedTerms, setAcceptedTerms] = useState(true);
 
   const [sessionExpiredNotice, setSessionExpiredNotice] = useState<string | null>(() => {
     const reason = getSessionLogoutReason();
@@ -187,7 +192,56 @@ export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
     }
   };
 
-  // Login exclusivo do proprietário
+  // Cadastro de nova conta
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    clearMessages();
+
+    if (password.length < 6) {
+      setError('A senha deve ter no mínimo 6 caracteres.');
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError('As senhas digitadas não coincidem.');
+      return;
+    }
+
+    if (!acceptedTerms) {
+      setError('Aceite os Termos de Uso e a Política de Privacidade para continuar.');
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: name.trim(),
+          email,
+          password,
+          rememberMe,
+        }),
+      });
+
+      const data = await parseJsonSafe(response);
+
+      if (!response.ok) {
+        throw new Error(String(data.error || 'Falha ao criar conta.'));
+      }
+
+      clearSessionLogoutReason();
+      onLogin(String(data.token), data.user as UserProfile, rememberMe);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Falha ao criar conta.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Login de usuário cadastrado
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     clearMessages();
@@ -344,15 +398,45 @@ export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
           <div className="mb-6">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-[#181b21] border border-zinc-200 dark:border-[#272a34] text-[11px] font-medium text-zinc-600 dark:text-zinc-300 mb-4">
               <ShieldCheck className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-              <span>Acesso privado</span>
+              <span>Gratuito • Dados isolados na nuvem</span>
             </div>
+
+            {(mode === 'login' || mode === 'register') && (
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-[#181b21] border border-zinc-200 dark:border-[#272a34] mb-5">
+                <button
+                  type="button"
+                  onClick={() => switchMode('login')}
+                  className={`py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                    mode === 'login'
+                      ? 'bg-white dark:bg-[#13151a] text-zinc-900 dark:text-white shadow-xs'
+                      : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
+                  }`}
+                >
+                  Entrar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchMode('register')}
+                  className={`py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                    mode === 'register'
+                      ? 'bg-white dark:bg-[#13151a] text-zinc-900 dark:text-white shadow-xs'
+                      : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
+                  }`}
+                >
+                  Criar conta
+                </button>
+              </div>
+            )}
+
             <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
               {mode === 'login' && 'Entrar na conta'}
+              {mode === 'register' && 'Criar conta gratuita'}
               {mode === 'forgot' && 'Recuperar acesso'}
               {mode === 'reset' && 'Definir nova senha'}
             </h1>
             <p className="text-[13px] text-zinc-500 dark:text-zinc-400 mt-1">
-              {mode === 'login' && 'Insira seu e-mail e senha autorizados para acessar sua planilha.'}
+              {mode === 'login' && 'Insira seu e-mail e senha para acessar sua planilha financeira.'}
+              {mode === 'register' && 'Comece agora a controlar faturas, receitas, compras futuras e metas.'}
               {mode === 'forgot' && 'Enviaremos um código de 6 dígitos para o seu e-mail cadastrado.'}
               {mode === 'reset' && 'Informe o código recebido e escolha sua nova senha.'}
             </p>
@@ -666,14 +750,205 @@ export function Auth({ onLogin, isDark, onToggleDark }: AuthProps) {
                   </>
                 )}
               </button>
+
+              <p className="text-center text-xs text-zinc-500 dark:text-zinc-400 pt-1">
+                Ainda não tem conta?{' '}
+                <button
+                  type="button"
+                  onClick={() => switchMode('register')}
+                  className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                >
+                  Criar gratuitamente
+                </button>
+              </p>
+            </form>
+          )}
+
+          {/* FORM 4: REGISTER */}
+          {mode === 'register' && (
+            <form onSubmit={handleRegister} className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                  Nome
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-400">
+                    <User className="h-4 w-4" />
+                  </div>
+                  <input
+                    type="text"
+                    autoComplete="name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className={inputBaseClass}
+                    placeholder="Como prefere ser chamado"
+                    maxLength={100}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                  E-mail
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-400">
+                    <Mail className="h-4 w-4" />
+                  </div>
+                  <input
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className={inputBaseClass}
+                    placeholder="nome@exemplo.com"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                  Senha
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-400">
+                    <Lock className="h-4 w-4" />
+                  </div>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className={`${inputBaseClass} pr-10`}
+                    placeholder="Mínimo 6 caracteres"
+                    required
+                    minLength={6}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 cursor-pointer"
+                    aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                  Confirmar senha
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-zinc-400">
+                    <Lock className="h-4 w-4" />
+                  </div>
+                  <input
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className={`${inputBaseClass} pr-10`}
+                    placeholder="Repita sua senha"
+                    required
+                    minLength={6}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 cursor-pointer"
+                    aria-label={showConfirmPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                  >
+                    {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <label className="flex items-start gap-2 cursor-pointer select-none pt-0.5 text-[11px] text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                <input
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  onChange={(e) => setAcceptedTerms(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 rounded border-zinc-300 dark:border-zinc-700 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
+                />
+                <span>
+                  Concordo com os{' '}
+                  <button
+                    type="button"
+                    onClick={() => onOpenPublicPage?.('termos')}
+                    className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                  >
+                    Termos de Uso
+                  </button>{' '}
+                  e a{' '}
+                  <button
+                    type="button"
+                    onClick={() => onOpenPublicPage?.('privacidade')}
+                    className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                  >
+                    Política de Privacidade
+                  </button>
+                  .
+                </span>
+              </label>
+
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="w-full h-11 flex items-center justify-center gap-2 rounded-xl text-[13px] font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed transition-all cursor-pointer mt-1"
+              >
+                {isLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <>
+                    <span>Criar minha conta</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
+              </button>
+
+              <p className="text-center text-xs text-zinc-500 dark:text-zinc-400 pt-1">
+                Já possui conta?{' '}
+                <button
+                  type="button"
+                  onClick={() => switchMode('login')}
+                  className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                >
+                  Fazer login
+                </button>
+              </p>
             </form>
           )}
         </div>
 
-        {/* Bottom Subtle Footer */}
-        <div className="flex items-center justify-between text-[11px] text-zinc-400 dark:text-zinc-500">
+        {/* Bottom Subtle Footer with Public Legal Links */}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-zinc-500 pt-4">
           <span>Finanças • Controle financeiro pessoal</span>
-          <span className="hidden sm:inline">Conexão protegida</span>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onOpenPublicPage?.('sobre')}
+              className="hover:text-zinc-900 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+            >
+              Sobre
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenPublicPage?.('privacidade')}
+              className="hover:text-zinc-900 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+            >
+              Privacidade
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenPublicPage?.('termos')}
+              className="hover:text-zinc-900 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+            >
+              Termos
+            </button>
+          </div>
         </div>
       </main>
     </div>

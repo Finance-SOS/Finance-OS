@@ -1,0 +1,60 @@
+export type PublicPageSlug = 'privacidade' | 'termos' | 'sobre';
+
+export function getPublicPageFromPath(pathname: string): PublicPageSlug | null {
+  const clean = pathname.replace(/\/+$/, '').toLowerCase();
+  if (clean === '/privacidade' || clean === '/privacy') return 'privacidade';
+  if (clean === '/termos' || clean === '/terms') return 'termos';
+  if (clean === '/sobre' || clean === '/about') return 'sobre';
+  return null;
+}
+
+const ADSENSE_CLIENT_RE = /^ca-pub-\d{10,20}$/;
+const ADSENSE_SLOT_RE = /^\d{6,20}$/;
+
+const rawClient = (import.meta.env.VITE_ADSENSE_CLIENT || '').trim();
+const rawSlotFooter = (import.meta.env.VITE_ADSENSE_SLOT_FOOTER || '').trim();
+const rawSlotPublic = (import.meta.env.VITE_ADSENSE_SLOT_PUBLIC || '').trim();
+const rawTestMode = String(import.meta.env.VITE_ADSENSE_TEST_MODE || '').trim().toLowerCase() === 'true';
+
+export const ADSENSE_CLIENT = ADSENSE_CLIENT_RE.test(rawClient) ? rawClient : '';
+
+export const ADSENSE_SLOTS = {
+  footer: ADSENSE_SLOT_RE.test(rawSlotFooter) ? rawSlotFooter : '',
+  publicPage: ADSENSE_SLOT_RE.test(rawSlotPublic) ? rawSlotPublic : (ADSENSE_SLOT_RE.test(rawSlotFooter) ? rawSlotFooter : ''),
+};
+
+export const ADSENSE_TEST_MODE = rawTestMode;
+
+export function isValidAdSenseClient(client: string): boolean {
+  return ADSENSE_CLIENT_RE.test(client.trim());
+}
+
+export function isValidAdSenseSlot(slot: string): boolean {
+  return ADSENSE_SLOT_RE.test(slot.trim());
+}
+
+export function isAdSenseEnabled(): boolean {
+  return Boolean(ADSENSE_CLIENT);
+}
+
+let scriptRequested = false;
+
+/**
+ * Carrega o script oficial do Google AdSense sob demanda (apenas uma vez)
+ * quando VITE_ADSENSE_CLIENT está configurado com um publisher ID válido.
+ */
+export function ensureAdSenseScript(): boolean {
+  if (typeof document === 'undefined' || !ADSENSE_CLIENT) return false;
+  if (scriptRequested || document.querySelector('script[data-adsense-script="true"]')) {
+    return true;
+  }
+
+  scriptRequested = true;
+  const script = document.createElement('script');
+  script.async = true;
+  script.crossOrigin = 'anonymous';
+  script.dataset.adsenseScript = 'true';
+  script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(ADSENSE_CLIENT)}`;
+  document.head.appendChild(script);
+  return true;
+}
