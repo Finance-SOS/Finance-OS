@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Header, type ViewMode, type AppTab } from './components/Header';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
@@ -9,6 +9,7 @@ import {
   AlertCircleIcon,
 } from 'lucide-react';
 import { getLocalISODate } from './lib/utils';
+import { getDueAlerts } from './lib/dateUtils';
 import {
   applyPreferences,
   usePreferences,
@@ -185,6 +186,8 @@ export default function App() {
 
   const {
     transactions,
+    expenses,
+    incomes,
     isLoading,
     isDatabaseConnected,
     refreshTransactionsAndIncomes,
@@ -217,6 +220,11 @@ export default function App() {
     customStartDate,
     customEndDate,
   });
+
+  const dueAlerts = useMemo(
+    () => getDueAlerts(incomes, expenses, preferences.reminderDays ?? 3),
+    [incomes, expenses, preferences.reminderDays]
+  );
 
   const [isDark, setIsDark] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -497,6 +505,11 @@ export default function App() {
         onToggleCalculator={handleToggleCalculator}
         notesCount={notesCount}
         currentCashBalance={currentCashBalance}
+        upcomingBills={dueAlerts.upcomingBills}
+        upcomingIncomes={dueAlerts.upcomingIncomes}
+        onNavigateToTransactions={handleNavigateToTransactions}
+        onNavigateToIncomes={handleNavigateToIncomes}
+        onQuickPayTransaction={handleUpdateTransaction}
       />
 
       <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pb-24 lg:pb-12 flex flex-col gap-5 sm:gap-6 relative z-10">

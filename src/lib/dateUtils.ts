@@ -387,3 +387,143 @@ export function calculateCurrentCashBalance(
 
   return Number((totalReceivedIncome - totalPaidExpense).toFixed(2));
 }
+
+export type DueAlertUrgency = 'overdue' | 'today' | 'soon';
+
+export interface DueAlertItem extends Transaction {
+  diffDays: number;
+  urgency: DueAlertUrgency;
+}
+
+export interface DueAlertsSummary {
+  upcomingBills: DueAlertItem[];
+  upcomingIncomes: DueAlertItem[];
+}
+
+function computeDiffDays(isoDate: string, todayMidnight: Date): number | null {
+  if (!isoDate || typeof isoDate !== 'string') return null;
+  const parts = isoDate.split('-');
+  if (parts.length < 3) return null;
+  const [y, m, d] = parts.map(Number);
+  if (isNaN(y) || isNaN(m) || isNaN(d)) return null;
+  const target = new Date(y, m - 1, d);
+  target.setHours(0, 0, 0, 0);
+  return Math.round((target.getTime() - todayMidnight.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+/**
+ * Retorna as receitas que vencem exatamente hoje e ainda não estão marcadas como pagas/recebidas,
+ * para que o sistema altere automaticamente seu status para paga (`isPaid: true`).
+ */
+export function getIncomesDueTodayToAutoPay(
+  incomes: Transaction[],
+  referenceDate: Date = new Date()
+): Transaction[] {
+  if (!incomes || incomes.length === 0) return [];
+  const todayStart = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate(),
+    0,
+    0,
+    0,
+    0
+  );
+  const todayEnd = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate(),
+    23,
+    59,
+    59,
+    999
+  );
+  const todayIso = getLocalISODate(referenceDate);
+
+  const todayOccurrences = expandAndDeduplicateOccurrences(incomes, todayStart, todayEnd);
+  return todayOccurrences.filter((tx) => tx.type === 'income' && tx.date === todayIso && !tx.isPaid);
+}
+
+/**
+ * Calcula avisos de faturas prestes a vencer/vencendo hoje/atrasadas e receitas prestes a receber/vencendo hoje,
+ * inclusive cruzando virada de mês (ex: hoje 30/11 e vencimento em 02/12).
+ */
+export function getDueAlerts(
+  incomes: Transaction[],
+  expenses: Transaction[],
+  reminderDays = 3,
+  referenceDate: Date = new Date()
+): DueAlertsSummary {
+  const safeReminderDays = Math.max(0, Math.min(60, Math.round(reminderDays)));
+  const todayMidnight = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate(),
+    0,
+    0,
+    0,
+    0
+  );
+  const horizonEnd = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate() + safeReminderDays,
+    23,
+    59,
+    59,
+    999
+  );
+
+  // Busca atrasos recentes (até 180 dias atrás) + janela futura de lembrete
+  const lookbackStart = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate() - 180,
+    0,
+    0,
+    0,
+    0
+  );
+
+  const billOccurrences = expandAndDeduplicateOccurrences(expenses, lookbackStart, horizonEnd);
+  const upcomingBills: DueAlertItem[] = [];
+
+  for (const tx of billOccurrences) {
+    if (tx.type === 'income' || tx.isPaid) continue;
+    const diffDays = computeDiffDays(tx.date, todayMidnight);
+    if (diffDays === null || diffDays > safeReminderDays) continue;
+    const urgency: DueAlertUrgency = diffDays < 0 ? 'overdue' : diffDays === 0 ? 'today' : 'soon';
+    upcomingBills.push({ ...tx, diffDays, urgency });
+  }
+  upcomingBills.sort((a, b) => a.diffDays - b.diffDays);
+
+  const incomeOccurrences = expandAndDeduplicateOccurrences(incomes, lookbackStart, horizonEnd);
+  const upcomingIncomes: DueAlertItem[] = [];
+
+  for (const tx of incomeOccurrences) {
+    if (tx.type !== 'income') continue;
+    const diffDays = computeDiffDays(tx.date, todayMidnight);
+    if (diffDays === null || diffDays > safeReminderDays) continue;
+
+    if (diffDays === 0) {
+      // Receita que vence HOJE aparece sempre no aviso (mesmo após marcada como paga automaticamente)
+      upcomingIncomes.push({ ...tx, diffDays, urgency: 'today' });
+    } else if (diffDays > 0) {
+      // Prestes a receber nos próximos `reminderDays` dias
+      upcomingIncomes.push({ ...tx, diffDays, urgency: 'soon' });
+    } else if (!tx.isPaid) {
+      // Receita vencida em dias anteriores e ainda não marcada como recebida
+      upcomingIncomes.push({ ...tx, diffDays, urgency: 'overdue' });
+    }
+  }
+  // Ordena: hoje primeiro, depois prestes a receber (mais próximo), depois vencidas não confirmadas
+  const priorityOrder: Record<DueAlertUrgency, number> = { today: 0, soon: 1, overdue: 2 };
+  upcomingIncomes.sort((a, b) => {
+    if (priorityOrder[a.urgency] !== priorityOrder[b.urgency]) {
+      return priorityOrder[a.urgency] - priorityOrder[b.urgency];
+    }
+    return a.diffDays - b.diffDays;
+  });
+
+  return { upcomingBills, upcomingIncomes };
+}

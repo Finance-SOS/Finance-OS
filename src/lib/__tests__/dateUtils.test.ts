@@ -9,6 +9,8 @@ import {
   addMonthsToDateString,
   calculatePreviousMonthsCarryover,
   calculateCurrentCashBalance,
+  getIncomesDueTodayToAutoPay,
+  getDueAlerts,
 } from '../dateUtils';
 import type { Transaction } from '../../types';
 
@@ -307,6 +309,101 @@ describe('dateUtils', () => {
       // Caixa real = 6500
       const cash = calculateCurrentCashBalance(incomes, expenses, new Date(2026, 10, 20));
       expect(cash).toBe(6500);
+    });
+  });
+
+  describe('getIncomesDueTodayToAutoPay & getDueAlerts', () => {
+    it('identifica apenas receitas que vencem hoje e ainda não estão pagas para baixa automática', () => {
+      const incomes: Transaction[] = [
+        {
+          id: 'inc-today-unpaid',
+          date: '2026-11-30',
+          description: 'Freela Hoje',
+          amount: 1200,
+          category: 'outros',
+          type: 'income',
+          isPaid: false,
+        },
+        {
+          id: 'inc-today-paid',
+          date: '2026-11-30',
+          description: 'Bônus Já Pago',
+          amount: 500,
+          category: 'outros',
+          type: 'income',
+          isPaid: true,
+        },
+        {
+          id: 'inc-tomorrow',
+          date: '2026-12-01',
+          description: 'Salário Amanhã',
+          amount: 5000,
+          category: 'outros',
+          type: 'income',
+          isPaid: false,
+        },
+      ];
+
+      const toAutoPay = getIncomesDueTodayToAutoPay(incomes, new Date(2026, 10, 30));
+      expect(toAutoPay).toHaveLength(1);
+      expect(toAutoPay[0].id).toBe('inc-today-unpaid');
+    });
+
+    it('gera avisos de faturas e receitas prestes a vencer inclusive cruzando virada de mês e mantém receita de hoje no aviso mesmo após paga', () => {
+      const refDate = new Date(2026, 10, 30); // 30/11/2026
+      const incomes: Transaction[] = [
+        {
+          id: 'inc-today',
+          date: '2026-11-30',
+          description: 'Adiantamento Hoje',
+          amount: 1500,
+          category: 'outros',
+          type: 'income',
+          isPaid: true, // mesmo após marcada como paga, continua visível no aviso do dia
+        },
+        {
+          id: 'inc-next-month',
+          date: '2026-12-02',
+          description: 'Salário Dezembro',
+          amount: 5000,
+          category: 'outros',
+          type: 'income',
+          isPaid: false,
+        },
+      ];
+      const expenses: Transaction[] = [
+        {
+          id: 'exp-next-month',
+          date: '2026-12-01',
+          description: 'Aluguel Dezembro',
+          amount: 2000,
+          category: 'moradia',
+          type: 'expense',
+          isPaid: false,
+        },
+        {
+          id: 'exp-far',
+          date: '2026-12-15',
+          description: 'Internet',
+          amount: 120,
+          category: 'moradia',
+          type: 'expense',
+          isPaid: false,
+        },
+      ];
+
+      const { upcomingBills, upcomingIncomes } = getDueAlerts(incomes, expenses, 3, refDate);
+      expect(upcomingBills).toHaveLength(1);
+      expect(upcomingBills[0].id).toBe('exp-next-month');
+      expect(upcomingBills[0].urgency).toBe('soon');
+      expect(upcomingBills[0].diffDays).toBe(1);
+
+      expect(upcomingIncomes).toHaveLength(2);
+      expect(upcomingIncomes[0].id).toBe('inc-today');
+      expect(upcomingIncomes[0].urgency).toBe('today');
+      expect(upcomingIncomes[1].id).toBe('inc-next-month');
+      expect(upcomingIncomes[1].urgency).toBe('soon');
+      expect(upcomingIncomes[1].diffDays).toBe(2);
     });
   });
 });

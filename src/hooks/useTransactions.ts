@@ -8,6 +8,7 @@ import {
   getTransactionKey,
   calculatePreviousMonthsCarryover,
   calculateCurrentCashBalance,
+  getIncomesDueTodayToAutoPay,
 } from '../lib/dateUtils';
 import { renameFolderOnServer, deleteFolderOnServer } from '../lib/folders';
 import { generateClientId, getUserScopedStorageKey } from '../lib/session';
@@ -141,6 +142,11 @@ export function useTransactions({
   const incomesRef = useRef(incomes);
   incomesRef.current = incomes;
   const inFlightMutationsRef = useRef(0);
+  const autoPaidTodayKeysRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    autoPaidTodayKeysRef.current.clear();
+  }, [token]);
 
   const withMutationLock = useCallback(async <T,>(fn: () => Promise<T>): Promise<T> => {
     inFlightMutationsRef.current += 1;
@@ -576,6 +582,55 @@ export function useTransactions({
     });
   }, [fetchJson, withMutationLock]);
 
+  // Marca automaticamente como paga/recebida qualquer receita cujo vencimento seja HOJE
+  useEffect(() => {
+    if (!token || token === 'local-offline-mode' || isLoading || incomes.length === 0) return;
+
+    const dueToday = getIncomesDueTodayToAutoPay(incomes);
+    const pendingToAutoPay = dueToday.filter((occ) => {
+      const key = `${getTransactionKey(occ)}|${occ.date}`;
+      return !autoPaidTodayKeysRef.current.has(key);
+    });
+
+    if (pendingToAutoPay.length === 0) return;
+
+    pendingToAutoPay.forEach((occ) => {
+      autoPaidTodayKeysRef.current.add(`${getTransactionKey(occ)}|${occ.date}`);
+    });
+
+    let cancelled = false;
+    (async () => {
+      const succeeded: Transaction[] = [];
+      for (const occ of pendingToAutoPay) {
+        if (cancelled) break;
+        const ok = await handleUpdateTransaction({ ...occ, isPaid: true }, { silent: true });
+        if (ok) {
+          succeeded.push(occ);
+        } else {
+          autoPaidTodayKeysRef.current.delete(`${getTransactionKey(occ)}|${occ.date}`);
+        }
+      }
+
+      if (!cancelled && succeeded.length > 0) {
+        if (succeeded.length === 1) {
+          showToastRef.current(
+            `Receita "${succeeded[0].description}" vence hoje e foi marcada como paga!`,
+            'success'
+          );
+        } else {
+          showToastRef.current(
+            `${succeeded.length} receitas vencem hoje e foram marcadas como pagas!`,
+            'success'
+          );
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [incomes, isLoading, token, handleUpdateTransaction]);
+
   const handleDuplicateTransaction = useCallback(async (tx: Transaction) => {
     const {
       id: _id,
@@ -868,6 +923,8 @@ export function useTransactions({
 
   return {
     transactions,
+    expenses,
+    incomes,
     isLoading,
     isDatabaseConnected,
     refreshTransactionsAndIncomes,

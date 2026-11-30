@@ -68,7 +68,7 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
               )}
               {dueSoonCount > 0 && (
                 <span>
-                  {dueSoonCount} nos próximos {reminderDays} dias
+                  {dueSoonCount} {dueSoonCount === 1 ? 'vai vencer' : 'vão vencer'} nos próximos {reminderDays} dias
                 </span>
               )}
             </p>
@@ -98,8 +98,8 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
             badgeText = 'Vence hoje';
             badgeClass = 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300';
           } else {
-            badgeText = `Em ${tx.diffDays}d`;
-            badgeClass = 'bg-zinc-100 text-zinc-600 dark:bg-[#1e212a] dark:text-zinc-300';
+            badgeText = tx.diffDays === 1 ? 'Vai vencer amanhã' : `Vai vencer em ${tx.diffDays}d`;
+            badgeClass = 'bg-amber-50/70 text-amber-700 dark:bg-amber-950/30 dark:text-amber-300';
           }
 
           return (

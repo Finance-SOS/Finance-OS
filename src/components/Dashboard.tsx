@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'motion/react';
 import { Transaction } from '../types';
 import { getLocalISODate } from '../lib/utils';
-import { expandAndDeduplicateOccurrences, isIncomeDue } from '../lib/dateUtils';
+import { expandAndDeduplicateOccurrences, isIncomeDue, getDueAlerts } from '../lib/dateUtils';
 import {
   useSettings,
   usePreferences,
@@ -107,12 +107,15 @@ export const Dashboard = React.memo(function Dashboard({
     [filteredTransactions]
   );
 
-  const dueUnconfirmedIncomes = useMemo(() => {
-    const todayIso = getLocalISODate();
-    return filteredTransactions.filter(
-      (tx) => tx.type === 'income' && !tx.isPaid && Boolean(tx.date && tx.date <= todayIso)
-    );
-  }, [filteredTransactions]);
+  const allIncomes = useMemo(
+    () => transactions.filter((tx) => tx.type === 'income'),
+    [transactions]
+  );
+
+  const allExpenses = useMemo(
+    () => transactions.filter((tx) => tx.type !== 'income'),
+    [transactions]
+  );
 
   const pendingInvoices = useMemo(
     () => expenseTransactions.filter((tx) => !tx.isPaid),
@@ -137,31 +140,11 @@ export const Dashboard = React.memo(function Dashboard({
   const paidPercentage =
     currentMonthExpense > 0 ? Math.min(100, (paidTotal / currentMonthExpense) * 100) : 100;
 
-  const upcomingInvoices = useMemo<UpcomingInvoiceItem[]>(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    return expenseTransactions
-      .filter((tx) => !tx.isPaid && tx.date)
-      .map((tx) => {
-        const parts = tx.date.split('-');
-        if (parts.length < 3) return null;
-        const [y, m, d] = parts.map(Number);
-        const dueDate = new Date(y, m - 1, d);
-        dueDate.setHours(0, 0, 0, 0);
-        const diffMs = dueDate.getTime() - today.getTime();
-        const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
-
-        let urgency: 'overdue' | 'today' | 'soon' | 'later' = 'later';
-        if (diffDays < 0) urgency = 'overdue';
-        else if (diffDays === 0) urgency = 'today';
-        else if (diffDays <= reminderDays) urgency = 'soon';
-
-        return { ...tx, diffDays, urgency };
-      })
-      .filter((item): item is UpcomingInvoiceItem => item !== null && item.urgency !== 'later')
-      .sort((a, b) => a.diffDays - b.diffDays);
-  }, [expenseTransactions, reminderDays]);
+  // Avisos de faturas e receitas prestes a vencer / vencendo hoje (inclusive cruzando virada de mês)
+  const { upcomingBills: upcomingInvoices, upcomingIncomes } = useMemo(
+    () => getDueAlerts(allIncomes, allExpenses, reminderDays),
+    [allIncomes, allExpenses, reminderDays]
+  );
 
   const overdueCount = useMemo(
     () => upcomingInvoices.filter((tx) => tx.urgency === 'overdue').length,
@@ -347,6 +330,32 @@ export const Dashboard = React.memo(function Dashboard({
         />
       </motion.div>
 
+      {/* 1.5 PROMINENT DUE & UPCOMING ALERTS (Faturas a vencer + Receitas a receber / vencendo hoje) */}
+      {upcomingInvoices.length > 0 && (
+        <motion.div variants={sectionVariants}>
+          <UpcomingBillsAlert
+            upcomingInvoices={upcomingInvoices}
+            overdueCount={overdueCount}
+            dueTodayCount={dueTodayCount}
+            dueSoonCount={dueSoonCount}
+            reminderDays={reminderDays}
+            onNavigateToPending={() => onNavigateToTransactions?.({ status: 'pending' })}
+            onUpdateTransaction={onUpdateTransaction}
+          />
+        </motion.div>
+      )}
+
+      {upcomingIncomes.length > 0 && (
+        <motion.div variants={sectionVariants}>
+          <UpcomingIncomesAlert
+            upcomingIncomes={upcomingIncomes}
+            reminderDays={reminderDays}
+            onConfirmIncome={onUpdateTransaction}
+            onNavigateToIncomes={onNavigateToIncomes}
+          />
+        </motion.div>
+      )}
+
       {/* 2. BENTO ROW 1: Categorias (5) + Radial Gauge (4) + Dark Attention Feature Card (3) */}
       <motion.div variants={sectionVariants}>
         <VeloraTopBento
@@ -409,32 +418,7 @@ export const Dashboard = React.memo(function Dashboard({
         </div>
       </motion.div>
 
-      {/* 4. ACTIONABLE ALERTS (When present) */}
-      {upcomingInvoices.length > 0 && (
-        <motion.div variants={sectionVariants}>
-          <UpcomingBillsAlert
-            upcomingInvoices={upcomingInvoices}
-            overdueCount={overdueCount}
-            dueTodayCount={dueTodayCount}
-            dueSoonCount={dueSoonCount}
-            reminderDays={reminderDays}
-            onNavigateToPending={() => onNavigateToTransactions?.({ status: 'pending' })}
-            onUpdateTransaction={onUpdateTransaction}
-          />
-        </motion.div>
-      )}
-
-      {dueUnconfirmedIncomes.length > 0 && (
-        <motion.div variants={sectionVariants}>
-          <UpcomingIncomesAlert
-            dueUnconfirmedIncomes={dueUnconfirmedIncomes}
-            onConfirmIncome={onUpdateTransaction}
-            onNavigateToIncomes={onNavigateToIncomes}
-          />
-        </motion.div>
-      )}
-
-      {/* 5. DETAILED BUDGETS, ACCOUNTS & FOLDERS */}
+      {/* 4. DETAILED BUDGETS, ACCOUNTS & FOLDERS */}
       <motion.div variants={sectionVariants}>
         <BudgetMonitoringWidget
           budgetMetrics={budgetMetrics}
