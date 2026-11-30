@@ -10,13 +10,13 @@ export function getTransactionKey(tx: Pick<Transaction, 'id' | 'date' | 'origina
 }
 
 /**
- * Retorna true se a receita já venceu (sua data de vencimento/recebimento é hoje ou anterior),
- * ou se foi marcada explicitamente como paga/recebida (isPaid).
+ * Retorna true somente quando a receita atingiu sua data de vencimento/recebimento
+ * (sua data é hoje ou anterior: tx.date <= today).
+ * Receitas com data futura não são contabilizadas antes do vencimento.
  * Transações que não são receitas retornam false.
  */
 export function isIncomeDue(tx: Transaction, referenceDateStr?: string): boolean {
   if (!tx || tx.type !== 'income') return false;
-  if (tx.isPaid) return true;
   const today = referenceDateStr || getLocalISODate();
   if (!tx.date) return false;
   return tx.date <= today;
@@ -340,7 +340,7 @@ export function calculatePreviousMonthsCarryover(
 
 /**
  * Calcula o valor real em Caixa hoje:
- * todas as receitas vencidas ou já marcadas como recebidas até hoje (ou adiantadas como recebidas)
+ * todas as receitas que já atingiram a data de vencimento até hoje (`tx.date <= today`)
  * menos todas as faturas/despesas já marcadas como PAGAS (até hoje ou pagas antecipadamente).
  */
 export function calculateCurrentCashBalance(
@@ -377,12 +377,8 @@ export function calculateCurrentCashBalance(
       .reduce((acc, tx) => acc + (tx.amount || 0), 0);
   }
 
-  // Inclui também lançamentos concretos com data futura que já foram explicitamente pagos/recebidos antecipadamente
-  for (const tx of incomes) {
-    if (tx.date && tx.date > todayIso && tx.isPaid === true) {
-      totalReceivedIncome += tx.amount || 0;
-    }
-  }
+  // Despesas futuras já marcadas como pagas antecipadamente saem do caixa real hoje
+  // (Receitas futuras nunca são contabilizadas antes da data de vencimento)
   for (const tx of expenses) {
     if (tx.date && tx.date > todayIso && tx.isPaid === true) {
       totalPaidExpense += tx.amount || 0;

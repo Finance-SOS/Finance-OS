@@ -259,7 +259,7 @@ export function Header({
             <button
               type="button"
               onClick={() => setCurrentTab('overview')}
-              title="Caixa atual: receitas vencidas/recebidas até hoje menos faturas já pagas"
+              title="Caixa atual: receitas no vencimento até hoje menos faturas já pagas"
               className="hidden xl:inline-flex items-center gap-2 pl-2 pr-3.5 h-9 rounded-full bg-white/14 hover:bg-white/22 border border-white/25 backdrop-blur-md transition-all cursor-pointer shrink-0"
             >
               <span
@@ -425,7 +425,7 @@ export function Header({
               <button
                 type="button"
                 onClick={() => setCurrentTab('overview')}
-                title="Caixa atual: receitas vencidas/recebidas até hoje menos faturas já pagas"
+                title="Caixa atual: receitas no vencimento até hoje menos faturas já pagas"
                 className="inline-flex xl:hidden items-center gap-1.5 px-3 py-1 rounded-full bg-white/16 hover:bg-white/24 border border-white/25 backdrop-blur-md text-[11px] transition-colors cursor-pointer"
               >
                 <Landmark

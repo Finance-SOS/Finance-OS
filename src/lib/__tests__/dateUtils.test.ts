@@ -54,8 +54,8 @@ describe('dateUtils', () => {
       expect(isIncomeDue({ ...baseIncome, date: '2026-11-10' }, '2026-11-23')).toBe(true);
     });
 
-    it('retorna true mesmo com data futura se o usuário marcou como recebida (isPaid=true)', () => {
-      expect(isIncomeDue({ ...baseIncome, date: '2026-11-30', isPaid: true }, '2026-11-23')).toBe(true);
+    it('retorna false quando a data de vencimento é futura, mesmo se marcada como isPaid=true', () => {
+      expect(isIncomeDue({ ...baseIncome, date: '2026-11-30', isPaid: true }, '2026-11-23')).toBe(false);
     });
   });
 
@@ -268,7 +268,7 @@ describe('dateUtils', () => {
           amount: 5000,
           category: 'outros',
           type: 'income',
-          isPaid: false, // futuro e não recebido -> não entra no caixa
+          isPaid: true, // futuro -> mesmo marcada como isPaid, só contabiliza no vencimento
         },
       ];
 
