@@ -24,7 +24,7 @@
     <img src="https://img.shields.io/badge/Tailwind_CSS-v4-38bdf8?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
     <img src="https://img.shields.io/badge/Express-5.3-18181b?style=flat-square&logo=express&logoColor=white" alt="Express 5" />
     <img src="https://img.shields.io/badge/MongoDB-Mongoose_9-16a34a?style=flat-square&logo=mongodb&logoColor=white" alt="MongoDB" />
-    <img src="https://img.shields.io/badge/Vitest-5.1_(66_testes)-65a30d?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 66 testes" />
+    <img src="https://img.shields.io/badge/Vitest-5.1_(72_testes)-65a30d?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 72 testes" />
     <img src="https://img.shields.io/badge/licença-MIT-10b981?style=flat-square" alt="Licença MIT" />
   </p>
 </div>
@@ -39,36 +39,40 @@ O backend compartilha **uma única camada de serviços, validação, criptografi
 
 ### Novidades da v3.0.0 (*Ocean Teal Bento & Realtime Sync*)
 - **Novo layout Bento Grid atmosférico (estilo Ocean Teal):** cabeçalho *full-width* com degradê verde-petróleo que se funde à superfície clara *ice-mist* (`#eef3f4`) ou *deep ocean slate* (`#0b1317`) no modo escuro, **navegação superior flutuante em pílula translúcida** (com barra inferior otimizada no mobile), botões de ação em pílula, faixa de 4 KPIs em vidro fosco com mini sparklines, medidor radial segmentado e card escuro de atenção — preservando a tela de login minimalista.
+- **Caixa ao vivo no cabeçalho & receitas contabilizadas no vencimento:** indicador **Caixa** em tempo real no cabeçalho (`calculateCurrentCashBalance`), soma automática do saldo acumulado de meses anteriores às receitas do Dashboard (`calculatePreviousMonthsCarryover`) e regra estrita de vencimento (`isIncomeDue`) para que receitas futuras só entrem no saldo e nas entradas a partir da data em que vencem.
+- **Alertas de vencimento/recebimento & liquidação automática de receitas:** central de notificações (sininho interativo no cabeçalho) e widgets de alerta no Dashboard avisando antecipadamente quando faturas estão prestes a vencer ou receitas estão prestes a receber (inclusive cruzando virada de mês). No dia do vencimento de uma receita, o sistema exibe o aviso correspondente e a altera automaticamente para **paga/recebida**.
+- **Tela de Personalização do Perfil & 8 avatares vetoriais:** aba **Perfil** redesenhada no padrão Ocean Teal com **8 avatares SVG *full-bleed*** (sem vazamento de borda), preview do **Cartão de Membro** em tempo real, contador de biografia e barra de completude do perfil.
 - **Sincronização automática em tempo real entre dispositivos (Desktop ↔ Mobile):** novo endpoint leve `GET /api/sync` + motor [`useRealtimeSync`](src/hooks/useRealtimeSync.ts) que detecta alterações em segundos por impressão digital de cada domínio e atualiza silenciosamente apenas o que mudou — sem recarregar a página e protegido contra conflitos de edição local.
-- **Blindagem completa de Segurança, LGPD, Consumidor e Produção (40 controles):** revogação imediata de `tokenVersion` em todas as rotas, bloqueio persistente contra força bruta no login, criptografia opcional AES-256-GCM por campo sensível, logs seguros sem PII, CSP na Vercel, gestão granular de consentimento e cookies (com opt-in estrito para Google AdSense), exclusão definitiva de conta (`DELETE /api/auth/account`), alteração autenticada de senha, revogação global de sessões, script de backup automatizado e CI de segurança.
+- **Resiliência MongoDB & Blindagem de Segurança/LGPD (40 controles):** reconexão imediata após ociosidade + retry automático em [`api/_lib/db.ts`](api/_lib/db.ts) e retry de `503` no frontend (eliminando falhas intermitentes na primeira requisição), revogação imediata de `tokenVersion` em todas as rotas, bloqueio persistente contra força bruta no login, criptografia opcional AES-256-GCM por campo sensível, logs seguros sem PII, CSP na Vercel, gestão granular de consentimento e cookies (opt-in estrito para AdSense), exclusão definitiva de conta (`DELETE /api/auth/account`), alteração autenticada de senha, revogação global de sessões, script de backup automatizado, CI de segurança e **0 vulnerabilidades** no `npm audit` (via `overrides` de `glob` e `minimatch`).
 
 ---
 
 ## Funcionalidades
 
 ### 1. Painel Geral (Dashboard em Bento Grid)
-- **Faixa de 4 KPIs em vidro fosco (`DashboardKPIs`):** receitas do período com margem livre, total em faturas com comparativo sobre a média trimestral, percentual de faturas quitadas e contador de pendências/atrasadas — cada card com mini gráfico de barras (*sparkline*) e clique direto para a visão filtrada.
+- **Cabeçalho com Caixa Atual & Central de Notificações (`Header`):** pílula **Caixa** exibindo o saldo acumulado real até hoje (contabilizando apenas receitas vencidas e faturas pagas) e botão de notificações (sininho com badge) listando faturas prestes a vencer, receitas prestes a receber e receitas vencendo hoje.
+- **Faixa de 4 KPIs em vidro fosco (`DashboardKPIs`):** receitas vencidas do período somadas ao saldo acumulado de meses anteriores (*carryover*) com margem livre, total em faturas com comparativo sobre a média trimestral, percentual de faturas quitadas e contador de pendências/atrasadas — cada card com mini gráfico de barras (*sparkline*) e clique direto para a visão filtrada.
 - **Bento Superior (`VeloraTopBento` em `DashboardCharts`):**
   - **Despesas por Categoria:** gráfico interativo em hastes/pontos com destaque do pico e tooltip escuro em pílula (alternável para gráfico de rosca) + chips clicáveis para filtro imediato.
   - **Execução & Orçamento:** medidor semicircular **radial segmentado** alternável entre quitação de faturas do mês e uso do teto orçamentário, com resumo de pago, saldo e em aberto.
   - **Central de Atenção (card escuro de destaque):** visão ao vivo de faturas pagas, contas vencidas/tetos excedidos, barras de comprometimento da renda e taxa de quitação, além de atalho rápido para pendências.
 - **Bento Inferior:**
-  - **Fluxo de Caixa (`CashFlowHero`):** saldo líquido do período com barra horizontal multissegmentada (pago, pendente e livre) e micro-indicadores de entradas, saídas e taxa de poupança.
+  - **Fluxo de Caixa (`CashFlowHero`):** saldo líquido do período (com breakdown de receitas do mês + saldo anterior) em barra horizontal multissegmentada (pago, pendente e livre) e micro-indicadores de entradas, saídas e taxa de poupança.
   - **Maiores Faturas & Composição (`TopExpensesCard`):** 3 blocos em tons pastel contando faturas **Fixas**, **Parceladas** e **Avulsas**, seguidos da lista rápida das maiores despesas com alternância de status (paga/aberta) em 1 clique.
   - **Evolução Semestral (`SemesterFlowCard`):** barras duplas arredondadas comparando receitas e faturas dos últimos 6 meses com média mensal trimestral.
-- **Alertas e Blocos Detalhados:** vencimentos próximos/atrasados com troca rápida de dia e quitação (`UpcomingBillsAlert`), receitas vencidas aguardando confirmação (`UpcomingIncomesAlert`), monitoramento de tetos por categoria (`BudgetMonitoringWidget`), movimentação por conta (`AccountsBalanceCard`) e gestão de pastas (`FoldersSummaryCard`).
+- **Alertas e Blocos Detalhados:** avisos proativos de faturas prestes a vencer/atrasadas com troca rápida de dia e quitação (`UpcomingBillsAlert`), avisos de receitas prestes a receber ou vencendo hoje — liquidadas automaticamente no dia do vencimento (`UpcomingIncomesAlert`), monitoramento de tetos por categoria (`BudgetMonitoringWidget`), movimentação por conta (`AccountsBalanceCard`) e gestão de pastas (`FoldersSummaryCard`).
 
 ### 2. Faturas, Receitas, Compras Futuras & Metas
 - **Faturas (`TransactionsTable`):** gastos à vista, fixos (semanal/mensal/anual) e parcelados até 240x com projeção virtual `O(N)` e deduplicação de ocorrências concretas, ações em lote (`/api/transactions/bulk`), anexos comprimidos com visualização segura via `Blob` URL, impressão/PDF e exportação CSV protegida contra *CSV Formula Injection*.
-- **Receitas (`IncomesTable`):** coleção separada (`incomes`), regra de vencimento (`isIncomeDue`), status (*Recebido*, *A Receber*, *A Vencer*), edição inline e ações em lote (`/api/incomes/bulk`).
+- **Receitas (`IncomesTable`):** coleção separada (`incomes`), contabilização estrita na data de vencimento (`isIncomeDue`: `data <= hoje`), aviso + marcação automática como paga/recebida no dia em que vence (`getIncomesDueTodayToAutoPay`), status (*Recebido*, *A Receber*, *A Vencer*), edição inline e ações em lote (`/api/incomes/bulk`).
 - **Compras Futuras (`FuturePurchases`):** simulador de impacto nos próximos 6 ou 12 meses com alerta de comprometimento >85% e conversão em fatura real em 1 clique.
 - **Metas de Economia (`SavingsGoals`):** 6 desafios prontos (52 Semanas, 100 Envelopes, Reserva R$ 5.000, etc.) + criador personalizado (2 a 365 depósitos com precisão em centavos) e sorteio do próximo bloco.
 
 ### 3. Sincronização Multi-Dispositivo & Personalização
 - **Sync automático entre computador e celular:** alterações em faturas, receitas, pastas, categorias, contas, orçamentos, preferências, notas, compras futuras, metas e perfil propagam-se automaticamente via `GET /api/sync` (polling leve a cada 10s com aba visível + checagem imediata em `focus`, `visibilitychange` e `online` + `keepalive` ao sair).
-- **Salvamento automático em Configurações:** zero botões manuais de "Salvar" — todas as alterações sincronizam em segundo plano com indicador de status em tempo real e retry automático.
+- **Personalização do Perfil (`PerfilTab` & `avatars.ts`):** upload de foto pessoal com corte/otimização automática ou escolha entre **8 avatares SVG vetoriais *full-bleed*** (*Ocean*, *Finanças*, *Executivo*, *VIP Gold*, *Criativo*, *Tech*, *Noite*, *Minimal*), preview ao vivo do **Cartão de Membro** com barra de completude do perfil e salvamento automático sem botão manual.
 - **Paleta livre de Cor de Acento (`accentPalette.ts`):** 5 presets (*Ocean Teal*, *Esmeralda*, *Azul Petróleo*, *Bordô*, *Ocre Dourado*), 20 cores curadas e seletor HEX livre (`#RRGGBB`) gerando dinamicamente os 11 tons (`--accent-50` a `--accent-950`) e adaptando o cabeçalho atmosférico sem FOUC via [`public/theme-init.js`](public/theme-init.js).
-- **Resiliência PWA:** `lazyWithRetry` + `ErrorBoundary` + [`chunkRecovery.ts`](src/lib/chunkRecovery.ts) para recuperação automática após novos deploys e estratégia `NetworkFirst` no Service Worker.
+- **Resiliência PWA & Conexão:** `lazyWithRetry` + `ErrorBoundary` + [`chunkRecovery.ts`](src/lib/chunkRecovery.ts) para recuperação automática após novos deploys, estratégia `NetworkFirst` no Service Worker e retry automático de erros `503` transitórios do banco de dados.
 
 ---
 
@@ -79,7 +83,7 @@ O projeto implementa e documenta **40 controles** cobrindo Segurança, LGPD, Dir
 - **Autenticação & Controle de Acesso:** `bcryptjs` (custo 12), senha forte (8–128 caracteres com letras e números), JWT `HS256` com `iss`/`aud`/`sub`/`jti`, verificação de `tokenVersion` no banco em **todas** as rotas, bloqueio persistente de força bruta no login (5 tentativas → 15 min), comparação dummy anti-timing, OTP CSPRNG de 6 dígitos vinculado ao `userId`, isolamento estrito por `userId` (zero IDOR) e modo opcional `SINGLE_OWNER_ONLY=true`.
 - **Proteção de Dados & APIs:** HTTPS/HSTS (`preload`), CSP completa na Vercel (`vercel.json`) e Helmet no Express, `Cache-Control: no-store` em todas as APIs, rate limiting universal (Express e Vercel), sanitização recursiva com trava de profundidade contra NoSQL Injection e Prototype Pollution (`stripMongoOperators`), validação estrita de ObjectId (24 hex), criptografia opcional **AES-256-GCM** (`DATA_ENCRYPTION_KEY`) para telefone/bio/ocupação/notas, `select: false` nos campos sensíveis do `UserModel` e limpeza integral do `localStorage` ao sair (`clearSession()`).
 - **LGPD, Cookies & Consumidor:** páginas públicas indexáveis (`/sobre`, `/privacidade`, `/cookies`, `/termos`), consentimento opt-in no cadastro com registro de versão/timestamp, banner e central granular de cookies (`CookieConsentBanner`) bloqueando o Google AdSense até opt-in explícito, exportação de portabilidade em JSON e **exclusão definitiva de conta e dados** (`DELETE /api/auth/account`).
-- **Produção & Auditoria:** logs seguros sem PII e eventos estruturados de segurança (`api/_lib/logger.ts`), script de backup automatizado com retenção (`npm run db:backup`), pipeline de CI + auditoria semanal de dependências (`.github/workflows/security-ci.yml`) e `0 vulnerabilities` em produção (`npm audit --omit=dev`).
+- **Produção & Auditoria:** logs seguros sem PII e eventos estruturados de segurança (`api/_lib/logger.ts`), reconexão resiliente com retry automático no MongoDB (`api/_lib/db.ts`), script de backup automatizado com retenção (`npm run db:backup`), pipeline de CI + auditoria semanal de dependências (`.github/workflows/security-ci.yml`) e `0 vulnerabilities` no `npm audit` (produção e desenvolvimento, com `overrides` para `glob` e `minimatch`).
 
 ---
 
@@ -154,10 +158,10 @@ Financas/
 │   └── theme-init.js                    # Script CSP-safe pré-render (tema + escala de acento)
 ├── api/                                 # 12 funções serverless (Vercel) e núcleo compartilhado
 │   ├── _lib/
-│   │   ├── __tests__/                   # auth.test.ts, security.test.ts, validators.test.ts
+│   │   ├── __tests__/                   # auth.test.ts, db.test.ts, security.test.ts, validators.test.ts
 │   │   ├── auth.ts                      # JWT HS256 (iss/aud/sub/jti), verifyActiveSession, OTP HMAC
 │   │   ├── crypto.ts                    # Criptografia autenticada AES-256-GCM opcional por campo
-│   │   ├── db.ts                        # Conexão MongoDB e stripMongoOperators (profundidade máx.)
+│   │   ├── db.ts                        # Conexão MongoDB resiliente (reconexão/retry) e stripMongoOperators
 │   │   ├── emailService.ts              # Envio de OTP sem vazar PII nos logs (Resend / SMTP)
 │   │   ├── http.ts                      # Headers, rate limit serverless e requireAuthenticatedSession
 │   │   ├── logger.ts                    # Mascaramento de e-mail, redação e telemetria de segurança
@@ -172,13 +176,13 @@ Financas/
 ├── scripts/                             # backupDatabase.ts, exportAllToDB.ts, exportCategoriesToDB.ts
 ├── src/
 │   ├── components/
-│   │   ├── dashboard/                   # DashboardKPIs (Glass), VeloraTopBento, SemesterFlowCard, CashFlowHero, etc.
-│   │   ├── settings/                    # Abas: Perfil, Aparência, Categorias, Contas, Orçamentos, Segurança, Dados
+│   │   ├── dashboard/                   # DashboardKPIs (Glass), VeloraTopBento, SemesterFlowCard, CashFlowHero, Alertas
+│   │   ├── settings/                    # Abas: Perfil (8 avatares + Cartão de Membro), Aparência, Categorias, Contas, Orçamentos, Segurança, Dados
 │   │   ├── tables/                      # DeleteConfirmModal, FolderAssignModal, TablePagination
 │   │   ├── ui/                          # AdSlot, CookieConsentBanner, CustomSelect (default/glass), ErrorBoundary
-│   │   └── *.tsx                        # Auth, Header (Top Pill Nav + Hero), Dashboard, PublicLegalPage, etc.
-│   ├── hooks/                           # useTransactions, useRealtimeSync, useMediaQuery
-│   ├── lib/                             # consent, sync, accentPalette, settings, session, safeLinks, etc.
+│   │   └── *.tsx                        # Auth, Header (Top Pill Nav + Caixa + Notificações), Dashboard, PublicLegalPage, etc.
+│   ├── hooks/                           # useTransactions (auto-pay + retry 503), useRealtimeSync, useMediaQuery
+│   ├── lib/                             # dateUtils (Caixa/carryover/alertas), avatars (8 SVGs), sync, consent, accentPalette, etc.
 │   ├── App.tsx · index.css · main.tsx · types.ts
 ├── server.ts · vercel.json · vite.config.ts · tsconfig.json · package.json
 ```
@@ -269,14 +273,14 @@ Todas as rotas protegidas exigem `Authorization: Bearer <token>` (JWT `HS256` co
 
 ## Testes Automatizados
 
-A suíte utiliza **Vitest** e cobre **14 arquivos (66 testes)**:
+A suíte utiliza **Vitest** e cobre **15 arquivos (72 testes)**:
 
 ```bash
 npm test
 ```
 
-- **Backend & Segurança (`api/_lib/__tests__/`):** `auth.test.ts`, `validators.test.ts` e `security.test.ts` (NoSQL injection, limite de profundidade, prototype pollution, ObjectId estrito, força de senha, AES-256-GCM, mascaramento de logs, JWT claims, OTP vinculado ao `userId` e rate limiting).
-- **Frontend (`src/lib/__tests__/`):** `sync.test.ts`, `consent.test.ts`, `accentPalette.test.ts`, `adsense.test.ts`, `avatars.test.ts`, `chunkRecovery.test.ts`, `dateUtils.test.ts`, `futurePurchases.test.ts`, `safeLinks.test.ts`, `savingsGoals.test.ts` e `utils.test.ts`.
+- **Backend & Segurança (`api/_lib/__tests__/`):** `auth.test.ts`, `db.test.ts` (reconexão após ociosidade e retry automático de conexão), `validators.test.ts` e `security.test.ts` (NoSQL injection, limite de profundidade, prototype pollution, ObjectId estrito, força de senha, AES-256-GCM, mascaramento de logs, JWT claims, OTP vinculado ao `userId` e rate limiting).
+- **Frontend (`src/lib/__tests__/`):** `dateUtils.test.ts` (regra de vencimento de receitas, carryover de meses anteriores, cálculo de Caixa, alertas de vencimento/recebimento e auto-pay de receitas no dia), `sync.test.ts`, `consent.test.ts`, `accentPalette.test.ts`, `adsense.test.ts`, `avatars.test.ts`, `chunkRecovery.test.ts`, `futurePurchases.test.ts`, `safeLinks.test.ts`, `savingsGoals.test.ts` e `utils.test.ts`.
 
 ---
 
@@ -302,7 +306,7 @@ npm start
 | :--- | :--- | :--- |
 | `npm run dev` | `tsx watch server.ts` | Desenvolvimento fullstack com hot-reload |
 | `npm run lint` | `tsc --noEmit` | Verificação estática TypeScript (`strict: true`) |
-| `npm test` | `vitest run` | Executa todos os testes (14 arquivos / 66 testes) |
+| `npm test` | `vitest run` | Executa todos os testes (15 arquivos / 72 testes) |
 | `npm run audit:prod` | `npm audit --omit=dev` | Auditoria de vulnerabilidades das dependências de produção |
 | `npm run security:check` | `lint && test && audit:prod` | Validação completa de segurança e qualidade |
 | `npm run build` | `vite build && esbuild ...` | Build de produção (`dist/` + `dist-server/server.cjs`) |
