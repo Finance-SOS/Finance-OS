@@ -45,21 +45,28 @@
   --color-accent-950: var(--accent-950);
 }
 
-/* Preset padrão refinado: Verde Floresta Editorial (Private Banking) */
+/* Preset padrão: Velora Ocean Teal */
 :root,
 :root[data-accent-theme="indigo"],
 [data-accent-theme="indigo"] {
-  --accent-50: #eff6f2;
-  --accent-100: #d8eae0;
-  --accent-200: #b2d5c2;
-  --accent-300: #7eb89a;
-  --accent-400: #4c9573;
-  --accent-500: #2d7354;
-  --accent-600: #1f5c42;
-  --accent-700: #194a36;
-  --accent-800: #153c2c;
-  --accent-900: #113024;
-  --accent-950: #081c14;
+  --accent-50: #eef8f9;
+  --accent-100: #d5eef0;
+  --accent-200: #addce0;
+  --accent-300: #75c1c9;
+  --accent-400: #3aa0ac;
+  --accent-500: #1b818e;
+  --accent-600: #156773;
+  --accent-700: #13535e;
+  --accent-800: #13444d;
+  --accent-900: #113840;
+  --accent-950: #082329;
+  --hero-stop-1: #164450;
+  --hero-stop-2: #245a66;
+  --hero-stop-3: #5d8d90;
+  --hero-stop-4: #b9d2cf;
+  --hero-dark-1: #091d24;
+  --hero-dark-2: #11313c;
+  --hero-dark-3: #0f242c;
 }
 
 :root[data-accent-theme="emerald"],
@@ -75,6 +82,13 @@
   --accent-800: #065f46;
   --accent-900: #064e3b;
   --accent-950: #022c22;
+  --hero-stop-1: #114338;
+  --hero-stop-2: #1b5c4d;
+  --hero-stop-3: #578f7f;
+  --hero-stop-4: #b9d8ce;
+  --hero-dark-1: #071e19;
+  --hero-dark-2: #0f3229;
+  --hero-dark-3: #0d231e;
 }
 
 :root[data-accent-theme="cyan"],
@@ -90,6 +104,13 @@
   --accent-800: #183e53;
   --accent-900: #163445;
   --accent-950: #0d212d;
+  --hero-stop-1: #163d54;
+  --hero-stop-2: #225470;
+  --hero-stop-3: #5c89a3;
+  --hero-stop-4: #bfd5e2;
+  --hero-dark-1: #091a26;
+  --hero-dark-2: #102c40;
+  --hero-dark-3: #0d202e;
 }
 
 :root[data-accent-theme="rose"],
@@ -105,6 +126,13 @@
   --accent-800: #811f32;
   --accent-900: #6e1e2e;
   --accent-950: #3d0c16;
+  --hero-stop-1: #4b2030;
+  --hero-stop-2: #662e42;
+  --hero-stop-3: #996a7a;
+  --hero-stop-4: #d8c2ca;
+  --hero-dark-1: #200d15;
+  --hero-dark-2: #341622;
+  --hero-dark-3: #221018;
 }
 
 :root[data-accent-theme="amber"],
@@ -120,69 +148,76 @@
   --accent-800: #6e3718;
   --accent-900: #5a2e16;
   --accent-950: #321608;
+  --hero-stop-1: #4a331a;
+  --hero-stop-2: #664825;
+  --hero-stop-3: #9b805c;
+  --hero-stop-4: #dad0be;
+  --hero-dark-1: #1f160c;
+  --hero-dark-2: #332413;
+  --hero-dark-3: #21190f;
 }
 
-/* Tema Claro: Papel Alabastro Quente & Tinta Grafite */
+/* Tema Claro: Superfície Ice-Mist Clean (estilo Velora) */
 :root {
   --font-app-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-app-display: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-app-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
   --font-app-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --surface-canvas: #f6f4ef;
-  --surface-sidebar: #fbfaf7;
+  --surface-canvas: #eef3f4;
+  --surface-sidebar: #f6f9fa;
   --surface-card: #ffffff;
-  --surface-subtle: #f1eee7;
+  --surface-subtle: #f3f7f8;
   --surface-elevated: #ffffff;
-  --border-hairline: #e4e0d8;
-  --border-strong: #cfc9bc;
-  --chart-grid: rgba(207, 201, 188, 0.72);
-  --chart-text: #6b655c;
-  --tooltip-bg: #ffffff;
-  --tooltip-border: #dcd7cc;
-  --tooltip-text: #1c1917;
+  --border-hairline: #e2eaec;
+  --border-strong: #cbd8dc;
+  --chart-grid: rgba(203, 216, 220, 0.65);
+  --chart-text: #64748b;
+  --tooltip-bg: #13313b;
+  --tooltip-border: #1e4754;
+  --tooltip-text: #f8fafc;
   color-scheme: light;
 }
 
-/* Remapeamento global da escala zinc -> Pedra Quente Editorial no Tema Claro */
+/* Escala zinc neutra fria para combinar com o layout Ice-Mist / Teal */
 :root:not(.dark) {
-  --color-zinc-50: #f7f5f0;
-  --color-zinc-100: #efece5;
-  --color-zinc-200: #e2ddd3;
-  --color-zinc-300: #ccc5b8;
-  --color-zinc-400: #8c857a;
-  --color-zinc-500: #666057;
-  --color-zinc-600: #4c4740;
-  --color-zinc-700: #36322d;
-  --color-zinc-800: #25221f;
-  --color-zinc-900: #181614;
-  --color-zinc-950: #0f0e0c;
+  --color-zinc-50: #f6f9fa;
+  --color-zinc-100: #ecf2f4;
+  --color-zinc-200: #dce6e9;
+  --color-zinc-300: #c4d3d8;
+  --color-zinc-400: #8799a2;
+  --color-zinc-500: #5f727c;
+  --color-zinc-600: #43555f;
+  --color-zinc-700: #2f3f48;
+  --color-zinc-800: #1e2c34;
+  --color-zinc-900: #132028;
+  --color-zinc-950: #0a141a;
 }
 
-/* Tema Escuro: Carvão Quente / Grafite Editorial (sem azulado genérico) */
+/* Tema Escuro: Deep Ocean Slate */
 .dark {
-  --surface-canvas: #0f0f0e;
-  --surface-sidebar: #141412;
-  --surface-card: #181715;
-  --surface-subtle: #1f1e1b;
-  --surface-elevated: #252420;
-  --border-hairline: #2a2824;
-  --border-strong: #393630;
-  --chart-grid: rgba(57, 54, 48, 0.75);
-  --chart-text: #a39e93;
-  --tooltip-bg: #181715;
-  --tooltip-border: #302d28;
-  --tooltip-text: #f4f1ea;
-  --color-zinc-50: #faf8f5;
-  --color-zinc-100: #f2efe9;
-  --color-zinc-200: #e2ddd4;
-  --color-zinc-300: #c8c2b6;
-  --color-zinc-400: #999387;
-  --color-zinc-500: #757066;
-  --color-zinc-600: #55514a;
-  --color-zinc-700: #3c3934;
-  --color-zinc-800: #272522;
-  --color-zinc-900: #181715;
-  --color-zinc-950: #0f0f0e;
+  --surface-canvas: #0b1317;
+  --surface-sidebar: #0e181d;
+  --surface-card: #121e24;
+  --surface-subtle: #16252c;
+  --surface-elevated: #1b2d36;
+  --border-hairline: #1f323b;
+  --border-strong: #2c4552;
+  --chart-grid: rgba(44, 69, 82, 0.55);
+  --chart-text: #94adb8;
+  --tooltip-bg: #0f1b21;
+  --tooltip-border: #253d48;
+  --tooltip-text: #f1f7f9;
+  --color-zinc-50: #f4f8f9;
+  --color-zinc-100: #e7f0f2;
+  --color-zinc-200: #cfe0e5;
+  --color-zinc-300: #adc4cc;
+  --color-zinc-400: #859fa9;
+  --color-zinc-500: #637d88;
+  --color-zinc-600: #465e69;
+  --color-zinc-700: #2f434d;
+  --color-zinc-800: #1f3038;
+  --color-zinc-900: #142127;
+  --color-zinc-950: #0b1317;
   color-scheme: dark;
 }
 
@@ -241,12 +276,14 @@ h1, h2, h3, h4, h5, h6 {
   border: 1px solid var(--border-hairline);
 }
 
-/* Unifica superfícies dark legadas (#13151a / #181b21 / #242730) para o carvão quente editorial */
-.dark [class*="dark:bg-[#13151a]"] {
+/* Unifica superfícies dark legadas (#13151a / #181b21 / #242730 / #181715) para o Deep Ocean Slate */
+.dark [class*="dark:bg-[#13151a]"],
+.dark [class*="dark:bg-[#181715]"] {
   background-color: var(--surface-card);
 }
 .dark [class*="dark:bg-[#181b21]"],
-.dark [class*="dark:bg-[#0e1118]"] {
+.dark [class*="dark:bg-[#0e1118]"],
+.dark [class*="dark:bg-[#141412]"] {
   background-color: var(--surface-subtle);
 }
 .dark [class*="dark:bg-[#1c2028]"],
@@ -262,6 +299,72 @@ h1, h2, h3, h4, h5, h6 {
 .dark [class*="dark:border-[#2f333e]"],
 .dark [class*="dark:border-[#2a2d37]"] {
   border-color: var(--border-strong);
+}
+
+/* Velora Atmospheric Teal Hero Backdrop */
+.velora-hero-backdrop {
+  background:
+    radial-gradient(1100px 420px at 82% 8%, rgba(16, 48, 59, 0.55), transparent 62%),
+    radial-gradient(900px 360px at 14% 0%, rgba(14, 72, 82, 0.45), transparent 58%),
+    linear-gradient(
+      180deg,
+      var(--hero-stop-1) 0%,
+      var(--hero-stop-2) 34%,
+      var(--hero-stop-3) 68%,
+      var(--hero-stop-4) 88%,
+      var(--surface-canvas) 100%
+    );
+}
+
+.dark .velora-hero-backdrop {
+  background:
+    radial-gradient(950px 380px at 82% 10%, rgba(33, 128, 142, 0.24), transparent 62%),
+    radial-gradient(850px 340px at 15% 0%, rgba(20, 88, 102, 0.3), transparent 58%),
+    linear-gradient(
+      180deg,
+      var(--hero-dark-1) 0%,
+      var(--hero-dark-2) 48%,
+      var(--hero-dark-3) 82%,
+      var(--surface-canvas) 100%
+    );
+}
+
+/* Velora Bento Card Surface */
+.velora-card {
+  background-color: var(--surface-card);
+  border: 1px solid rgba(203, 218, 222, 0.72);
+  border-radius: 1.5rem;
+  box-shadow: 0 8px 30px -12px rgba(15, 48, 58, 0.08), 0 1px 2px rgba(15, 48, 58, 0.03);
+}
+
+.dark .velora-card {
+  background-color: var(--surface-card);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 34px -14px rgba(0, 0, 0, 0.55);
+}
+
+/* Velora Frosted Glass KPI & Nav Surfaces */
+.velora-glass {
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.dark .velora-glass {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+/* Velora Dark Feature Card (estilo "Critical Care") */
+.velora-dark-feature {
+  background:
+    radial-gradient(circle at 86% 18%, rgba(167, 139, 250, 0.24), transparent 48%),
+    radial-gradient(circle at 12% 90%, rgba(20, 184, 166, 0.22), transparent 50%),
+    linear-gradient(155deg, #133540 0%, #1c3148 52%, #112d37 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 1.5rem;
+  box-shadow: 0 18px 40px -16px rgba(8, 28, 36, 0.45);
 }
 
 input[type="number"]::-webkit-outer-spin-button,

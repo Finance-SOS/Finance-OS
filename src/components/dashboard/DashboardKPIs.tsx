@@ -1,40 +1,69 @@
 import React from 'react';
 import { formatCurrency } from '../../lib/utils';
 import {
-  TrendingDownIcon,
-  TrendingUpIcon,
-  ArrowUpRight,
+  TrendingUp,
+  TrendingDown,
+  Receipt,
+  CheckCircle2,
+  AlertTriangle,
+  Wallet,
 } from 'lucide-react';
 
 interface DashboardKPIsProps {
+  income: number;
+  savingsRate: number;
   currentMonthExpense: number;
   previousMonthsAverageExpense: number;
   diffPercentage: number;
   isHigherThanAverage: boolean;
-  diffAbsolute: number;
   filteredTransactionsCount: number;
   pendingInvoicesCount: number;
   pendingTotal: number;
+  overdueCount: number;
   paidInvoicesCount: number;
   paidTotal: number;
   paidPercentage: number;
+  onNavigateToIncomes?: () => void;
   onNavigateToAll?: () => void;
   onNavigateToPending?: () => void;
   onNavigateToPaid?: () => void;
 }
 
+const SparkBars: React.FC<{ heights: number[]; accentClass?: string }> = ({
+  heights,
+  accentClass = 'bg-white/90',
+}) => (
+  <div className="flex items-end gap-[3px] h-9 shrink-0 select-none" aria-hidden="true">
+    {heights.map((h, i) => {
+      const isHighlight = i >= heights.length - 3;
+      return (
+        <span
+          key={i}
+          className={`w-[3px] rounded-full transition-all duration-300 ${
+            isHighlight ? accentClass : 'bg-white/35'
+          }`}
+          style={{ height: `${Math.max(18, Math.min(100, h))}%` }}
+        />
+      );
+    })}
+  </div>
+);
+
 export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
+  income,
+  savingsRate,
   currentMonthExpense,
   previousMonthsAverageExpense,
   diffPercentage,
   isHigherThanAverage,
-  diffAbsolute,
   filteredTransactionsCount,
   pendingInvoicesCount,
   pendingTotal,
+  overdueCount,
   paidInvoicesCount,
   paidTotal,
   paidPercentage,
+  onNavigateToIncomes,
   onNavigateToAll,
   onNavigateToPending,
   onNavigateToPaid,
@@ -42,9 +71,47 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
   return (
     <section
       aria-label="Indicadores do período"
-      className="bg-white dark:bg-[#181715] border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-zinc-200/80 dark:divide-zinc-800/80"
+      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4"
     >
-      {/* 1: Total em Faturas */}
+      {/* 1: Receitas / Entradas */}
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={onNavigateToIncomes}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onNavigateToIncomes?.();
+          }
+        }}
+        className="velora-glass rounded-2xl p-4 sm:p-4.5 text-white hover:bg-white/20 dark:hover:bg-white/12 transition-all cursor-pointer group flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-8 h-8 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+              <Wallet className="w-4 h-4 text-white/95" />
+            </span>
+            <span className="text-xs font-medium text-white/80 truncate">Receitas do Período</span>
+          </div>
+
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/30 text-emerald-100 text-[10.5px] font-semibold font-mono-numbers shrink-0">
+            <TrendingUp className="w-3 h-3" />
+            {income > 0 ? `${savingsRate.toFixed(0)}% livre` : 'Sem entrada'}
+          </span>
+        </div>
+
+        <div className="flex items-end justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-xl sm:text-2xl font-medium tracking-tight font-mono-numbers text-white truncate">
+              {formatCurrency(income)}
+            </p>
+            <p className="text-[11px] text-white/65 mt-0.5 truncate">entradas vencidas/confirmadas</p>
+          </div>
+          <SparkBars heights={[38, 45, 52, 48, 60, 58, 72, 68, 82, 90, 96]} accentClass="bg-emerald-300/95" />
+        </div>
+      </div>
+
+      {/* 2: Total em Faturas */}
       <div
         role="button"
         tabIndex={0}
@@ -55,88 +122,50 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
             onNavigateToAll?.();
           }
         }}
-        className="p-4 sm:p-5 flex flex-col justify-between group cursor-pointer hover:bg-zinc-50/70 dark:hover:bg-zinc-800/30 transition-colors min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
+        className="velora-glass rounded-2xl p-4 sm:p-4.5 text-white hover:bg-white/20 dark:hover:bg-white/12 transition-all cursor-pointer group flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
       >
-        <div>
-          <div className="flex items-center justify-between gap-1.5 mb-2">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500 truncate">
-              Total faturas
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-8 h-8 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+              <Receipt className="w-4 h-4 text-white/95" />
             </span>
-            {previousMonthsAverageExpense > 0 && (
-              <span
-                className={`inline-flex items-center gap-0.5 text-[11px] font-mono-numbers font-medium shrink-0 ${
-                  isHigherThanAverage
-                    ? 'text-rose-600 dark:text-rose-400'
-                    : 'text-emerald-700 dark:text-emerald-400'
-                }`}
-                title="Em relação à média dos últimos 3 meses"
-              >
-                {isHigherThanAverage ? (
-                  <TrendingUpIcon className="w-3 h-3" />
-                ) : (
-                  <TrendingDownIcon className="w-3 h-3" />
-                )}
-                <span>{Math.abs(diffPercentage).toFixed(0)}%</span>
-              </span>
-            )}
+            <span className="text-xs font-medium text-white/80 truncate">Total em Faturas</span>
           </div>
-          <p className="text-lg sm:text-2xl font-semibold text-zinc-950 dark:text-zinc-50 font-mono-numbers truncate">
-            {formatCurrency(currentMonthExpense)}
-          </p>
-        </div>
 
-        <div className="mt-3 flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400">
-          <span className="truncate">{filteredTransactionsCount} lançamentos</span>
-          <ArrowUpRight className="w-3.5 h-3.5 text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors shrink-0" />
-        </div>
-      </div>
-
-      {/* 2: Pendentes */}
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={onNavigateToPending}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onNavigateToPending?.();
-          }
-        }}
-        className="p-4 sm:p-5 flex flex-col justify-between group cursor-pointer hover:bg-zinc-50/70 dark:hover:bg-zinc-800/30 transition-colors min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
-      >
-        <div>
-          <div className="flex items-center justify-between gap-1.5 mb-2">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500 truncate">
-              Em aberto
-            </span>
+          {previousMonthsAverageExpense > 0 ? (
             <span
-              className={`text-[11px] font-mono-numbers font-medium shrink-0 ${
-                pendingInvoicesCount > 0
-                  ? 'text-amber-700 dark:text-amber-400'
-                  : 'text-emerald-700 dark:text-emerald-400'
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold font-mono-numbers shrink-0 border ${
+                isHigherThanAverage
+                  ? 'bg-amber-400/20 border-amber-300/35 text-amber-100'
+                  : 'bg-emerald-400/20 border-emerald-300/30 text-emerald-100'
               }`}
+              title="Comparado à média dos últimos 3 meses"
             >
-              {pendingInvoicesCount > 0 ? `${pendingInvoicesCount} pend.` : 'Em dia'}
+              {isHigherThanAverage ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+              {isHigherThanAverage ? '+' : '-'}
+              {Math.abs(diffPercentage).toFixed(0)}%
             </span>
-          </div>
-          <p
-            className={`text-lg sm:text-2xl font-semibold font-mono-numbers truncate ${
-              pendingTotal > 0
-                ? 'text-amber-700 dark:text-amber-400'
-                : 'text-emerald-700 dark:text-emerald-400'
-            }`}
-          >
-            {formatCurrency(pendingTotal)}
-          </p>
+          ) : (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-white/15 text-white/85 text-[10.5px] font-medium shrink-0">
+              {filteredTransactionsCount} itens
+            </span>
+          )}
         </div>
 
-        <div className="mt-3 flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400">
-          <span className="truncate">Filtrar pendentes</span>
-          <ArrowUpRight className="w-3.5 h-3.5 text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors shrink-0" />
+        <div className="flex items-end justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-xl sm:text-2xl font-medium tracking-tight font-mono-numbers text-white truncate">
+              {formatCurrency(currentMonthExpense)}
+            </p>
+            <p className="text-[11px] text-white/65 mt-0.5 truncate">
+              {filteredTransactionsCount} {filteredTransactionsCount === 1 ? 'lançamento' : 'lançamentos'} no período
+            </p>
+          </div>
+          <SparkBars heights={[42, 56, 48, 65, 62, 74, 68, 80, 72, 86, 78]} accentClass="bg-white/95" />
         </div>
       </div>
 
-      {/* 3: Liquidadas */}
+      {/* 3: Faturas Liquidadas / Execução */}
       <div
         role="button"
         tabIndex={0}
@@ -147,60 +176,91 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
             onNavigateToPaid?.();
           }
         }}
-        className="p-4 sm:p-5 flex flex-col justify-between group cursor-pointer hover:bg-zinc-50/70 dark:hover:bg-zinc-800/30 transition-colors min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
+        className="velora-glass rounded-2xl p-4 sm:p-4.5 text-white hover:bg-white/20 dark:hover:bg-white/12 transition-all cursor-pointer group flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
       >
-        <div>
-          <div className="flex items-center justify-between gap-1.5 mb-2">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500 truncate">
-              Liquidadas
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-8 h-8 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-4 h-4 text-white/95" />
             </span>
-            <span className="text-[11px] font-mono-numbers font-medium text-emerald-700 dark:text-emerald-400 shrink-0">
-              {paidPercentage.toFixed(0)}%
-            </span>
+            <span className="text-xs font-medium text-white/80 truncate">Faturas Quitadas</span>
           </div>
-          <p className="text-lg sm:text-2xl font-semibold text-emerald-700 dark:text-emerald-400 font-mono-numbers truncate">
-            {formatCurrency(paidTotal)}
-          </p>
+
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 border border-white/20 text-white/95 text-[10.5px] font-semibold font-mono-numbers shrink-0">
+            {paidInvoicesCount} pagas
+          </span>
         </div>
 
-        <div className="mt-3 space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400">
-            <span className="truncate">{paidInvoicesCount} quitadas</span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors shrink-0" />
+        <div className="flex items-end justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex items-baseline gap-1.5">
+              <p className="text-xl sm:text-2xl font-medium tracking-tight font-mono-numbers text-white">
+                {paidPercentage.toFixed(0)}%
+              </p>
+              <span className="text-[11px] text-white/65 truncate font-mono-numbers">
+                {formatCurrency(paidTotal)}
+              </span>
+            </div>
+            <p className="text-[11px] text-white/65 mt-0.5 truncate">do total do período</p>
           </div>
-          <div className="w-full h-1 bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
-            <div
-              className="h-full bg-emerald-600 dark:bg-emerald-400 transition-all duration-500"
-              style={{ width: `${paidPercentage}%` }}
-            />
-          </div>
+          <SparkBars heights={[30, 38, 44, 52, 58, 66, 70, 76, 84, 88, Math.max(25, paidPercentage)]} accentClass="bg-teal-200" />
         </div>
       </div>
 
-      {/* 4: Média Trimestral */}
-      <div className="p-4 sm:p-5 flex flex-col justify-between min-w-0">
-        <div>
-          <div className="flex items-center justify-between gap-1.5 mb-2">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500 truncate">
-              Média 3 meses
+      {/* 4: Pendências & Alertas */}
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={onNavigateToPending}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onNavigateToPending?.();
+          }
+        }}
+        className="velora-glass rounded-2xl p-4 sm:p-4.5 text-white hover:bg-white/20 dark:hover:bg-white/12 transition-all cursor-pointer group flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-8 h-8 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-4 h-4 text-white/95" />
             </span>
+            <span className="text-xs font-medium text-white/80 truncate">Pendências</span>
           </div>
-          <p className="text-lg sm:text-2xl font-semibold text-zinc-900 dark:text-zinc-100 font-mono-numbers truncate">
-            {formatCurrency(previousMonthsAverageExpense)}
-          </p>
+
+          {overdueCount > 0 ? (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/85 text-white text-[10.5px] font-semibold shadow-xs shrink-0">
+              ▲ {overdueCount} {overdueCount === 1 ? 'atrasada' : 'atrasadas'}
+            </span>
+          ) : pendingInvoicesCount > 0 ? (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400/25 border border-amber-300/35 text-amber-100 text-[10.5px] font-semibold shrink-0">
+              {pendingInvoicesCount} abertas
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-400/25 border border-emerald-300/35 text-emerald-100 text-[10.5px] font-semibold shrink-0">
+              Em dia
+            </span>
+          )}
         </div>
 
-        <div className="mt-3 flex items-center justify-between gap-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-          <span className="truncate">Desvio</span>
-          <span
-            className={`font-medium font-mono-numbers truncate ${
-              isHigherThanAverage
-                ? 'text-rose-600 dark:text-rose-400'
-                : 'text-emerald-700 dark:text-emerald-400'
-            }`}
-          >
-            {isHigherThanAverage ? `+${formatCurrency(diffAbsolute)}` : `-${formatCurrency(diffAbsolute)}`}
-          </span>
+        <div className="flex items-end justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex items-baseline gap-2">
+              <p className="text-xl sm:text-2xl font-medium tracking-tight font-mono-numbers text-white">
+                {String(pendingInvoicesCount).padStart(2, '0')}
+              </p>
+              <span className="text-[11px] text-white/75 font-mono-numbers truncate">
+                {formatCurrency(pendingTotal)}
+              </span>
+            </div>
+            <p className="text-[11px] text-white/65 mt-0.5 truncate">
+              {pendingInvoicesCount > 0 ? 'aguardando pagamento' : 'nenhuma fatura pendente'}
+            </p>
+          </div>
+          <SparkBars
+            heights={overdueCount > 0 ? [35, 42, 50, 40, 62, 55, 70, 65, 82, 92, 85] : [28, 32, 30, 36, 34, 42, 38, 45, 40, 35, 30]}
+            accentClass={overdueCount > 0 ? 'bg-rose-300' : 'bg-white/85'}
+          />
         </div>
       </div>
     </section>

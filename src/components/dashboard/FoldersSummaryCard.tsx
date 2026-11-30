@@ -54,8 +54,8 @@ export const FoldersSummaryCard: React.FC<FoldersSummaryCardProps> = ({
   };
 
   return (
-    <div className="bg-white dark:bg-[#181715] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 sm:p-6">
-      <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-zinc-200/70 dark:border-zinc-800/70">
+    <div className="velora-card p-5 sm:p-6">
+      <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-zinc-200/70 dark:border-white/8">
         <div>
           <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
             Pastas e projetos
@@ -77,7 +77,7 @@ export const FoldersSummaryCard: React.FC<FoldersSummaryCardProps> = ({
           return (
             <div
               key={folder.name}
-              className="p-4 rounded-lg bg-zinc-50/70 dark:bg-[#141412] border border-zinc-200/80 dark:border-zinc-800 flex flex-col justify-between gap-3"
+              className="p-4 rounded-2xl bg-[#f6f9fa] dark:bg-white/[0.04] border border-zinc-200/70 dark:border-white/8 flex flex-col justify-between gap-3"
             >
               <div className="flex items-center justify-between gap-2">
                 {isRenaming ? (

@@ -13,13 +13,13 @@ import {
   Calendar,
   RotateCcw,
   User,
-  ChevronDown,
   StickyNote,
   Calculator,
   ShoppingBag,
   PiggyBank,
   ArrowUpRight,
   TrendingUp,
+  Wallet,
 } from 'lucide-react';
 import { AppPreferences } from '../lib/settings';
 import { resolveAvatarSrc } from '../lib/avatars';
@@ -63,6 +63,28 @@ export interface HeaderProps {
   onToggleNotes?: () => void;
   onToggleCalculator?: () => void;
   notesCount?: number;
+}
+
+function getGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Bom dia';
+  if (hour < 18) return 'Boa tarde';
+  return 'Boa noite';
+}
+
+function formatHeaderDate(date: Date): string {
+  try {
+    return new Intl.DateTimeFormat('pt-BR', {
+      weekday: 'short',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    })
+      .format(date)
+      .replace(/\.$/, '');
+  } catch {
+    return date.toLocaleDateString('pt-BR');
+  }
 }
 
 export function Header({
@@ -122,14 +144,16 @@ export function Header({
 
   const userInitial = (user?.name?.[0] || user?.email?.[0] || 'U').toUpperCase();
   const userDisplayName = user?.name || user?.email?.split('@')[0] || 'Usuário';
+  const userFirstName = userDisplayName.split(' ')[0];
+  const avatarSrc = resolveAvatarSrc(user?.avatar);
 
   const navTabs = [
-    { id: 'overview' as const, label: 'Visão Geral', shortLabel: 'Painel', group: 'principal', icon: LayoutDashboard },
-    { id: 'transactions' as const, label: 'Faturas', shortLabel: 'Faturas', group: 'principal', icon: ListOrdered },
-    { id: 'incomes' as const, label: 'Receitas', shortLabel: 'Receitas', group: 'principal', icon: TrendingUp },
-    { id: 'planning' as const, label: 'Compras Futuras', shortLabel: 'Compras', group: 'planejamento', icon: ShoppingBag },
-    { id: 'savings' as const, label: 'Metas de Economia', shortLabel: 'Metas', group: 'planejamento', icon: PiggyBank },
-    { id: 'settings' as const, label: 'Configurações', shortLabel: 'Ajustes', group: 'sistema', icon: SettingsIcon },
+    { id: 'overview' as const, label: 'Visão Geral', shortLabel: 'Painel', icon: LayoutDashboard },
+    { id: 'transactions' as const, label: 'Faturas', shortLabel: 'Faturas', icon: ListOrdered },
+    { id: 'incomes' as const, label: 'Receitas', shortLabel: 'Receitas', icon: TrendingUp },
+    { id: 'planning' as const, label: 'Compras', shortLabel: 'Compras', icon: ShoppingBag },
+    { id: 'savings' as const, label: 'Metas', shortLabel: 'Metas', icon: PiggyBank },
+    { id: 'settings' as const, label: 'Ajustes', shortLabel: 'Ajustes', icon: SettingsIcon },
   ];
 
   const triggerNotes = () => {
@@ -142,191 +166,98 @@ export function Header({
     else window.dispatchEvent(new CustomEvent('toggle-calculator'));
   };
 
-  const renderSidebarItem = (tab: (typeof navTabs)[number]) => {
-    const Icon = tab.icon;
-    const isActive = currentTab === tab.id;
-    return (
-      <button
-        key={tab.id}
-        type="button"
-        aria-current={isActive ? 'page' : undefined}
-        onClick={() => setCurrentTab(tab.id)}
-        className={`relative w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] transition-colors cursor-pointer text-left ${
-          isActive
-            ? 'bg-zinc-200/75 dark:bg-zinc-800/80 text-zinc-950 dark:text-zinc-50 font-semibold'
-            : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/45 dark:hover:bg-zinc-800/45 hover:text-zinc-900 dark:hover:text-zinc-100 font-medium'
-        }`}
-      >
-        {isActive && (
-          <span
-            aria-hidden="true"
-            className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r-full bg-indigo-600 dark:bg-indigo-400"
-          />
-        )}
-        <Icon
-          className={`w-4 h-4 shrink-0 ${
-            isActive ? 'text-zinc-900 dark:text-zinc-100 stroke-[2.1]' : 'text-zinc-400 dark:text-zinc-500 stroke-[1.8]'
-          }`}
-        />
-        <span className="truncate">{tab.label}</span>
-      </button>
-    );
+  const pageMeta: Record<AppTab, { title: string; subtitle: string }> = {
+    overview: {
+      title: 'Visão Financeira',
+      subtitle: `${getGreeting()}, ${userFirstName} — veja como estão seu caixa, vencimentos e metas agora.`,
+    },
+    transactions: {
+      title: 'Faturas e Despesas',
+      subtitle: 'Controle contas fixas, parcelas, pastas e comprovantes em um só lugar.',
+    },
+    incomes: {
+      title: 'Receitas e Entradas',
+      subtitle: 'Acompanhe salários, recebimentos previstos e entradas recorrentes.',
+    },
+    planning: {
+      title: 'Compras Futuras',
+      subtitle: 'Simule o impacto de compras parceladas no seu orçamento dos próximos meses.',
+    },
+    savings: {
+      title: 'Metas de Economia',
+      subtitle: 'Acompanhe reservas, desafios de depósito e objetivos passo a passo.',
+    },
+    settings: {
+      title: 'Configurações',
+      subtitle: 'Gerencie perfil, aparência, categorias, contas bancárias e privacidade.',
+    },
   };
 
+  const activeMeta = pageMeta[currentTab];
+
   return (
-    <div className="w-full print:hidden">
-      {/* 1. DESKTOP FIXED LEFT SIDEBAR (Editorial Ledger Architecture) */}
-      <aside className="hidden lg:flex fixed inset-y-0 left-0 w-[240px] z-40 flex-col bg-(--surface-sidebar) border-r border-zinc-200/90 dark:border-zinc-800/85">
-        {/* Brand Header */}
-        <div className="h-16 px-5 flex items-center justify-between border-b border-zinc-200/70 dark:border-zinc-800/70 shrink-0">
+    <header className="w-full relative z-30 print:hidden">
+      {/* 1. TOP FLOATING NAVIGATION BAR (Velora Style) */}
+      <div className="w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-safe">
+        <div className="h-16 sm:h-[74px] flex items-center justify-between gap-3">
+          {/* Brand Identity */}
           <button
             type="button"
             onClick={() => setCurrentTab('overview')}
-            className="flex items-center gap-2.5 cursor-pointer text-left"
+            className="flex items-center gap-2.5 sm:gap-3 cursor-pointer text-left shrink-0 group"
           >
-            <span className="w-7 h-7 rounded-md border border-zinc-900 dark:border-zinc-200 flex items-center justify-center font-editorial text-lg leading-none text-zinc-900 dark:text-zinc-100 select-none shrink-0">
-              F
+            <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white text-[#144350] flex items-center justify-center shadow-md shadow-black/10 group-hover:scale-105 transition-transform shrink-0">
+              <Wallet className="w-4.5 h-4.5 sm:w-5 sm:h-5 stroke-[2.2]" />
             </span>
-            <span className="text-[15px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-              Finanças
-            </span>
-          </button>
-
-          <span
-            className="inline-flex items-center gap-1.5 text-[10px] font-mono text-zinc-400 dark:text-zinc-500"
-            title={isDatabaseConnected ? 'Sincronizado automaticamente com o banco' : 'Usando cache local'}
-          >
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                isDatabaseConnected ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-amber-500'
-              }`}
-            />
-            {isDatabaseConnected ? 'Online' : 'Local'}
-          </span>
-        </div>
-
-        {/* Navigation Groups */}
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
-          <div className="space-y-0.5">
-            <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400 dark:text-zinc-500">
-              Livro Caixa
-            </p>
-            {navTabs.filter((t) => t.group === 'principal').map(renderSidebarItem)}
-          </div>
-
-          <div className="space-y-0.5">
-            <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400 dark:text-zinc-500">
-              Planejamento
-            </p>
-            {navTabs.filter((t) => t.group === 'planejamento').map(renderSidebarItem)}
-          </div>
-
-          <div className="space-y-0.5">
-            <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400 dark:text-zinc-500">
-              Ferramentas
-            </p>
-            <button
-              type="button"
-              onClick={triggerNotes}
-              className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-[13px] font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/45 dark:hover:bg-zinc-800/45 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors cursor-pointer"
-            >
-              <span className="flex items-center gap-2.5 min-w-0">
-                <StickyNote className="w-4 h-4 text-zinc-400 dark:text-zinc-500 stroke-[1.8] shrink-0" />
-                <span className="truncate">Notas</span>
+            <div className="leading-tight">
+              <span className="block text-[15px] sm:text-[17px] font-semibold tracking-tight text-white">
+                Finanças
               </span>
-              {notesCount !== undefined && notesCount > 0 && (
-                <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
-                  {notesCount > 99 ? '99+' : notesCount}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={triggerCalculator}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/45 dark:hover:bg-zinc-800/45 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors cursor-pointer"
-            >
-              <Calculator className="w-4 h-4 text-zinc-400 dark:text-zinc-500 stroke-[1.8] shrink-0" />
-              <span>Calculadora</span>
-            </button>
-          </div>
-
-          <div className="space-y-0.5">
-            <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400 dark:text-zinc-500">
-              Conta
-            </p>
-            {navTabs.filter((t) => t.group === 'sistema').map(renderSidebarItem)}
-          </div>
-        </nav>
-
-        {/* Sidebar Bottom User Strip */}
-        <div className="p-3 border-t border-zinc-200/80 dark:border-zinc-800/80 shrink-0">
-          <div className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg">
-            <button
-              type="button"
-              onClick={() => (onNavigateToSettings ? onNavigateToSettings('perfil') : setCurrentTab('settings'))}
-              className="flex items-center gap-2.5 flex-1 min-w-0 text-left hover:opacity-85 transition-opacity cursor-pointer"
-              title="Abrir perfil"
-            >
-              <div className="w-8 h-8 rounded-md bg-zinc-900 dark:bg-zinc-200 text-white dark:text-zinc-900 flex items-center justify-center text-xs font-semibold overflow-hidden shrink-0">
-                {resolveAvatarSrc(user?.avatar) ? (
-                  <img src={resolveAvatarSrc(user?.avatar)!} alt={userDisplayName} className="w-full h-full object-cover" />
-                ) : user ? (
-                  <span>{userInitial}</span>
-                ) : (
-                  <User className="w-4 h-4" />
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate leading-tight">
-                  {userDisplayName}
-                </p>
-                <p className="text-[11px] text-zinc-400 dark:text-zinc-500 truncate mt-0.5">
-                  {user?.email || 'Conta ativa'}
-                </p>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={onLogout}
-              title="Sair da conta"
-              aria-label="Sair da conta"
-              className="p-1.5 rounded-md text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer shrink-0"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      </aside>
-
-      {/* 2. MOBILE TOP HEADER */}
-      <nav className="lg:hidden sticky top-0 z-40 pt-safe bg-(--surface-sidebar)/95 border-b border-zinc-200/90 dark:border-zinc-800/85 backdrop-blur-md">
-        <div className="w-full px-3.5 sm:px-6 h-14 flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => setCurrentTab('overview')}
-            className="flex items-center gap-2 cursor-pointer shrink-0 text-left"
-          >
-            <div className="relative w-7 h-7 rounded-md border border-zinc-900 dark:border-zinc-200 flex items-center justify-center font-editorial text-lg leading-none text-zinc-900 dark:text-zinc-100 shrink-0">
-              F
-              <span
-                className={`absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full border border-white dark:border-[#141412] ${
-                  isDatabaseConnected ? 'bg-emerald-500' : 'bg-amber-500'
-                }`}
-              />
+              <span className="hidden sm:block text-[9.5px] font-semibold uppercase tracking-[0.2em] text-white/65">
+                FINANCE OS
+              </span>
             </div>
-            <span className="text-[15px] font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">
-              Finanças
-            </span>
           </button>
 
-          <div className="flex gap-1.5 items-center shrink-0">
+          {/* Center Translucent Pill Navigation (Desktop) */}
+          <nav
+            aria-label="Navegação principal"
+            className="hidden lg:flex items-center gap-1 p-1.5 rounded-full bg-white/12 border border-white/20 backdrop-blur-md shadow-sm"
+          >
+            {navTabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = currentTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => setCurrentTab(tab.id)}
+                  className={`relative flex items-center gap-2 px-3.5 xl:px-4 py-2 rounded-full text-[13px] transition-all cursor-pointer whitespace-nowrap ${
+                    isActive
+                      ? 'bg-white text-[#123842] font-semibold shadow-sm'
+                      : 'text-white/80 hover:text-white hover:bg-white/10 font-medium'
+                  }`}
+                >
+                  <Icon
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      isActive ? 'text-[#156773] stroke-[2.3]' : 'text-white/75 stroke-[1.9]'
+                    }`}
+                  />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Right Utility Controls + Avatar Menu */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={triggerCalculator}
-              className="w-8.5 h-8.5 rounded-lg flex items-center justify-center bg-white dark:bg-[#181715] border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 cursor-pointer shrink-0"
+              className="w-9 h-9 rounded-full flex items-center justify-center bg-white/12 hover:bg-white/22 border border-white/20 text-white/90 hover:text-white backdrop-blur-md transition-colors cursor-pointer shrink-0"
               aria-label="Abrir Calculadora"
+              title="Calculadora rápida"
             >
               <Calculator className="w-4 h-4" />
             </button>
@@ -334,12 +265,13 @@ export function Header({
             <button
               type="button"
               onClick={triggerNotes}
-              className="w-8.5 h-8.5 rounded-lg flex items-center justify-center bg-white dark:bg-[#181715] border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 cursor-pointer relative shrink-0"
+              className="w-9 h-9 rounded-full flex items-center justify-center bg-white/12 hover:bg-white/22 border border-white/20 text-white/90 hover:text-white backdrop-blur-md transition-colors cursor-pointer relative shrink-0"
               aria-label="Abrir Bloco de Notas"
+              title="Bloco de notas"
             >
               <StickyNote className="w-4 h-4" />
               {notesCount !== undefined && notesCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[9px] font-semibold flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-emerald-400 text-[#0b272e] text-[9px] font-bold flex items-center justify-center shadow-xs">
                   {notesCount > 9 ? '9+' : notesCount}
                 </span>
               )}
@@ -348,54 +280,54 @@ export function Header({
             <button
               type="button"
               onClick={() => updatePreferences({ privacyMode: !preferences.privacyMode })}
-              className={`w-8.5 h-8.5 rounded-lg flex items-center justify-center border transition-colors cursor-pointer shrink-0 ${
+              className={`w-9 h-9 rounded-full flex items-center justify-center border backdrop-blur-md transition-colors cursor-pointer shrink-0 ${
                 preferences.privacyMode
-                  ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/60 text-rose-600 dark:text-rose-400'
-                  : 'bg-white dark:bg-[#181715] border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300'
+                  ? 'bg-rose-500/30 border-rose-300/50 text-white'
+                  : 'bg-white/12 hover:bg-white/22 border-white/20 text-white/90 hover:text-white'
               }`}
               aria-label="Alternar modo privacidade"
+              title={preferences.privacyMode ? 'Mostrar valores' : 'Ocultar valores'}
             >
               {preferences.privacyMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
 
-            <ThemeSwitch isDark={isDark} onToggle={() => setIsDark((prev) => !prev)} />
+            <ThemeSwitch variant="glass" isDark={isDark} onToggle={() => setIsDark((prev) => !prev)} />
 
+            {/* Profile Avatar Dropdown */}
             <div className="relative shrink-0" ref={profileMenuRef}>
               <button
                 type="button"
                 onClick={() => setIsProfileMenuOpen((prev) => !prev)}
-                className="flex items-center gap-1 h-8.5 pl-1 pr-1.5 rounded-lg bg-white dark:bg-[#181715] border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-200 cursor-pointer"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full ring-2 ring-white/45 hover:ring-white/80 bg-white/20 text-white flex items-center justify-center text-xs font-bold overflow-hidden transition-all cursor-pointer shadow-sm"
                 aria-label="Menu do Perfil"
                 aria-expanded={isProfileMenuOpen}
+                title={userDisplayName}
               >
-                <div className="w-6 h-6 rounded bg-zinc-900 dark:bg-zinc-200 flex items-center justify-center text-white dark:text-zinc-900 text-[11px] font-semibold overflow-hidden shrink-0">
-                  {resolveAvatarSrc(user?.avatar) ? (
-                    <img src={resolveAvatarSrc(user?.avatar)!} alt={userDisplayName} className="w-full h-full object-cover" />
-                  ) : user ? (
-                    <span>{userInitial}</span>
-                  ) : (
-                    <User className="w-3.5 h-3.5" />
-                  )}
-                </div>
-                <ChevronDown
-                  className={`w-3.5 h-3.5 text-zinc-400 transition-transform duration-150 ${
-                    isProfileMenuOpen ? 'rotate-180' : ''
-                  }`}
-                />
+                {avatarSrc ? (
+                  <img src={avatarSrc} alt={userDisplayName} className="w-full h-full object-cover" />
+                ) : user ? (
+                  <span>{userInitial}</span>
+                ) : (
+                  <User className="w-4 h-4" />
+                )}
               </button>
 
               <AnimatePresence>
                 {isProfileMenuOpen && (
                   <motion.div
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 4 }}
-                    transition={{ duration: 0.12 }}
-                    className="absolute right-0 top-full mt-1.5 w-56 rounded-xl bg-white dark:bg-[#181715] border border-zinc-200 dark:border-zinc-800 shadow-lg z-50 p-1.5"
+                    initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                    transition={{ duration: 0.14 }}
+                    className="absolute right-0 top-full mt-2 w-60 rounded-2xl bg-white dark:bg-[#121e24] border border-zinc-200/90 dark:border-white/12 shadow-xl shadow-black/15 z-50 p-1.5"
                   >
-                    <div className="px-2.5 py-2 mb-1 border-b border-zinc-100 dark:border-zinc-800">
-                      <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">{userDisplayName}</p>
-                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">{user?.email || 'Conta ativa'}</p>
+                    <div className="px-3 py-2.5 mb-1 border-b border-zinc-100 dark:border-white/8">
+                      <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+                        {userDisplayName}
+                      </p>
+                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
+                        {user?.email || 'Conta ativa'}
+                      </p>
                     </div>
                     <button
                       type="button"
@@ -404,7 +336,7 @@ export function Header({
                         if (onNavigateToSettings) onNavigateToSettings('perfil');
                         else setCurrentTab('settings');
                       }}
-                      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/8 cursor-pointer transition-colors"
                     >
                       <User className="w-3.5 h-3.5 text-zinc-400" />
                       <span>Meu perfil</span>
@@ -413,9 +345,21 @@ export function Header({
                       type="button"
                       onClick={() => {
                         setIsProfileMenuOpen(false);
+                        if (onNavigateToSettings) onNavigateToSettings('aparencia');
+                        else setCurrentTab('settings');
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/8 cursor-pointer transition-colors"
+                    >
+                      <SettingsIcon className="w-3.5 h-3.5 text-zinc-400" />
+                      <span>Aparência e preferências</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsProfileMenuOpen(false);
                         onLogout();
                       }}
-                      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer transition-colors mt-0.5"
                     >
                       <LogOut className="w-3.5 h-3.5" />
                       <span>Sair da conta</span>
@@ -426,41 +370,45 @@ export function Header({
             </div>
           </div>
         </div>
-      </nav>
+      </div>
 
-      {/* 3. EDITORIAL PAGE HEADER & PERIOD CONTROLS */}
-      <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 pt-5 pb-4 sm:pt-7 sm:pb-6 border-b border-zinc-200/70 dark:border-zinc-800/70 mb-5 sm:mb-7">
+      {/* 2. ATMOSPHERIC HERO GREETING & PERIOD/ACTION CONTROLS */}
+      <div className="w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-5 sm:pt-3 sm:pb-6">
         <div className="flex flex-col xl:flex-row justify-between items-start xl:items-end gap-4">
-          {/* Editorial Title */}
+          {/* Left: Live Status Pill + Airy Title + Greeting */}
           <div className="min-w-0">
-            <h1 className="font-editorial text-[32px] sm:text-[38px] leading-[1.06] text-zinc-900 dark:text-zinc-100">
-              {currentTab === 'overview' && 'Visão geral'}
-              {currentTab === 'transactions' && 'Faturas e despesas'}
-              {currentTab === 'incomes' && 'Receitas e entradas'}
-              {currentTab === 'planning' && 'Compras futuras'}
-              {currentTab === 'savings' && 'Metas de economia'}
-              {currentTab === 'settings' && 'Configurações'}
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/12 border border-white/20 backdrop-blur-md text-[11px] font-medium text-white/90">
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  isDatabaseConnected
+                    ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]'
+                    : 'bg-amber-400'
+                }`}
+              />
+              <span>{isDatabaseConnected ? 'Ao vivo' : 'Cache local'}</span>
+              <span className="text-white/40">•</span>
+              <span className="capitalize">{formatHeaderDate(now)}</span>
+            </div>
+
+            <h1 className="mt-2.5 text-[28px] sm:text-[38px] font-normal tracking-[-0.025em] leading-[1.08] text-white">
+              {activeMeta.title}
             </h1>
-            <p className="text-xs sm:text-[13.5px] text-zinc-500 dark:text-zinc-400 mt-1">
-              {currentTab === 'overview' && 'Resumo consolidado de entradas, saídas, vencimentos e metas do período.'}
-              {currentTab === 'transactions' && 'Controle contas fixas, parcelas, pastas e comprovantes em um só lugar.'}
-              {currentTab === 'incomes' && 'Acompanhe salários, recebimentos previstos e receitas recorrentes.'}
-              {currentTab === 'planning' && 'Simule o impacto de compras parceladas no seu orçamento futuro.'}
-              {currentTab === 'savings' && 'Acompanhe tabelas de depósitos e metas de reserva passo a passo.'}
-              {currentTab === 'settings' && 'Gerencie perfil, aparência, categorias, contas bancárias e privacidade.'}
+            <p className="text-xs sm:text-[13.5px] text-white/75 mt-1.5 max-w-2xl">
+              {activeMeta.subtitle}
             </p>
           </div>
 
-          {/* Right Controls: Period Switcher + Actions + Desktop Theme/Privacy */}
-          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full xl:w-auto xl:justify-end">
+          {/* Right: Period Controls + Signature Pill Actions */}
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full xl:w-auto xl:justify-end">
             {currentTab !== 'settings' && currentTab !== 'savings' && (
-              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap sm:flex-nowrap w-full sm:w-auto">
+              <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap w-full sm:w-auto">
                 <CustomSelect
                   value={viewMode}
                   onChange={(val) => setViewMode(val as ViewMode)}
-                  icon={<Calendar className="w-3.5 h-3.5 text-zinc-400" />}
+                  icon={<Calendar className="w-3.5 h-3.5" />}
                   size="md"
-                  className={viewMode === 'month' ? 'w-33 sm:w-auto shrink-0' : 'flex-1 sm:flex-initial'}
+                  variant="glass"
+                  className={viewMode === 'month' ? 'w-32 sm:w-auto shrink-0' : 'flex-1 sm:flex-initial'}
                   menuMinWidth={195}
                   options={[
                     { value: 'month', label: 'Mensal' },
@@ -471,17 +419,17 @@ export function Header({
                 />
 
                 {viewMode === 'month' && (
-                  <div className="flex-1 sm:flex-initial flex items-center justify-between gap-0.5 bg-white dark:bg-[#181715] border border-zinc-200 dark:border-zinc-800 rounded-lg p-1 min-w-0">
+                  <div className="flex-1 sm:flex-initial flex items-center justify-between gap-0.5 bg-white/12 border border-white/22 backdrop-blur-md rounded-full p-1 min-w-0 text-white">
                     <button
                       type="button"
                       onClick={onPrevMonth}
                       aria-label="Mês anterior"
-                      className="p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-md transition-colors text-zinc-600 dark:text-zinc-300 cursor-pointer shrink-0"
+                      className="w-7 h-7 flex items-center justify-center hover:bg-white/15 rounded-full transition-colors text-white/85 hover:text-white cursor-pointer shrink-0"
                     >
                       <ChevronLeftIcon className="w-4 h-4" />
                     </button>
 
-                    <span className="flex-1 sm:w-32 text-center text-xs font-semibold capitalize text-zinc-900 dark:text-zinc-100 whitespace-nowrap truncate select-none px-1">
+                    <span className="flex-1 sm:w-32 text-center text-xs font-medium capitalize text-white whitespace-nowrap truncate select-none px-1">
                       {months[selectedMonth]} {selectedYear}
                     </span>
 
@@ -489,7 +437,7 @@ export function Header({
                       type="button"
                       onClick={onNextMonth}
                       aria-label="Próximo mês"
-                      className="p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-md transition-colors text-zinc-600 dark:text-zinc-300 cursor-pointer shrink-0"
+                      className="w-7 h-7 flex items-center justify-center hover:bg-white/15 rounded-full transition-colors text-white/85 hover:text-white cursor-pointer shrink-0"
                     >
                       <ChevronRightIcon className="w-4 h-4" />
                     </button>
@@ -498,7 +446,7 @@ export function Header({
                       <button
                         type="button"
                         onClick={onResetToCurrentMonth}
-                        className="ml-0.5 px-2 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200/80 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                        className="mr-0.5 px-2.5 py-1 rounded-full bg-white/18 hover:bg-white/28 text-white text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                         title="Voltar para o mês atual"
                       >
                         <RotateCcw className="w-3 h-3" />
@@ -509,75 +457,57 @@ export function Header({
                 )}
 
                 {viewMode === 'custom' && (
-                  <div className="w-full sm:w-auto grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-1.5 sm:gap-2 bg-white dark:bg-[#181715] border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 sm:px-3 py-1.5">
+                  <div className="w-full sm:w-auto grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-1.5 sm:gap-2 bg-white/12 border border-white/22 backdrop-blur-md rounded-full px-3.5 py-1.5 text-white">
                     <input
                       type="date"
                       aria-label="Data inicial do período"
                       value={customStartDate}
                       onChange={(e) => setCustomStartDate(e.target.value)}
-                      className="min-w-0 bg-transparent text-[11px] sm:text-xs font-medium outline-none text-zinc-800 dark:text-zinc-200 cursor-pointer"
+                      className="min-w-0 bg-transparent text-[11px] sm:text-xs font-medium outline-none text-white cursor-pointer [color-scheme:dark]"
                     />
-                    <span className="text-zinc-400 text-[11px] sm:text-xs">até</span>
+                    <span className="text-white/60 text-[11px] sm:text-xs">até</span>
                     <input
                       type="date"
                       aria-label="Data final do período"
                       value={customEndDate}
                       onChange={(e) => setCustomEndDate(e.target.value)}
-                      className="min-w-0 bg-transparent text-[11px] sm:text-xs font-medium outline-none text-zinc-800 dark:text-zinc-200 cursor-pointer"
+                      className="min-w-0 bg-transparent text-[11px] sm:text-xs font-medium outline-none text-white cursor-pointer [color-scheme:dark]"
                     />
                   </div>
                 )}
               </div>
             )}
 
-            {/* Action Buttons + Desktop Theme/Privacy Controls */}
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <div className="grid grid-cols-2 sm:flex items-center gap-2 flex-1 sm:flex-initial">
-                <button
-                  type="button"
-                  onClick={() => onOpenNewTransaction('income')}
-                  className="flex items-center justify-center gap-1.5 bg-white dark:bg-[#181715] hover:bg-zinc-50 dark:hover:bg-zinc-800/80 hover:border-zinc-300 dark:hover:border-zinc-700 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-800 px-3 sm:px-3.5 h-9 rounded-lg font-medium text-xs transition-colors cursor-pointer whitespace-nowrap"
-                  title="Registrar nova receita"
-                >
-                  <ArrowUpRight className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <span>Nova receita</span>
-                </button>
+            {/* Signature Velora Action Pills */}
+            <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => onOpenNewTransaction('income')}
+                className="flex items-center justify-center gap-1.5 bg-white/12 hover:bg-white/22 border border-white/25 text-white backdrop-blur-md px-4 h-10 rounded-full font-medium text-xs transition-all cursor-pointer whitespace-nowrap"
+                title="Registrar nova receita"
+              >
+                <ArrowUpRight className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                <span>Nova Receita</span>
+              </button>
 
-                <button
-                  type="button"
-                  onClick={() => onOpenNewTransaction('expense')}
-                  className="flex items-center justify-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 px-3.5 sm:px-4 h-9 rounded-lg font-semibold text-xs transition-colors cursor-pointer whitespace-nowrap"
-                  title="Registrar nova fatura"
-                >
-                  <PlusIcon className="w-3.5 h-3.5 stroke-[2.3] shrink-0" />
-                  <span>Nova fatura</span>
-                </button>
-              </div>
-
-              {/* Desktop-only Privacy & Theme toggles */}
-              <div className="hidden lg:flex items-center gap-1.5 pl-1 border-l border-zinc-200 dark:border-zinc-800">
-                <button
-                  type="button"
-                  onClick={() => updatePreferences({ privacyMode: !preferences.privacyMode })}
-                  className={`w-9 h-9 rounded-lg flex items-center justify-center border transition-colors cursor-pointer shrink-0 ${
-                    preferences.privacyMode
-                      ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/60 text-rose-600 dark:text-rose-400'
-                      : 'bg-white dark:bg-[#181715] border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:border-zinc-400 dark:hover:border-zinc-600 hover:text-zinc-950 dark:hover:text-white'
-                  }`}
-                  aria-label="Alternar modo privacidade"
-                  title={preferences.privacyMode ? 'Mostrar valores' : 'Ocultar valores'}
-                >
-                  {preferences.privacyMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-                <ThemeSwitch isDark={isDark} onToggle={() => setIsDark((prev) => !prev)} />
-              </div>
+              <button
+                type="button"
+                onClick={() => onOpenNewTransaction('expense')}
+                className="flex items-center justify-between sm:justify-center gap-2.5 bg-white hover:bg-slate-50 text-[#123842] pl-4 pr-1.5 h-10 rounded-full font-semibold text-xs shadow-lg shadow-black/10 transition-all cursor-pointer whitespace-nowrap active:scale-[0.98]"
+                title="Registrar nova fatura"
+              >
+                <span>Nova Fatura</span>
+                <span className="w-7 h-7 rounded-full bg-[#156773] text-white flex items-center justify-center shrink-0">
+                  <PlusIcon className="w-3.5 h-3.5 stroke-[2.5]" />
+                </span>
+              </button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* 4. MOBILE FIXED BOTTOM NAVIGATION BAR */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-(--surface-sidebar)/95 backdrop-blur-xl border-t border-zinc-200/90 dark:border-zinc-800/85 px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
+      {/* 3. MOBILE FIXED BOTTOM NAVIGATION BAR */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/92 dark:bg-[#0f1a20]/95 backdrop-blur-xl border-t border-zinc-200/80 dark:border-white/10 px-1.5 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(12,38,46,0.08)]">
         <div className="grid grid-cols-7 items-center max-w-lg mx-auto">
           {navTabs.slice(0, 3).map((tab) => {
             const Icon = tab.icon;
@@ -587,13 +517,13 @@ export function Header({
                 key={tab.id}
                 type="button"
                 onClick={() => setCurrentTab(tab.id)}
-                className={`flex flex-col items-center justify-center py-1 px-0.5 min-w-0 rounded-lg transition-colors cursor-pointer ${
+                className={`flex flex-col items-center justify-center py-1 px-0.5 min-w-0 rounded-xl transition-colors cursor-pointer ${
                   isActive
-                    ? 'text-zinc-950 dark:text-zinc-50 font-semibold'
+                    ? 'text-[#156773] dark:text-teal-300 font-semibold'
                     : 'text-zinc-400 dark:text-zinc-500 font-medium'
                 }`}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'stroke-[2.2]' : 'stroke-[1.8]'}`} />
+                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'stroke-[2.3]' : 'stroke-[1.8]'}`} />
                 <span className="text-[10px] leading-tight mt-0.5 truncate max-w-full">{tab.shortLabel}</span>
               </button>
             );
@@ -603,10 +533,10 @@ export function Header({
             <button
               type="button"
               onClick={() => onOpenNewTransaction(currentTab === 'incomes' ? 'income' : 'expense')}
-              className="w-10 h-10 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center active:scale-95 transition-transform cursor-pointer shrink-0"
+              className="w-11 h-11 rounded-full bg-[#156773] hover:bg-[#11555f] text-white shadow-md shadow-[#156773]/30 flex items-center justify-center active:scale-95 transition-transform cursor-pointer shrink-0"
               aria-label={currentTab === 'incomes' ? 'Nova receita' : 'Nova fatura'}
             >
-              <PlusIcon className="w-5 h-5 stroke-[2.3]" />
+              <PlusIcon className="w-5 h-5 stroke-[2.4]" />
             </button>
           </div>
 
@@ -618,19 +548,19 @@ export function Header({
                 key={tab.id}
                 type="button"
                 onClick={() => setCurrentTab(tab.id)}
-                className={`flex flex-col items-center justify-center py-1 px-0.5 min-w-0 rounded-lg transition-colors cursor-pointer ${
+                className={`flex flex-col items-center justify-center py-1 px-0.5 min-w-0 rounded-xl transition-colors cursor-pointer ${
                   isActive
-                    ? 'text-zinc-950 dark:text-zinc-50 font-semibold'
+                    ? 'text-[#156773] dark:text-teal-300 font-semibold'
                     : 'text-zinc-400 dark:text-zinc-500 font-medium'
                 }`}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'stroke-[2.2]' : 'stroke-[1.8]'}`} />
+                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'stroke-[2.3]' : 'stroke-[1.8]'}`} />
                 <span className="text-[10px] leading-tight mt-0.5 truncate max-w-full">{tab.shortLabel}</span>
               </button>
             );
           })}
         </div>
       </div>
-    </div>
+    </header>
   );
 }

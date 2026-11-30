@@ -19,27 +19,26 @@ export interface CustomTooltipProps {
   totalExpense?: number;
 }
 
-export const CustomTooltip: React.FC<CustomTooltipProps> = ({ 
-  active, 
-  payload, 
-  label, 
-  totalExpense = 0 
+export const CustomTooltip: React.FC<CustomTooltipProps> = ({
+  active,
+  payload,
+  label,
+  totalExpense = 0,
 }) => {
   if (active && payload && payload.length) {
     return (
-      <div className="bg-white dark:bg-[#13151a] p-3.5 rounded-2xl shadow-xl border border-zinc-200 dark:border-[#242730] text-xs min-w-44 transition-all z-50">
+      <div className="bg-[#12303a] text-white px-3.5 py-2.5 rounded-2xl shadow-xl border border-white/15 text-xs min-w-40 transition-all z-50">
         {label && (
-          <p className="font-semibold text-zinc-500 dark:text-zinc-400 mb-2 uppercase tracking-widest text-[10px]">
+          <p className="font-semibold text-white/65 mb-1.5 uppercase tracking-wider text-[10px]">
             {label}
           </p>
         )}
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1.5">
           {payload.map((p, i) => {
             const isIncome = p.dataKey === 'Receitas' || p.name === 'Receitas';
-            const itemColor = p.payload?.color || p.color || (isIncome ? '#10b981' : '#f43f5e');
+            const itemColor = p.payload?.color || p.color || (isIncome ? '#2dd4bf' : '#a78bfa');
             const numericValue = typeof p.value === 'number' ? p.value : Number(p.value ?? 0);
-            
-            // Calculate percentage if available
+
             let pctString = '';
             if (p.payload?.percent !== undefined) {
               pctString = ` (${(p.payload.percent * 100).toFixed(1)}%)`;
@@ -50,20 +49,16 @@ export const CustomTooltip: React.FC<CustomTooltipProps> = ({
 
             return (
               <div key={i} className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <div 
-                    className="w-2.5 h-2.5 rounded-full shadow-xs shrink-0" 
-                    style={{ backgroundColor: itemColor }} 
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: itemColor }}
                   />
-                  <span className="font-bold text-zinc-700 dark:text-zinc-200">
-                    {p.name}
-                  </span>
+                  <span className="font-medium text-white/90 truncate">{p.name}</span>
                 </div>
-                <span 
-                  className="font-bold font-mono-numbers"
-                  style={{ color: itemColor }}
-                >
-                  {formatCurrency(numericValue)}{pctString}
+                <span className="font-semibold font-mono-numbers text-white shrink-0">
+                  {formatCurrency(numericValue)}
+                  {pctString && <span className="text-white/65 font-normal">{pctString}</span>}
                 </span>
               </div>
             );

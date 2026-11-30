@@ -44,8 +44,8 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
   if (upcomingInvoices.length === 0) return null;
 
   return (
-    <div className="bg-white dark:bg-[#13151a] border border-amber-200 dark:border-amber-900/50 rounded-2xl p-4 sm:p-5 shadow-2xs">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-zinc-100 dark:border-[#20232b]">
+    <div className="velora-card p-5 sm:p-6 border-amber-300/60 dark:border-amber-500/30">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-zinc-100 dark:border-white/8">
         <div className="flex items-center gap-3">
           <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
           <div>
@@ -105,7 +105,7 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
           return (
             <div
               key={getTransactionKey(tx)}
-              className="bg-zinc-50/70 dark:bg-[#181b21] border border-zinc-200/80 dark:border-[#272a34] p-3.5 rounded-xl flex flex-col justify-between gap-3"
+              className="bg-[#f6f9fa] dark:bg-white/[0.04] border border-zinc-200/70 dark:border-white/8 p-3.5 rounded-2xl flex flex-col justify-between gap-3"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1.5">

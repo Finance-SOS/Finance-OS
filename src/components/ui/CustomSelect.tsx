@@ -20,7 +20,7 @@ export interface CustomSelectProps {
   icon?: React.ReactNode;
   dotColor?: string;
   size?: 'xs' | 'sm' | 'md' | 'lg';
-  variant?: 'default' | 'indigo' | 'subtle';
+  variant?: 'default' | 'indigo' | 'subtle' | 'glass';
   className?: string;
   triggerClassName?: string;
   menuMinWidth?: number;
@@ -214,6 +214,9 @@ export function CustomSelect({
     subtle: isOpen
       ? 'bg-white dark:bg-[#181b21] border-indigo-500 dark:border-indigo-400 text-zinc-900 dark:text-zinc-100 ring-2 ring-indigo-500/15'
       : 'bg-zinc-50 dark:bg-[#181b21] border-zinc-200 dark:border-[#272a34] hover:border-zinc-300 dark:hover:border-[#363a47] text-zinc-700 dark:text-zinc-200',
+    glass: isOpen
+      ? 'bg-white/22 border-white/40 text-white ring-2 ring-white/20 backdrop-blur-md rounded-full!'
+      : 'bg-white/12 hover:bg-white/18 border-white/22 text-white/95 backdrop-blur-md rounded-full!',
   }[variant];
 
   return (
@@ -239,7 +242,13 @@ export function CustomSelect({
             />
           )}
           {activeIcon && !activeDotColor && (
-            <span className="shrink-0 text-zinc-400 dark:text-zinc-400 group-hover:text-indigo-500 dark:group-hover:text-indigo-400 transition-colors flex items-center">
+            <span
+              className={`shrink-0 transition-colors flex items-center ${
+                variant === 'glass'
+                  ? 'text-white/80'
+                  : 'text-zinc-400 dark:text-zinc-400 group-hover:text-indigo-500 dark:group-hover:text-indigo-400'
+              }`}
+            >
               {activeIcon}
             </span>
           )}
@@ -252,7 +261,9 @@ export function CustomSelect({
           className={`shrink-0 flex items-center justify-center rounded-md transition-colors ${
             size === 'xs' ? 'w-3.5 h-3.5' : 'w-4 h-4'
           } ${
-            isOpen
+            variant === 'glass'
+              ? 'text-white/80'
+              : isOpen
               ? 'text-indigo-600 dark:text-indigo-400'
               : 'text-zinc-400 dark:text-zinc-400 group-hover:text-indigo-500 dark:group-hover:text-indigo-400'
           }`}

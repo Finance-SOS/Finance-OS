@@ -20,7 +20,7 @@ export const UpcomingIncomesAlert: React.FC<UpcomingIncomesAlertProps> = ({
   const totalPendingConfirm = dueUnconfirmedIncomes.reduce((sum, tx) => sum + (tx.amount || 0), 0);
 
   return (
-    <div className="bg-emerald-50/80 dark:bg-emerald-950/20 border border-emerald-200/90 dark:border-emerald-800/40 rounded-2xl p-4 sm:p-5 shadow-2xs">
+    <div className="velora-card p-5 sm:p-6 bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-200/90 dark:border-emerald-700/40">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-emerald-200/60 dark:border-emerald-800/30">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/25 shrink-0">
