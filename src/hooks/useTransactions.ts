@@ -6,6 +6,8 @@ import {
   getDayFromDateString,
   isIncomeDue,
   getTransactionKey,
+  calculatePreviousMonthsCarryover,
+  calculateCurrentCashBalance,
 } from '../lib/dateUtils';
 import { renameFolderOnServer, deleteFolderOnServer } from '../lib/folders';
 import { generateClientId, getUserScopedStorageKey } from '../lib/session';
@@ -30,14 +32,13 @@ function isSeriesId(rec: string | undefined): rec is string {
   return MONGO_OBJECT_ID_RE.test(trimmed) || trimmed.startsWith('series:');
 }
 
-function buildFilteredOccurrences(
-  items: Transaction[],
+function getPeriodRange(
   selectedMonth: number,
   selectedYear: number,
   viewMode: ViewMode,
   customStartDate: string,
   customEndDate: string
-): Transaction[] {
+): { start: Date; end: Date } {
   let start: Date;
   let end: Date;
 
@@ -68,6 +69,18 @@ function buildFilteredOccurrences(
     }
   }
 
+  return { start, end };
+}
+
+function buildFilteredOccurrences(
+  items: Transaction[],
+  selectedMonth: number,
+  selectedYear: number,
+  viewMode: ViewMode,
+  customStartDate: string,
+  customEndDate: string
+): Transaction[] {
+  const { start, end } = getPeriodRange(selectedMonth, selectedYear, viewMode, customStartDate, customEndDate);
   const result = expandAndDeduplicateOccurrences(items, start, end);
   return result.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 }
@@ -810,6 +823,21 @@ export function useTransactions({
 
   const currentMonthBalance = Number((currentMonthIncome - currentMonthExpense).toFixed(2));
 
+  // Saldo restante acumulado dos meses anteriores ao período selecionado (receitas anteriores - faturas anteriores)
+  const previousMonthsCarryover = useMemo(() => {
+    const { start } = getPeriodRange(selectedMonth, selectedYear, viewMode, customStartDate, customEndDate);
+    return calculatePreviousMonthsCarryover(incomes, expenses, start).carryover;
+  }, [incomes, expenses, selectedMonth, selectedYear, viewMode, customStartDate, customEndDate]);
+
+  // Receitas do período somadas ao saldo restante dos meses passados (usado no Dashboard)
+  const dashboardIncomeWithCarryover = Number((currentMonthIncome + previousMonthsCarryover).toFixed(2));
+  const dashboardBalanceWithCarryover = Number((dashboardIncomeWithCarryover - currentMonthExpense).toFixed(2));
+
+  // Caixa atual real: todas as receitas vencidas/recebidas até hoje menos faturas já pagas
+  const currentCashBalance = useMemo(() => {
+    return calculateCurrentCashBalance(incomes, expenses);
+  }, [incomes, expenses]);
+
   const previousMonthsAverageExpense = useMemo(() => {
     let totalPrevious = 0;
     const monthsToCheck = 3;
@@ -845,6 +873,10 @@ export function useTransactions({
     currentMonthIncome,
     currentMonthExpense,
     currentMonthBalance,
+    previousMonthsCarryover,
+    dashboardIncomeWithCarryover,
+    dashboardBalanceWithCarryover,
+    currentCashBalance,
     previousMonthsAverageExpense,
   };
 }

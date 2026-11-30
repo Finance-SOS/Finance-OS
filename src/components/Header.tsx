@@ -20,8 +20,10 @@ import {
   ArrowUpRight,
   TrendingUp,
   Wallet,
+  Landmark,
 } from 'lucide-react';
 import { AppPreferences } from '../lib/settings';
+import { formatCurrency } from '../lib/utils';
 import { resolveAvatarSrc } from '../lib/avatars';
 import type { UserProfile } from '../types';
 import type { SettingsTab } from './Settings';
@@ -63,6 +65,7 @@ export interface HeaderProps {
   onToggleNotes?: () => void;
   onToggleCalculator?: () => void;
   notesCount?: number;
+  currentCashBalance?: number;
 }
 
 function getGreeting(): string {
@@ -114,6 +117,7 @@ export function Header({
   onToggleNotes,
   onToggleCalculator,
   notesCount,
+  currentCashBalance = 0,
 }: HeaderProps) {
   const now = new Date();
   const isCurrentMonthActive = selectedMonth === now.getMonth() && selectedYear === now.getFullYear();
@@ -250,8 +254,35 @@ export function Header({
             })}
           </nav>
 
-          {/* Right Utility Controls + Avatar Menu */}
+          {/* Right Utility Controls + Caixa Pill + Avatar Menu */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCurrentTab('overview')}
+              title="Caixa atual: receitas vencidas/recebidas até hoje menos faturas já pagas"
+              className="hidden xl:inline-flex items-center gap-2 pl-2 pr-3.5 h-9 rounded-full bg-white/14 hover:bg-white/22 border border-white/25 backdrop-blur-md transition-all cursor-pointer shrink-0"
+            >
+              <span
+                className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 border ${
+                  currentCashBalance >= 0
+                    ? 'bg-emerald-400/25 border-emerald-300/40 text-emerald-200'
+                    : 'bg-rose-400/25 border-rose-300/40 text-rose-200'
+                }`}
+              >
+                <Landmark className="w-3.5 h-3.5" />
+              </span>
+              <span className="text-[10.5px] font-medium uppercase tracking-wider text-white/75">
+                Caixa
+              </span>
+              <span
+                className={`text-xs font-semibold font-mono-numbers whitespace-nowrap ${
+                  currentCashBalance >= 0 ? 'text-white' : 'text-rose-200'
+                }`}
+              >
+                {formatCurrency(currentCashBalance)}
+              </span>
+            </button>
+
             <button
               type="button"
               onClick={triggerCalculator}
@@ -375,19 +406,42 @@ export function Header({
       {/* 2. ATMOSPHERIC HERO GREETING & PERIOD/ACTION CONTROLS */}
       <div className="w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-5 sm:pt-3 sm:pb-6">
         <div className="flex flex-col xl:flex-row justify-between items-start xl:items-end gap-4">
-          {/* Left: Live Status Pill + Airy Title + Greeting */}
+          {/* Left: Live Status Pill + Mobile/Tablet Caixa Pill + Airy Title + Greeting */}
           <div className="min-w-0">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/12 border border-white/20 backdrop-blur-md text-[11px] font-medium text-white/90">
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  isDatabaseConnected
-                    ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]'
-                    : 'bg-amber-400'
-                }`}
-              />
-              <span>{isDatabaseConnected ? 'Ao vivo' : 'Cache local'}</span>
-              <span className="text-white/40">•</span>
-              <span className="capitalize">{formatHeaderDate(now)}</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/12 border border-white/20 backdrop-blur-md text-[11px] font-medium text-white/90">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    isDatabaseConnected
+                      ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]'
+                      : 'bg-amber-400'
+                  }`}
+                />
+                <span>{isDatabaseConnected ? 'Ao vivo' : 'Cache local'}</span>
+                <span className="text-white/40">•</span>
+                <span className="capitalize">{formatHeaderDate(now)}</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setCurrentTab('overview')}
+                title="Caixa atual: receitas vencidas/recebidas até hoje menos faturas já pagas"
+                className="inline-flex xl:hidden items-center gap-1.5 px-3 py-1 rounded-full bg-white/16 hover:bg-white/24 border border-white/25 backdrop-blur-md text-[11px] transition-colors cursor-pointer"
+              >
+                <Landmark
+                  className={`w-3 h-3 shrink-0 ${
+                    currentCashBalance >= 0 ? 'text-emerald-300' : 'text-rose-300'
+                  }`}
+                />
+                <span className="text-white/75 font-medium">Caixa:</span>
+                <span
+                  className={`font-semibold font-mono-numbers ${
+                    currentCashBalance >= 0 ? 'text-white' : 'text-rose-200'
+                  }`}
+                >
+                  {formatCurrency(currentCashBalance)}
+                </span>
+              </button>
             </div>
 
             <h1 className="mt-2.5 text-[28px] sm:text-[38px] font-normal tracking-[-0.025em] leading-[1.08] text-white">

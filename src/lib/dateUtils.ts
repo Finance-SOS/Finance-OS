@@ -257,3 +257,137 @@ export function expandAndDeduplicateOccurrences(
     return isWeekly ? !concreteDayKeys.has(lookupKey) : !concreteMonthKeys.has(lookupKey);
   });
 }
+
+function getEarliestStartDate(items: Transaction[], maxEnd: Date): Date | null {
+  let minIso: string | null = null;
+  for (const tx of items) {
+    if (!tx?.date || typeof tx.date !== 'string') continue;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tx.date)) continue;
+    if (!minIso || tx.date < minIso) {
+      minIso = tx.date;
+    }
+  }
+  if (!minIso) return null;
+
+  const [y, m, d] = minIso.split('-').map(Number);
+  if (isNaN(y) || isNaN(m) || isNaN(d)) return null;
+
+  // Guarda contra datas corrompidas muito antigas (ex: ano 0001) limitando a 15 anos antes de maxEnd
+  const safeMinYear = Math.max(1970, maxEnd.getFullYear() - 15);
+  if (y < safeMinYear) {
+    return new Date(safeMinYear, 0, 1, 0, 0, 0, 0);
+  }
+  return new Date(y, m - 1, d, 0, 0, 0, 0);
+}
+
+export interface CarryoverResult {
+  carryover: number;
+  previousIncome: number;
+  previousExpense: number;
+}
+
+/**
+ * Calcula o saldo remanescente dos meses/períodos estritamente anteriores a `periodStart`:
+ * receitas vencidas/recebidas anteriores menos faturas/despesas anteriores.
+ */
+export function calculatePreviousMonthsCarryover(
+  incomes: Transaction[],
+  expenses: Transaction[],
+  periodStart: Date,
+  referenceDateStr?: string
+): CarryoverResult {
+  if (isNaN(periodStart.getTime())) {
+    return { carryover: 0, previousIncome: 0, previousExpense: 0 };
+  }
+
+  const prevEnd = new Date(
+    periodStart.getFullYear(),
+    periodStart.getMonth(),
+    periodStart.getDate() - 1,
+    23,
+    59,
+    59,
+    999
+  );
+  const earliest = getEarliestStartDate([...incomes, ...expenses], prevEnd);
+  if (!earliest || earliest > prevEnd) {
+    return { carryover: 0, previousIncome: 0, previousExpense: 0 };
+  }
+
+  const todayIso = referenceDateStr || getLocalISODate();
+  const prevIncomes = expandAndDeduplicateOccurrences(incomes, earliest, prevEnd);
+  const prevExpenses = expandAndDeduplicateOccurrences(expenses, earliest, prevEnd);
+
+  const previousIncome = Number(
+    prevIncomes
+      .filter((tx) => isIncomeDue(tx, todayIso))
+      .reduce((acc, tx) => acc + (tx.amount || 0), 0)
+      .toFixed(2)
+  );
+
+  const previousExpense = Number(
+    prevExpenses
+      .reduce((acc, tx) => acc + (tx.amount || 0), 0)
+      .toFixed(2)
+  );
+
+  return {
+    carryover: Number((previousIncome - previousExpense).toFixed(2)),
+    previousIncome,
+    previousExpense,
+  };
+}
+
+/**
+ * Calcula o valor real em Caixa hoje:
+ * todas as receitas vencidas ou já marcadas como recebidas até hoje (ou adiantadas como recebidas)
+ * menos todas as faturas/despesas já marcadas como PAGAS (até hoje ou pagas antecipadamente).
+ */
+export function calculateCurrentCashBalance(
+  incomes: Transaction[],
+  expenses: Transaction[],
+  referenceDate: Date = new Date()
+): number {
+  if (incomes.length === 0 && expenses.length === 0) return 0;
+
+  const todayEnd = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate(),
+    23,
+    59,
+    59,
+    999
+  );
+  const todayIso = getLocalISODate(referenceDate);
+  const earliest = getEarliestStartDate([...incomes, ...expenses], todayEnd);
+
+  let totalReceivedIncome = 0;
+  let totalPaidExpense = 0;
+
+  if (earliest && earliest <= todayEnd) {
+    const incomesUpToToday = expandAndDeduplicateOccurrences(incomes, earliest, todayEnd);
+    totalReceivedIncome += incomesUpToToday
+      .filter((tx) => isIncomeDue(tx, todayIso))
+      .reduce((acc, tx) => acc + (tx.amount || 0), 0);
+
+    const expensesUpToToday = expandAndDeduplicateOccurrences(expenses, earliest, todayEnd);
+    totalPaidExpense += expensesUpToToday
+      .filter((tx) => tx.isPaid === true)
+      .reduce((acc, tx) => acc + (tx.amount || 0), 0);
+  }
+
+  // Inclui também lançamentos concretos com data futura que já foram explicitamente pagos/recebidos antecipadamente
+  for (const tx of incomes) {
+    if (tx.date && tx.date > todayIso && tx.isPaid === true) {
+      totalReceivedIncome += tx.amount || 0;
+    }
+  }
+  for (const tx of expenses) {
+    if (tx.date && tx.date > todayIso && tx.isPaid === true) {
+      totalPaidExpense += tx.amount || 0;
+    }
+  }
+
+  return Number((totalReceivedIncome - totalPaidExpense).toFixed(2));
+}

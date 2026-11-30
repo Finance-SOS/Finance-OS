@@ -7,6 +7,8 @@ import {
   expandAndDeduplicateOccurrences,
   getTransactionKey,
   addMonthsToDateString,
+  calculatePreviousMonthsCarryover,
+  calculateCurrentCashBalance,
 } from '../dateUtils';
 import type { Transaction } from '../../types';
 
@@ -180,6 +182,131 @@ describe('dateUtils', () => {
       expect(addMonthsToDateString('2028-01-31', 1)).toBe('2028-02-29');
       expect(addMonthsToDateString('2026-01-31', 3)).toBe('2026-04-30');
       expect(addMonthsToDateString('2026-11-15', 2)).toBe('2027-01-15');
+    });
+  });
+
+  describe('calculatePreviousMonthsCarryover & calculateCurrentCashBalance', () => {
+    it('calcula saldo remanescente acumulado dos meses anteriores (receitas passadas - faturas passadas)', () => {
+      const incomes: Transaction[] = [
+        {
+          id: 'inc-fixed',
+          date: '2026-09-05',
+          description: 'Salário',
+          amount: 5000,
+          category: 'outros',
+          type: 'income',
+          isFixed: true,
+          isPaid: true,
+        },
+      ];
+      const expenses: Transaction[] = [
+        {
+          id: 'exp-sep',
+          date: '2026-09-10',
+          description: 'Aluguel Set',
+          amount: 3500,
+          category: 'moradia',
+          type: 'expense',
+          isPaid: true,
+        },
+        {
+          id: 'exp-oct',
+          date: '2026-10-10',
+          description: 'Aluguel Out',
+          amount: 4000,
+          category: 'moradia',
+          type: 'expense',
+          isPaid: true,
+        },
+        {
+          id: 'exp-nov',
+          date: '2026-11-10',
+          description: 'Aluguel Nov',
+          amount: 3000,
+          category: 'moradia',
+          type: 'expense',
+          isPaid: false,
+        },
+      ];
+
+      // Para Novembro (start = 2026-11-01): Set (+1500) + Out (+1000) = +2500
+      const res = calculatePreviousMonthsCarryover(
+        incomes,
+        expenses,
+        new Date(2026, 10, 1),
+        '2026-11-30'
+      );
+      expect(res.previousIncome).toBe(10000);
+      expect(res.previousExpense).toBe(7500);
+      expect(res.carryover).toBe(2500);
+    });
+
+    it('calcula o Caixa atual com receitas vencidas/recebidas até hoje menos faturas já pagas (incluindo pagas antecipadas)', () => {
+      const incomes: Transaction[] = [
+        {
+          id: 'inc-oct',
+          date: '2026-10-05',
+          description: 'Salário Out',
+          amount: 5000,
+          category: 'outros',
+          type: 'income',
+          isPaid: true,
+        },
+        {
+          id: 'inc-nov',
+          date: '2026-11-05',
+          description: 'Salário Nov',
+          amount: 5000,
+          category: 'outros',
+          type: 'income',
+          isPaid: false, // já venceu em 2026-11-05 (<= 2026-11-20)
+        },
+        {
+          id: 'inc-dec',
+          date: '2026-12-05',
+          description: 'Salário Dez',
+          amount: 5000,
+          category: 'outros',
+          type: 'income',
+          isPaid: false, // futuro e não recebido -> não entra no caixa
+        },
+      ];
+
+      const expenses: Transaction[] = [
+        {
+          id: 'exp-oct-paid',
+          date: '2026-10-15',
+          description: 'Fatura Out Paga',
+          amount: 3000,
+          category: 'moradia',
+          type: 'expense',
+          isPaid: true,
+        },
+        {
+          id: 'exp-nov-unpaid',
+          date: '2026-11-15',
+          description: 'Fatura Nov Aberta',
+          amount: 1500,
+          category: 'lazer',
+          type: 'expense',
+          isPaid: false, // pendente -> não desconta do caixa real
+        },
+        {
+          id: 'exp-dec-prepaid',
+          date: '2026-12-02',
+          description: 'Fatura Dez Paga Antecipada',
+          amount: 500,
+          category: 'moradia',
+          type: 'expense',
+          isPaid: true, // paga antecipadamente -> desconta do caixa real
+        },
+      ];
+
+      // Receitas vencidas até 2026-11-20 = 5000 + 5000 = 10000
+      // Faturas pagas = 3000 + 500 = 3500
+      // Caixa real = 6500
+      const cash = calculateCurrentCashBalance(incomes, expenses, new Date(2026, 10, 20));
+      expect(cash).toBe(6500);
     });
   });
 });

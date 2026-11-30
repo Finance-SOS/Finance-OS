@@ -202,7 +202,10 @@ export default function App() {
     filteredIncomes,
     currentMonthIncome,
     currentMonthExpense,
-    currentMonthBalance,
+    previousMonthsCarryover,
+    dashboardIncomeWithCarryover,
+    dashboardBalanceWithCarryover,
+    currentCashBalance,
     previousMonthsAverageExpense,
   } = useTransactions({
     token,
@@ -485,6 +488,7 @@ export default function App() {
         onToggleNotes={handleToggleNotes}
         onToggleCalculator={handleToggleCalculator}
         notesCount={notesCount}
+        currentCashBalance={currentCashBalance}
       />
 
       <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pb-24 lg:pb-12 flex flex-col gap-5 sm:gap-6 relative z-10">
@@ -503,9 +507,11 @@ export default function App() {
                   <Dashboard
                     transactions={transactions}
                     filteredTransactions={filteredTransactions}
-                    currentMonthIncome={currentMonthIncome}
+                    currentMonthIncome={dashboardIncomeWithCarryover}
+                    baseMonthIncome={currentMonthIncome}
+                    previousMonthsCarryover={previousMonthsCarryover}
                     currentMonthExpense={currentMonthExpense}
-                    currentMonthBalance={currentMonthBalance}
+                    currentMonthBalance={dashboardBalanceWithCarryover}
                     previousMonthsAverageExpense={previousMonthsAverageExpense}
                     selectedMonth={selectedMonth}
                     selectedYear={selectedYear}

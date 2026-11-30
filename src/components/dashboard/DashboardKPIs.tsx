@@ -11,6 +11,8 @@ import {
 
 interface DashboardKPIsProps {
   income: number;
+  baseMonthIncome?: number;
+  previousMonthsCarryover?: number;
   savingsRate: number;
   currentMonthExpense: number;
   previousMonthsAverageExpense: number;
@@ -51,6 +53,8 @@ const SparkBars: React.FC<{ heights: number[]; accentClass?: string }> = ({
 
 export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
   income,
+  baseMonthIncome,
+  previousMonthsCarryover = 0,
   savingsRate,
   currentMonthExpense,
   previousMonthsAverageExpense,
@@ -91,7 +95,9 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
             <span className="w-8 h-8 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
               <Wallet className="w-4 h-4 text-white/95" />
             </span>
-            <span className="text-xs font-medium text-white/80 truncate">Receitas do Período</span>
+            <span className="text-xs font-medium text-white/80 truncate">
+              {previousMonthsCarryover !== 0 ? 'Receitas + Saldo Ant.' : 'Receitas do Período'}
+            </span>
           </div>
 
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/30 text-emerald-100 text-[10.5px] font-semibold font-mono-numbers shrink-0">
@@ -105,7 +111,18 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
             <p className="text-xl sm:text-2xl font-medium tracking-tight font-mono-numbers text-white truncate">
               {formatCurrency(income)}
             </p>
-            <p className="text-[11px] text-white/65 mt-0.5 truncate">entradas vencidas/confirmadas</p>
+            <p
+              className="text-[11px] text-white/70 mt-0.5 truncate font-mono-numbers"
+              title={
+                previousMonthsCarryover !== 0
+                  ? `Receitas do período: ${formatCurrency(baseMonthIncome ?? 0)} | Saldo dos meses anteriores: ${previousMonthsCarryover >= 0 ? '+' : ''}${formatCurrency(previousMonthsCarryover)}`
+                  : undefined
+              }
+            >
+              {previousMonthsCarryover !== 0
+                ? `Mês: ${formatCurrency(baseMonthIncome ?? 0)} · Ant: ${previousMonthsCarryover >= 0 ? '+' : ''}${formatCurrency(previousMonthsCarryover)}`
+                : 'entradas vencidas/confirmadas'}
+            </p>
           </div>
           <SparkBars heights={[38, 45, 52, 48, 60, 58, 72, 68, 82, 90, 96]} accentClass="bg-emerald-300/95" />
         </div>

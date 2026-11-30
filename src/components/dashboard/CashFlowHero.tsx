@@ -5,6 +5,8 @@ import { Plus, ShoppingBag, ArrowDownLeft, ArrowUpRight, Sparkles, Wallet } from
 interface CashFlowHeroProps {
   hasIncome: boolean;
   income: number;
+  baseMonthIncome?: number;
+  previousMonthsCarryover?: number;
   expense: number;
   paidTotal: number;
   pendingTotal: number;
@@ -19,6 +21,8 @@ interface CashFlowHeroProps {
 export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
   hasIncome,
   income,
+  baseMonthIncome,
+  previousMonthsCarryover = 0,
   expense,
   paidTotal,
   pendingTotal,
@@ -96,6 +100,20 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
             {hasIncome ? (netBalance >= 0 ? 'saldo livre' : 'déficit') : 'sem receita lançada'}
           </span>
         </div>
+
+        {previousMonthsCarryover !== 0 && (
+          <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#eef6f7] dark:bg-teal-950/45 text-[11px] font-medium text-[#156773] dark:text-teal-300 font-mono-numbers">
+            <span>Saldo anterior:</span>
+            <strong className="font-semibold">
+              {previousMonthsCarryover >= 0 ? '+' : ''}
+              {formatCurrency(previousMonthsCarryover)}
+            </strong>
+            <span className="text-zinc-400 dark:text-zinc-500">·</span>
+            <span className="text-zinc-500 dark:text-zinc-400">
+              Mês: {formatCurrency(baseMonthIncome ?? 0)}
+            </span>
+          </div>
+        )}
 
         {/* Multi-segment horizontal pill progress bar (Velora "Inpatients" style) */}
         <div className="mt-4 flex items-center gap-1.5 h-3 w-full">

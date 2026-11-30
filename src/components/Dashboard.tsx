@@ -29,6 +29,8 @@ interface DashboardProps {
   transactions: Transaction[];
   filteredTransactions: Transaction[];
   currentMonthIncome?: number;
+  baseMonthIncome?: number;
+  previousMonthsCarryover?: number;
   currentMonthExpense: number;
   currentMonthBalance?: number;
   previousMonthsAverageExpense: number;
@@ -56,6 +58,8 @@ export const Dashboard = React.memo(function Dashboard({
   transactions,
   filteredTransactions,
   currentMonthIncome = 0,
+  baseMonthIncome,
+  previousMonthsCarryover = 0,
   currentMonthExpense,
   currentMonthBalance,
   previousMonthsAverageExpense,
@@ -322,6 +326,8 @@ export const Dashboard = React.memo(function Dashboard({
       <motion.div variants={sectionVariants}>
         <DashboardKPIs
           income={income}
+          baseMonthIncome={baseMonthIncome ?? income}
+          previousMonthsCarryover={previousMonthsCarryover}
           savingsRate={savingsRate}
           currentMonthExpense={currentMonthExpense}
           previousMonthsAverageExpense={previousMonthsAverageExpense}
@@ -369,8 +375,10 @@ export const Dashboard = React.memo(function Dashboard({
       <motion.div variants={sectionVariants} className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
         <div className="lg:col-span-4">
           <CashFlowHero
-            hasIncome={hasIncome}
+            hasIncome={hasIncome || previousMonthsCarryover !== 0}
             income={income}
+            baseMonthIncome={baseMonthIncome ?? income}
+            previousMonthsCarryover={previousMonthsCarryover}
             expense={expense}
             paidTotal={paidTotal}
             pendingTotal={pendingTotal}
