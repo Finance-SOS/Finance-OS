@@ -3,7 +3,7 @@
 
   # Finanças
 
-  **Plataforma fullstack (PWA) de controle financeiro pessoal com design editorial minimalista, sincronização automática entre dispositivos (Desktop ↔ Mobile) e conformidade completa de Segurança & LGPD.**
+  **Plataforma fullstack (PWA) de controle financeiro pessoal com layout Bento Grid em vidro fosco, cabeçalho atmosférico Ocean Teal, sincronização automática entre dispositivos (Desktop ↔ Mobile) e conformidade completa de Segurança & LGPD.**
 
   <p>
     <a href="#novidades-da-v300">Novidades v3.0</a> ·
@@ -18,7 +18,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/versão-3.0.0-1f5c42?style=flat-square" alt="Versão 3.0.0" />
+    <img src="https://img.shields.io/badge/versão-3.0.0-156773?style=flat-square" alt="Versão 3.0.0" />
     <img src="https://img.shields.io/badge/React-19.3-0ea5e9?style=flat-square&logo=react&logoColor=white" alt="React 19" />
     <img src="https://img.shields.io/badge/TypeScript-7.0_(strict)-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript strict" />
     <img src="https://img.shields.io/badge/Tailwind_CSS-v4-38bdf8?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
@@ -33,12 +33,12 @@
 
 ## Visão Geral
 
-O **Finanças** é uma aplicação web fullstack (PWA) projetada para organizar despesas, receitas, compras futuras, metas de economia e notas financeiras com uma interface editorial limpa, rápida e responsiva — sem depender de planilhas complexas.
+O **Finanças** é uma aplicação web fullstack (PWA) projetada para organizar despesas, receitas, compras futuras, metas de economia e notas financeiras com uma interface moderna em Bento Grid, rápida e responsiva — sem depender de planilhas complexas.
 
 O backend compartilha **uma única camada de serviços, validação, criptografia e modelos** (`api/_lib/*`) entre o **servidor Express 5** (desenvolvimento local e deploy Node.js) e as **12 funções serverless na Vercel** (`api/*.ts`), garantindo comportamento idêntico nos dois ambientes.
 
-### Novidades da v3.0.0 (*Editorial*)
-- **Redesign completo com identidade editorial:** nova tipografia (**Instrument Serif** + **DM Sans** + **JetBrains Mono** tabular), paleta quente de papel alabastro (`#f6f4ef`) no tema claro e carvão quente (`#0f0f0e`) no tema escuro, **barra lateral fixa no desktop (`240px`)** com ferramentas integradas e nova tela de login/cadastro minimalista.
+### Novidades da v3.0.0 (*Ocean Teal Bento & Realtime Sync*)
+- **Novo layout Bento Grid atmosférico (estilo Ocean Teal):** cabeçalho *full-width* com degradê verde-petróleo que se funde à superfície clara *ice-mist* (`#eef3f4`) ou *deep ocean slate* (`#0b1317`) no modo escuro, **navegação superior flutuante em pílula translúcida** (com barra inferior otimizada no mobile), botões de ação em pílula, faixa de 4 KPIs em vidro fosco com mini sparklines, medidor radial segmentado e card escuro de atenção — preservando a tela de login minimalista.
 - **Sincronização automática em tempo real entre dispositivos (Desktop ↔ Mobile):** novo endpoint leve `GET /api/sync` + motor [`useRealtimeSync`](src/hooks/useRealtimeSync.ts) que detecta alterações em segundos por impressão digital de cada domínio e atualiza silenciosamente apenas o que mudou — sem recarregar a página e protegido contra conflitos de edição local.
 - **Blindagem completa de Segurança, LGPD, Consumidor e Produção (40 controles):** revogação imediata de `tokenVersion` em todas as rotas, bloqueio persistente contra força bruta no login, criptografia opcional AES-256-GCM por campo sensível, logs seguros sem PII, CSP na Vercel, gestão granular de consentimento e cookies (com opt-in estrito para Google AdSense), exclusão definitiva de conta (`DELETE /api/auth/account`), alteração autenticada de senha, revogação global de sessões, script de backup automatizado e CI de segurança.
 
@@ -46,16 +46,20 @@ O backend compartilha **uma única camada de serviços, validação, criptografi
 
 ## Funcionalidades
 
-### 1. Painel Geral (Dashboard)
-- **Balanço consolidado (`CashFlowHero`):** destaque tipográfico para o saldo líquido do período com detalhamento de receitas, despesas e taxa de poupança.
-- **Indicadores em faixa única (`DashboardKPIs`):** total de faturas com comparativo sobre a média trimestral, valores em aberto, liquidados e desvio, com navegação direta filtrada e acessível via teclado.
-- **Alertas acionáveis:**
-  - `UpcomingBillsAlert`: destaca faturas vencidas, vencendo hoje ou nos próximos dias (antecedência configurável), com quitação em 1 clique.
-  - `UpcomingIncomesAlert`: lista receitas vencidas aguardando confirmação de recebimento.
-- **Gráficos e resumos:** rosca de despesas por categoria com filtro clicável e barras semestrais comparando receitas e faturas (`DashboardCharts`), tetos orçamentários (`BudgetMonitoringWidget`), top 5 maiores despesas (`TopExpensesCard`), saldo por conta (`AccountsBalanceCard`) e gestão de pastas (`FoldersSummaryCard`).
+### 1. Painel Geral (Dashboard em Bento Grid)
+- **Faixa de 4 KPIs em vidro fosco (`DashboardKPIs`):** receitas do período com margem livre, total em faturas com comparativo sobre a média trimestral, percentual de faturas quitadas e contador de pendências/atrasadas — cada card com mini gráfico de barras (*sparkline*) e clique direto para a visão filtrada.
+- **Bento Superior (`VeloraTopBento` em `DashboardCharts`):**
+  - **Despesas por Categoria:** gráfico interativo em hastes/pontos com destaque do pico e tooltip escuro em pílula (alternável para gráfico de rosca) + chips clicáveis para filtro imediato.
+  - **Execução & Orçamento:** medidor semicircular **radial segmentado** alternável entre quitação de faturas do mês e uso do teto orçamentário, com resumo de pago, saldo e em aberto.
+  - **Central de Atenção (card escuro de destaque):** visão ao vivo de faturas pagas, contas vencidas/tetos excedidos, barras de comprometimento da renda e taxa de quitação, além de atalho rápido para pendências.
+- **Bento Inferior:**
+  - **Fluxo de Caixa (`CashFlowHero`):** saldo líquido do período com barra horizontal multissegmentada (pago, pendente e livre) e micro-indicadores de entradas, saídas e taxa de poupança.
+  - **Maiores Faturas & Composição (`TopExpensesCard`):** 3 blocos em tons pastel contando faturas **Fixas**, **Parceladas** e **Avulsas**, seguidos da lista rápida das maiores despesas com alternância de status (paga/aberta) em 1 clique.
+  - **Evolução Semestral (`SemesterFlowCard`):** barras duplas arredondadas comparando receitas e faturas dos últimos 6 meses com média mensal trimestral.
+- **Alertas e Blocos Detalhados:** vencimentos próximos/atrasados com troca rápida de dia e quitação (`UpcomingBillsAlert`), receitas vencidas aguardando confirmação (`UpcomingIncomesAlert`), monitoramento de tetos por categoria (`BudgetMonitoringWidget`), movimentação por conta (`AccountsBalanceCard`) e gestão de pastas (`FoldersSummaryCard`).
 
 ### 2. Faturas, Receitas, Compras Futuras & Metas
-- **Faturas (`TransactionsTable`):** gastos à vista, fixos (semanal/mensal/anual) e parcelados até 240x com projeção virtual $O(N)$, ações em lote (`/api/transactions/bulk`), anexos comprimidos com visualização segura via `Blob` URL, impressão/PDF e exportação CSV protegida contra *CSV Formula Injection*.
+- **Faturas (`TransactionsTable`):** gastos à vista, fixos (semanal/mensal/anual) e parcelados até 240x com projeção virtual `O(N)` e deduplicação de ocorrências concretas, ações em lote (`/api/transactions/bulk`), anexos comprimidos com visualização segura via `Blob` URL, impressão/PDF e exportação CSV protegida contra *CSV Formula Injection*.
 - **Receitas (`IncomesTable`):** coleção separada (`incomes`), regra de vencimento (`isIncomeDue`), status (*Recebido*, *A Receber*, *A Vencer*), edição inline e ações em lote (`/api/incomes/bulk`).
 - **Compras Futuras (`FuturePurchases`):** simulador de impacto nos próximos 6 ou 12 meses com alerta de comprometimento >85% e conversão em fatura real em 1 clique.
 - **Metas de Economia (`SavingsGoals`):** 6 desafios prontos (52 Semanas, 100 Envelopes, Reserva R$ 5.000, etc.) + criador personalizado (2 a 365 depósitos com precisão em centavos) e sorteio do próximo bloco.
@@ -63,7 +67,7 @@ O backend compartilha **uma única camada de serviços, validação, criptografi
 ### 3. Sincronização Multi-Dispositivo & Personalização
 - **Sync automático entre computador e celular:** alterações em faturas, receitas, pastas, categorias, contas, orçamentos, preferências, notas, compras futuras, metas e perfil propagam-se automaticamente via `GET /api/sync` (polling leve a cada 10s com aba visível + checagem imediata em `focus`, `visibilitychange` e `online` + `keepalive` ao sair).
 - **Salvamento automático em Configurações:** zero botões manuais de "Salvar" — todas as alterações sincronizam em segundo plano com indicador de status em tempo real e retry automático.
-- **Paleta livre de Cor de Acento (`accentPalette.ts`):** 5 presets editoriais (*Verde Floresta*, *Esmeralda*, *Azul Petróleo*, *Bordô*, *Ocre Dourado*), 20 cores curadas e seletor HEX livre (`#RRGGBB`) gerando dinamicamente os 11 tons (`--accent-50` a `--accent-950`) sem FOUC via [`public/theme-init.js`](public/theme-init.js).
+- **Paleta livre de Cor de Acento (`accentPalette.ts`):** 5 presets (*Ocean Teal*, *Esmeralda*, *Azul Petróleo*, *Bordô*, *Ocre Dourado*), 20 cores curadas e seletor HEX livre (`#RRGGBB`) gerando dinamicamente os 11 tons (`--accent-50` a `--accent-950`) e adaptando o cabeçalho atmosférico sem FOUC via [`public/theme-init.js`](public/theme-init.js).
 - **Resiliência PWA:** `lazyWithRetry` + `ErrorBoundary` + [`chunkRecovery.ts`](src/lib/chunkRecovery.ts) para recuperação automática após novos deploys e estratégia `NetworkFirst` no Service Worker.
 
 ---
@@ -84,7 +88,7 @@ O projeto implementa e documenta **40 controles** cobrindo Segurança, LGPD, Dir
 ```mermaid
 flowchart TB
     subgraph Frontend["Frontend (React 19 + TypeScript strict + Vite 8 + PWA)"]
-        App["App.tsx (Sidebar Shell · lazyWithRetry · ErrorBoundary)"]
+        App["App.tsx (Hero Atmosférico + Top Pill Nav · lazyWithRetry · ErrorBoundary)"]
         Sync["useRealtimeSync (GET /api/sync diferencial Desktop ↔ Mobile)"]
         Views["Dashboard · Faturas · Receitas · Compras · Metas · Configurações"]
         Legal["Páginas Públicas (/sobre · /privacidade · /cookies · /termos) + Consentimento"]
@@ -168,11 +172,11 @@ Financas/
 ├── scripts/                             # backupDatabase.ts, exportAllToDB.ts, exportCategoriesToDB.ts
 ├── src/
 │   ├── components/
-│   │   ├── dashboard/                   # CashFlowHero, DashboardKPIs, DashboardCharts, etc.
+│   │   ├── dashboard/                   # DashboardKPIs (Glass), VeloraTopBento, SemesterFlowCard, CashFlowHero, etc.
 │   │   ├── settings/                    # Abas: Perfil, Aparência, Categorias, Contas, Orçamentos, Segurança, Dados
 │   │   ├── tables/                      # DeleteConfirmModal, FolderAssignModal, TablePagination
-│   │   ├── ui/                          # AdSlot, CookieConsentBanner, CustomSelect, ErrorBoundary
-│   │   └── *.tsx                        # Auth, Header (Sidebar), Dashboard, PublicLegalPage, etc.
+│   │   ├── ui/                          # AdSlot, CookieConsentBanner, CustomSelect (default/glass), ErrorBoundary
+│   │   └── *.tsx                        # Auth, Header (Top Pill Nav + Hero), Dashboard, PublicLegalPage, etc.
 │   ├── hooks/                           # useTransactions, useRealtimeSync, useMediaQuery
 │   ├── lib/                             # consent, sync, accentPalette, settings, session, safeLinks, etc.
 │   ├── App.tsx · index.css · main.tsx · types.ts
