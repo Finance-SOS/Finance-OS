@@ -272,7 +272,15 @@ export default function App() {
         return;
       }
       localStorage.setItem('token', token);
-      fetch('/api/auth/verify', { headers: { Authorization: `Bearer ${token}` } })
+      const verifyAuth = async () => {
+        let res = await fetch('/api/auth/verify', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+        if (res.status === 503) {
+          await new Promise((resolve) => setTimeout(resolve, 650));
+          res = await fetch('/api/auth/verify', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+        }
+        return res;
+      };
+      verifyAuth()
         .then((res) => {
           if (res.status === 401 || res.status === 403 || res.status === 404) {
             const authErr = new Error('Invalid token') as Error & { isAuthError?: boolean };

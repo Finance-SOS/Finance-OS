@@ -169,11 +169,19 @@ export function useTransactions({
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    const response = await fetch(input, {
-      cache: 'no-store',
-      ...init,
-      headers,
-    });
+    const doFetch = () =>
+      fetch(input, {
+        cache: 'no-store',
+        ...init,
+        headers,
+      });
+
+    let response = await doFetch();
+    // 503 indica falha transitória antes de qualquer escrita (cold start / reconexão do MongoDB): tenta 1x novamente
+    if (response.status === 503) {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      response = await doFetch();
+    }
 
     if (response.status === 401 || response.status === 403) {
       onSessionExpiredRef.current();
@@ -207,14 +215,19 @@ export function useTransactions({
       const incKey = getUserScopedStorageKey('cached_incomes');
       const authHeaders = { Authorization: `Bearer ${token}` };
 
+      const fetchWith503Retry = async (url: string) => {
+        let res = await fetch(url, { headers: authHeaders, cache: 'no-store' });
+        if (res.status === 503) {
+          await new Promise((resolve) => setTimeout(resolve, 600));
+          res = await fetch(url, { headers: authHeaders, cache: 'no-store' });
+        }
+        return res;
+      };
+
       try {
         const [incRes, txRes] = await Promise.all([
-          shouldFetchIncomes
-            ? fetch('/api/incomes', { headers: authHeaders, cache: 'no-store' })
-            : Promise.resolve(null),
-          shouldFetchExpenses
-            ? fetch('/api/transactions', { headers: authHeaders, cache: 'no-store' })
-            : Promise.resolve(null),
+          shouldFetchIncomes ? fetchWith503Retry('/api/incomes') : Promise.resolve(null),
+          shouldFetchExpenses ? fetchWith503Retry('/api/transactions') : Promise.resolve(null),
         ]);
 
         if (

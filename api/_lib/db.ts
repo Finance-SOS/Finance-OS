@@ -16,8 +16,13 @@ const globalWithMongoose = globalThis as typeof globalThis & {
   mongoosePromise?: Promise<typeof mongoose | null> | null;
 };
 
-let cachedPromise: Promise<typeof mongoose | null> | null =
-  globalWithMongoose.mongoosePromise || null;
+function getInFlightPromise(): Promise<typeof mongoose | null> | null {
+  return globalWithMongoose.mongoosePromise || null;
+}
+
+function setInFlightPromise(p: Promise<typeof mongoose | null> | null): void {
+  globalWithMongoose.mongoosePromise = p;
+}
 
 export function getMongoUri(): string {
   loadEnvOnce();
@@ -27,6 +32,40 @@ export function getMongoUri(): string {
     process.env.MONGODB_CONNECTION_STRING ||
     ''
   ).trim();
+}
+
+function buildConnectOptions(): mongoose.ConnectOptions {
+  const isServerless = process.env.VERCEL === '1';
+  return {
+    maxPoolSize: isServerless ? 5 : 20,
+    minPoolSize: isServerless ? 0 : 2,
+    serverSelectionTimeoutMS: 10000,
+    connectTimeoutMS: 10000,
+    socketTimeoutMS: 45000,
+    maxIdleTimeMS: isServerless ? 25000 : 60000,
+    family: 4,
+    compressors: ['zlib'],
+  };
+}
+
+async function attemptSingleConnect(uri: string): Promise<typeof mongoose | null> {
+  // Se o socket ficou travado em estado intermediário de desconexão, limpa antes de reconectar
+  if (Number(mongoose.connection.readyState) === 3) {
+    await mongoose.disconnect().catch(() => {});
+  }
+
+  try {
+    const m = await mongoose.connect(uri, buildConnectOptions());
+    if (Number(mongoose.connection.readyState) === 1) {
+      console.log('✅ Connected to MongoDB');
+      return m;
+    }
+    return null;
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error('❌ Failed to connect to MongoDB:', msg);
+    return null;
+  }
 }
 
 export async function connectDB(): Promise<boolean> {
@@ -40,48 +79,35 @@ export async function connectDB(): Promise<boolean> {
     return false;
   }
 
-  // Só recria a promessa se não houver nenhuma conexão em andamento
-  if (!cachedPromise) {
-    const isServerless = process.env.VERCEL === '1';
-    const opts: mongoose.ConnectOptions = {
-      maxPoolSize: isServerless ? 5 : 20,
-      minPoolSize: isServerless ? 0 : 2,
-      serverSelectionTimeoutMS: 5000,
-      socketTimeoutMS: 45000,
-      family: 4,
-      compressors: ['zlib'],
-    };
+  let inFlight = getInFlightPromise();
 
-    const connectAttempt = mongoose
-      .connect(uri, opts)
-      .then((m) => {
-        console.log('✅ Connected to MongoDB');
-        return m;
-      })
-      .catch((err) => {
-        if (cachedPromise === connectAttempt) {
-          cachedPromise = null;
-          globalWithMongoose.mongoosePromise = null;
-        }
-        console.error('❌ Failed to connect to MongoDB:', err?.message || err);
-        return null;
-      });
+  // Só reutiliza promessa se houver uma conexão realmente em andamento (nunca promessa resolvida antiga)
+  if (!inFlight) {
+    const connectAttempt = (async (): Promise<typeof mongoose | null> => {
+      const first = await attemptSingleConnect(uri);
+      if (first && Number(mongoose.connection.readyState) === 1) {
+        return first;
+      }
 
-    cachedPromise = connectAttempt;
-    globalWithMongoose.mongoosePromise = connectAttempt;
+      // Retry automático 1x após falha transitória (ex: container recém-acordado / socket ocioso reciclado pelo Atlas)
+      await mongoose.disconnect().catch(() => {});
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      return attemptSingleConnect(uri);
+    })().finally(() => {
+      // Limpa sempre ao finalizar para que desconexões futuras reconectem já na 1ª tentativa
+      if (getInFlightPromise() === connectAttempt) {
+        setInFlightPromise(null);
+      }
+    });
+
+    inFlight = connectAttempt;
+    setInFlightPromise(connectAttempt);
   }
 
   try {
-    const conn = await cachedPromise;
-    const isConnected = Boolean(conn && Number(mongoose.connection.readyState) === 1);
-    if (!isConnected) {
-      cachedPromise = null;
-      globalWithMongoose.mongoosePromise = null;
-    }
-    return isConnected;
+    const conn = await inFlight;
+    return Boolean(conn && Number(mongoose.connection.readyState) === 1);
   } catch {
-    cachedPromise = null;
-    globalWithMongoose.mongoosePromise = null;
     return false;
   }
 }
