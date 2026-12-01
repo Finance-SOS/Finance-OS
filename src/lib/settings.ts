@@ -221,6 +221,20 @@ export function isSettingDirty(table: DirtyTable): boolean {
 }
 
 /**
+ * Limpa apenas os caches em memória para forçar releitura do localStorage
+ * sem cancelar timers de sincronização pendentes nem zerar o status de sync.
+ */
+function clearSettingsMemoryCache(): void {
+  cachedCategories = null;
+  cachedAccounts = null;
+  cachedBudgets = null;
+  cachedPreferences = null;
+  categoryLabelMap.clear();
+  categoryColorMap.clear();
+  accountLabelMap.clear();
+}
+
+/**
  * Invalida todos os caches em memória e cancela timers pendentes de sincronização
  * para evitar vazamento ou envio com token de outra sessão após logout/troca de usuário.
  */
@@ -252,13 +266,7 @@ export function invalidateSettingsCache(): void {
   inFlightSyncCount = 0;
   lastSyncedTimestamp = null;
   lastSyncError = null;
-  cachedCategories = null;
-  cachedAccounts = null;
-  cachedBudgets = null;
-  cachedPreferences = null;
-  categoryLabelMap.clear();
-  categoryColorMap.clear();
-  accountLabelMap.clear();
+  clearSettingsMemoryCache();
   emitSyncStatus();
 }
 
@@ -443,7 +451,12 @@ export function useSettings() {
   const [accounts, setAccounts] = useState<CustomAccount[]>(() => getAccounts());
 
   useEffect(() => {
-    const syncSettings = () => {
+    const syncLocalSettings = () => {
+      clearSettingsMemoryCache();
+      setCategories(getCategories());
+      setAccounts(getAccounts());
+    };
+    const syncOnSessionChange = () => {
       invalidateSettingsCache();
       setCategories(getCategories());
       setAccounts(getAccounts());
@@ -452,14 +465,14 @@ export function useSettings() {
       if (e.key && !SETTINGS_STORAGE_PREFIXES.some((prefix) => e.key!.startsWith(prefix))) {
         return;
       }
-      syncSettings();
+      syncLocalSettings();
     };
-    window.addEventListener('settings-updated', syncSettings);
-    window.addEventListener('session-updated', syncSettings);
+    window.addEventListener('settings-updated', syncLocalSettings);
+    window.addEventListener('session-updated', syncOnSessionChange);
     window.addEventListener('storage', handleStorage);
     return () => {
-      window.removeEventListener('settings-updated', syncSettings);
-      window.removeEventListener('session-updated', syncSettings);
+      window.removeEventListener('settings-updated', syncLocalSettings);
+      window.removeEventListener('session-updated', syncOnSessionChange);
       window.removeEventListener('storage', handleStorage);
     };
   }, []);
@@ -1526,7 +1539,7 @@ export async function updateUserProfile(
     }
 
     clearSettingDirty('profile', requestStartTs);
-    if (data.user) {
+    if (data.user && !isSettingDirty('profile')) {
       localStorage.setItem('user_data', JSON.stringify(data.user));
       window.dispatchEvent(new CustomEvent('user-profile-updated', { detail: data.user }));
     }

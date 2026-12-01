@@ -94,7 +94,7 @@ const SegmentedArcGauge: React.FC<SegmentedArcGaugeProps> = ({
 
       <div className="absolute bottom-2 inset-x-0 flex flex-col items-center text-center pointer-events-none">
         <span className="text-3xl sm:text-[34px] font-semibold font-mono-numbers tracking-tight text-zinc-900 dark:text-white leading-none">
-          {Math.round(clamped)}%
+          {Math.round(Math.max(0, percentage))}%
         </span>
         <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mt-1">
           {label}

@@ -107,6 +107,10 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
     } catch (err) {
       console.error('Falha ao processar foto de perfil:', err);
       setErrorMessage('Erro ao processar imagem. Tente uma foto diferente.');
+    } finally {
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     }
   };
 

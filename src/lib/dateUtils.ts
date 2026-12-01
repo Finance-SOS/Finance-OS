@@ -60,6 +60,34 @@ export function getDayFromDateString(dateStr: string): number {
   return isNaN(d) ? 1 : d;
 }
 
+/**
+ * Determina se o usuário realmente alterou o dia de vencimento de uma ocorrência virtual
+ * (tratando corretamente recorrências semanais e dias de fim de mês ajustados, ex: dia 31 → 28 em fev).
+ */
+export function didVirtualOccurrenceDayChange(
+  originalDate: string,
+  occurrenceDate: string,
+  recurrence?: string
+): boolean {
+  if (!originalDate || !occurrenceDate || originalDate === occurrenceDate) return false;
+
+  if (recurrence === 'semanal') {
+    const oParts = originalDate.split('-').map(Number);
+    const nParts = occurrenceDate.split('-').map(Number);
+    if (oParts.length < 3 || nParts.length < 3 || oParts.some(isNaN) || nParts.some(isNaN)) {
+      return false;
+    }
+    const origNoon = new Date(oParts[0], oParts[1] - 1, oParts[2], 12, 0, 0);
+    const nextNoon = new Date(nParts[0], nParts[1] - 1, nParts[2], 12, 0, 0);
+    const diffDays = Math.round((nextNoon.getTime() - origNoon.getTime()) / (1000 * 60 * 60 * 24));
+    return diffDays % 7 !== 0;
+  }
+
+  const origDay = getDayFromDateString(originalDate);
+  const expectedDateInMonth = setDayInDateString(occurrenceDate, origDay);
+  return occurrenceDate !== expectedDateInMonth;
+}
+
 export function getOccurrences(tx: Transaction, start: Date, end: Date): Transaction[] {
   if (!tx || !tx.date || typeof tx.date !== 'string') return [];
   if (isNaN(start.getTime()) || isNaN(end.getTime())) return [];
@@ -380,7 +408,7 @@ export function calculateCurrentCashBalance(
   // Despesas futuras já marcadas como pagas antecipadamente saem do caixa real hoje
   // (Receitas futuras nunca são contabilizadas antes da data de vencimento)
   for (const tx of expenses) {
-    if (tx.date && tx.date > todayIso && tx.isPaid === true) {
+    if (tx.type !== 'income' && tx.date && tx.date > todayIso && tx.isPaid === true) {
       totalPaidExpense += tx.amount || 0;
     }
   }

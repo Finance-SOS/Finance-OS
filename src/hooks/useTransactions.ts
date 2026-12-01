@@ -4,6 +4,7 @@ import {
   expandAndDeduplicateOccurrences,
   setDayInDateString,
   getDayFromDateString,
+  didVirtualOccurrenceDayChange,
   isIncomeDue,
   getTransactionKey,
   calculatePreviousMonthsCarryover,
@@ -143,6 +144,16 @@ export function useTransactions({
   incomesRef.current = incomes;
   const inFlightMutationsRef = useRef(0);
   const autoPaidTodayKeysRef = useRef<Set<string>>(new Set());
+  const isMountedRef = useRef(true);
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     autoPaidTodayKeysRef.current.clear();
@@ -483,9 +494,12 @@ export function useTransactions({
       let payloadTx: Transaction = { ...updatedTx };
 
       if (payloadTx.originalDate && payloadTx.originalDate !== payloadTx.date) {
-        const origDay = getDayFromDateString(payloadTx.originalDate);
         const newDay = getDayFromDateString(payloadTx.date);
-        const dayChanged = origDay !== newDay;
+        const dayChanged = didVirtualOccurrenceDayChange(
+          payloadTx.originalDate,
+          payloadTx.date,
+          payloadTx.recurrence
+        );
 
         if (!dayChanged) {
           const parentSeriesId = isSeriesId(payloadTx.recurrence) ? payloadTx.recurrence : payloadTx.id;
@@ -495,8 +509,6 @@ export function useTransactions({
             ...rest,
             type: isIncome ? 'income' : 'expense',
             id: generateClientId('tx'),
-            isFixed: false,
-            totalInstallments: undefined,
             recurrence: parentSeriesId,
           };
 
@@ -526,12 +538,15 @@ export function useTransactions({
           return false;
         }
 
-        // Quando o dia de vencimento mudou na projeção virtual, atualiza o dia na base preservando o isPaid editado
+        // Quando o dia de vencimento mudou na projeção virtual, atualiza o dia na base preservando o isPaid original da base
+        const existingList = isIncome ? incomesRef.current : expensesRef.current;
+        const baseTx = existingList.find((t) => t.id === txId);
         const { originalDate, originalCurrentInstallment, ...rest } = payloadTx;
         payloadTx = {
           ...rest,
           date: setDayInDateString(originalDate, newDay),
-          currentInstallment: originalCurrentInstallment || payloadTx.currentInstallment,
+          currentInstallment: originalCurrentInstallment || baseTx?.currentInstallment || payloadTx.currentInstallment,
+          isPaid: baseTx ? baseTx.isPaid : rest.isPaid,
         };
       }
 
@@ -598,20 +613,24 @@ export function useTransactions({
       autoPaidTodayKeysRef.current.add(`${getTransactionKey(occ)}|${occ.date}`);
     });
 
-    let cancelled = false;
-    (async () => {
+    const activeToken = token;
+    void (async () => {
       const succeeded: Transaction[] = [];
       for (const occ of pendingToAutoPay) {
-        if (cancelled) break;
+        const key = `${getTransactionKey(occ)}|${occ.date}`;
+        if (!isMountedRef.current || tokenRef.current !== activeToken) {
+          autoPaidTodayKeysRef.current.delete(key);
+          continue;
+        }
         const ok = await handleUpdateTransaction({ ...occ, isPaid: true }, { silent: true });
         if (ok) {
           succeeded.push(occ);
         } else {
-          autoPaidTodayKeysRef.current.delete(`${getTransactionKey(occ)}|${occ.date}`);
+          autoPaidTodayKeysRef.current.delete(key);
         }
       }
 
-      if (!cancelled && succeeded.length > 0) {
+      if (isMountedRef.current && tokenRef.current === activeToken && succeeded.length > 0) {
         if (succeeded.length === 1) {
           showToastRef.current(
             `Receita "${succeeded[0].description}" vence hoje e foi marcada como paga!`,
@@ -625,10 +644,6 @@ export function useTransactions({
         }
       }
     })();
-
-    return () => {
-      cancelled = true;
-    };
   }, [incomes, isLoading, token, handleUpdateTransaction]);
 
   const handleDuplicateTransaction = useCallback(async (tx: Transaction) => {

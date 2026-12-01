@@ -3,6 +3,7 @@ import {
   isIncomeDue,
   setDayInDateString,
   getDayFromDateString,
+  didVirtualOccurrenceDayChange,
   getOccurrences,
   expandAndDeduplicateOccurrences,
   getTransactionKey,
@@ -404,6 +405,69 @@ describe('dateUtils', () => {
       expect(upcomingIncomes[1].id).toBe('inc-next-month');
       expect(upcomingIncomes[1].urgency).toBe('soon');
       expect(upcomingIncomes[1].diffDays).toBe(2);
+    });
+  });
+
+  describe('didVirtualOccurrenceDayChange & concrete sibling metadata', () => {
+    it('não trata ajuste automático de fim de mês (31 → 28/29/30) como alteração de dia', () => {
+      expect(didVirtualOccurrenceDayChange('2026-01-31', '2026-02-28', 'mensal')).toBe(false);
+      expect(didVirtualOccurrenceDayChange('2028-01-31', '2028-02-29', 'mensal')).toBe(false);
+      expect(didVirtualOccurrenceDayChange('2026-01-31', '2026-04-30', 'mensal')).toBe(false);
+      expect(didVirtualOccurrenceDayChange('2026-01-31', '2026-02-15', 'mensal')).toBe(true);
+    });
+
+    it('não trata próxima semana de recorrência semanal como alteração de dia', () => {
+      expect(didVirtualOccurrenceDayChange('2026-12-01', '2026-12-08', 'semanal')).toBe(false);
+      expect(didVirtualOccurrenceDayChange('2026-12-01', '2026-12-22', 'semanal')).toBe(false);
+      expect(didVirtualOccurrenceDayChange('2026-12-01', '2026-12-09', 'semanal')).toBe(true);
+    });
+
+    it('preserva isFixed/totalInstallments em ocorrência concreta sem duplicar ou re-expandir série', () => {
+      const parentInst: Transaction = {
+        id: '65f0a1b2c3d4e5f6a7b8c9d0',
+        date: '2026-10-10',
+        description: 'Celular',
+        amount: 400,
+        totalAmount: 1200,
+        currentInstallment: 1,
+        totalInstallments: 3,
+        category: 'tecnologia',
+        type: 'expense',
+        isPaid: true,
+      };
+      const paidNovConcrete: Transaction = {
+        id: '65f0a1b2c3d4e5f6a7b8c9d1',
+        date: '2026-11-10',
+        description: 'Celular',
+        amount: 400,
+        totalAmount: 1200,
+        currentInstallment: 2,
+        totalInstallments: 3,
+        category: 'tecnologia',
+        type: 'expense',
+        recurrence: '65f0a1b2c3d4e5f6a7b8c9d0',
+        isPaid: true,
+      };
+
+      const nov = expandAndDeduplicateOccurrences(
+        [parentInst, paidNovConcrete],
+        new Date(2026, 10, 1),
+        new Date(2026, 10, 30)
+      );
+      expect(nov).toHaveLength(1);
+      expect(nov[0].id).toBe('65f0a1b2c3d4e5f6a7b8c9d1');
+      expect(nov[0].totalInstallments).toBe(3);
+      expect(nov[0].currentInstallment).toBe(2);
+      expect(nov[0].isPaid).toBe(true);
+
+      // Dezembro deve ter apenas a parcela 3 projetada do pai (o filho de novembro NÃO deve re-expandir)
+      const dec = expandAndDeduplicateOccurrences(
+        [parentInst, paidNovConcrete],
+        new Date(2026, 11, 1),
+        new Date(2026, 11, 31)
+      );
+      expect(dec).toHaveLength(1);
+      expect(dec[0].currentInstallment).toBe(3);
     });
   });
 });
