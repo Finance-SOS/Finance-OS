@@ -1544,7 +1544,7 @@ export function IncomesTable({
                                 title={tx.isPaid ? 'Clique para desmarcar (tornar a receber)' : 'Clique para marcar como recebido'}
                                 className={`group/status inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider border backdrop-blur-md transition-all cursor-pointer select-none shadow-xs hover:scale-105 active:scale-95 ${
                                   !due
-                                    ? 'text-sky-700 bg-sky-500/15 dark:text-sky-300 dark:bg-sky-500/20 border-sky-500/30 hover:bg-sky-500/20'
+                                    ? 'text-sky-700 bg-sky-500/15 dark:text-sky-300 dark:bg-sky-500/20 border-sky-500/30 hover:bg-emerald-500/20 hover:text-emerald-800 dark:hover:text-emerald-200 hover:border-emerald-500/40'
                                     : tx.isPaid
                                       ? 'text-emerald-700 bg-emerald-500/15 dark:text-emerald-300 dark:bg-emerald-500/20 border-emerald-500/30 hover:bg-amber-500/20 hover:text-amber-800 dark:hover:text-amber-200 hover:border-amber-500/40'
                                       : 'text-amber-700 bg-amber-500/15 dark:text-amber-300 dark:bg-amber-500/20 border-amber-500/30 hover:bg-emerald-500/20 hover:text-emerald-800 dark:hover:text-emerald-200 hover:border-emerald-500/40'
@@ -1552,8 +1552,10 @@ export function IncomesTable({
                               >
                                 {!due ? (
                                   <>
-                                    <Clock className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
-                                    <span>A Vencer</span>
+                                    <Clock className="w-3.5 h-3.5 group-hover/status:hidden text-sky-600 dark:text-sky-400" />
+                                    <CheckCircle2 className="w-3.5 h-3.5 hidden group-hover/status:inline-block text-emerald-600 dark:text-emerald-400" />
+                                    <span className="group-hover/status:hidden">A Vencer</span>
+                                    <span className="hidden group-hover/status:inline">Receber</span>
                                   </>
                                 ) : tx.isPaid ? (
                                   <>

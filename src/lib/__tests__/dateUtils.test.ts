@@ -57,8 +57,8 @@ describe('dateUtils', () => {
       expect(isIncomeDue({ ...baseIncome, date: '2026-11-10' }, '2026-11-23')).toBe(true);
     });
 
-    it('retorna false quando a data de vencimento é futura, mesmo se marcada como isPaid=true', () => {
-      expect(isIncomeDue({ ...baseIncome, date: '2026-11-30', isPaid: true }, '2026-11-23')).toBe(false);
+    it('retorna true quando a receita futura é marcada manualmente como recebida (isPaid=true)', () => {
+      expect(isIncomeDue({ ...baseIncome, date: '2026-11-30', isPaid: true }, '2026-11-23')).toBe(true);
     });
   });
 
@@ -265,13 +265,22 @@ describe('dateUtils', () => {
           isPaid: false, // já venceu em 2026-11-05 (<= 2026-11-20)
         },
         {
-          id: 'inc-dec',
+          id: 'inc-dec-unpaid',
           date: '2026-12-05',
           description: 'Salário Dez',
           amount: 5000,
           category: 'outros',
           type: 'income',
-          isPaid: true, // futuro -> mesmo marcada como isPaid, só contabiliza no vencimento
+          isPaid: false, // futuro e ainda não recebido -> não contabiliza antes do vencimento
+        },
+        {
+          id: 'inc-dec-early',
+          date: '2026-12-03',
+          description: 'Freela Recebido Antecipado',
+          amount: 300,
+          category: 'outros',
+          type: 'income',
+          isPaid: true, // futuro, mas marcado manualmente como recebido -> entra no caixa
         },
       ];
 
@@ -305,11 +314,11 @@ describe('dateUtils', () => {
         },
       ];
 
-      // Receitas vencidas até 2026-11-20 = 5000 + 5000 = 10000
+      // Receitas vencidas até 2026-11-20 (5000 + 5000) + recebida antecipadamente (300) = 10300
       // Faturas pagas = 3000 + 500 = 3500
-      // Caixa real = 6500
+      // Caixa real = 6800
       const cash = calculateCurrentCashBalance(incomes, expenses, new Date(2026, 10, 20));
-      expect(cash).toBe(6500);
+      expect(cash).toBe(6800);
     });
   });
 

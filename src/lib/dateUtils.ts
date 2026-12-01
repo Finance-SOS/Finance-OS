@@ -10,13 +10,15 @@ export function getTransactionKey(tx: Pick<Transaction, 'id' | 'date' | 'origina
 }
 
 /**
- * Retorna true somente quando a receita atingiu sua data de vencimento/recebimento
- * (sua data é hoje ou anterior: tx.date <= today).
- * Receitas com data futura não são contabilizadas antes do vencimento.
+ * Retorna true quando a receita já pode ser contabilizada no saldo/caixa:
+ * - Foi marcada explicitamente como recebida/paga (`tx.isPaid === true`), inclusive antecipadamente; OU
+ * - Atingiu sua data de vencimento/recebimento (`tx.date <= today`).
+ * Receitas futuras ainda não recebidas (`tx.date > today && !tx.isPaid`) retornam false.
  * Transações que não são receitas retornam false.
  */
 export function isIncomeDue(tx: Transaction, referenceDateStr?: string): boolean {
   if (!tx || tx.type !== 'income') return false;
+  if (tx.isPaid === true) return true;
   const today = referenceDateStr || getLocalISODate();
   if (!tx.date) return false;
   return tx.date <= today;
@@ -368,7 +370,7 @@ export function calculatePreviousMonthsCarryover(
 
 /**
  * Calcula o valor real em Caixa hoje:
- * todas as receitas que já atingiram a data de vencimento até hoje (`tx.date <= today`)
+ * todas as receitas vencidas até hoje (`tx.date <= today`) ou marcadas como recebidas antecipadamente (`isPaid === true`)
  * menos todas as faturas/despesas já marcadas como PAGAS (até hoje ou pagas antecipadamente).
  */
 export function calculateCurrentCashBalance(
@@ -405,8 +407,14 @@ export function calculateCurrentCashBalance(
       .reduce((acc, tx) => acc + (tx.amount || 0), 0);
   }
 
+  // Receitas futuras já marcadas explicitamente como recebidas antecipadamente entram no caixa real hoje
+  for (const tx of incomes) {
+    if (tx.type === 'income' && tx.date && tx.date > todayIso && tx.isPaid === true) {
+      totalReceivedIncome += tx.amount || 0;
+    }
+  }
+
   // Despesas futuras já marcadas como pagas antecipadamente saem do caixa real hoje
-  // (Receitas futuras nunca são contabilizadas antes da data de vencimento)
   for (const tx of expenses) {
     if (tx.type !== 'income' && tx.date && tx.date > todayIso && tx.isPaid === true) {
       totalPaidExpense += tx.amount || 0;
@@ -536,10 +544,10 @@ export function getDueAlerts(
     if (diffDays === 0) {
       // Receita que vence HOJE aparece sempre no aviso (mesmo após marcada como paga automaticamente)
       upcomingIncomes.push({ ...tx, diffDays, urgency: 'today' });
-    } else if (diffDays > 0) {
-      // Prestes a receber nos próximos `reminderDays` dias
+    } else if (diffDays > 0 && !tx.isPaid) {
+      // Prestes a receber nos próximos `reminderDays` dias (oculta se o usuário já recebeu antecipadamente)
       upcomingIncomes.push({ ...tx, diffDays, urgency: 'soon' });
-    } else if (!tx.isPaid) {
+    } else if (diffDays < 0 && !tx.isPaid) {
       // Receita vencida em dias anteriores e ainda não marcada como recebida
       upcomingIncomes.push({ ...tx, diffDays, urgency: 'overdue' });
     }
