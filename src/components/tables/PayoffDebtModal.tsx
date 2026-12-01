@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   BadgeCheck,
   Calendar,
@@ -94,17 +95,17 @@ export const PayoffDebtModal: React.FC<PayoffDebtModalProps> = ({
     }
   };
 
-  return (
+  const modalContent = (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="payoff-debt-modal-title"
       onClick={() => !isSubmitting && onClose()}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
+      className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs animate-in fade-in duration-150 overflow-y-auto"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#121e24] border border-zinc-200/90 dark:border-white/12 shadow-2xl overflow-hidden"
+        className="w-full max-w-lg my-auto rounded-3xl bg-white dark:bg-[#121e24] border border-zinc-200/90 dark:border-white/12 shadow-2xl overflow-hidden"
       >
         {/* Header */}
         <div className="px-6 py-5 bg-linear-to-r from-[#123c47] via-[#156773] to-[#1d858c] text-white flex items-start justify-between gap-3">
@@ -307,4 +308,6 @@ export const PayoffDebtModal: React.FC<PayoffDebtModalProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };

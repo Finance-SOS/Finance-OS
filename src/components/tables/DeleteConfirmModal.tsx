@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Trash2 } from 'lucide-react';
 
 interface DeleteConfirmModalProps {
@@ -35,13 +36,13 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
   const pluralLabel = entityLabel === 'receita' ? 'receitas' : 'faturas';
   const resolvedDescription = itemDescription.trim() || `${entityLabel} selecionada`;
 
-  return (
+  const modalContent = (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="delete-confirm-title"
       onClick={onCancel}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs transition-colors"
+      className="fixed inset-0 z-[999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs transition-colors"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -88,4 +89,6 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };

@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Folder, FolderPlus, X } from 'lucide-react';
 import { createFolderOnServer } from '../../lib/folders';
 
@@ -41,13 +42,13 @@ export const FolderAssignModal: React.FC<FolderAssignModalProps> = ({
       ? 'Ex: Salário, Freelas, Dividendos...'
       : 'Ex: Viagem Salvador, Reforma, IPVA 2026...';
 
-  return (
+  const modalContent = (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="folder-assign-title"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-xs transition-colors"
+      className="fixed inset-0 z-[999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-xs transition-colors"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -162,4 +163,6 @@ export const FolderAssignModal: React.FC<FolderAssignModalProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };
