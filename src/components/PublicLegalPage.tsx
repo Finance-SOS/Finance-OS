@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, ShieldCheck, FileText, Info, Cookie, Sun, Moon, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, ShieldCheck, FileText, Info, Cookie, Sun, Moon, SlidersHorizontal, Wallet } from 'lucide-react';
 import { APP_INFO } from '../lib/constants';
 import { ADSENSE_SLOTS, getPublicPageFromPath, type PublicPageSlug } from '../lib/adsense';
 import { openCookiePreferencesModal } from '../lib/consent';
@@ -34,12 +34,19 @@ export const PublicLegalPage: React.FC<PublicLegalPageProps> = ({
           <button
             type="button"
             onClick={() => onNavigate(null)}
-            className="flex items-center gap-2.5 cursor-pointer group"
+            className="flex items-center gap-2.5 cursor-pointer group text-left"
           >
-            <span className="w-7 h-7 rounded-md border border-zinc-900 dark:border-zinc-200 flex items-center justify-center font-editorial text-lg leading-none text-zinc-900 dark:text-zinc-100 select-none">
-              F
+            <span className="w-9 h-9 rounded-full bg-[#144350] dark:bg-white text-white dark:text-[#144350] flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform shrink-0">
+              <Wallet className="w-4.5 h-4.5 stroke-[2.2]" />
             </span>
-            <span className="text-sm font-semibold tracking-tight">{APP_INFO.name}</span>
+            <div className="leading-tight">
+              <span className="block text-sm font-semibold tracking-tight text-zinc-900 dark:text-white">
+                {APP_INFO.name}
+              </span>
+              <span className="hidden sm:block text-[9px] font-semibold uppercase tracking-[0.2em] text-[#156773] dark:text-teal-300/80">
+                FINANCE OS
+              </span>
+            </div>
           </button>
 
           <div className="flex items-center gap-2">
