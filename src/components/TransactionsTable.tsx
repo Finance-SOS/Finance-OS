@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Transaction, TransactionType } from '../types';
 import { formatCurrency, getCurrencySymbol } from '../lib/utils';
 import { isSafeRasterDataImage, getSafeExternalUrl, openSafeImagePreview, downloadCsv } from '../lib/safeLinks';
-import { setDayInDateString, getDayFromDateString, getTransactionKey } from '../lib/dateUtils';
+import { setDayInDateString, getDayFromDateString, getTransactionKey, getInstallmentPayoffSummary } from '../lib/dateUtils';
+import type { PayoffInstallmentOptions } from '../hooks/useTransactions';
 import { useSettings, getCategoryLabel, getAccountLabel, resolveCategoryKey } from '../lib/settings';
 import { getCategoryIcon, formatFullDate } from '../lib/categoryIcons';
 import { useMediaQuery } from '../hooks/useMediaQuery';
@@ -11,11 +12,12 @@ import { CustomSelect } from './ui/CustomSelect';
 import { TablePagination } from './tables/TablePagination';
 import { DeleteConfirmModal } from './tables/DeleteConfirmModal';
 import { FolderAssignModal } from './tables/FolderAssignModal';
+import { PayoffDebtModal } from './tables/PayoffDebtModal';
 import { 
   ArrowUpDown, ArrowDown, ArrowUp, Pencil, Trash2,
   Check, X, Search, Filter, SlidersHorizontal, Download, Printer, Minus, Plus, Copy, CheckCircle2, 
   Receipt, Clock, CreditCard, RotateCcw, Paperclip, ExternalLink,
-  Folder, FolderPlus, Calendar
+  Folder, FolderPlus, Calendar, BadgeCheck
 } from 'lucide-react';
 
 const DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => ({
@@ -25,23 +27,27 @@ const DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => ({
 
 interface TransactionsTableProps {
   transactions: Transaction[];
+  allExpenses?: Transaction[];
   onUpdate: (tx: Transaction) => void;
   onDelete: (id: string) => void;
   onDuplicate: (tx: Transaction) => void;
   onBulkDelete?: (ids: string[]) => void;
   onBulkUpdate?: (ids: string[], updates: Partial<Transaction>) => void;
   onBulkChangeDueDay?: (ids: string[], targetDay: number) => void;
+  onPayoffDebt?: (tx: Transaction, options: PayoffInstallmentOptions) => Promise<boolean>;
   initialFilter?: { status?: string; category?: string; folder?: string };
 }
 
 export function TransactionsTable({ 
   transactions, 
+  allExpenses,
   onUpdate, 
   onDelete, 
   onDuplicate, 
   onBulkDelete, 
   onBulkUpdate,
   onBulkChangeDueDay,
+  onPayoffDebt,
   initialFilter 
 }: TransactionsTableProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -49,6 +55,7 @@ export function TransactionsTable({
   const [sortConfig, setSortConfig] = useState<{ key: keyof Transaction, direction: 'asc' | 'desc' } | null>(null);
   const [deleteTx, setDeleteTx] = useState<Transaction | null>(null);
   const [bulkDeleteIds, setBulkDeleteIds] = useState<string[] | null>(null);
+  const [payoffTx, setPayoffTx] = useState<Transaction | null>(null);
   
   // Settings
   const { categories: customCats, accounts: customAccs } = useSettings();
@@ -65,6 +72,21 @@ export function TransactionsTable({
     () => transactions.filter(t => t.type !== 'income'),
     [transactions]
   );
+
+  const payoffSourceExpenses = allExpenses || expenseTransactions;
+
+  const payoffSummary = useMemo(
+    () => (payoffTx ? getInstallmentPayoffSummary(payoffTx, payoffSourceExpenses) : null),
+    [payoffTx, payoffSourceExpenses]
+  );
+
+  const getRowPayoffInfo = (tx: Transaction) => {
+    if (!onPayoffDebt || tx.isFixed || !tx.totalInstallments || tx.totalInstallments <= 1 || tx.recurrence === 'quitado') {
+      return null;
+    }
+    const info = getInstallmentPayoffSummary(tx, payoffSourceExpenses);
+    return info && info.unpaidCount > 0 ? info : null;
+  };
 
   // Group / Folder Modal State
   const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
@@ -1210,27 +1232,44 @@ export function TransactionsTable({
 
                     {/* Bottom Action Bar: 1-Tap Status Pill + Compact Icon Actions */}
                     <div className="mt-2.5 pt-2 border-t border-zinc-100 dark:border-[#20232b] flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => onUpdate({ ...tx, isPaid: !tx.isPaid })}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border active:scale-95 transition-all cursor-pointer ${
-                          tx.isPaid
-                            ? 'text-emerald-700 bg-emerald-500/12 dark:text-emerald-300 dark:bg-emerald-500/20 border-emerald-500/25'
-                            : 'text-amber-700 bg-amber-500/12 dark:text-amber-300 dark:bg-amber-500/20 border-amber-500/25'
-                        }`}
-                      >
-                        {tx.isPaid ? (
-                          <>
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                            <span>Pago</span>
-                          </>
-                        ) : (
-                          <>
-                            <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                            <span>Pendente • Pagar</span>
-                          </>
-                        )}
-                      </button>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <button
+                          type="button"
+                          onClick={() => onUpdate({ ...tx, isPaid: !tx.isPaid })}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border active:scale-95 transition-all cursor-pointer ${
+                            tx.isPaid
+                              ? 'text-emerald-700 bg-emerald-500/12 dark:text-emerald-300 dark:bg-emerald-500/20 border-emerald-500/25'
+                              : 'text-amber-700 bg-amber-500/12 dark:text-amber-300 dark:bg-amber-500/20 border-amber-500/25'
+                          }`}
+                        >
+                          {tx.isPaid ? (
+                            <>
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                              <span>Pago</span>
+                            </>
+                          ) : (
+                            <>
+                              <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                              <span>Pendente • Pagar</span>
+                            </>
+                          )}
+                        </button>
+                        {(() => {
+                          const rowPayoff = getRowPayoffInfo(tx);
+                          if (!rowPayoff) return null;
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => setPayoffTx(tx)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-teal-500/30 bg-teal-500/12 text-[#156773] dark:text-teal-300 active:scale-95 transition-all cursor-pointer"
+                              title={`Quitar dívida (${rowPayoff.unpaidCount} parcelas restantes)`}
+                            >
+                              <BadgeCheck className="w-3.5 h-3.5" />
+                              <span>Quitar</span>
+                            </button>
+                          );
+                        })()}
+                      </div>
 
                       <div className="flex items-center gap-0.5">
                         <button
@@ -1845,6 +1884,22 @@ export function TransactionsTable({
                                   {tx.isPaid ? 'Desmarcar' : tx.type === 'income' ? 'Receber' : 'Pagar'}
                                 </span>
                               </button>
+                              {(() => {
+                                const rowPayoff = getRowPayoffInfo(tx);
+                                if (!rowPayoff) return null;
+                                return (
+                                  <button
+                                    type="button"
+                                    onClick={() => setPayoffTx(tx)}
+                                    className="p-2 rounded-xl text-[#156773] dark:text-teal-300 hover:bg-teal-500/15 transition-all cursor-pointer"
+                                    title={`Quitar dívida parcelada (${rowPayoff.unpaidCount} ${rowPayoff.unpaidCount === 1 ? 'parcela restante' : 'parcelas restantes'} · ${formatCurrency(rowPayoff.remainingAmount)})`}
+                                    aria-label="Quitar dívida parcelada"
+                                  >
+                                    <BadgeCheck className="w-4 h-4" />
+                                    <span className="md:hidden text-xs font-bold ml-1.5">Quitar dívida</span>
+                                  </button>
+                                );
+                              })()}
                               <button 
                                 onClick={() => handleEditClick(tx)} 
                                 className="p-2 rounded-xl text-zinc-500 dark:text-zinc-400 hover:text-indigo-600 hover:bg-indigo-500/15 transition-all cursor-pointer" 
@@ -1968,6 +2023,14 @@ export function TransactionsTable({
           setSelectedIds(new Set());
           setGroupInput('');
         }}
+      />
+
+      <PayoffDebtModal
+        summary={payoffSummary}
+        onClose={() => setPayoffTx(null)}
+        onConfirm={(opts) =>
+          payoffTx && onPayoffDebt ? onPayoffDebt(payoffTx, opts) : Promise.resolve(false)
+        }
       />
     </div>
   );

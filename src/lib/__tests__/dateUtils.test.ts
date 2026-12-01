@@ -12,6 +12,7 @@ import {
   calculateCurrentCashBalance,
   getIncomesDueTodayToAutoPay,
   getDueAlerts,
+  getInstallmentPayoffSummary,
 } from '../dateUtils';
 import type { Transaction } from '../../types';
 
@@ -477,6 +478,79 @@ describe('dateUtils', () => {
       );
       expect(dec).toHaveLength(1);
       expect(dec[0].currentInstallment).toBe(3);
+    });
+  });
+
+  describe('getInstallmentPayoffSummary', () => {
+    it('calcula parcelas pagas, restantes e saldo devedor de uma compra parcelada', () => {
+      const baseTx: Transaction = {
+        id: '65f0a1b2c3d4e5f6a7b8c9a1',
+        date: '2026-10-10',
+        description: 'Notebook',
+        amount: 250,
+        totalAmount: 1500,
+        currentInstallment: 1,
+        totalInstallments: 6,
+        category: 'tecnologia',
+        type: 'expense',
+        isPaid: true,
+      };
+      const paidNovSibling: Transaction = {
+        id: '65f0a1b2c3d4e5f6a7b8c9a2',
+        date: '2026-11-10',
+        description: 'Notebook',
+        amount: 250,
+        totalAmount: 1500,
+        currentInstallment: 2,
+        totalInstallments: 6,
+        category: 'tecnologia',
+        type: 'expense',
+        recurrence: '65f0a1b2c3d4e5f6a7b8c9a1',
+        isPaid: true,
+      };
+      const virtualDec: Transaction = {
+        ...baseTx,
+        originalDate: baseTx.date,
+        date: '2026-12-10',
+        currentInstallment: 3,
+        isPaid: false,
+      };
+
+      const summary = getInstallmentPayoffSummary(virtualDec, [baseTx, paidNovSibling]);
+      expect(summary).not.toBeNull();
+      expect(summary?.paidCount).toBe(2);
+      expect(summary?.unpaidCount).toBe(4);
+      expect(summary?.paidAmount).toBe(500);
+      expect(summary?.remainingAmount).toBe(1000);
+    });
+
+    it('retorna unpaidCount=0 para parcela de histórico já quitado (recurrence=quitado) e null para à vista/fixa', () => {
+      const settledPast: Transaction = {
+        id: '65f0a1b2c3d4e5f6a7b8c9b1',
+        date: '2026-10-10',
+        description: 'Notebook',
+        amount: 250,
+        totalAmount: 1500,
+        currentInstallment: 1,
+        totalInstallments: 6,
+        category: 'tecnologia',
+        type: 'expense',
+        recurrence: 'quitado',
+        isPaid: true,
+      };
+      const summarySettled = getInstallmentPayoffSummary(settledPast, [settledPast]);
+      expect(summarySettled?.unpaidCount).toBe(0);
+
+      const singleTx: Transaction = {
+        id: '65f0a1b2c3d4e5f6a7b8c9b2',
+        date: '2026-12-01',
+        description: 'Mercado',
+        amount: 120,
+        category: 'alimentacao',
+        type: 'expense',
+        isPaid: false,
+      };
+      expect(getInstallmentPayoffSummary(singleTx, [singleTx])).toBeNull();
     });
   });
 });

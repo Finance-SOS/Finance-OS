@@ -10,10 +10,18 @@ import {
   calculatePreviousMonthsCarryover,
   calculateCurrentCashBalance,
   getIncomesDueTodayToAutoPay,
+  getInstallmentPayoffSummary,
 } from '../lib/dateUtils';
+import { formatCurrency } from '../lib/utils';
 import { renameFolderOnServer, deleteFolderOnServer } from '../lib/folders';
 import { generateClientId, getUserScopedStorageKey } from '../lib/session';
 import { ViewMode } from '../components/Header';
+
+export interface PayoffInstallmentOptions {
+  mode: 'single' | 'all_installments';
+  payoffDate: string;
+  payoffAmount: number;
+}
 
 interface UseTransactionsOptions {
   token: string | null;
@@ -854,6 +862,224 @@ export function useTransactions({
     }
   }, [handleUpdateTransaction]);
 
+  const handlePayoffInstallmentDebt = useCallback(
+    async (targetTx: Transaction, options: PayoffInstallmentOptions): Promise<boolean> => {
+      return withMutationLock(async () => {
+        const summary = getInstallmentPayoffSummary(targetTx, expensesRef.current);
+        if (!summary || summary.unpaidCount === 0) {
+          showToastRef.current('Esta compra parcelada já está totalmente quitada.', 'error');
+          return false;
+        }
+
+        try {
+          if (options.mode === 'all_installments') {
+            const concreteUnpaidIds = summary.unpaidOccurrences
+              .filter((o) => !o.originalDate)
+              .map((o) => o.id);
+            const virtualUnpaid = summary.unpaidOccurrences.filter((o) => Boolean(o.originalDate));
+
+            if (concreteUnpaidIds.length > 0) {
+              const { response } = await fetchJson('/api/transactions/bulk', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ids: concreteUnpaidIds, updates: { isPaid: true } }),
+              });
+              if (!response.ok) {
+                if (response.status !== 401 && response.status !== 403) {
+                  showToastRef.current('Falha ao quitar parcelas pendentes no servidor.', 'error');
+                }
+                return false;
+              }
+            }
+
+            if (virtualUnpaid.length > 0) {
+              const items = virtualUnpaid.map((occ) => {
+                const { id: _id, originalDate: _od, originalCurrentInstallment: _oci, ...rest } = occ;
+                return {
+                  ...rest,
+                  type: 'expense' as const,
+                  isFixed: false,
+                  isPaid: true,
+                  recurrence: summary.seriesId,
+                };
+              });
+              const { response } = await fetchJson('/api/transactions/bulk', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ items }),
+              });
+              if (!response.ok) {
+                if (response.status !== 401 && response.status !== 403) {
+                  showToastRef.current('Falha ao registrar parcelas quitadas no servidor.', 'error');
+                }
+                return false;
+              }
+            }
+
+            await refreshTransactionsAndIncomes({ expenses: true, incomes: false, silent: false });
+            showToastRef.current(
+              `Dívida quitada! ${summary.unpaidCount} ${summary.unpaidCount === 1 ? 'parcela marcada' : 'parcelas marcadas'} como paga.`,
+              'success'
+            );
+            return true;
+          }
+
+          // Modo 'single': quitação consolidada em pagamento único na data escolhida (encerra parcelas futuras)
+          const payoffAmount = Number(Number(options.payoffAmount).toFixed(2));
+          if (!Number.isFinite(payoffAmount) || payoffAmount <= 0 || !options.payoffDate) {
+            showToastRef.current('Informe uma data e um valor válidos para a quitação.', 'error');
+            return false;
+          }
+
+          const { baseTx, seriesRecords, paidCount, unpaidCount, remainingAmount } = summary;
+          const baseDesc = baseTx.description.replace(/\s*\(Quitação[^)]*\)\s*$/i, '').trim() || 'Compra parcelada';
+          const settledDesc = `${baseDesc}${unpaidCount > 1 ? ` (Quitação ${unpaidCount}x)` : ' (Quitação)'}`.slice(0, 200);
+          const discount = Number(Math.max(0, remainingAmount - payoffAmount).toFixed(2));
+
+          const settlementPayload = {
+            description: settledDesc,
+            amount: payoffAmount,
+            totalAmount: payoffAmount,
+            currentInstallment: 1,
+            totalInstallments: 1,
+            type: 'expense' as const,
+            category: baseTx.category,
+            date: options.payoffDate,
+            isFixed: false,
+            isPaid: true,
+            recurrence: '',
+            account: baseTx.account || '',
+            group: baseTx.group || '',
+            attachment: baseTx.attachment || '',
+          };
+
+          if (paidCount === 0) {
+            if (seriesRecords.length === 1) {
+              const { response } = await fetchJson(`/api/transactions/${encodeURIComponent(baseTx.id)}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(settlementPayload),
+              });
+              if (!response.ok) {
+                if (response.status !== 401 && response.status !== 403) {
+                  showToastRef.current('Não foi possível quitar a dívida no servidor.', 'error');
+                }
+                return false;
+              }
+            } else {
+              const delRes = await fetchJson(`/api/transactions/${encodeURIComponent(baseTx.id)}`, {
+                method: 'DELETE',
+              });
+              if (!delRes.response.ok) {
+                if (delRes.response.status !== 401 && delRes.response.status !== 403) {
+                  showToastRef.current('Não foi possível encerrar as parcelas anteriores no servidor.', 'error');
+                }
+                return false;
+              }
+              const postRes = await fetchJson('/api/transactions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(settlementPayload),
+              });
+              if (!postRes.response.ok) {
+                if (postRes.response.status !== 401 && postRes.response.status !== 403) {
+                  showToastRef.current('Falha ao registrar o lançamento de quitação.', 'error');
+                }
+                return false;
+              }
+            }
+          } else {
+            // Preserva histórico das parcelas já pagas desvinculando-as como 'quitado' (não re-expandem nem sofrem cascade delete)
+            const paidSiblings = seriesRecords.filter((r) => r.id !== baseTx.id && r.isPaid === true);
+            const unpaidSiblings = seriesRecords.filter((r) => r.id !== baseTx.id && !r.isPaid);
+
+            for (const sib of paidSiblings) {
+              const res = await fetchJson(`/api/transactions/${encodeURIComponent(sib.id)}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ recurrence: 'quitado' }),
+              });
+              if (!res.response.ok) {
+                if (res.response.status !== 401 && res.response.status !== 403) {
+                  showToastRef.current('Falha ao preservar histórico das parcelas pagas.', 'error');
+                }
+                return false;
+              }
+            }
+
+            if (baseTx.isPaid) {
+              // Desvincula e remove eventuais parcelas concretas não pagas sem acionar cascade no baseTx
+              for (const uSib of unpaidSiblings) {
+                await fetchJson(`/api/transactions/${encodeURIComponent(uSib.id)}`, {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ recurrence: '' }),
+                });
+                await fetchJson(`/api/transactions/${encodeURIComponent(uSib.id)}`, {
+                  method: 'DELETE',
+                });
+              }
+
+              const baseRes = await fetchJson(`/api/transactions/${encodeURIComponent(baseTx.id)}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ recurrence: 'quitado' }),
+              });
+              if (!baseRes.response.ok) {
+                if (baseRes.response.status !== 401 && baseRes.response.status !== 403) {
+                  showToastRef.current('Falha ao encerrar projeções futuras da compra parcelada.', 'error');
+                }
+                return false;
+              }
+            } else {
+              // baseTx não está paga: remove baseTx e quaisquer irmãs não pagas (as pagas já estão desvinculadas com 'quitado')
+              const delRes = await fetchJson(`/api/transactions/${encodeURIComponent(baseTx.id)}`, {
+                method: 'DELETE',
+              });
+              if (!delRes.response.ok) {
+                if (delRes.response.status !== 401 && delRes.response.status !== 403) {
+                  showToastRef.current('Falha ao encerrar parcelas pendentes no servidor.', 'error');
+                }
+                return false;
+              }
+            }
+
+            const postRes = await fetchJson('/api/transactions', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(settlementPayload),
+            });
+            if (!postRes.response.ok) {
+              if (postRes.response.status !== 401 && postRes.response.status !== 403) {
+                showToastRef.current('Falha ao registrar o pagamento de quitação.', 'error');
+              }
+              return false;
+            }
+          }
+
+          await refreshTransactionsAndIncomes({ expenses: true, incomes: false, silent: false });
+          if (discount > 0) {
+            showToastRef.current(
+              `Dívida quitada! Economia de ${formatCurrency(discount)} nas ${unpaidCount} parcelas restantes.`,
+              'success'
+            );
+          } else {
+            showToastRef.current(
+              `Dívida quitada! ${unpaidCount} ${unpaidCount === 1 ? 'parcela encerrada' : 'parcelas encerradas'} com sucesso.`,
+              'success'
+            );
+          }
+          return true;
+        } catch (error) {
+          console.error('Failed to payoff installment debt:', error);
+          showToastRef.current('Falha de rede ao quitar dívida parcelada.', 'error');
+          return false;
+        }
+      });
+    },
+    [fetchJson, refreshTransactionsAndIncomes, withMutationLock]
+  );
+
   const handleRenameFolder = useCallback(async (oldName: string, newName: string) => {
     await withMutationLock(async () => {
     const cleanOld = oldName.trim();
@@ -950,6 +1176,7 @@ export function useTransactions({
     handleBulkDelete,
     handleBulkUpdate,
     handleBulkChangeDueDay,
+    handlePayoffInstallmentDebt,
     handleRenameFolder,
     handleDeleteFolder,
     filteredTransactions,

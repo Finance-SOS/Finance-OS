@@ -563,3 +563,95 @@ export function getDueAlerts(
 
   return { upcomingBills, upcomingIncomes };
 }
+
+export interface InstallmentPayoffSummary {
+  seriesId: string;
+  baseTx: Transaction;
+  seriesRecords: Transaction[];
+  allOccurrences: Transaction[];
+  paidOccurrences: Transaction[];
+  unpaidOccurrences: Transaction[];
+  totalInstallments: number;
+  paidCount: number;
+  unpaidCount: number;
+  paidAmount: number;
+  remainingAmount: number;
+}
+
+const SERIES_OBJECT_ID_RE = /^[a-fA-F0-9]{24}$/;
+
+function isInstallmentSeriesRef(rec: string | undefined): rec is string {
+  if (!rec) return false;
+  const trimmed = rec.trim();
+  return SERIES_OBJECT_ID_RE.test(trimmed) || trimmed.startsWith('series:');
+}
+
+/**
+ * Calcula o resumo completo de uma compra parcelada para quitação de dívida:
+ * parcelas já pagas, parcelas em aberto (concretas + projeções futuras) e saldo devedor restante.
+ * Retorna null se o lançamento não for uma compra parcelada (totalInstallments <= 1) ou se não tiver série válida.
+ */
+export function getInstallmentPayoffSummary(
+  targetTx: Transaction,
+  allExpenses: Transaction[]
+): InstallmentPayoffSummary | null {
+  if (!targetTx || targetTx.type === 'income' || targetTx.isFixed) return null;
+
+  const seriesId = isInstallmentSeriesRef(targetTx.recurrence) ? targetTx.recurrence : targetTx.id;
+  const seriesRecords = allExpenses.filter(
+    (item) => item.type !== 'income' && (item.id === seriesId || item.recurrence === seriesId)
+  );
+
+  const baseTx =
+    seriesRecords.find((item) => item.id === seriesId) ||
+    seriesRecords.find((item) => (item.totalInstallments || 1) > 1 && !isInstallmentSeriesRef(item.recurrence)) ||
+    (targetTx.totalInstallments && targetTx.totalInstallments > 1 ? targetTx : null);
+
+  if (!baseTx || !baseTx.totalInstallments || baseTx.totalInstallments <= 1 || !baseTx.date) {
+    return null;
+  }
+
+  const baseInst = baseTx.currentInstallment || 1;
+  const totalInst = baseTx.totalInstallments;
+  const monthsForward = Math.max(0, totalInst - baseInst);
+  const lastProjectedIso = addMonthsToDateString(baseTx.date, monthsForward);
+
+  const allDates = [baseTx.date, lastProjectedIso, ...seriesRecords.map((r) => r.date)].filter(
+    (d): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)
+  );
+  if (allDates.length === 0) return null;
+
+  allDates.sort();
+  const minIso = allDates[0];
+  const maxIso = allDates[allDates.length - 1];
+  const [minY, minM] = minIso.split('-').map(Number);
+  const [maxY, maxM] = maxIso.split('-').map(Number);
+
+  const spanStart = new Date(minY, minM - 1, 1, 0, 0, 0, 0);
+  const spanEnd = new Date(maxY, maxM, 0, 23, 59, 59, 999);
+
+  const sourceRecords = seriesRecords.length > 0 ? seriesRecords : [baseTx];
+  const allOccurrences = expandAndDeduplicateOccurrences(sourceRecords, spanStart, spanEnd).sort((a, b) =>
+    a.date.localeCompare(b.date)
+  );
+
+  const paidOccurrences = allOccurrences.filter((o) => o.isPaid === true);
+  const unpaidOccurrences = allOccurrences.filter((o) => !o.isPaid);
+
+  const paidAmount = Number(paidOccurrences.reduce((sum, o) => sum + (o.amount || 0), 0).toFixed(2));
+  const remainingAmount = Number(unpaidOccurrences.reduce((sum, o) => sum + (o.amount || 0), 0).toFixed(2));
+
+  return {
+    seriesId,
+    baseTx,
+    seriesRecords: sourceRecords,
+    allOccurrences,
+    paidOccurrences,
+    unpaidOccurrences,
+    totalInstallments: totalInst,
+    paidCount: paidOccurrences.length,
+    unpaidCount: unpaidOccurrences.length,
+    paidAmount,
+    remainingAmount,
+  };
+}

@@ -198,6 +198,7 @@ export default function App() {
     handleBulkDelete,
     handleBulkUpdate,
     handleBulkChangeDueDay,
+    handlePayoffInstallmentDebt,
     handleRenameFolder,
     handleDeleteFolder,
     filteredTransactions,
@@ -556,12 +557,14 @@ export default function App() {
                 <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-zinc-500">Carregando faturas...</div>}>
                   <TransactionsTable
                     transactions={filteredExpenses}
+                    allExpenses={expenses}
                     onUpdate={handleUpdateTransaction}
                     onDelete={handleDeleteTransaction}
                     onDuplicate={handleDuplicateTransaction}
                     onBulkDelete={handleBulkDelete}
                     onBulkUpdate={handleBulkUpdate}
                     onBulkChangeDueDay={handleBulkChangeDueDay}
+                    onPayoffDebt={handlePayoffInstallmentDebt}
                     initialFilter={tableFilter}
                   />
                 </Suspense>
