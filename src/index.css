@@ -2,23 +2,93 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@property --accent-50 { syntax: '<color>'; inherits: true; initial-value: #f0f5f2; }
-@property --accent-100 { syntax: '<color>'; inherits: true; initial-value: #dce9e2; }
-@property --accent-200 { syntax: '<color>'; inherits: true; initial-value: #b8d3c5; }
-@property --accent-300 { syntax: '<color>'; inherits: true; initial-value: #89b59f; }
-@property --accent-400 { syntax: '<color>'; inherits: true; initial-value: #569176; }
-@property --accent-500 { syntax: '<color>'; inherits: true; initial-value: #2f6f55; }
-@property --accent-600 { syntax: '<color>'; inherits: true; initial-value: #225943; }
-@property --accent-700 { syntax: '<color>'; inherits: true; initial-value: #1b4736; }
-@property --accent-800 { syntax: '<color>'; inherits: true; initial-value: #16392c; }
-@property --accent-900 { syntax: '<color>'; inherits: true; initial-value: #122e24; }
-@property --accent-950 { syntax: '<color>'; inherits: true; initial-value: #091b15; }
+@property --accent-50 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f0f5f2;
+}
+@property --accent-100 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #dce9e2;
+}
+@property --accent-200 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #b8d3c5;
+}
+@property --accent-300 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #89b59f;
+}
+@property --accent-400 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #569176;
+}
+@property --accent-500 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #2f6f55;
+}
+@property --accent-600 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #225943;
+}
+@property --accent-700 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1b4736;
+}
+@property --accent-800 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #16392c;
+}
+@property --accent-900 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #122e24;
+}
+@property --accent-950 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #091b15;
+}
 
 @theme {
-  --font-sans: var(--font-app-sans, "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
-  --font-display: var(--font-app-display, "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
-  --font-serif: var(--font-app-serif, "Instrument Serif", Georgia, "Times New Roman", serif);
-  --font-mono: var(--font-app-mono, "JetBrains Mono", ui-monospace, SFMono-Regular, monospace);
+  --font-sans: var(
+    --font-app-sans,
+    "DM Sans",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif
+  );
+  --font-display: var(
+    --font-app-display,
+    "DM Sans",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif
+  );
+  --font-serif: var(
+    --font-app-serif,
+    "Instrument Serif",
+    Georgia,
+    "Times New Roman",
+    serif
+  );
+  --font-mono: var(
+    --font-app-mono,
+    "JetBrains Mono",
+    ui-monospace,
+    SFMono-Regular,
+    monospace
+  );
 
   --color-indigo-50: var(--accent-50);
   --color-indigo-100: var(--accent-100);
@@ -159,8 +229,10 @@
 
 /* Tema Claro: Superfície Ice-Mist Clean (estilo Velora) */
 :root {
-  --font-app-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-app-display: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-app-sans:
+    "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-app-display:
+    "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-app-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
   --font-app-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --surface-canvas: #eef3f4;
@@ -225,7 +297,8 @@
 html.theme-transitioning,
 html.theme-transitioning body,
 html.theme-transitioning *:not(.no-theme-transition) {
-  transition-property: background-color, border-color, color, fill, stroke !important;
+  transition-property:
+    background-color, border-color, color, fill, stroke !important;
   transition-duration: 180ms !important;
   transition-timing-function: ease-out !important;
 }
@@ -235,9 +308,11 @@ body {
   background-color: var(--surface-canvas);
   background-image: none;
   color: #181614;
+  min-height: 100vh;
+  min-height: 100dvh;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
-  @apply antialiased min-h-screen min-h-[100dvh] selection:bg-indigo-500/15 selection:text-indigo-800 dark:selection:text-indigo-300 relative overflow-x-hidden;
+  @apply antialiased selection:bg-indigo-500/15 selection:text-indigo-800 dark:selection:text-indigo-300 relative overflow-x-hidden;
 }
 
 .dark body {
@@ -246,7 +321,12 @@ body {
   color: #f2efe9;
 }
 
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   font-family: var(--font-app-display);
   letter-spacing: -0.02em;
 }
@@ -304,8 +384,16 @@ h1, h2, h3, h4, h5, h6 {
 /* Velora Atmospheric Teal Hero Backdrop */
 .velora-hero-backdrop {
   background:
-    radial-gradient(1100px 420px at 82% 8%, rgba(16, 48, 59, 0.55), transparent 62%),
-    radial-gradient(900px 360px at 14% 0%, rgba(14, 72, 82, 0.45), transparent 58%),
+    radial-gradient(
+      1100px 420px at 82% 8%,
+      rgba(16, 48, 59, 0.55),
+      transparent 62%
+    ),
+    radial-gradient(
+      900px 360px at 14% 0%,
+      rgba(14, 72, 82, 0.45),
+      transparent 58%
+    ),
     linear-gradient(
       180deg,
       var(--hero-stop-1) 0%,
@@ -318,8 +406,16 @@ h1, h2, h3, h4, h5, h6 {
 
 .dark .velora-hero-backdrop {
   background:
-    radial-gradient(950px 380px at 82% 10%, rgba(33, 128, 142, 0.24), transparent 62%),
-    radial-gradient(850px 340px at 15% 0%, rgba(20, 88, 102, 0.3), transparent 58%),
+    radial-gradient(
+      950px 380px at 82% 10%,
+      rgba(33, 128, 142, 0.24),
+      transparent 62%
+    ),
+    radial-gradient(
+      850px 340px at 15% 0%,
+      rgba(20, 88, 102, 0.3),
+      transparent 58%
+    ),
     linear-gradient(
       180deg,
       var(--hero-dark-1) 0%,
@@ -334,7 +430,9 @@ h1, h2, h3, h4, h5, h6 {
   background-color: var(--surface-card);
   border: 1px solid rgba(203, 218, 222, 0.72);
   border-radius: 1.5rem;
-  box-shadow: 0 8px 30px -12px rgba(15, 48, 58, 0.08), 0 1px 2px rgba(15, 48, 58, 0.03);
+  box-shadow:
+    0 8px 30px -12px rgba(15, 48, 58, 0.08),
+    0 1px 2px rgba(15, 48, 58, 0.03);
 }
 
 .dark .velora-card {
@@ -359,8 +457,16 @@ h1, h2, h3, h4, h5, h6 {
 /* Velora Dark Feature Card (estilo "Critical Care") */
 .velora-dark-feature {
   background:
-    radial-gradient(circle at 86% 18%, rgba(167, 139, 250, 0.24), transparent 48%),
-    radial-gradient(circle at 12% 90%, rgba(20, 184, 166, 0.22), transparent 50%),
+    radial-gradient(
+      circle at 86% 18%,
+      rgba(167, 139, 250, 0.24),
+      transparent 48%
+    ),
+    radial-gradient(
+      circle at 12% 90%,
+      rgba(20, 184, 166, 0.22),
+      transparent 50%
+    ),
     linear-gradient(155deg, #133540 0%, #1c3148 52%, #112d37 100%);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 1.5rem;
@@ -406,13 +512,19 @@ input[type="number"] {
 }
 
 @keyframes progress {
-  0% { width: 100%; }
-  100% { width: 0%; }
+  0% {
+    width: 100%;
+  }
+  100% {
+    width: 0%;
+  }
 }
 
 /* Understated hairline hover */
 .card-hover-fx {
-  transition: border-color 0.16s ease, background-color 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease;
 }
 
 .card-hover-fx:hover {
@@ -421,7 +533,11 @@ input[type="number"] {
 
 /* Clean button transition */
 .btn-shimmer {
-  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.12s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    opacity 0.15s ease,
+    transform 0.12s ease;
 }
 
 .btn-shimmer:active {
@@ -430,7 +546,10 @@ input[type="number"] {
 
 .header-tactile-btn {
   position: relative;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .no-scrollbar::-webkit-scrollbar {

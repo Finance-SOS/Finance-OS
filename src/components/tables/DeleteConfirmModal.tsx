@@ -42,7 +42,7 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
       aria-modal="true"
       aria-labelledby="delete-confirm-title"
       onClick={onCancel}
-      className="fixed inset-0 z-[999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs transition-colors"
+      className="fixed inset-0 z-999 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs transition-colors"
     >
       <div
         onClick={(e) => e.stopPropagation()}

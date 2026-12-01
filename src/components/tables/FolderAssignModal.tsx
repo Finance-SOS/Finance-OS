@@ -48,7 +48,7 @@ export const FolderAssignModal: React.FC<FolderAssignModalProps> = ({
       aria-modal="true"
       aria-labelledby="folder-assign-title"
       onClick={onClose}
-      className="fixed inset-0 z-[999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-xs transition-colors"
+      className="fixed inset-0 z-999 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-xs transition-colors"
     >
       <div
         onClick={(e) => e.stopPropagation()}

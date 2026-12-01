@@ -230,8 +230,8 @@ export function Header({
   return (
     <header className="w-full relative z-30 print:hidden">
       {/* 1. TOP FLOATING NAVIGATION BAR (Velora Style) */}
-      <div className="w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-safe">
-        <div className="h-16 sm:h-[74px] flex items-center justify-between gap-3">
+      <div className="w-full max-w-340 mx-auto px-4 sm:px-6 lg:px-8 pt-safe">
+        <div className="h-16 sm:h-18.5 flex items-center justify-between gap-3">
           {/* Brand Identity */}
           <button
             type="button"
@@ -528,7 +528,7 @@ export function Header({
                                 return (
                                   <div
                                     key={getTransactionKey(item)}
-                                    className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-zinc-50 dark:bg-white/[0.04] border border-zinc-200/80 dark:border-white/8"
+                                    className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-zinc-50 dark:bg-white/4 border border-zinc-200/80 dark:border-white/8"
                                   >
                                     <div className="min-w-0">
                                       <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
@@ -661,7 +661,7 @@ export function Header({
       </div>
 
       {/* 2. ATMOSPHERIC HERO GREETING & PERIOD/ACTION CONTROLS */}
-      <div className="w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-5 sm:pt-3 sm:pb-6">
+      <div className="w-full max-w-340 mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-5 sm:pt-3 sm:pb-6">
         <div className="flex flex-col xl:flex-row justify-between items-start xl:items-end gap-4">
           {/* Left: Live Status Pill + Mobile/Tablet Caixa Pill + Airy Title + Greeting */}
           <div className="min-w-0">
@@ -701,7 +701,7 @@ export function Header({
               </button>
             </div>
 
-            <h1 className="mt-2.5 text-[28px] sm:text-[38px] font-normal tracking-[-0.025em] leading-[1.08] text-white">
+            <h1 className="mt-2.5 text-[28px] sm:text-[38px] font-normal tracking-tight leading-[1.08] text-white">
               {activeMeta.title}
             </h1>
             <p className="text-xs sm:text-[13.5px] text-white/75 mt-1.5 max-w-2xl">
@@ -774,7 +774,7 @@ export function Header({
                       aria-label="Data inicial do período"
                       value={customStartDate}
                       onChange={(e) => setCustomStartDate(e.target.value)}
-                      className="min-w-0 bg-transparent text-[11px] sm:text-xs font-medium outline-none text-white cursor-pointer [color-scheme:dark]"
+                      className="min-w-0 bg-transparent text-[11px] sm:text-xs font-medium outline-none text-white cursor-pointer scheme-dark"
                     />
                     <span className="text-white/60 text-[11px] sm:text-xs">até</span>
                     <input
@@ -782,7 +782,7 @@ export function Header({
                       aria-label="Data final do período"
                       value={customEndDate}
                       onChange={(e) => setCustomEndDate(e.target.value)}
-                      className="min-w-0 bg-transparent text-[11px] sm:text-xs font-medium outline-none text-white cursor-pointer [color-scheme:dark]"
+                      className="min-w-0 bg-transparent text-[11px] sm:text-xs font-medium outline-none text-white cursor-pointer scheme-dark"
                     />
                   </div>
                 )}

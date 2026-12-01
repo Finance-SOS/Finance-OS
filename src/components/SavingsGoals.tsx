@@ -646,7 +646,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
         <div className="bg-white dark:bg-[#13151a] border border-zinc-200/80 dark:border-[#242730] rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
           <div className="text-center max-w-xl mx-auto space-y-2">
             <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shadow-xs">
-              <PiggyBank className="w-7 h-7 stroke-[2]" />
+              <PiggyBank className="w-7 h-7 stroke-2" />
             </div>
             <h3 className="text-xl font-bold text-zinc-900 dark:text-white tracking-tight">
               Escolha uma Pré-Tabela para Começar a Guardar!

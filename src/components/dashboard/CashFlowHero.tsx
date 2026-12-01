@@ -119,7 +119,7 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
         <div className="mt-4 flex items-center gap-1.5 h-3 w-full">
           {paidPct > 0 && (
             <div
-              className="h-full rounded-full bg-gradient-to-r from-[#0e7482] to-[#26a69a] transition-all duration-500"
+              className="h-full rounded-full bg-linear-to-r from-[#0e7482] to-[#26a69a] transition-all duration-500"
               style={{ width: `${Math.max(6, paidPct)}%` }}
               title={`Pago: ${formatCurrency(paidTotal)}`}
             />

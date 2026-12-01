@@ -279,7 +279,7 @@ export function NotesWidget({
             title="Bloco de Notas"
             aria-label="Abrir Bloco de Notas"
           >
-            <StickyNote className="w-4.5 h-4.5 stroke-[2]" />
+            <StickyNote className="w-4.5 h-4.5 stroke-2" />
 
             {notes.length > 0 && (
               <span className="absolute -top-1.5 -right-1.5 px-1 min-w-4.5 h-4.5 rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[10px] font-semibold flex items-center justify-center border border-white dark:border-[#0b0c0f]">
@@ -319,7 +319,7 @@ export function NotesWidget({
               <div className="p-4 sm:p-5 pb-3.5 bg-zinc-50/90 dark:bg-[#181b21]/90 border-b border-zinc-200/80 dark:border-[#242730] flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 flex items-center justify-center">
-                    <StickyNote className="w-4.5 h-4.5 stroke-[2]" />
+                    <StickyNote className="w-4.5 h-4.5 stroke-2" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">

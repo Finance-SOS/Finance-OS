@@ -124,7 +124,7 @@ export const BudgetMonitoringWidget: React.FC<BudgetMonitoringWidgetProps> = ({
                   tabIndex={0}
                   onClick={() => onNavigateToCategory?.(cat.catKey)}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNavigateToCategory?.(cat.catKey); } }}
-                  className="p-3 sm:p-3.5 rounded-2xl bg-[#f6f9fa] dark:bg-white/[0.04] border border-zinc-200/70 dark:border-white/8 hover:border-teal-500/40 dark:hover:border-teal-400/35 transition-colors cursor-pointer min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  className="p-3 sm:p-3.5 rounded-2xl bg-[#f6f9fa] dark:bg-white/4 border border-zinc-200/70 dark:border-white/8 hover:border-teal-500/40 dark:hover:border-teal-400/35 transition-colors cursor-pointer min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                   title="Filtrar transações desta categoria"
                 >
                   <div className="flex items-center justify-between gap-1.5 mb-1.5">

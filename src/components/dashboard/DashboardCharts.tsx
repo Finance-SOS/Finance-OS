@@ -68,7 +68,7 @@ const SegmentedArcGauge: React.FC<SegmentedArcGaugeProps> = ({
   };
 
   return (
-    <div className="relative w-full max-w-[240px] mx-auto flex flex-col items-center justify-center pt-2">
+    <div className="relative w-full max-w-60 mx-auto flex flex-col items-center justify-center pt-2">
       <svg viewBox="0 0 240 132" className="w-full h-auto overflow-visible" aria-hidden="true">
         {Array.from({ length: segments }).map((_, i) => {
           const angleDeg = -180 + (i / (segments - 1)) * 180;
@@ -359,7 +359,7 @@ export const VeloraTopBento: React.FC<VeloraTopBentoProps> = ({
                   key={entry.id}
                   type="button"
                   onClick={() => onNavigateToCategory?.(entry.id || entry.name)}
-                  className="shrink-0 bg-[#f4f8f9] dark:bg-white/[0.05] hover:bg-[#e8f1f3] dark:hover:bg-white/10 px-2.5 py-1 rounded-full flex items-center gap-1.5 text-[11px] transition-colors cursor-pointer"
+                  className="shrink-0 bg-[#f4f8f9] dark:bg-white/5 hover:bg-[#e8f1f3] dark:hover:bg-white/10 px-2.5 py-1 rounded-full flex items-center gap-1.5 text-[11px] transition-colors cursor-pointer"
                 >
                   <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: entry.color }} />
                   <span className="font-medium text-zinc-700 dark:text-zinc-200 max-w-24 truncate">{entry.name}</span>
@@ -434,7 +434,7 @@ export const VeloraTopBento: React.FC<VeloraTopBentoProps> = ({
         </div>
 
         {/* Bottom 3-Column Soft Tinted Tray */}
-        <div className="bg-[#f4f8f9] dark:bg-white/[0.04] rounded-2xl p-3.5 grid grid-cols-3 gap-2 divide-x divide-zinc-200/70 dark:divide-white/8">
+        <div className="bg-[#f4f8f9] dark:bg-white/4 rounded-2xl p-3.5 grid grid-cols-3 gap-2 divide-x divide-zinc-200/70 dark:divide-white/8">
           <div className="min-w-0 pr-1">
             <div className="flex items-center gap-1.5 text-[10.5px] text-zinc-500 dark:text-zinc-400">
               <span className="w-1.5 h-1.5 rounded-full bg-[#158391] shrink-0" />
@@ -493,7 +493,7 @@ export const VeloraTopBento: React.FC<VeloraTopBentoProps> = ({
 
         {/* 2 Inner Frosted Dark Stat Tiles */}
         <div className="grid grid-cols-2 gap-2.5">
-          <div className="rounded-2xl bg-white/[0.08] border border-white/12 p-3">
+          <div className="rounded-2xl bg-white/8 border border-white/12 p-3">
             <p className="text-lg sm:text-xl font-semibold font-mono-numbers text-white leading-tight">
               {paidInvoicesCount}
               <span className="text-white/50 text-sm font-normal"> / {totalExpensesCount}</span>
@@ -501,7 +501,7 @@ export const VeloraTopBento: React.FC<VeloraTopBentoProps> = ({
             <p className="text-[10.5px] text-white/65 mt-1 truncate">Faturas pagas</p>
           </div>
 
-          <div className="rounded-2xl bg-white/[0.08] border border-white/12 p-3">
+          <div className="rounded-2xl bg-white/8 border border-white/12 p-3">
             <p className="text-lg sm:text-xl font-semibold font-mono-numbers text-white leading-tight">
               {overdueCount > 0 ? overdueCount : overBudgetCount}
               <span className="text-xs font-medium text-white/70 ml-1">
@@ -523,7 +523,7 @@ export const VeloraTopBento: React.FC<VeloraTopBentoProps> = ({
             </div>
             <div className="h-1.5 w-full rounded-full bg-white/12 overflow-hidden">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-indigo-400 via-violet-400 to-fuchsia-300 transition-all duration-500"
+                className="h-full rounded-full bg-linear-to-r from-indigo-400 via-violet-400 to-fuchsia-300 transition-all duration-500"
                 style={{ width: `${Math.min(100, incomeCommitPct)}%` }}
               />
             </div>
@@ -536,7 +536,7 @@ export const VeloraTopBento: React.FC<VeloraTopBentoProps> = ({
             </div>
             <div className="h-1.5 w-full rounded-full bg-white/12 overflow-hidden">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-teal-400 to-emerald-300 transition-all duration-500"
+                className="h-full rounded-full bg-linear-to-r from-teal-400 to-emerald-300 transition-all duration-500"
                 style={{ width: `${Math.min(100, paidPercentage)}%` }}
               />
             </div>

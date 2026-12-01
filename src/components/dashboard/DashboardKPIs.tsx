@@ -35,13 +35,13 @@ const SparkBars: React.FC<{ heights: number[]; accentClass?: string }> = ({
   heights,
   accentClass = 'bg-white/90',
 }) => (
-  <div className="flex items-end gap-[3px] h-9 shrink-0 select-none" aria-hidden="true">
+  <div className="flex items-end gap-0.75 h-9 shrink-0 select-none" aria-hidden="true">
     {heights.map((h, i) => {
       const isHighlight = i >= heights.length - 3;
       return (
         <span
           key={i}
-          className={`w-[3px] rounded-full transition-all duration-300 ${
+          className={`w-0.75 rounded-full transition-all duration-300 ${
             isHighlight ? accentClass : 'bg-white/35'
           }`}
           style={{ height: `${Math.max(18, Math.min(100, h))}%` }}

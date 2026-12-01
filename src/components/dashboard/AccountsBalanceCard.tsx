@@ -64,7 +64,7 @@ export const AccountsBalanceCard: React.FC<AccountsBalanceCardProps> = ({ filter
           return (
             <div
               key={acc.id}
-              className="p-4 rounded-2xl bg-[#f6f9fa] dark:bg-white/[0.04] border border-zinc-200/70 dark:border-white/8 flex flex-col justify-between gap-3"
+              className="p-4 rounded-2xl bg-[#f6f9fa] dark:bg-white/4 border border-zinc-200/70 dark:border-white/8 flex flex-col justify-between gap-3"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">

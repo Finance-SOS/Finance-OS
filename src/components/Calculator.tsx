@@ -220,7 +220,7 @@ export function CalculatorWidget({
             }`}
             title="Calculadora"
           >
-            <CalcIcon className="w-4.5 h-4.5 stroke-[2]" />
+            <CalcIcon className="w-4.5 h-4.5 stroke-2" />
           </button>
         </div>
       )}

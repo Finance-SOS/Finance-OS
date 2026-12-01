@@ -112,7 +112,7 @@ export const TopExpensesCard: React.FC<TopExpensesCardProps> = ({
                     onNavigateToCategory?.(tx.category);
                   }
                 }}
-                className="flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-[#f6f9fa] dark:bg-white/[0.04] hover:bg-[#edf3f5] dark:hover:bg-white/[0.07] transition-colors cursor-pointer"
+                className="flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-[#f6f9fa] dark:bg-white/4 hover:bg-[#edf3f5] dark:hover:bg-white/[0.07] transition-colors cursor-pointer"
                 title="Filtrar esta categoria"
               >
                 <div className="flex items-center gap-2.5 min-w-0">

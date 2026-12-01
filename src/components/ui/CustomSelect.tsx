@@ -368,7 +368,7 @@ export function CustomSelect({
                             )}
                             {isSelected && (
                               <span className="w-4 h-4 rounded-full bg-indigo-500/15 dark:bg-indigo-400/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
-                                <Check className="w-3 h-3 stroke-[3]" />
+                                <Check className="w-3 h-3 stroke-3" />
                               </span>
                             )}
                           </span>

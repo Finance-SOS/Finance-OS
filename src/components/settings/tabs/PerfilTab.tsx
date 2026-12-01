@@ -211,7 +211,7 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
             </div>
 
             {/* Preview da Foto Atual + Ações */}
-            <div className="flex flex-col sm:flex-row items-center sm:items-center gap-5 p-4 rounded-2xl bg-[#f6f9fa] dark:bg-white/[0.03] border border-zinc-200/70 dark:border-white/8">
+            <div className="flex flex-col sm:flex-row items-center sm:items-center gap-5 p-4 rounded-2xl bg-[#f6f9fa] dark:bg-white/3 border border-zinc-200/70 dark:border-white/8">
               <div className="relative group shrink-0">
                 <div
                   className={`w-24 h-24 rounded-3xl overflow-hidden flex items-center justify-center text-white text-3xl font-semibold shadow-md ring-4 ring-white dark:ring-[#182830] ${
@@ -274,7 +274,7 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                     <button
                       type="button"
                       onClick={handleRemoveAvatar}
-                      className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-full bg-white dark:bg-white/[0.06] hover:bg-rose-50 dark:hover:bg-rose-950/40 text-zinc-600 dark:text-zinc-300 hover:text-rose-600 dark:hover:text-rose-400 text-xs font-medium transition-all cursor-pointer border border-zinc-200 dark:border-white/10"
+                      className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-full bg-white dark:bg-white/6 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-zinc-600 dark:text-zinc-300 hover:text-rose-600 dark:hover:text-rose-400 text-xs font-medium transition-all cursor-pointer border border-zinc-200 dark:border-white/10"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Remover</span>
@@ -306,7 +306,7 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                       className={`relative flex flex-col items-center justify-center gap-2 p-3 rounded-2xl border transition-all cursor-pointer group ${
                         isSelected
                           ? 'border-[#156773] dark:border-teal-400 bg-[#eef6f7] dark:bg-teal-950/45 ring-2 ring-[#156773]/25 dark:ring-teal-400/20 shadow-xs'
-                          : 'border-zinc-200/80 dark:border-white/8 hover:border-teal-500/40 dark:hover:border-teal-400/35 bg-[#f8fbfb] dark:bg-white/[0.03] hover:-translate-y-0.5'
+                          : 'border-zinc-200/80 dark:border-white/8 hover:border-teal-500/40 dark:hover:border-teal-400/35 bg-[#f8fbfb] dark:bg-white/3 hover:-translate-y-0.5'
                       }`}
                       title={p.label}
                     >
@@ -329,7 +329,7 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
 
                       {isSelected && (
                         <span className="absolute top-2 right-2 w-4.5 h-4.5 rounded-full bg-[#156773] dark:bg-teal-400 text-white dark:text-[#082329] flex items-center justify-center shadow-xs">
-                          <Check className="w-3 h-3 stroke-[3]" />
+                          <Check className="w-3 h-3 stroke-3" />
                         </span>
                       )}
                     </button>
@@ -367,7 +367,7 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                   value={name}
                   onChange={(e) => handleFieldChange('name', e.target.value)}
                   placeholder="Ex: Rafael Merlo Mendes"
-                  className="w-full px-3.5 py-2.5 rounded-2xl border border-zinc-200/90 dark:border-white/10 bg-[#f6f9fa] dark:bg-white/[0.04] text-zinc-900 dark:text-zinc-100 text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-[#156773]/25 focus:border-[#156773] dark:focus:border-teal-400 transition-all placeholder:text-zinc-400"
+                  className="w-full px-3.5 py-2.5 rounded-2xl border border-zinc-200/90 dark:border-white/10 bg-[#f6f9fa] dark:bg-white/4 text-zinc-900 dark:text-zinc-100 text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-[#156773]/25 focus:border-[#156773] dark:focus:border-teal-400 transition-all placeholder:text-zinc-400"
                 />
               </div>
 
@@ -387,7 +387,7 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                   value={email}
                   disabled
                   readOnly
-                  className="w-full px-3.5 py-2.5 rounded-2xl border border-zinc-200/70 dark:border-white/8 bg-zinc-100/80 dark:bg-white/[0.02] text-zinc-500 dark:text-zinc-400 text-xs font-medium cursor-not-allowed"
+                  className="w-full px-3.5 py-2.5 rounded-2xl border border-zinc-200/70 dark:border-white/8 bg-zinc-100/80 dark:bg-white/2 text-zinc-500 dark:text-zinc-400 text-xs font-medium cursor-not-allowed"
                   title="O e-mail da conta é vinculado ao login de acesso"
                 />
               </div>
@@ -403,7 +403,7 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                   value={phone}
                   onChange={(e) => handleFieldChange('phone', e.target.value)}
                   placeholder="Ex: (11) 98765-4321"
-                  className="w-full px-3.5 py-2.5 rounded-2xl border border-zinc-200/90 dark:border-white/10 bg-[#f6f9fa] dark:bg-white/[0.04] text-zinc-900 dark:text-zinc-100 text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-[#156773]/25 focus:border-[#156773] dark:focus:border-teal-400 transition-all placeholder:text-zinc-400"
+                  className="w-full px-3.5 py-2.5 rounded-2xl border border-zinc-200/90 dark:border-white/10 bg-[#f6f9fa] dark:bg-white/4 text-zinc-900 dark:text-zinc-100 text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-[#156773]/25 focus:border-[#156773] dark:focus:border-teal-400 transition-all placeholder:text-zinc-400"
                 />
               </div>
 
@@ -418,7 +418,7 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                   value={occupation}
                   onChange={(e) => handleFieldChange('occupation', e.target.value)}
                   placeholder="Ex: Engenheiro de Software, Analista Financeiro, Empreendedor..."
-                  className="w-full px-3.5 py-2.5 rounded-2xl border border-zinc-200/90 dark:border-white/10 bg-[#f6f9fa] dark:bg-white/[0.04] text-zinc-900 dark:text-zinc-100 text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-[#156773]/25 focus:border-[#156773] dark:focus:border-teal-400 transition-all placeholder:text-zinc-400"
+                  className="w-full px-3.5 py-2.5 rounded-2xl border border-zinc-200/90 dark:border-white/10 bg-[#f6f9fa] dark:bg-white/4 text-zinc-900 dark:text-zinc-100 text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-[#156773]/25 focus:border-[#156773] dark:focus:border-teal-400 transition-all placeholder:text-zinc-400"
                 />
               </div>
 
@@ -439,7 +439,7 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                   value={bio}
                   onChange={(e) => handleFieldChange('bio', e.target.value)}
                   placeholder="Ex: Foco no controle de gastos recorrentes, reserva de emergência e investimentos."
-                  className="w-full px-3.5 py-2.5 rounded-2xl border border-zinc-200/90 dark:border-white/10 bg-[#f6f9fa] dark:bg-white/[0.04] text-zinc-900 dark:text-zinc-100 text-xs font-normal focus:outline-hidden focus:ring-2 focus:ring-[#156773]/25 focus:border-[#156773] dark:focus:border-teal-400 transition-all placeholder:text-zinc-400 resize-none"
+                  className="w-full px-3.5 py-2.5 rounded-2xl border border-zinc-200/90 dark:border-white/10 bg-[#f6f9fa] dark:bg-white/4 text-zinc-900 dark:text-zinc-100 text-xs font-normal focus:outline-hidden focus:ring-2 focus:ring-[#156773]/25 focus:border-[#156773] dark:focus:border-teal-400 transition-all placeholder:text-zinc-400 resize-none"
                 />
               </div>
             </div>
@@ -530,7 +530,7 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
               </div>
               <div className="h-1.5 w-full rounded-full bg-white/12 overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-teal-400 via-emerald-300 to-cyan-200 transition-all duration-500"
+                  className="h-full rounded-full bg-linear-to-r from-teal-400 via-emerald-300 to-cyan-200 transition-all duration-500"
                   style={{ width: `${completionPct}%` }}
                 />
               </div>

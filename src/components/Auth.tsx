@@ -272,9 +272,9 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
   };
 
   return (
-    <div className="min-h-screen min-h-[100dvh] w-full flex items-center justify-center bg-[#e7e8ec] dark:bg-[#0e0e11] text-zinc-900 dark:text-zinc-100 p-3 sm:p-6 lg:p-8 antialiased">
+    <div className="min-h-screen w-full flex items-center justify-center bg-[#e7e8ec] dark:bg-[#0e0e11] text-zinc-900 dark:text-zinc-100 p-3 sm:p-6 lg:p-8 antialiased">
       {/* Main Split Card */}
-      <div className="w-full max-w-[1040px] lg:min-h-[650px] bg-white dark:bg-[#16161a] rounded-[24px] p-3 sm:p-4 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.14)] dark:shadow-none border border-black/[0.04] dark:border-zinc-800/80 grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div className="w-full max-w-260 lg:min-h-162.5 bg-white dark:bg-[#16161a] rounded-3xl p-3 sm:p-4 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.14)] dark:shadow-none border border-black/4 dark:border-zinc-800/80 grid grid-cols-1 lg:grid-cols-12 gap-3">
         {/* LEFT COLUMN: Clean Form */}
         <div className="lg:col-span-6 px-5 sm:px-10 lg:px-14 py-6 sm:py-9 flex flex-col justify-between">
           {/* Top Brand + Subtle Theme Toggle */}
@@ -302,7 +302,7 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
           </div>
 
           {/* Center Form Block */}
-          <div className="w-full max-w-[360px] mx-auto lg:mx-0 my-8 lg:my-6">
+          <div className="w-full max-w-90 mx-auto lg:mx-0 my-8 lg:my-6">
             {(mode === 'forgot' || mode === 'reset') && (
               <button
                 type="button"
@@ -422,7 +422,7 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full sm:w-auto min-w-[132px] h-10.5 px-7 inline-flex items-center justify-center gap-2 rounded-lg text-[13px] font-semibold bg-[#6d3ff2] hover:bg-[#5c30dc] active:scale-[0.99] text-white disabled:opacity-60 disabled:cursor-not-allowed transition-all cursor-pointer shadow-sm shadow-[#6d3ff2]/25"
+                  className="w-full sm:w-auto min-w-33 h-10.5 px-7 inline-flex items-center justify-center gap-2 rounded-lg text-[13px] font-semibold bg-[#6d3ff2] hover:bg-[#5c30dc] active:scale-[0.99] text-white disabled:opacity-60 disabled:cursor-not-allowed transition-all cursor-pointer shadow-sm shadow-[#6d3ff2]/25"
                 >
                   {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Entrar'}
                 </button>
@@ -534,7 +534,7 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full sm:w-auto min-w-[152px] h-10.5 px-7 inline-flex items-center justify-center gap-2 rounded-lg text-[13px] font-semibold bg-[#6d3ff2] hover:bg-[#5c30dc] active:scale-[0.99] text-white disabled:opacity-60 disabled:cursor-not-allowed transition-all cursor-pointer shadow-sm shadow-[#6d3ff2]/25"
+                  className="w-full sm:w-auto min-w-38 h-10.5 px-7 inline-flex items-center justify-center gap-2 rounded-lg text-[13px] font-semibold bg-[#6d3ff2] hover:bg-[#5c30dc] active:scale-[0.99] text-white disabled:opacity-60 disabled:cursor-not-allowed transition-all cursor-pointer shadow-sm shadow-[#6d3ff2]/25"
                 >
                   {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Criar conta'}
                 </button>
@@ -559,7 +559,7 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full sm:w-auto min-w-[160px] h-10.5 px-7 inline-flex items-center justify-center gap-2 rounded-lg text-[13px] font-semibold bg-[#6d3ff2] hover:bg-[#5c30dc] text-white disabled:opacity-60 transition-all cursor-pointer shadow-sm shadow-[#6d3ff2]/25"
+                  className="w-full sm:w-auto min-w-40 h-10.5 px-7 inline-flex items-center justify-center gap-2 rounded-lg text-[13px] font-semibold bg-[#6d3ff2] hover:bg-[#5c30dc] text-white disabled:opacity-60 transition-all cursor-pointer shadow-sm shadow-[#6d3ff2]/25"
                 >
                   {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Enviar código'}
                 </button>
@@ -622,7 +622,7 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full sm:w-auto min-w-[152px] h-10.5 px-7 inline-flex items-center justify-center gap-2 rounded-lg text-[13px] font-semibold bg-[#6d3ff2] hover:bg-[#5c30dc] text-white disabled:opacity-60 transition-all cursor-pointer shadow-sm shadow-[#6d3ff2]/25"
+                    className="w-full sm:w-auto min-w-38 h-10.5 px-7 inline-flex items-center justify-center gap-2 rounded-lg text-[13px] font-semibold bg-[#6d3ff2] hover:bg-[#5c30dc] text-white disabled:opacity-60 transition-all cursor-pointer shadow-sm shadow-[#6d3ff2]/25"
                   >
                     {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Salvar senha'}
                   </button>
@@ -703,7 +703,7 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
         </div>
 
         {/* RIGHT COLUMN: Rounded Illustrated Artwork Panel */}
-        <div className="hidden lg:block lg:col-span-6 relative rounded-[18px] overflow-hidden bg-gradient-to-br from-[#7c8ef7] via-[#9269f7] to-[#a855f7] min-h-[590px]">
+        <div className="hidden lg:block lg:col-span-6 relative rounded-[18px] overflow-hidden bg-linear-to-br from-[#7c8ef7] via-[#9269f7] to-[#a855f7] min-h-147.5">
           <img
             src="/auth-finance-illustration.jpg"
             alt="Ilustração de controle financeiro pessoal"

@@ -79,7 +79,7 @@ export const AdSlot: React.FC<AdSlotProps> = ({
       </div>
       <ins
         ref={insRef}
-        className="adsbygoogle block w-full min-h-[90px]"
+        className="adsbygoogle block w-full min-h-22.5"
         style={{ display: 'block' }}
         data-ad-client={ADSENSE_CLIENT}
         data-ad-slot={slot}

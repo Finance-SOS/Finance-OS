@@ -105,7 +105,7 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
           return (
             <div
               key={getTransactionKey(tx)}
-              className="bg-[#f6f9fa] dark:bg-white/[0.04] border border-zinc-200/70 dark:border-white/8 p-3.5 rounded-2xl flex flex-col justify-between gap-3"
+              className="bg-[#f6f9fa] dark:bg-white/4 border border-zinc-200/70 dark:border-white/8 p-3.5 rounded-2xl flex flex-col justify-between gap-3"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1.5">

@@ -466,14 +466,14 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen min-h-[100dvh] bg-(--surface-canvas) text-zinc-900 dark:text-zinc-100 relative overflow-x-hidden antialiased flex flex-col">
+    <div className="min-h-dvh bg-(--surface-canvas) text-zinc-900 dark:text-zinc-100 relative overflow-x-hidden antialiased flex flex-col">
       {/* Atmospheric Teal Hero Backdrop (Velora Style) */}
       <div
         aria-hidden="true"
         className={`velora-hero-backdrop absolute inset-x-0 top-0 pointer-events-none z-0 transition-all duration-300 ${
           currentTab === 'overview'
-            ? 'h-[540px] sm:h-[490px] lg:h-[455px]'
-            : 'h-[310px] sm:h-[290px] lg:h-[265px]'
+            ? 'h-135 sm:h-122.5 lg:h-113.75'
+            : 'h-77.5 sm:h-72.5 lg:h-66.25'
         }`}
       />
 
@@ -513,7 +513,7 @@ export default function App() {
         onQuickPayTransaction={handleUpdateTransaction}
       />
 
-      <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pb-24 lg:pb-12 flex flex-col gap-5 sm:gap-6 relative z-10">
+      <main className="flex-1 w-full max-w-340 mx-auto px-4 sm:px-6 lg:px-8 pb-24 lg:pb-12 flex flex-col gap-5 sm:gap-6 relative z-10">
         <AnimatePresence mode="wait">
           <motion.div
             key={currentTab}
@@ -632,7 +632,7 @@ export default function App() {
         <AdSlot slot={ADSENSE_SLOTS.footer} className="mt-6" />
       </main>
 
-      <footer className="hidden lg:flex w-full max-w-[1360px] mx-auto px-8 py-5 border-t border-zinc-200/80 dark:border-zinc-800/80 items-center justify-between text-[11px] font-medium text-zinc-400 dark:text-zinc-500 print:hidden relative z-10">
+      <footer className="hidden lg:flex w-full max-w-340 mx-auto px-8 py-5 border-t border-zinc-200/80 dark:border-zinc-800/80 items-center justify-between text-[11px] font-medium text-zinc-400 dark:text-zinc-500 print:hidden relative z-10">
         <div className="flex items-center gap-3">
           <span className="text-zinc-500 dark:text-zinc-400 font-medium">Finanças</span>
           <span>•</span>
@@ -721,7 +721,7 @@ export default function App() {
               ) : (
                 <AlertCircleIcon className="w-4.5 h-4.5 text-rose-500 shrink-0" />
               )}
-              <p className="text-xs font-medium flex-1 min-w-0 break-words sm:truncate pr-1">{toast.message}</p>
+              <p className="text-xs font-medium flex-1 min-w-0 wrap-break-word sm:truncate pr-1">{toast.message}</p>
               <button
                 type="button"
                 onClick={() => setToast(null)}
