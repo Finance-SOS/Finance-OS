@@ -1,78 +1,101 @@
 import React from 'react';
-import { Receipt } from 'lucide-react';
+import { Folder, Layers, Repeat } from 'lucide-react';
 import { formatCurrency } from '../../lib/utils';
+import { formatShortDateBR, RecurrenceFrequency } from './transactionFormHelpers';
 
 interface FormPreviewCardProps {
   isIncome: boolean;
   isPaid: boolean;
   description: string;
+  date: string;
   selectedCategory: { label: string; color: string };
   selectedAccount?: { label: string };
+  group?: string;
   installmentValue: number;
+  totalPurchaseValue: number;
   isInstallment: boolean;
+  isFixed: boolean;
+  recurrence: RecurrenceFrequency;
   instCountNum: number;
   currentInstNum: number;
-  amountNum: number;
 }
 
 export function FormPreviewCard({
   isIncome,
   isPaid,
   description,
+  date,
   selectedCategory,
   selectedAccount,
+  group,
   installmentValue,
+  totalPurchaseValue,
   isInstallment,
+  isFixed,
+  recurrence,
   instCountNum,
   currentInstNum,
-  amountNum,
 }: FormPreviewCardProps) {
+  const shortDate = formatShortDateBR(date);
+
   return (
-    <div className="bg-zinc-900 dark:bg-[#0f1115] border border-zinc-800 dark:border-[#242730] text-white p-4 rounded-xl space-y-2">
-      <div className="flex items-center justify-between text-[11px] text-zinc-400 uppercase tracking-wider font-semibold border-b border-white/10 pb-2">
-        <span className="flex items-center gap-1.5 text-zinc-300">
-          <Receipt className="w-3.5 h-3.5 text-indigo-400" /> Prévia do lançamento
-        </span>
-        <span className={isPaid ? 'text-emerald-400' : 'text-amber-400'}>
-          {isPaid ? (isIncome ? 'Recebido' : 'Pago') : isIncome ? 'A receber' : 'Pendente'}
-        </span>
-      </div>
-
-      <div className="flex items-center justify-between gap-2 pt-1">
-        <div className="min-w-0">
-          <p className="font-semibold text-sm text-white truncate max-w-44 sm:max-w-60">
-            {description.trim() || (isIncome ? 'Descrição da receita' : 'Descrição da fatura')}
+    <div className="px-4 py-2.5 sm:px-5 bg-zinc-900 dark:bg-[#0b0d11] border-t border-zinc-800 dark:border-[#242730] text-white flex items-center justify-between gap-3 shrink-0">
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            className="w-2.5 h-2.5 rounded-full shrink-0 ring-2 ring-white/15"
+            style={{ backgroundColor: selectedCategory.color }}
+          />
+          <p className="font-semibold text-xs sm:text-sm text-white truncate">
+            {description.trim() || (isIncome ? 'Nova receita' : 'Nova fatura')}
           </p>
-          <div className="flex items-center gap-2 mt-1 flex-wrap">
-            <span
-              className="text-[10px] font-semibold px-2 py-0.5 rounded-md text-white"
-              style={{ backgroundColor: selectedCategory.color }}
-            >
-              {selectedCategory.label}
-            </span>
-            {selectedAccount && (
-              <span className="text-[11px] text-zinc-400 font-medium truncate">
-                via {selectedAccount.label}
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="text-right shrink-0">
-          <p
-            className={`text-base sm:text-lg font-semibold font-mono-numbers ${
-              isIncome ? 'text-emerald-400' : 'text-rose-400'
+          <span
+            className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md shrink-0 ${
+              isPaid
+                ? 'bg-emerald-500/20 text-emerald-300'
+                : 'bg-amber-500/20 text-amber-300'
             }`}
           >
-            {isIncome ? '+' : '-'}
-            {formatCurrency(installmentValue)}
-          </p>
+            {isPaid ? (isIncome ? 'Recebido' : 'Pago') : isIncome ? 'A receber' : 'Pendente'}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2 mt-1 text-[11px] text-zinc-400 flex-wrap">
+          <span className="font-medium text-zinc-300">{selectedCategory.label}</span>
+          {shortDate && <span>• {shortDate}</span>}
+          {selectedAccount && <span className="truncate max-w-[110px]">• {selectedAccount.label}</span>}
+          {group && (
+            <span className="inline-flex items-center gap-1 text-indigo-300">
+              <Folder className="w-3 h-3" /> {group}
+            </span>
+          )}
           {isInstallment && !isIncome && instCountNum > 1 && (
-            <p className="text-[10px] text-zinc-400 font-medium">
-              {currentInstNum}/{instCountNum} ({formatCurrency(amountNum)})
-            </p>
+            <span className="inline-flex items-center gap-1 text-indigo-300">
+              <Layers className="w-3 h-3" /> {currentInstNum}/{instCountNum}
+            </span>
+          )}
+          {isFixed && (
+            <span className="inline-flex items-center gap-1 text-purple-300 capitalize">
+              <Repeat className="w-3 h-3" /> {recurrence}
+            </span>
           )}
         </div>
+      </div>
+
+      <div className="text-right shrink-0">
+        <p
+          className={`text-sm sm:text-base font-bold font-mono-numbers ${
+            isIncome ? 'text-emerald-400' : 'text-rose-400'
+          }`}
+        >
+          {isIncome ? '+' : '-'}
+          {formatCurrency(installmentValue)}
+        </p>
+        {isInstallment && !isIncome && instCountNum > 1 && (
+          <p className="text-[10px] text-zinc-400 font-mono-numbers">
+            Total {formatCurrency(totalPurchaseValue)}
+          </p>
+        )}
       </div>
     </div>
   );

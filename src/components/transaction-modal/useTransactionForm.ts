@@ -5,13 +5,17 @@ import { getLocalISODate, getCurrencySymbol } from '../../lib/utils';
 import { getStoredFolders, createFolderOnServer } from '../../lib/folders';
 import { compressImage } from '../../lib/imageUtils';
 import {
+  InstallmentAmountMode,
+  RecentDescriptionSuggestion,
   RecurrenceFrequency,
   buildTransactionPayload,
-  calculateInstallmentValue,
+  calculateInstallmentBreakdown,
   collectAvailableFolders,
+  collectRecentDescriptionSuggestions,
   detectCategoryFromDescription,
   formatInstallmentDateSample,
   parseAmountInput,
+  sanitizeAmountInput,
 } from './transactionFormHelpers';
 
 interface UseTransactionFormParams {
@@ -36,6 +40,8 @@ export function useTransactionForm({
   const [date, setDate] = useState(getLocalISODate());
   const [isPaid, setIsPaid] = useState(initialType === 'income');
   const [isInstallment, setIsInstallment] = useState(false);
+  const [installmentAmountMode, setInstallmentAmountMode] =
+    useState<InstallmentAmountMode>('total');
   const [isFixed, setIsFixed] = useState(false);
   const [recurrence, setRecurrence] = useState<RecurrenceFrequency>('mensal');
   const [totalInstallments, setTotalInstallments] = useState('2');
@@ -45,11 +51,20 @@ export function useTransactionForm({
   const [account, setAccount] = useState<string>('');
   const [attachment, setAttachment] = useState('');
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [group, setGroup] = useState('');
   const [isCreatingNewFolder, setIsCreatingNewFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [isUploading, setIsUploading] = useState(false);
+  const [showFolderPanel, setShowFolderPanel] = useState(false);
+  const [showAttachmentPanel, setShowAttachmentPanel] = useState(false);
+  const [savedInSession, setSavedInSession] = useState(0);
+  const [justSavedNotice, setJustSavedNotice] = useState<string | null>(null);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const amountInputRef = useRef<HTMLInputElement>(null);
+  const descriptionInputRef = useRef<HTMLInputElement>(null);
+  const noticeTimerRef = useRef<number | null>(null);
   const currencySymbol = getCurrencySymbol();
 
   const { categories: customCats, accounts: customAccs } = useSettings();
@@ -63,20 +78,34 @@ export function useTransactionForm({
     return () => window.removeEventListener('folders-updated', onFoldersUpdated);
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+    };
+  }, []);
+
   const availableFolders = useMemo(
     () => collectAvailableFolders(transactions, savedCustomFolders),
     [transactions, savedCustomFolders],
+  );
+
+  const recentSuggestions = useMemo(
+    () => collectRecentDescriptionSuggestions(transactions, txType, description, 5),
+    [transactions, txType, description],
   );
 
   useEffect(() => {
     if (isOpen) {
       const nextType = initialType || 'expense';
       setTxType(nextType);
-      if (nextType === 'expense') {
-        setIsPaid(false);
-      } else {
-        setIsPaid(date <= getLocalISODate());
-      }
+      setIsPaid(nextType === 'expense' ? false : date <= getLocalISODate());
+      setFormError(null);
+      setSavedInSession(0);
+      setJustSavedNotice(null);
+      const focusTimer = window.setTimeout(() => {
+        amountInputRef.current?.focus();
+      }, 60);
+      return () => window.clearTimeout(focusTimer);
     }
   }, [isOpen, initialType]);
 
@@ -113,6 +142,7 @@ export function useTransactionForm({
       setIsUploading(true);
       const base64 = await compressImage(file);
       setAttachment(base64);
+      setShowAttachmentPanel(true);
     } catch (err) {
       console.error('Failed to compress image:', err);
       setUploadError('Falha ao processar a imagem. Tente outro arquivo.');
@@ -122,9 +152,15 @@ export function useTransactionForm({
     }
   };
 
+  const handleAmountChange = (raw: string) => {
+    setTotalAmount(sanitizeAmountInput(raw));
+    if (formError) setFormError(null);
+  };
+
   const handleDescriptionChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setDescription(val);
+    if (formError) setFormError(null);
 
     if (!userSelectedCategory) {
       const detected = detectCategoryFromDescription(val, {
@@ -142,6 +178,39 @@ export function useTransactionForm({
     }
   };
 
+  const handleApplySuggestion = (suggestion: RecentDescriptionSuggestion) => {
+    setDescription(suggestion.description);
+    setFormError(null);
+
+    const catExists = customCats.some((c) => c.id === suggestion.category);
+    if (catExists && suggestion.category !== 'outros') {
+      setCategory(suggestion.category);
+      setAutoDetected(true);
+      setUserSelectedCategory(false);
+    } else {
+      const detected = detectCategoryFromDescription(suggestion.description, {
+        categories: customCats,
+        transactions,
+        txType,
+      });
+      if (detected) {
+        setCategory(detected);
+        setAutoDetected(true);
+        setUserSelectedCategory(false);
+      }
+    }
+
+    if (suggestion.account && customAccs.some((a) => a.id === suggestion.account)) {
+      setAccount(suggestion.account);
+    }
+    if (suggestion.group) {
+      setGroup(suggestion.group);
+    }
+    if (!totalAmount.trim() && suggestion.lastAmount > 0) {
+      setTotalAmount(suggestion.lastAmount.toFixed(2).replace('.', ','));
+    }
+  };
+
   const handleCategoryChange = (val: string) => {
     setCategory(val);
     setUserSelectedCategory(true);
@@ -149,39 +218,38 @@ export function useTransactionForm({
   };
 
   const handleQuickAdd = (addValue: number) => {
-    const current = parseAmountInput(totalAmount) || 0;
-    const nextVal = (current + addValue).toFixed(2);
+    const current = parseAmountInput(totalAmount);
+    const base = Number.isFinite(current) && current > 0 ? current : 0;
+    const nextVal = (base + addValue).toFixed(2).replace('.', ',');
     setTotalAmount(nextVal);
+    if (formError) setFormError(null);
   };
 
   const handleDateChange = (newDate: string) => {
     setDate(newDate);
-    // Se for receita e a data for futura, sugerir status inicial "A Receber"
     if (txType === 'income') {
       const today = getLocalISODate();
-      if (newDate > today) {
-        setIsPaid(false);
-      } else {
-        setIsPaid(true);
-      }
+      setIsPaid(newDate <= today);
     }
   };
 
-  const handleSetQuickDate = (target: 'today' | 'yesterday') => {
+  const handleSetQuickDate = (target: 'today' | 'yesterday' | 'tomorrow') => {
     const d = new Date();
     if (target === 'yesterday') {
       d.setDate(d.getDate() - 1);
+    } else if (target === 'tomorrow') {
+      d.setDate(d.getDate() + 1);
     }
-    const newDateStr = getLocalISODate(d);
-    handleDateChange(newDateStr);
+    handleDateChange(getLocalISODate(d));
   };
 
   const handleTypeSelect = (type: TransactionType) => {
     setTxType(type);
+    setFormError(null);
     if (type === 'income') {
       setIsInstallment(false);
-      const today = getLocalISODate();
-      setIsPaid(date <= today);
+      setInstallmentAmountMode('total');
+      setIsPaid(date <= getLocalISODate());
     } else {
       setIsPaid(false);
     }
@@ -202,11 +270,13 @@ export function useTransactionForm({
     }
   };
 
-  const resetForm = () => {
+  const resetForm = (preserveType?: TransactionType) => {
+    const targetType = preserveType ?? initialType;
     setDescription('');
     setTotalAmount('');
-    setIsPaid(initialType === 'income');
+    setIsPaid(targetType === 'income' ? date <= getLocalISODate() : false);
     setIsInstallment(false);
+    setInstallmentAmountMode('total');
     setIsFixed(false);
     setRecurrence('mensal');
     setTotalInstallments('2');
@@ -216,13 +286,32 @@ export function useTransactionForm({
     setAutoDetected(false);
     setAccount('');
     setAttachment('');
+    setUploadError(null);
+    setFormError(null);
     setGroup('');
     setIsCreatingNewFolder(false);
     setNewFolderName('');
+    setShowFolderPanel(false);
+    setShowAttachmentPanel(false);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitTransaction = (keepOpen: boolean) => {
+    const parsedAmount = parseAmountInput(totalAmount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      setFormError('Informe um valor válido maior que zero.');
+      amountInputRef.current?.focus();
+      return;
+    }
+
+    if (!description.trim()) {
+      setFormError(
+        isIncome
+          ? 'Informe uma descrição para a receita.'
+          : 'Informe uma descrição para a fatura.',
+      );
+      descriptionInputRef.current?.focus();
+      return;
+    }
 
     const result = buildTransactionPayload({
       description,
@@ -232,6 +321,7 @@ export function useTransactionForm({
       date,
       isPaid,
       isInstallment,
+      installmentAmountMode,
       isFixed,
       recurrence,
       totalInstallments,
@@ -243,7 +333,10 @@ export function useTransactionForm({
       newFolderName,
     });
 
-    if (!result) return;
+    if (!result) {
+      setFormError('Não foi possível validar os dados do lançamento.');
+      return;
+    }
 
     const { tx, trimmedGroup } = result;
 
@@ -254,31 +347,67 @@ export function useTransactionForm({
     }
 
     onSave(tx);
-    onClose();
-    resetForm();
+
+    if (keepOpen) {
+      setSavedInSession((prev) => prev + 1);
+      setJustSavedNotice(
+        isIncome ? 'Receita salva! Cadastre a próxima.' : 'Fatura salva! Cadastre a próxima.',
+      );
+      if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+      noticeTimerRef.current = window.setTimeout(() => setJustSavedNotice(null), 2800);
+      resetForm(txType);
+      window.setTimeout(() => amountInputRef.current?.focus(), 40);
+    } else {
+      onClose();
+      resetForm();
+    }
   };
 
-  const amountNum = parseAmountInput(totalAmount) || 0;
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    submitTransaction(false);
+  };
+
+  const handleSaveAndAddAnother = () => {
+    submitTransaction(true);
+  };
+
+  const parsedAmount = parseAmountInput(totalAmount);
+  const amountNum = Number.isFinite(parsedAmount) && parsedAmount > 0 ? parsedAmount : 0;
   const instCountNum = parseInt(totalInstallments, 10) || 1;
   const currentInstNum = parseInt(currentInstallment, 10) || 1;
-  const installmentValue = calculateInstallmentValue(amountNum, isInstallment, isIncome, instCountNum);
+  const { installmentValue, totalPurchaseValue } = calculateInstallmentBreakdown(
+    amountNum,
+    isInstallment,
+    isIncome,
+    instCountNum,
+    installmentAmountMode,
+  );
   const installmentDateSample = formatInstallmentDateSample(date, instCountNum, currentInstNum);
 
-  const selectedCatObj = customCats.find((c) => c.id === category) || { label: category, color: '#6b7280' };
+  const selectedCatObj = customCats.find((c) => c.id === category) || {
+    label: category,
+    color: '#6b7280',
+  };
   const selectedAccObj = customAccs.find((a) => a.id === account);
+  const effectiveGroup = (
+    isCreatingNewFolder && newFolderName.trim() ? newFolderName : group
+  ).trim();
 
   return {
     // State
     isIncome,
     description,
     totalAmount,
-    setTotalAmount,
+    setTotalAmount: handleAmountChange,
     category,
     date,
     isPaid,
     setIsPaid,
     isInstallment,
     setIsInstallment,
+    installmentAmountMode,
+    setInstallmentAmountMode,
     isFixed,
     setIsFixed,
     recurrence,
@@ -294,20 +423,32 @@ export function useTransactionForm({
     attachment,
     setAttachment,
     uploadError,
+    formError,
     group,
     setGroup,
+    effectiveGroup,
     isCreatingNewFolder,
     setIsCreatingNewFolder,
     newFolderName,
     setNewFolderName,
     isUploading,
+    showFolderPanel,
+    setShowFolderPanel,
+    showAttachmentPanel,
+    setShowAttachmentPanel,
+    savedInSession,
+    justSavedNotice,
     fileInputRef,
+    amountInputRef,
+    descriptionInputRef,
     currencySymbol,
     // Collections & derived values
     customCats,
     customAccs,
     availableFolders,
+    recentSuggestions,
     amountNum,
+    totalPurchaseValue,
     instCountNum,
     currentInstNum,
     installmentValue,
@@ -317,11 +458,13 @@ export function useTransactionForm({
     // Handlers
     handleFileUpload,
     handleDescriptionChange,
+    handleApplySuggestion,
     handleCategoryChange,
     handleQuickAdd,
     handleSetQuickDate,
     handleDateChange,
     handleTypeSelect,
     handleSubmit,
+    handleSaveAndAddAnother,
   };
 }
