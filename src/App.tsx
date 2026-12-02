@@ -1,173 +1,63 @@
-import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { Header, type ViewMode, type AppTab } from './components/Header';
-import { ErrorBoundary } from './components/ui/ErrorBoundary';
+import { useCallback, useMemo, Suspense } from 'react';
+import { Header } from './components/Header';
 import { lazyWithRetry } from './lib/chunkRecovery';
-import {
-  XIcon,
-  CheckCircleIcon,
-  AlertCircleIcon,
-} from 'lucide-react';
-import { getLocalISODate } from './lib/utils';
 import { getDueAlerts } from './lib/dateUtils';
-import {
-  applyPreferences,
-  usePreferences,
-  syncAllFromDatabase,
-  isSettingDirty,
-  updateUserProfile,
-  triggerThemeTransition,
-} from './lib/settings';
-import { getStoredNotes } from './lib/notes';
-import { InactivityWarningModal } from './components/InactivityWarningModal';
+import { usePreferences } from './lib/settings';
 import { useSessionManager } from './lib/useSessionManager';
-import { initSession, clearSession, SessionLogoutReason } from './lib/session';
 import { useTransactions } from './hooks/useTransactions';
 import { useRealtimeSync } from './hooks/useRealtimeSync';
-import { ADSENSE_SLOTS, getPublicPageFromPath, type PublicPageSlug } from './lib/adsense';
-import { openCookiePreferencesModal } from './lib/consent';
-import { AdSlot } from './components/ui/AdSlot';
+import { usePublicLegalRoute } from './hooks/usePublicLegalRoute';
+import { useAppToast } from './hooks/useAppToast';
+import { useAppTheme } from './hooks/useAppTheme';
+import { useAppPeriod, MONTHS } from './hooks/useAppPeriod';
+import { useAppModals } from './hooks/useAppModals';
+import { useAppNavigation } from './hooks/useAppNavigation';
+import { useAppAuth } from './hooks/useAppAuth';
 import { CookieConsentBanner } from './components/ui/CookieConsentBanner';
-import type { UserProfile } from './types';
-import type { SettingsTab } from './components/Settings';
+import { AppLoadingFallback } from './components/layout/AppLoadingFallback';
+import { AppMainContent } from './components/layout/AppMainContent';
+import { AppFooter } from './components/layout/AppFooter';
+import { AppGlobalModals } from './components/layout/AppGlobalModals';
 
 const Auth = lazyWithRetry(() => import('./components/Auth').then((m) => ({ default: m.Auth })));
-const PublicLegalPage = lazyWithRetry(() => import('./components/PublicLegalPage').then((m) => ({ default: m.PublicLegalPage })));
-const Dashboard = lazyWithRetry(() => import('./components/Dashboard').then((m) => ({ default: m.Dashboard })));
-const TransactionsTable = lazyWithRetry(() => import('./components/TransactionsTable').then((m) => ({ default: m.TransactionsTable })));
-const IncomesTable = lazyWithRetry(() => import('./components/IncomesTable').then((m) => ({ default: m.IncomesTable })));
-const FuturePurchases = lazyWithRetry(() => import('./components/FuturePurchases').then((m) => ({ default: m.FuturePurchases })));
-const SavingsGoals = lazyWithRetry(() => import('./components/SavingsGoals').then((m) => ({ default: m.SavingsGoals })));
-const Settings = lazyWithRetry(() => import('./components/Settings').then((m) => ({ default: m.Settings })));
-const NewTransactionModal = lazyWithRetry(() => import('./components/NewTransactionModal').then((m) => ({ default: m.NewTransactionModal })));
-const CalculatorWidget = lazyWithRetry(() => import('./components/Calculator').then((m) => ({ default: m.CalculatorWidget })));
-const NotesWidget = lazyWithRetry(() => import('./components/NotesWidget').then((m) => ({ default: m.NotesWidget })));
-
-const months = [
-  'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
-];
+const PublicLegalPage = lazyWithRetry(() =>
+  import('./components/PublicLegalPage').then((m) => ({ default: m.PublicLegalPage }))
+);
 
 export default function App() {
-  const [publicPage, setPublicPage] = useState<PublicPageSlug | null>(() =>
-    typeof window !== 'undefined' ? getPublicPageFromPath(window.location.pathname) : null
-  );
-  const [currentTab, setCurrentTab] = useState<AppTab>('overview');
+  const { publicPage, handleNavigatePublicPage } = usePublicLegalRoute();
+  const { toast, showToast, dismissToast } = useAppToast();
+  const { isDark, setIsDark, handleToggleDark } = useAppTheme();
+  const period = useAppPeriod();
+  const modals = useAppModals();
+  const navigation = useAppNavigation();
 
-  const handleNavigatePublicPage = useCallback((page: PublicPageSlug | null) => {
-    setPublicPage(page);
-    if (typeof window !== 'undefined') {
-      const targetPath = page ? `/${page}` : '/';
-      if (window.location.pathname !== targetPath) {
-        window.history.pushState({}, '', targetPath);
-      }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }, []);
+  const handleResetForLogin = useCallback(() => {
+    navigation.resetNavigation();
+    modals.resetModals();
+    period.resetPeriod();
+  }, [navigation.resetNavigation, modals.resetModals, period.resetPeriod]);
 
-  useEffect(() => {
-    const handlePopState = () => {
-      setPublicPage(getPublicPageFromPath(window.location.pathname));
-    };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
-  const [settingsTab, setSettingsTab] = useState<SettingsTab>('perfil');
-  const [tableFilter, setTableFilter] = useState<{ status?: string; category?: string; folder?: string }>({
-    status: 'all',
-    category: '',
-    folder: '',
+  const handleResetForLogout = useCallback(() => {
+    navigation.resetNavigation();
+    modals.resetModals({ includeWidgets: true });
+    period.resetPeriod();
+  }, [navigation.resetNavigation, modals.resetModals, period.resetPeriod]);
+
+  const {
+    token,
+    user,
+    setUser,
+    handleLogin,
+    handleLogout,
+    handleManualLogout,
+    handleSessionExpired,
+  } = useAppAuth({
+    onResetForLogin: handleResetForLogin,
+    onResetForLogout: handleResetForLogout,
   });
-  const [isNotesOpen, setIsNotesOpen] = useState(false);
-  const [isCalculatorOpen, setIsCalculatorOpen] = useState(false);
-  const [notesCount, setNotesCount] = useState<number>(() => getStoredNotes().length);
-
-  const handleNavigateToTransactions = useCallback((filters?: { status?: string; category?: string; folder?: string }) => {
-    if (filters) {
-      setTableFilter({ status: 'all', category: '', folder: '', ...filters });
-    }
-    setCurrentTab('transactions');
-  }, []);
-
-  const handleNavigateToIncomes = useCallback(() => {
-    setCurrentTab('incomes');
-  }, []);
-
-  const handleNavigateToPlanning = useCallback(() => {
-    setCurrentTab('planning');
-  }, []);
-
-  const handleNavigateToSettings = useCallback((tab: SettingsTab = 'perfil') => {
-    setSettingsTab(tab);
-    setCurrentTab('settings');
-  }, []);
-
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
-  const [user, setUser] = useState<UserProfile | null>(() => {
-    try {
-      const s = localStorage.getItem('user_data');
-      return s ? (JSON.parse(s) as UserProfile) : null;
-    } catch {
-      return null;
-    }
-  });
-
-  const [viewMode, setViewMode] = useState<ViewMode>('month');
-  const [customStartDate, setCustomStartDate] = useState(getLocalISODate());
-  const [customEndDate, setCustomEndDate] = useState(getLocalISODate());
-  const [selectedMonth, setSelectedMonth] = useState(() => new Date().getMonth());
-  const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear());
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalInitialType, setModalInitialType] = useState<'expense' | 'income'>('expense');
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
-
-  const handleOpenNewTransaction = useCallback((type: 'expense' | 'income' = 'expense') => {
-    setModalInitialType(type);
-    setIsModalOpen(true);
-  }, []);
-
-  const handleOpenNewIncome = useCallback(() => {
-    setModalInitialType('income');
-    setIsModalOpen(true);
-  }, []);
-
-  const handleCloseModal = useCallback(() => {
-    setIsModalOpen(false);
-  }, []);
-
-  const handleResetToCurrentMonth = useCallback(() => {
-    const now = new Date();
-    setSelectedMonth(now.getMonth());
-    setSelectedYear(now.getFullYear());
-  }, []);
-
-  const showToast = useCallback((message: string, type: 'success' | 'error') => {
-    setToast({ message, type });
-  }, []);
 
   const { preferences, updatePreferences } = usePreferences();
-
-  const handleLogout = useCallback((reason: SessionLogoutReason = 'manual') => {
-    setToken(null);
-    setUser(null);
-    setCurrentTab('overview');
-    setTableFilter({ status: 'all', category: '', folder: '' });
-    setIsModalOpen(false);
-    setIsNotesOpen(false);
-    setIsCalculatorOpen(false);
-    setSelectedMonth(new Date().getMonth());
-    setSelectedYear(new Date().getFullYear());
-    setViewMode('month');
-    clearSession(reason);
-  }, []);
-
-  const handleManualLogout = useCallback(() => {
-    handleLogout('manual');
-  }, [handleLogout]);
-
-  const handleSessionExpired = useCallback(() => {
-    handleLogout('server');
-  }, [handleLogout]);
 
   const {
     showWarningModal,
@@ -184,259 +74,33 @@ export default function App() {
     forceLogout('manual');
   }, [forceLogout]);
 
-  const {
-    transactions,
-    expenses,
-    incomes,
-    isLoading,
-    isDatabaseConnected,
-    refreshTransactionsAndIncomes,
-    handleSaveTransaction,
-    handleUpdateTransaction,
-    handleDuplicateTransaction,
-    handleDeleteTransaction,
-    handleBulkDelete,
-    handleBulkUpdate,
-    handleBulkChangeDueDay,
-    handlePayoffInstallmentDebt,
-    handleRenameFolder,
-    handleDeleteFolder,
-    filteredTransactions,
-    filteredExpenses,
-    filteredIncomes,
-    currentMonthIncome,
-    currentMonthExpense,
-    previousMonthsCarryover,
-    dashboardIncomeWithCarryover,
-    dashboardBalanceWithCarryover,
-    currentCashBalance,
-    previousMonthsAverageExpense,
-  } = useTransactions({
+  const tx = useTransactions({
     token,
     onSessionExpired: handleSessionExpired,
     showToast,
-    selectedMonth,
-    selectedYear,
-    viewMode,
-    customStartDate,
-    customEndDate,
+    selectedMonth: period.selectedMonth,
+    selectedYear: period.selectedYear,
+    viewMode: period.viewMode,
+    customStartDate: period.customStartDate,
+    customEndDate: period.customEndDate,
   });
 
   const dueAlerts = useMemo(
-    () => getDueAlerts(incomes, expenses, preferences.reminderDays ?? 3),
-    [incomes, expenses, preferences.reminderDays]
+    () => getDueAlerts(tx.incomes, tx.expenses, preferences.reminderDays ?? 3),
+    [tx.incomes, tx.expenses, preferences.reminderDays]
   );
-
-  const [isDark, setIsDark] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('theme');
-      if (stored === 'dark') return true;
-      if (stored === 'light') return false;
-      return (
-        document.documentElement.classList.contains('dark') ||
-        window.matchMedia('(prefers-color-scheme: dark)').matches
-      );
-    }
-    return false;
-  });
-
-  const handleToggleDark = useCallback(() => {
-    setIsDark((prev) => !prev);
-  }, []);
-
-  const handleToggleNotes = useCallback(() => {
-    setIsNotesOpen((prev) => !prev);
-  }, []);
-
-  const handleToggleCalculator = useCallback(() => {
-    setIsCalculatorOpen((prev) => !prev);
-  }, []);
-
-  useEffect(() => {
-    applyPreferences();
-  }, []);
-
-  // Mantém a contagem de notas sincronizada sem precisar montar NotesWidget antecipadamente
-  useEffect(() => {
-    const refreshNotesCount = (e?: Event) => {
-      const custom = e as CustomEvent<unknown[]>;
-      if (custom?.detail && Array.isArray(custom.detail)) {
-        setNotesCount(custom.detail.length);
-      } else {
-        setNotesCount(getStoredNotes().length);
-      }
-    };
-    window.addEventListener('financial-notes-updated', refreshNotesCount);
-    window.addEventListener('session-updated', refreshNotesCount);
-    return () => {
-      window.removeEventListener('financial-notes-updated', refreshNotesCount);
-      window.removeEventListener('session-updated', refreshNotesCount);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (token) {
-      if (token === 'local-offline-mode') {
-        handleLogout('manual');
-        return;
-      }
-      localStorage.setItem('token', token);
-      const verifyAuth = async () => {
-        let res = await fetch('/api/auth/verify', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
-        if (res.status === 503) {
-          await new Promise((resolve) => setTimeout(resolve, 650));
-          res = await fetch('/api/auth/verify', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
-        }
-        return res;
-      };
-      verifyAuth()
-        .then((res) => {
-          if (res.status === 401 || res.status === 403 || res.status === 404) {
-            const authErr = new Error('Invalid token') as Error & { isAuthError?: boolean };
-            authErr.isAuthError = true;
-            throw authErr;
-          }
-          if (!res.ok) throw new Error('Server temporarily unavailable');
-          return res.json();
-        })
-        .then((data: { user?: UserProfile }) => {
-          if (data.user) {
-            if (isSettingDirty('profile')) {
-              try {
-                const localRaw = localStorage.getItem('user_data');
-                const localUser = localRaw ? (JSON.parse(localRaw) as UserProfile) : null;
-                if (localUser) {
-                  const mergedUser: UserProfile = { ...data.user, ...localUser };
-                  setUser(mergedUser);
-                  localStorage.setItem('user_data', JSON.stringify(mergedUser));
-                  updateUserProfile({
-                    name: mergedUser.name,
-                    avatar: mergedUser.avatar,
-                    phone: mergedUser.phone,
-                    bio: mergedUser.bio,
-                    occupation: mergedUser.occupation,
-                  }).catch(() => {});
-                } else {
-                  setUser(data.user);
-                  localStorage.setItem('user_data', JSON.stringify(data.user));
-                }
-              } catch {
-                setUser(data.user);
-                localStorage.setItem('user_data', JSON.stringify(data.user));
-              }
-            } else {
-              setUser(data.user);
-              localStorage.setItem('user_data', JSON.stringify(data.user));
-            }
-          }
-          localStorage.setItem('db_online', 'true');
-          // Sincronização única de todas as tabelas ao iniciar/validar sessão
-          syncAllFromDatabase(token).catch(() => {});
-        })
-        .catch((err: Error & { isAuthError?: boolean }) => {
-          if (err?.isAuthError) {
-            handleLogout('server');
-          } else {
-            localStorage.setItem('db_online', 'false');
-          }
-        });
-    } else {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user_data');
-      setUser(null);
-    }
-  }, [token, handleLogout]);
-
-  useEffect(() => {
-    const handleProfileUpdate = (e: Event) => {
-      const custom = e as CustomEvent<UserProfile | undefined>;
-      const updated =
-        custom.detail ||
-        (() => {
-          try {
-            const raw = localStorage.getItem('user_data');
-            return raw ? (JSON.parse(raw) as UserProfile) : null;
-          } catch {
-            return null;
-          }
-        })();
-      if (updated) {
-        setUser(updated);
-      }
-    };
-    window.addEventListener('user-profile-updated', handleProfileUpdate);
-    return () => window.removeEventListener('user-profile-updated', handleProfileUpdate);
-  }, []);
 
   // Sincronização automática contínua entre dispositivos (Desktop <-> Mobile)
   useRealtimeSync({
     token,
     onSessionExpired: handleSessionExpired,
-    refreshTransactionsAndIncomes,
+    refreshTransactionsAndIncomes: tx.refreshTransactionsAndIncomes,
   });
-
-  const handleLogin = useCallback((newToken: string, userData: UserProfile, rememberMe = true) => {
-    initSession(newToken, userData, rememberMe);
-    setToken(newToken);
-    setUser(userData);
-    setCurrentTab('overview');
-    setTableFilter({ status: 'all', category: '', folder: '' });
-    setIsModalOpen(false);
-    setSelectedMonth(new Date().getMonth());
-    setSelectedYear(new Date().getFullYear());
-    setViewMode('month');
-    localStorage.setItem('db_online', 'true');
-    // syncAllFromDatabase será executado pelo useEffect de validação de token sem duplicar chamadas
-  }, []);
-
-  useEffect(() => {
-    if (toast) {
-      const timer = setTimeout(() => setToast(null), 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [toast]);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    const wasDark = root.classList.contains('dark');
-    if (wasDark !== isDark) {
-      triggerThemeTransition();
-    }
-    if (isDark) {
-      root.classList.add('dark');
-      root.style.colorScheme = 'dark';
-      localStorage.setItem('theme', 'dark');
-    } else {
-      root.classList.remove('dark');
-      root.style.colorScheme = 'light';
-      localStorage.setItem('theme', 'light');
-    }
-  }, [isDark]);
-
-  const handlePrevMonth = useCallback(() => {
-    setSelectedMonth((prevMonth) => {
-      if (prevMonth === 0) {
-        setSelectedYear((prevYear) => prevYear - 1);
-        return 11;
-      }
-      return prevMonth - 1;
-    });
-  }, []);
-
-  const handleNextMonth = useCallback(() => {
-    setSelectedMonth((prevMonth) => {
-      if (prevMonth === 11) {
-        setSelectedYear((prevYear) => prevYear + 1);
-        return 0;
-      }
-      return prevMonth + 1;
-    });
-  }, []);
 
   if (publicPage) {
     return (
       <>
-        <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-(--surface-canvas) text-xs font-medium text-zinc-500">Carregando...</div>}>
+        <Suspense fallback={<AppLoadingFallback variant="fullscreen" />}>
           <PublicLegalPage
             page={publicPage}
             onNavigate={handleNavigatePublicPage}
@@ -452,7 +116,7 @@ export default function App() {
   if (!token) {
     return (
       <>
-        <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-(--surface-canvas) text-xs font-medium text-zinc-500">Carregando...</div>}>
+        <Suspense fallback={<AppLoadingFallback variant="fullscreen" />}>
           <Auth
             onLogin={handleLogin}
             isDark={isDark}
@@ -471,288 +135,111 @@ export default function App() {
       <div
         aria-hidden="true"
         className={`velora-hero-backdrop absolute inset-x-0 top-0 pointer-events-none z-0 transition-all duration-300 ${
-          currentTab === 'overview'
+          navigation.currentTab === 'overview'
             ? 'h-135 sm:h-122.5 lg:h-113.75'
             : 'h-77.5 sm:h-72.5 lg:h-66.25'
         }`}
       />
 
       <Header
-        currentTab={currentTab}
-        setCurrentTab={setCurrentTab}
-        isDatabaseConnected={isDatabaseConnected}
-        isLoading={isLoading}
+        currentTab={navigation.currentTab}
+        setCurrentTab={navigation.setCurrentTab}
+        isDatabaseConnected={tx.isDatabaseConnected}
+        isLoading={tx.isLoading}
         user={user}
-        onNavigateToSettings={handleNavigateToSettings}
+        onNavigateToSettings={navigation.handleNavigateToSettings}
         preferences={preferences}
         updatePreferences={updatePreferences}
         isDark={isDark}
         setIsDark={setIsDark}
-        viewMode={viewMode}
-        setViewMode={setViewMode}
-        selectedMonth={selectedMonth}
-        selectedYear={selectedYear}
-        months={months}
-        onPrevMonth={handlePrevMonth}
-        onNextMonth={handleNextMonth}
-        onResetToCurrentMonth={handleResetToCurrentMonth}
-        customStartDate={customStartDate}
-        setCustomStartDate={setCustomStartDate}
-        customEndDate={customEndDate}
-        setCustomEndDate={setCustomEndDate}
-        onOpenNewTransaction={handleOpenNewTransaction}
+        viewMode={period.viewMode}
+        setViewMode={period.setViewMode}
+        selectedMonth={period.selectedMonth}
+        selectedYear={period.selectedYear}
+        months={MONTHS}
+        onPrevMonth={period.handlePrevMonth}
+        onNextMonth={period.handleNextMonth}
+        onResetToCurrentMonth={period.handleResetToCurrentMonth}
+        customStartDate={period.customStartDate}
+        setCustomStartDate={period.setCustomStartDate}
+        customEndDate={period.customEndDate}
+        setCustomEndDate={period.setCustomEndDate}
+        onOpenNewTransaction={modals.handleOpenNewTransaction}
         onLogout={handleManualLogout}
-        onToggleNotes={handleToggleNotes}
-        onToggleCalculator={handleToggleCalculator}
-        notesCount={notesCount}
-        currentCashBalance={currentCashBalance}
+        onToggleNotes={modals.handleToggleNotes}
+        onToggleCalculator={modals.handleToggleCalculator}
+        notesCount={modals.notesCount}
+        currentCashBalance={tx.currentCashBalance}
         upcomingBills={dueAlerts.upcomingBills}
         upcomingIncomes={dueAlerts.upcomingIncomes}
-        onNavigateToTransactions={handleNavigateToTransactions}
-        onNavigateToIncomes={handleNavigateToIncomes}
-        onQuickPayTransaction={handleUpdateTransaction}
+        onNavigateToTransactions={navigation.handleNavigateToTransactions}
+        onNavigateToIncomes={navigation.handleNavigateToIncomes}
+        onQuickPayTransaction={tx.handleUpdateTransaction}
       />
 
-      <main className="flex-1 w-full max-w-340 mx-auto px-4 sm:px-6 lg:px-8 pb-24 lg:pb-12 flex flex-col gap-5 sm:gap-6 relative z-10">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentTab}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.16, ease: 'easeOut' }}
-            className="dashboard-element flex-1 flex flex-col pb-6"
-          >
-            {currentTab === 'overview' && (
-              <ErrorBoundary fallbackTitle="Erro ao carregar o Painel Geral">
-                <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-zinc-500">Carregando painel...</div>}>
-                  <Dashboard
-                    transactions={transactions}
-                    filteredTransactions={filteredTransactions}
-                    currentMonthIncome={dashboardIncomeWithCarryover}
-                    baseMonthIncome={currentMonthIncome}
-                    previousMonthsCarryover={previousMonthsCarryover}
-                    currentMonthExpense={currentMonthExpense}
-                    currentMonthBalance={dashboardBalanceWithCarryover}
-                    previousMonthsAverageExpense={previousMonthsAverageExpense}
-                    selectedMonth={selectedMonth}
-                    selectedYear={selectedYear}
-                    viewMode={viewMode}
-                    customStartDate={customStartDate}
-                    customEndDate={customEndDate}
-                    onNavigateToTransactions={handleNavigateToTransactions}
-                    onNavigateToIncomes={handleNavigateToIncomes}
-                    onUpdateTransaction={handleUpdateTransaction}
-                    onOpenNewTransaction={handleOpenNewTransaction}
-                    onNavigateToPlanning={handleNavigateToPlanning}
-                    onRenameFolder={handleRenameFolder}
-                    onDeleteFolder={handleDeleteFolder}
-                  />
-                </Suspense>
-              </ErrorBoundary>
-            )}
+      <AppMainContent
+        currentTab={navigation.currentTab}
+        settingsTab={navigation.settingsTab}
+        tableFilter={navigation.tableFilter}
+        transactions={tx.transactions}
+        expenses={tx.expenses}
+        filteredTransactions={tx.filteredTransactions}
+        filteredExpenses={tx.filteredExpenses}
+        filteredIncomes={tx.filteredIncomes}
+        currentMonthIncome={tx.currentMonthIncome}
+        currentMonthExpense={tx.currentMonthExpense}
+        previousMonthsCarryover={tx.previousMonthsCarryover}
+        dashboardIncomeWithCarryover={tx.dashboardIncomeWithCarryover}
+        dashboardBalanceWithCarryover={tx.dashboardBalanceWithCarryover}
+        previousMonthsAverageExpense={tx.previousMonthsAverageExpense}
+        selectedMonth={period.selectedMonth}
+        selectedYear={period.selectedYear}
+        viewMode={period.viewMode}
+        customStartDate={period.customStartDate}
+        customEndDate={period.customEndDate}
+        user={user}
+        onUpdateUser={setUser}
+        onLogout={handleManualLogout}
+        onNavigatePublicPage={handleNavigatePublicPage}
+        onNavigateToTransactions={navigation.handleNavigateToTransactions}
+        onNavigateToIncomes={navigation.handleNavigateToIncomes}
+        onNavigateToPlanning={navigation.handleNavigateToPlanning}
+        onOpenNewTransaction={modals.handleOpenNewTransaction}
+        onOpenNewIncome={modals.handleOpenNewIncome}
+        onSaveTransaction={tx.handleSaveTransaction}
+        onUpdateTransaction={tx.handleUpdateTransaction}
+        onDeleteTransaction={tx.handleDeleteTransaction}
+        onDuplicateTransaction={tx.handleDuplicateTransaction}
+        onBulkDelete={tx.handleBulkDelete}
+        onBulkUpdate={tx.handleBulkUpdate}
+        onBulkChangeDueDay={tx.handleBulkChangeDueDay}
+        onPayoffInstallmentDebt={tx.handlePayoffInstallmentDebt}
+        onRenameFolder={tx.handleRenameFolder}
+        onDeleteFolder={tx.handleDeleteFolder}
+        showToast={showToast}
+      />
 
-            {currentTab === 'transactions' && (
-              <ErrorBoundary fallbackTitle="Erro ao carregar a tela de Faturas">
-                <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-zinc-500">Carregando faturas...</div>}>
-                  <TransactionsTable
-                    transactions={filteredExpenses}
-                    allExpenses={expenses}
-                    onUpdate={handleUpdateTransaction}
-                    onDelete={handleDeleteTransaction}
-                    onDuplicate={handleDuplicateTransaction}
-                    onBulkDelete={handleBulkDelete}
-                    onBulkUpdate={handleBulkUpdate}
-                    onBulkChangeDueDay={handleBulkChangeDueDay}
-                    onPayoffDebt={handlePayoffInstallmentDebt}
-                    initialFilter={tableFilter}
-                  />
-                </Suspense>
-              </ErrorBoundary>
-            )}
+      <AppFooter onNavigatePublicPage={handleNavigatePublicPage} />
 
-            {currentTab === 'incomes' && (
-              <ErrorBoundary fallbackTitle="Erro ao carregar a tela de Receitas">
-                <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-zinc-500">Carregando receitas...</div>}>
-                  <IncomesTable
-                    incomes={filteredIncomes}
-                    onUpdate={handleUpdateTransaction}
-                    onDelete={handleDeleteTransaction}
-                    onDuplicate={handleDuplicateTransaction}
-                    onBulkDelete={handleBulkDelete}
-                    onBulkUpdate={handleBulkUpdate}
-                    onOpenNewIncome={handleOpenNewIncome}
-                  />
-                </Suspense>
-              </ErrorBoundary>
-            )}
-
-            {currentTab === 'planning' && (
-              <ErrorBoundary fallbackTitle="Erro ao carregar Compras Futuras">
-                <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-zinc-500">Carregando planejador de compras...</div>}>
-                  <FuturePurchases
-                    transactions={transactions}
-                    currentMonthIncome={currentMonthIncome}
-                    currentMonthExpense={currentMonthExpense}
-                    selectedMonth={selectedMonth}
-                    selectedYear={selectedYear}
-                    onConvertToTransaction={handleSaveTransaction}
-                    showToast={showToast}
-                  />
-                </Suspense>
-              </ErrorBoundary>
-            )}
-
-            {currentTab === 'savings' && (
-              <ErrorBoundary fallbackTitle="Erro ao carregar Metas de Economia">
-                <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-zinc-500">Carregando metas de economia...</div>}>
-                  <SavingsGoals showToast={showToast} />
-                </Suspense>
-              </ErrorBoundary>
-            )}
-
-            {currentTab === 'settings' && (
-              <ErrorBoundary fallbackTitle="Erro ao carregar Configurações">
-                <Suspense fallback={<div className="p-12 text-center text-xs font-bold text-zinc-500">Carregando configurações...</div>}>
-                  <Settings
-                    transactions={transactions}
-                    filteredTransactions={filteredTransactions}
-                    onLogout={handleManualLogout}
-                    currentUser={user}
-                    onUpdateUser={setUser}
-                    initialTab={settingsTab}
-                    onOpenPublicPage={handleNavigatePublicPage}
-                  />
-                </Suspense>
-              </ErrorBoundary>
-            )}
-          </motion.div>
-        </AnimatePresence>
-
-        <AdSlot slot={ADSENSE_SLOTS.footer} className="mt-6" />
-      </main>
-
-      <footer className="hidden lg:flex w-full max-w-340 mx-auto px-8 py-5 border-t border-zinc-200/80 dark:border-zinc-800/80 items-center justify-between text-[11px] font-medium text-zinc-400 dark:text-zinc-500 print:hidden relative z-10">
-        <div className="flex items-center gap-3">
-          <span className="text-zinc-500 dark:text-zinc-400 font-medium">Finanças</span>
-          <span>•</span>
-          <span>Controle financeiro pessoal</span>
-        </div>
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={() => handleNavigatePublicPage('sobre')}
-            className="hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors cursor-pointer"
-          >
-            Sobre
-          </button>
-          <button
-            type="button"
-            onClick={() => handleNavigatePublicPage('privacidade')}
-            className="hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors cursor-pointer"
-          >
-            Privacidade
-          </button>
-          <button
-            type="button"
-            onClick={() => handleNavigatePublicPage('cookies')}
-            className="hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors cursor-pointer"
-          >
-            Cookies
-          </button>
-          <button
-            type="button"
-            onClick={() => handleNavigatePublicPage('termos')}
-            className="hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors cursor-pointer"
-          >
-            Termos de Uso
-          </button>
-          <button
-            type="button"
-            onClick={openCookiePreferencesModal}
-            className="hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors cursor-pointer"
-          >
-            Preferências de Cookies
-          </button>
-        </div>
-      </footer>
-
-      {isModalOpen && (
-        <ErrorBoundary fallbackTitle="Erro no formulário de lançamento">
-          <Suspense fallback={null}>
-            <NewTransactionModal
-              isOpen={isModalOpen}
-              onClose={handleCloseModal}
-              onSave={handleSaveTransaction}
-              initialType={modalInitialType}
-              transactions={transactions}
-            />
-          </Suspense>
-        </ErrorBoundary>
-      )}
-
-      <InactivityWarningModal
-        isOpen={showWarningModal}
+      <AppGlobalModals
+        isModalOpen={modals.isModalOpen}
+        modalInitialType={modals.modalInitialType}
+        transactions={tx.transactions}
+        onCloseModal={modals.handleCloseModal}
+        onSaveTransaction={tx.handleSaveTransaction}
+        showWarningModal={showWarningModal}
         countdownSeconds={countdownSeconds}
         totalWarningSeconds={preferences.sessionWarningSeconds || 60}
-        onExtend={extendSession}
-        onLogout={handleForceLogout}
+        onExtendSession={extendSession}
+        onForceLogout={handleForceLogout}
+        toast={toast}
+        onDismissToast={dismissToast}
+        isNotesOpen={modals.isNotesOpen}
+        onCloseNotes={modals.handleCloseNotes}
+        isCalculatorOpen={modals.isCalculatorOpen}
+        onCloseCalculator={modals.handleCloseCalculator}
+        onNavigatePublicPage={handleNavigatePublicPage}
       />
-
-      {/* Toast Notification */}
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            role={toast.type === 'error' ? 'alert' : 'status'}
-            aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
-            initial={{ opacity: 0, y: 20, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.96 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            className={`fixed bottom-20 lg:bottom-6 left-3 right-3 sm:left-auto sm:right-6 sm:max-w-md z-50 flex flex-col overflow-hidden rounded-xl shadow-lg border bg-white dark:bg-[#13151a] ${
-              toast.type === 'success'
-                ? 'border-emerald-500/35 text-emerald-950 dark:text-emerald-200'
-                : 'border-rose-500/35 text-rose-950 dark:text-rose-200'
-            }`}
-          >
-            <div className="flex items-center gap-3 px-4 py-3">
-              {toast.type === 'success' ? (
-                <CheckCircleIcon className="w-4.5 h-4.5 text-emerald-500 shrink-0" />
-              ) : (
-                <AlertCircleIcon className="w-4.5 h-4.5 text-rose-500 shrink-0" />
-              )}
-              <p className="text-xs font-medium flex-1 min-w-0 wrap-break-word sm:truncate pr-1">{toast.message}</p>
-              <button
-                type="button"
-                onClick={() => setToast(null)}
-                aria-label="Fechar notificação"
-                className="ml-1 opacity-70 hover:opacity-100 transition-opacity bg-zinc-100 dark:bg-[#1c2028] rounded-md p-1 cursor-pointer shrink-0"
-              >
-                <XIcon className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
-              </button>
-            </div>
-            <div className="h-0.5 w-full bg-zinc-100 dark:bg-[#1f232c]">
-              <div
-                className={`h-full ${toast.type === 'success' ? 'bg-emerald-500' : 'bg-rose-500'}`}
-                style={{ animation: 'progress 3s linear forwards' }}
-              />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {isNotesOpen && (
-        <Suspense fallback={null}>
-          <NotesWidget isOpen={isNotesOpen} onClose={() => setIsNotesOpen(false)} hideFab />
-        </Suspense>
-      )}
-      {isCalculatorOpen && (
-        <Suspense fallback={null}>
-          <CalculatorWidget isOpen={isCalculatorOpen} onClose={() => setIsCalculatorOpen(false)} hideFab />
-        </Suspense>
-      )}
-
-      <CookieConsentBanner onOpenPublicPage={handleNavigatePublicPage} />
     </div>
   );
 }

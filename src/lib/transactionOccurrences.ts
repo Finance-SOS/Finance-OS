@@ -1,0 +1,292 @@
+import { Transaction } from '../types';
+import {
+  expandAndDeduplicateOccurrences,
+  setDayInDateString,
+  getDayFromDateString,
+  didVirtualOccurrenceDayChange,
+  isIncomeDue,
+  getTransactionKey,
+  InstallmentPayoffSummary,
+} from './dateUtils';
+import { generateClientId } from './session';
+import type { ViewMode } from '../components/Header';
+
+const MONGO_OBJECT_ID_RE = /^[a-fA-F0-9]{24}$/;
+
+export function isSeriesId(rec: string | undefined): rec is string {
+  if (!rec) return false;
+  const trimmed = rec.trim();
+  return MONGO_OBJECT_ID_RE.test(trimmed) || trimmed.startsWith('series:');
+}
+
+export function getPeriodRange(
+  selectedMonth: number,
+  selectedYear: number,
+  viewMode: ViewMode,
+  customStartDate: string,
+  customEndDate: string
+): { start: Date; end: Date } {
+  let start: Date;
+  let end: Date;
+
+  if (viewMode === 'month') {
+    start = new Date(selectedYear, selectedMonth, 1, 0, 0, 0, 0);
+    end = new Date(selectedYear, selectedMonth + 1, 0, 23, 59, 59, 999);
+  } else if (viewMode === '7days') {
+    end = new Date();
+    end.setHours(23, 59, 59, 999);
+    start = new Date();
+    start.setDate(start.getDate() - 7);
+    start.setHours(0, 0, 0, 0);
+  } else if (viewMode === '30days') {
+    end = new Date();
+    end.setHours(23, 59, 59, 999);
+    start = new Date();
+    start.setDate(start.getDate() - 30);
+    start.setHours(0, 0, 0, 0);
+  } else {
+    start = customStartDate ? new Date(`${customStartDate}T00:00:00`) : new Date(selectedYear, selectedMonth, 1);
+    end = customEndDate ? new Date(`${customEndDate}T23:59:59`) : new Date(selectedYear, selectedMonth + 1, 0, 23, 59, 59);
+    if (isNaN(start.getTime())) start = new Date(selectedYear, selectedMonth, 1, 0, 0, 0, 0);
+    if (isNaN(end.getTime())) end = new Date(selectedYear, selectedMonth + 1, 0, 23, 59, 59, 999);
+    if (start > end) {
+      const tmp = start;
+      start = end;
+      end = tmp;
+    }
+  }
+
+  return { start, end };
+}
+
+export function sortTransactionsByDateDesc(items: Transaction[]): Transaction[] {
+  return [...items].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+}
+
+export function buildFilteredOccurrences(
+  items: Transaction[],
+  selectedMonth: number,
+  selectedYear: number,
+  viewMode: ViewMode,
+  customStartDate: string,
+  customEndDate: string
+): Transaction[] {
+  const { start, end } = getPeriodRange(selectedMonth, selectedYear, viewMode, customStartDate, customEndDate);
+  const result = expandAndDeduplicateOccurrences(items, start, end);
+  return result.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+}
+
+export function normalizeServerTransaction(
+  raw: Record<string, unknown>,
+  type: 'expense' | 'income',
+  fallbackId?: string
+): Transaction {
+  const id = String(raw.id || raw._id || fallbackId || '');
+  return {
+    ...(raw as unknown as Transaction),
+    type,
+    id,
+  };
+}
+
+export function deduplicateRawIds(keysOrIds: string[]): string[] {
+  // Aceita tanto IDs puros quanto chaves compostas (`id__date`) e deduplica para o backend
+  return Array.from(new Set(keysOrIds.map((k) => k.split('__')[0])));
+}
+
+export function removeSeriesItemsById(items: Transaction[], id: string): Transaction[] {
+  const txToDelete = items.find((tx) => tx.id === id);
+  if (!txToDelete) return items.filter((tx) => tx.id !== id);
+  const rec = txToDelete.recurrence;
+  const baseId = isSeriesId(rec) ? rec : txToDelete.id;
+  return items.filter((tx) => tx.id !== id && tx.id !== baseId && tx.recurrence !== baseId);
+}
+
+export function removeSeriesItemsByIds(items: Transaction[], batchIds: string[]): Transaction[] {
+  if (batchIds.length === 0) return items;
+  const txsToDelete = items.filter((tx) => batchIds.includes(tx.id));
+  const baseIds = new Set(
+    txsToDelete.map((tx) => (isSeriesId(tx.recurrence) ? tx.recurrence : tx.id))
+  );
+  const idsSet = new Set(batchIds);
+  return items.filter(
+    (tx) => !idsSet.has(tx.id) && !baseIds.has(tx.id) && !(tx.recurrence && baseIds.has(tx.recurrence))
+  );
+}
+
+export function selectTransactionsByKeysOrIds(items: Transaction[], keysOrIds: string[]): Transaction[] {
+  const selectedSet = new Set(keysOrIds);
+  return items.filter((t) => selectedSet.has(getTransactionKey(t)) || selectedSet.has(t.id));
+}
+
+export interface BulkUpdateTargets {
+  txsToUpdate: Transaction[];
+  virtualItems: Transaction[];
+  concreteExpenses: Transaction[];
+  concreteIncomes: Transaction[];
+}
+
+export function partitionBulkUpdateTargets(
+  filteredTransactions: Transaction[],
+  keysOrIds: string[]
+): BulkUpdateTargets {
+  const txsToUpdate = selectTransactionsByKeysOrIds(filteredTransactions, keysOrIds);
+  const virtualItems = txsToUpdate.filter((t) => t.originalDate && t.originalDate !== t.date);
+  const concreteExpenses = txsToUpdate.filter(
+    (t) => (!t.originalDate || t.originalDate === t.date) && t.type !== 'income'
+  );
+  const concreteIncomes = txsToUpdate.filter(
+    (t) => (!t.originalDate || t.originalDate === t.date) && t.type === 'income'
+  );
+  return { txsToUpdate, virtualItems, concreteExpenses, concreteIncomes };
+}
+
+export type TransactionUpdatePlan =
+  | { kind: 'create_concrete'; payload: Transaction }
+  | { kind: 'update_existing'; payload: Transaction };
+
+export function resolveTransactionUpdatePlan(
+  updatedTx: Transaction,
+  existingList: Transaction[],
+  isIncome: boolean
+): TransactionUpdatePlan {
+  let payloadTx: Transaction = { ...updatedTx };
+  const txType = isIncome ? ('income' as const) : ('expense' as const);
+
+  if (payloadTx.originalDate && payloadTx.originalDate !== payloadTx.date) {
+    const newDay = getDayFromDateString(payloadTx.date);
+    const dayChanged = didVirtualOccurrenceDayChange(
+      payloadTx.originalDate,
+      payloadTx.date,
+      payloadTx.recurrence
+    );
+
+    if (!dayChanged) {
+      const parentSeriesId = isSeriesId(payloadTx.recurrence) ? payloadTx.recurrence : payloadTx.id;
+      const { originalDate: _od, originalCurrentInstallment: _oci, ...rest } = payloadTx;
+      const concreteTx: Transaction = {
+        ...rest,
+        type: txType,
+        id: generateClientId('tx'),
+        recurrence: parentSeriesId,
+      };
+      return { kind: 'create_concrete', payload: concreteTx };
+    }
+
+    // Quando o dia de vencimento mudou na projeção virtual, atualiza o dia na base preservando o isPaid original da base
+    const baseTx = existingList.find((t) => t.id === updatedTx.id);
+    const { originalDate, originalCurrentInstallment, ...rest } = payloadTx;
+    payloadTx = {
+      ...rest,
+      date: setDayInDateString(originalDate, newDay),
+      currentInstallment: originalCurrentInstallment || baseTx?.currentInstallment || payloadTx.currentInstallment,
+      isPaid: baseTx ? baseTx.isPaid : rest.isPaid,
+    };
+  }
+
+  return {
+    kind: 'update_existing',
+    payload: { ...payloadTx, type: txType },
+  };
+}
+
+export function buildDuplicateTransaction(tx: Transaction): Transaction {
+  const {
+    id: _id,
+    originalDate: _od,
+    originalCurrentInstallment: _oci,
+    ...rest
+  } = tx;
+  return {
+    ...rest,
+    id: generateClientId('tx'),
+    description: `${tx.description} (Cópia)`,
+  };
+}
+
+export function buildVirtualPayoffInstallments(
+  virtualUnpaid: Transaction[],
+  seriesId: string
+): Array<Omit<Transaction, 'id'>> {
+  return virtualUnpaid.map((occ) => {
+    const { id: _id, originalDate: _od, originalCurrentInstallment: _oci, ...rest } = occ;
+    return {
+      ...rest,
+      type: 'expense' as const,
+      isFixed: false,
+      isPaid: true,
+      recurrence: seriesId,
+    };
+  });
+}
+
+export interface SinglePayoffSettlement {
+  settlementPayload: Omit<Transaction, 'id'>;
+  discount: number;
+}
+
+export function buildSinglePayoffSettlement(
+  summary: InstallmentPayoffSummary,
+  payoffDate: string,
+  payoffAmount: number
+): SinglePayoffSettlement {
+  const { baseTx, unpaidCount, remainingAmount } = summary;
+  const baseDesc = baseTx.description.replace(/\s*\(Quitação[^)]*\)\s*$/i, '').trim() || 'Compra parcelada';
+  const settledDesc = `${baseDesc}${unpaidCount > 1 ? ` (Quitação ${unpaidCount}x)` : ' (Quitação)'}`.slice(0, 200);
+  const discount = Number(Math.max(0, remainingAmount - payoffAmount).toFixed(2));
+
+  const settlementPayload: Omit<Transaction, 'id'> = {
+    description: settledDesc,
+    amount: payoffAmount,
+    totalAmount: payoffAmount,
+    currentInstallment: 1,
+    totalInstallments: 1,
+    type: 'expense',
+    category: baseTx.category,
+    date: payoffDate,
+    isFixed: false,
+    isPaid: true,
+    recurrence: '',
+    account: baseTx.account || '',
+    group: baseTx.group || '',
+    attachment: baseTx.attachment || '',
+  };
+
+  return { settlementPayload, discount };
+}
+
+export function calculateCurrentMonthIncome(filteredIncomes: Transaction[]): number {
+  return Number(
+    filteredIncomes
+      .filter((tx) => isIncomeDue(tx))
+      .reduce((acc, tx) => acc + (tx.amount || 0), 0)
+      .toFixed(2)
+  );
+}
+
+export function calculateCurrentMonthExpense(filteredExpenses: Transaction[]): number {
+  return Number(
+    filteredExpenses
+      .reduce((acc, tx) => acc + (tx.amount || 0), 0)
+      .toFixed(2)
+  );
+}
+
+export function calculatePreviousMonthsAverageExpense(
+  expenses: Transaction[],
+  selectedMonth: number,
+  selectedYear: number,
+  monthsToCheck = 3
+): number {
+  let totalPrevious = 0;
+
+  for (let i = 1; i <= monthsToCheck; i++) {
+    const mStart = new Date(selectedYear, selectedMonth - i, 1, 0, 0, 0, 0);
+    const mEnd = new Date(selectedYear, selectedMonth - i + 1, 0, 23, 59, 59, 999);
+    const monthOccurrences = expandAndDeduplicateOccurrences(expenses, mStart, mEnd);
+    const monthTotal = monthOccurrences.reduce((sum, tx) => sum + (tx.amount || 0), 0);
+    totalPrevious += monthTotal;
+  }
+
+  return Number((totalPrevious / monthsToCheck).toFixed(2));
+}

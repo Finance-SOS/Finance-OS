@@ -1,0 +1,41 @@
+import React from 'react';
+import { NAV_TABS, type AppTab } from './headerUtils';
+
+interface HeaderNavigationProps {
+  currentTab: AppTab;
+  setCurrentTab: (tab: AppTab) => void;
+}
+
+export function HeaderNavigation({ currentTab, setCurrentTab }: HeaderNavigationProps) {
+  return (
+    <nav
+      aria-label="Navegação principal"
+      className="hidden lg:flex items-center gap-1 p-1.5 rounded-full bg-white/12 border border-white/20 backdrop-blur-md shadow-sm"
+    >
+      {NAV_TABS.map((tab) => {
+        const Icon = tab.icon;
+        const isActive = currentTab === tab.id;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            aria-current={isActive ? 'page' : undefined}
+            onClick={() => setCurrentTab(tab.id)}
+            className={`relative flex items-center gap-2 px-3.5 xl:px-4 py-2 rounded-full text-[13px] transition-all cursor-pointer whitespace-nowrap ${
+              isActive
+                ? 'bg-white text-[#123842] font-semibold shadow-sm'
+                : 'text-white/80 hover:text-white hover:bg-white/10 font-medium'
+            }`}
+          >
+            <Icon
+              className={`w-3.5 h-3.5 shrink-0 ${
+                isActive ? 'text-[#156773] stroke-[2.3]' : 'text-white/75 stroke-[1.9]'
+              }`}
+            />
+            <span>{tab.label}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+}

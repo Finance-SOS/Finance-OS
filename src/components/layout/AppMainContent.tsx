@@ -1,0 +1,231 @@
+import { Suspense } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import type { AppTab, ViewMode } from '../Header';
+import type { SettingsTab } from '../Settings';
+import type { PayoffInstallmentOptions } from '../../hooks/useTransactions';
+import type { AppToastType } from '../../hooks/useAppToast';
+import type { PublicPageSlug } from '../../lib/adsense';
+import type { Transaction, UserProfile } from '../../types';
+import { ADSENSE_SLOTS } from '../../lib/adsense';
+import { lazyWithRetry } from '../../lib/chunkRecovery';
+import { ErrorBoundary } from '../ui/ErrorBoundary';
+import { AdSlot } from '../ui/AdSlot';
+import { AppLoadingFallback } from './AppLoadingFallback';
+
+const Dashboard = lazyWithRetry(() => import('../Dashboard').then((m) => ({ default: m.Dashboard })));
+const TransactionsTable = lazyWithRetry(() => import('../TransactionsTable').then((m) => ({ default: m.TransactionsTable })));
+const IncomesTable = lazyWithRetry(() => import('../IncomesTable').then((m) => ({ default: m.IncomesTable })));
+const FuturePurchases = lazyWithRetry(() => import('../FuturePurchases').then((m) => ({ default: m.FuturePurchases })));
+const SavingsGoals = lazyWithRetry(() => import('../SavingsGoals').then((m) => ({ default: m.SavingsGoals })));
+const Settings = lazyWithRetry(() => import('../Settings').then((m) => ({ default: m.Settings })));
+
+export interface TableFilterState {
+  status?: string;
+  category?: string;
+  folder?: string;
+}
+
+interface AppMainContentProps {
+  currentTab: AppTab;
+  settingsTab: SettingsTab;
+  tableFilter: TableFilterState;
+  transactions: Transaction[];
+  expenses: Transaction[];
+  filteredTransactions: Transaction[];
+  filteredExpenses: Transaction[];
+  filteredIncomes: Transaction[];
+  currentMonthIncome: number;
+  currentMonthExpense: number;
+  previousMonthsCarryover: number;
+  dashboardIncomeWithCarryover: number;
+  dashboardBalanceWithCarryover: number;
+  previousMonthsAverageExpense: number;
+  selectedMonth: number;
+  selectedYear: number;
+  viewMode: ViewMode;
+  customStartDate: string;
+  customEndDate: string;
+  user: UserProfile | null;
+  onUpdateUser: (user: UserProfile | null) => void;
+  onLogout: () => void;
+  onNavigatePublicPage: (page: PublicPageSlug | null) => void;
+  onNavigateToTransactions: (filters?: TableFilterState) => void;
+  onNavigateToIncomes: () => void;
+  onNavigateToPlanning: () => void;
+  onOpenNewTransaction: (type?: 'expense' | 'income') => void;
+  onOpenNewIncome: () => void;
+  onSaveTransaction: (tx: Transaction) => Promise<boolean>;
+  onUpdateTransaction: (tx: Transaction) => void;
+  onDeleteTransaction: (id: string) => void;
+  onDuplicateTransaction: (tx: Transaction) => void;
+  onBulkDelete: (ids: string[]) => void;
+  onBulkUpdate: (ids: string[], updates: Partial<Transaction>) => void;
+  onBulkChangeDueDay: (ids: string[], targetDay: number) => void;
+  onPayoffInstallmentDebt: (tx: Transaction, options: PayoffInstallmentOptions) => Promise<boolean>;
+  onRenameFolder: (oldName: string, newName: string) => void;
+  onDeleteFolder: (name: string) => void;
+  showToast: (message: string, type: AppToastType) => void;
+}
+
+export function AppMainContent({
+  currentTab,
+  settingsTab,
+  tableFilter,
+  transactions,
+  expenses,
+  filteredTransactions,
+  filteredExpenses,
+  filteredIncomes,
+  currentMonthIncome,
+  currentMonthExpense,
+  previousMonthsCarryover,
+  dashboardIncomeWithCarryover,
+  dashboardBalanceWithCarryover,
+  previousMonthsAverageExpense,
+  selectedMonth,
+  selectedYear,
+  viewMode,
+  customStartDate,
+  customEndDate,
+  user,
+  onUpdateUser,
+  onLogout,
+  onNavigatePublicPage,
+  onNavigateToTransactions,
+  onNavigateToIncomes,
+  onNavigateToPlanning,
+  onOpenNewTransaction,
+  onOpenNewIncome,
+  onSaveTransaction,
+  onUpdateTransaction,
+  onDeleteTransaction,
+  onDuplicateTransaction,
+  onBulkDelete,
+  onBulkUpdate,
+  onBulkChangeDueDay,
+  onPayoffInstallmentDebt,
+  onRenameFolder,
+  onDeleteFolder,
+  showToast,
+}: AppMainContentProps) {
+  return (
+    <main className="flex-1 w-full max-w-340 mx-auto px-4 sm:px-6 lg:px-8 pb-24 lg:pb-12 flex flex-col gap-5 sm:gap-6 relative z-10">
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={currentTab}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16, ease: 'easeOut' }}
+          className="dashboard-element flex-1 flex flex-col pb-6"
+        >
+          {currentTab === 'overview' && (
+            <ErrorBoundary fallbackTitle="Erro ao carregar o Painel Geral">
+              <Suspense fallback={<AppLoadingFallback message="Carregando painel..." />}>
+                <Dashboard
+                  transactions={transactions}
+                  filteredTransactions={filteredTransactions}
+                  currentMonthIncome={dashboardIncomeWithCarryover}
+                  baseMonthIncome={currentMonthIncome}
+                  previousMonthsCarryover={previousMonthsCarryover}
+                  currentMonthExpense={currentMonthExpense}
+                  currentMonthBalance={dashboardBalanceWithCarryover}
+                  previousMonthsAverageExpense={previousMonthsAverageExpense}
+                  selectedMonth={selectedMonth}
+                  selectedYear={selectedYear}
+                  viewMode={viewMode}
+                  customStartDate={customStartDate}
+                  customEndDate={customEndDate}
+                  onNavigateToTransactions={onNavigateToTransactions}
+                  onNavigateToIncomes={onNavigateToIncomes}
+                  onUpdateTransaction={onUpdateTransaction}
+                  onOpenNewTransaction={onOpenNewTransaction}
+                  onNavigateToPlanning={onNavigateToPlanning}
+                  onRenameFolder={onRenameFolder}
+                  onDeleteFolder={onDeleteFolder}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          )}
+
+          {currentTab === 'transactions' && (
+            <ErrorBoundary fallbackTitle="Erro ao carregar a tela de Faturas">
+              <Suspense fallback={<AppLoadingFallback message="Carregando faturas..." />}>
+                <TransactionsTable
+                  transactions={filteredExpenses}
+                  allExpenses={expenses}
+                  onUpdate={onUpdateTransaction}
+                  onDelete={onDeleteTransaction}
+                  onDuplicate={onDuplicateTransaction}
+                  onBulkDelete={onBulkDelete}
+                  onBulkUpdate={onBulkUpdate}
+                  onBulkChangeDueDay={onBulkChangeDueDay}
+                  onPayoffDebt={onPayoffInstallmentDebt}
+                  initialFilter={tableFilter}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          )}
+
+          {currentTab === 'incomes' && (
+            <ErrorBoundary fallbackTitle="Erro ao carregar a tela de Receitas">
+              <Suspense fallback={<AppLoadingFallback message="Carregando receitas..." />}>
+                <IncomesTable
+                  incomes={filteredIncomes}
+                  onUpdate={onUpdateTransaction}
+                  onDelete={onDeleteTransaction}
+                  onDuplicate={onDuplicateTransaction}
+                  onBulkDelete={onBulkDelete}
+                  onBulkUpdate={onBulkUpdate}
+                  onOpenNewIncome={onOpenNewIncome}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          )}
+
+          {currentTab === 'planning' && (
+            <ErrorBoundary fallbackTitle="Erro ao carregar Compras Futuras">
+              <Suspense fallback={<AppLoadingFallback message="Carregando planejador de compras..." />}>
+                <FuturePurchases
+                  transactions={transactions}
+                  currentMonthIncome={currentMonthIncome}
+                  currentMonthExpense={currentMonthExpense}
+                  selectedMonth={selectedMonth}
+                  selectedYear={selectedYear}
+                  onConvertToTransaction={onSaveTransaction}
+                  showToast={showToast}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          )}
+
+          {currentTab === 'savings' && (
+            <ErrorBoundary fallbackTitle="Erro ao carregar Metas de Economia">
+              <Suspense fallback={<AppLoadingFallback message="Carregando metas de economia..." />}>
+                <SavingsGoals showToast={showToast} />
+              </Suspense>
+            </ErrorBoundary>
+          )}
+
+          {currentTab === 'settings' && (
+            <ErrorBoundary fallbackTitle="Erro ao carregar Configurações">
+              <Suspense fallback={<AppLoadingFallback message="Carregando configurações..." />}>
+                <Settings
+                  transactions={transactions}
+                  filteredTransactions={filteredTransactions}
+                  onLogout={onLogout}
+                  currentUser={user}
+                  onUpdateUser={onUpdateUser}
+                  initialTab={settingsTab}
+                  onOpenPublicPage={onNavigatePublicPage}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          )}
+        </motion.div>
+      </AnimatePresence>
+
+      <AdSlot slot={ADSENSE_SLOTS.footer} className="mt-6" />
+    </main>
+  );
+}

@@ -1,0 +1,144 @@
+import React from 'react';
+import { ArrowUpRight, Landmark, PlusIcon } from 'lucide-react';
+import { formatCurrency } from '../../lib/utils';
+import type { AppTab, ViewMode } from './headerUtils';
+import { SyncStatusIndicator } from './SyncStatusIndicator';
+import { PeriodSelector } from './PeriodSelector';
+
+interface HeaderHeroProps {
+  currentTab: AppTab;
+  setCurrentTab: (tab: AppTab) => void;
+  isDatabaseConnected: boolean;
+  formattedDate: string;
+  currentCashBalance: number;
+  title: string;
+  subtitle: string;
+  viewMode: ViewMode;
+  setViewMode: (mode: ViewMode) => void;
+  selectedMonth: number;
+  selectedYear: number;
+  months: string[];
+  isCurrentMonthActive: boolean;
+  onPrevMonth: () => void;
+  onNextMonth: () => void;
+  onResetToCurrentMonth?: () => void;
+  customStartDate: string;
+  setCustomStartDate: (date: string) => void;
+  customEndDate: string;
+  setCustomEndDate: (date: string) => void;
+  onOpenNewTransaction: (type?: 'expense' | 'income') => void;
+}
+
+export function HeaderHero({
+  currentTab,
+  setCurrentTab,
+  isDatabaseConnected,
+  formattedDate,
+  currentCashBalance,
+  title,
+  subtitle,
+  viewMode,
+  setViewMode,
+  selectedMonth,
+  selectedYear,
+  months,
+  isCurrentMonthActive,
+  onPrevMonth,
+  onNextMonth,
+  onResetToCurrentMonth,
+  customStartDate,
+  setCustomStartDate,
+  customEndDate,
+  setCustomEndDate,
+  onOpenNewTransaction,
+}: HeaderHeroProps) {
+  return (
+    <div className="w-full max-w-340 mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-5 sm:pt-3 sm:pb-6">
+      <div className="flex flex-col xl:flex-row justify-between items-start xl:items-end gap-4">
+        {/* Left: Live Status Pill + Mobile/Tablet Caixa Pill + Airy Title + Greeting */}
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <SyncStatusIndicator
+              isDatabaseConnected={isDatabaseConnected}
+              formattedDate={formattedDate}
+            />
+
+            <button
+              type="button"
+              onClick={() => setCurrentTab('overview')}
+              title="Caixa atual: receitas no vencimento até hoje menos faturas já pagas"
+              className="inline-flex xl:hidden items-center gap-1.5 px-3 py-1 rounded-full bg-white/16 hover:bg-white/24 border border-white/25 backdrop-blur-md text-[11px] transition-colors cursor-pointer"
+            >
+              <Landmark
+                className={`w-3 h-3 shrink-0 ${
+                  currentCashBalance >= 0 ? 'text-emerald-300' : 'text-rose-300'
+                }`}
+              />
+              <span className="text-white/75 font-medium">Caixa:</span>
+              <span
+                className={`font-semibold font-mono-numbers ${
+                  currentCashBalance >= 0 ? 'text-white' : 'text-rose-200'
+                }`}
+              >
+                {formatCurrency(currentCashBalance)}
+              </span>
+            </button>
+          </div>
+
+          <h1 className="mt-2.5 text-[28px] sm:text-[38px] font-normal tracking-tight leading-[1.08] text-white">
+            {title}
+          </h1>
+          <p className="text-xs sm:text-[13.5px] text-white/75 mt-1.5 max-w-2xl">
+            {subtitle}
+          </p>
+        </div>
+
+        {/* Right: Period Controls + Signature Pill Actions */}
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full xl:w-auto xl:justify-end">
+          {currentTab !== 'settings' && currentTab !== 'savings' && (
+            <PeriodSelector
+              viewMode={viewMode}
+              setViewMode={setViewMode}
+              selectedMonth={selectedMonth}
+              selectedYear={selectedYear}
+              months={months}
+              isCurrentMonthActive={isCurrentMonthActive}
+              onPrevMonth={onPrevMonth}
+              onNextMonth={onNextMonth}
+              onResetToCurrentMonth={onResetToCurrentMonth}
+              customStartDate={customStartDate}
+              setCustomStartDate={setCustomStartDate}
+              customEndDate={customEndDate}
+              setCustomEndDate={setCustomEndDate}
+            />
+          )}
+
+          {/* Signature Velora Action Pills */}
+          <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={() => onOpenNewTransaction('income')}
+              className="flex items-center justify-center gap-1.5 bg-white/12 hover:bg-white/22 border border-white/25 text-white backdrop-blur-md px-4 h-10 rounded-full font-medium text-xs transition-all cursor-pointer whitespace-nowrap"
+              title="Registrar nova receita"
+            >
+              <ArrowUpRight className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+              <span>Nova Receita</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenNewTransaction('expense')}
+              className="flex items-center justify-between sm:justify-center gap-2.5 bg-white hover:bg-slate-50 text-[#123842] pl-4 pr-1.5 h-10 rounded-full font-semibold text-xs shadow-lg shadow-black/10 transition-all cursor-pointer whitespace-nowrap active:scale-[0.98]"
+              title="Registrar nova fatura"
+            >
+              <span>Nova Fatura</span>
+              <span className="w-7 h-7 rounded-full bg-[#156773] text-white flex items-center justify-center shrink-0">
+                <PlusIcon className="w-3.5 h-3.5 stroke-[2.5]" />
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
