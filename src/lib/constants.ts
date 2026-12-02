@@ -51,21 +51,98 @@ export const paymentMethodColors: Record<string, string> = {
 };
 
 export const categoryKeywords: Record<string, string[]> = {
-  alimentacao: ['mercado', 'supermercado', 'padaria', 'restaurante', 'ifood', 'lanche', 'pizza', 'hamburguer', 'comida', 'açougue', 'hortifruti', 'mcdonalds', 'burger', 'bar', 'sorvete', 'bebida', 'cafe', 'café', 'doce'],
-  transporte: ['uber', '99', 'taxi', 'onibus', 'ônibus', 'metrô', 'metro', 'combustivel', 'gasolina', 'posto', 'estacionamento', 'pedagio', 'carro', 'moto', 'passagem', 'voo', 'aviao', 'avião', 'trem', 'mecanico', 'oficina'],
-  moradia: ['aluguel', 'condominio', 'luz', 'agua', 'internet', 'iptu', 'energia', 'celular', 'telefone', 'tv', 'vivo', 'claro', 'tim', 'gás', 'gas', 'net'],
-  lazer: ['cinema', 'teatro', 'ingresso', 'show', 'netflix', 'spotify', 'prime video', 'jogo', 'steam', 'playstation', 'viagem', 'hotel', 'passeio', 'festa', 'clube', 'barzinho', 'pub'],
-  saude: ['farmacia', 'medico', 'consulta', 'exame', 'dentista', 'hospital', 'convenio', 'unimed', 'remedio', 'drogaria', 'terapia', 'psicologo', 'academia', 'smartfit', 'suplemento', 'whey'],
-  educacao: ['escola', 'faculdade', 'curso', 'livro', 'material', 'mensalidade', 'ingles', 'idioma', 'udemy', 'alura', 'papelaria'],
-  vestuario: ['roupa', 'sapato', 'camisa', 'shopping', 'tenis', 'renner', 'c&a', 'zara', 'calça', 'vestido', 'loja', 'acessorio', 'bolsa'],
-  pet: ['petshop', 'racao', 'ração', 'veterinario', 'cachorro', 'gato', 'cobasi', 'petz', 'vacina', 'banho', 'tosa'],
-  casa: ['reforma', 'moveis', 'decoracao', 'limpeza', 'eletrodomestico', 'marcenaria', 'ferragem', 'tinta', 'leroy', 'tokstok'],
-  impostos: ['irpf', 'ipva', 'darf', 'imposto', 'taxa', 'multa', 'juros', 'cartorio', 'despachante'],
-  investimentos: ['corretora', 'selic', 'cdi', 'acoes', 'fiis', 'poupanca', 'investimento', 'nubank', 'rico', 'xp', 'tesouro', 'cripto', 'bitcoin', 'binance'],
-  tecnologia: ['computador', 'celular', 'smartphone', 'software', 'app', 'aplicativo', 'fone', 'hardware', 'apple', 'samsung', 'kabum', 'pichau', 'terabyte', 'mouse', 'teclado', 'monitor'],
-  beleza: ['cabelo', 'salao', 'salão', 'maquiagem', 'unha', 'manicure', 'barbearia', 'barbeiro', 'natura', 'boticario', 'perfume', 'estetica', 'skincare'],
-  presentes: ['presente', 'flor', 'namorado', 'namorada', 'aniversario', 'casamento', 'doacao', 'doação', 'caridade'],
-  outros: []
+  alimentacao: [
+    'mercado', 'supermercado', 'hipermercado', 'atacadao', 'assai', 'carrefour', 'pao de acucar', 'hortifruti', 'sacolao', 'feira',
+    'padaria', 'confeitaria', 'acougue', 'peixaria', 'restaurante', 'marmita', 'marmitex', 'almoco', 'jantar', 'refeicao',
+    'ifood', 'rappi', 'uber eats', 'aiqfome', 'ze delivery', 'delivery',
+    'lanche', 'lanchonete', 'pizza', 'pizzaria', 'hamburguer', 'hamburgueria', 'comida', 'mcdonalds', 'burger', 'burger king', 'kfc', 'subway', 'bobs', 'outback',
+    'sushi', 'acai', 'sorvete', 'sorveteria', 'bebida', 'cerveja', 'vinho', 'cafe', 'cafeteria', 'starbucks', 'cappuccino', 'doce', 'doceria', 'chocolate',
+    'bar', 'boteco', 'churrasco', 'churrascaria', 'vale alimentacao', 'vale refeicao',
+  ],
+  transporte: [
+    'uber', '99', '99pop', 'indrive', 'cabify', 'taxi', 'onibus', 'metro', 'trem', 'cptm', 'bilhete unico',
+    'combustivel', 'gasolina', 'etanol', 'diesel', 'gnv', 'posto', 'posto de gasolina', 'ipiranga', 'shell', 'petrobras',
+    'estacionamento', 'zona azul', 'pedagio', 'sem parar', 'veloe', 'conectcar',
+    'carro', 'moto', 'bicicleta', 'passagem', 'rodoviaria', 'voo', 'aviao', 'latam', 'gol', 'azul',
+    'mecanico', 'mecanica', 'oficina', 'borracharia', 'pneu', 'troca de oleo', 'revisao', 'lava rapido', 'seguro auto', 'detran', 'cnh',
+  ],
+  moradia: [
+    'aluguel', 'condominio', 'conta de luz', 'conta de agua', 'conta de gas', 'luz', 'agua', 'energia', 'energia eletrica', 'saneamento',
+    'enel', 'cpfl', 'cemig', 'copel', 'celesc', 'neoenergia', 'light', 'energisa', 'equatorial', 'sabesp', 'sanepar', 'copasa', 'cedae', 'embasa',
+    'gas', 'comgas', 'ultragaz', 'supergasbras', 'liquigas', 'botijao',
+    'internet', 'fibra', 'banda larga', 'wifi', 'iptu', 'telefone', 'telefonia', 'plano celular', 'conta celular', 'conta de celular', 'seguro residencial',
+    'vivo', 'claro', 'tim', 'oi', 'starlink', 'brisanet', 'algar', 'net', 'tv a cabo', 'financiamento imobiliario',
+  ],
+  lazer: [
+    'cinema', 'cinemark', 'kinoplex', 'teatro', 'ingresso', 'show', 'festival', 'estadio', 'futebol',
+    'netflix', 'spotify', 'disney', 'disney+', 'hbo', 'max', 'prime video', 'amazon prime', 'globoplay', 'paramount', 'apple tv', 'youtube premium', 'crunchyroll', 'deezer', 'tidal', 'twitch',
+    'jogo', 'game', 'steam', 'playstation', 'psn', 'xbox', 'game pass', 'nintendo', 'epic games',
+    'viagem', 'turismo', 'hotel', 'pousada', 'airbnb', 'booking', 'resort', 'passeio', 'parque', 'praia', 'festa', 'balada', 'clube', 'barzinho', 'pub', 'hobby', 'boliche',
+  ],
+  saude: [
+    'farmacia', 'drogaria', 'droga raia', 'drogasil', 'pague menos', 'panvel', 'araujo', 'venancio',
+    'remedio', 'medicamento', 'vitamina', 'suplemento', 'whey', 'creatina',
+    'medico', 'clinica', 'consulta', 'exame', 'laboratorio', 'fleury', 'dasa', 'lavoisier',
+    'dentista', 'odontologia', 'ortodontia', 'hospital', 'pronto socorro', 'cirurgia',
+    'convenio', 'plano de saude', 'unimed', 'bradesco saude', 'sulamerica', 'amil', 'hapvida', 'notredame', 'intermedica',
+    'terapia', 'psicologo', 'psiquiatra', 'fisioterapia', 'nutricionista', 'oftalmologista', 'oculos', 'otica',
+    'academia', 'smartfit', 'bluefit', 'bodytech', 'crossfit', 'pilates', 'natacao', 'personal',
+  ],
+  educacao: [
+    'escola', 'colegio', 'creche', 'bercario', 'faculdade', 'universidade', 'pos graduacao', 'mba', 'mestrado', 'doutorado',
+    'curso', 'cursinho', 'vestibular', 'enem', 'livro', 'apostila', 'material escolar', 'papelaria', 'kalunga',
+    'mensalidade', 'mensalidade escolar', 'matricula', 'ingles', 'espanhol', 'idioma', 'wizard', 'fisk', 'ccaa', 'cultura inglesa', 'cambly', 'duolingo',
+    'udemy', 'alura', 'coursera', 'hotmart', 'kiwify', 'rocketseat', 'formatura',
+  ],
+  vestuario: [
+    'roupa', 'camisa', 'camiseta', 'calca', 'bermuda', 'vestido', 'saia', 'casaco', 'jaqueta', 'moletom', 'blusa', 'pijama', 'meia', 'lingerie',
+    'sapato', 'tenis', 'sandalia', 'chinelo', 'havaianas', 'bota', 'calcado', 'bolsa', 'mochila', 'acessorio', 'relogio', 'joia', 'bijuteria',
+    'shopping', 'renner', 'c&a', 'riachuelo', 'zara', 'hering', 'marisa', 'centauro', 'netshoes', 'dafiti', 'shein', 'nike', 'adidas', 'puma', 'arezzo',
+    'lavanderia', 'costureira',
+  ],
+  pet: [
+    'petshop', 'pet shop', 'pet', 'racao', 'petisco', 'areia gato', 'veterinario', 'clinica vet',
+    'cachorro', 'gato', 'cobasi', 'petz', 'petlove', 'vacina pet', 'antipulgas', 'vermifugo',
+    'banho e tosa', 'banho pet', 'tosa', 'creche pet', 'hotel pet', 'coleira',
+  ],
+  casa: [
+    'reforma', 'construcao', 'obra', 'pedreiro', 'eletricista', 'encanador', 'pintor', 'jardineiro',
+    'diarista', 'faxina', 'limpeza', 'produto de limpeza', 'detergente', 'sabao', 'amaciante',
+    'moveis', 'sofa', 'cama', 'colchao', 'mesa', 'cadeira', 'guarda roupa', 'armario', 'decoracao', 'cortina', 'tapete', 'enxoval',
+    'eletrodomestico', 'geladeira', 'fogao', 'microondas', 'maquina de lavar', 'aspirador', 'ventilador', 'ar condicionado', 'airfryer', 'panela',
+    'marcenaria', 'ferragem', 'ferramenta', 'tinta', 'leroy', 'leroy merlin', 'telhanorte', 'tokstok', 'tok&stok', 'mobly', 'madeira madeira',
+  ],
+  impostos: [
+    'irpf', 'imposto de renda', 'ipva', 'licenciamento', 'darf', 'das', 'mei', 'simples nacional', 'iss', 'icms', 'iof',
+    'imposto', 'tributo', 'taxa', 'tarifa', 'anuidade', 'multa', 'multa de transito', 'juros',
+    'cartorio', 'certidao', 'despachante', 'contador', 'contabilidade', 'receita federal', 'prefeitura', 'alvara', 'oab', 'crm', 'crea', 'crc',
+  ],
+  investimentos: [
+    'corretora', 'selic', 'tesouro', 'tesouro direto', 'cdi', 'cdb', 'lci', 'lca', 'cri', 'cra', 'debenture',
+    'acoes', 'bolsa', 'b3', 'fiis', 'fii', 'fundo imobiliario', 'etf', 'poupanca', 'investimento', 'aporte',
+    'previdencia', 'pgbl', 'vgbl', 'caixinha', 'cofrinho', 'reserva de emergencia', 'dividendo', 'rendimento',
+    'rico', 'xp investimentos', 'btg', 'clear', 'nuinvest', 'avenue', 'nomad', 'cripto', 'criptomoeda', 'bitcoin', 'btc', 'ethereum', 'binance', 'renda fixa',
+  ],
+  tecnologia: [
+    'computador', 'pc', 'notebook', 'laptop', 'macbook', 'tablet', 'ipad', 'celular', 'smartphone', 'iphone', 'galaxy', 'motorola', 'xiaomi',
+    'software', 'licenca', 'antivirus', 'nuvem', 'icloud', 'google one', 'google drive', 'dropbox', 'onedrive', 'microsoft 365', 'office', 'adobe',
+    'chatgpt', 'openai', 'claude', 'gemini', 'cursor', 'github', 'copilot', 'dominio', 'hospedagem', 'vercel', 'aws',
+    'aplicativo', 'app', 'fone', 'fone de ouvido', 'airpods', 'headset', 'carregador', 'cabo', 'ssd', 'hardware',
+    'apple', 'samsung', 'dell', 'lenovo', 'logitech', 'kabum', 'pichau', 'terabyte',
+    'mouse', 'teclado', 'monitor', 'webcam', 'impressora', 'toner', 'assistencia tecnica', 'conserto celular', 'capinha', 'pelicula',
+  ],
+  beleza: [
+    'cabelo', 'cabeleireiro', 'corte de cabelo', 'escova', 'salao', 'salao de beleza', 'barbearia', 'barbeiro', 'barba',
+    'maquiagem', 'unha', 'manicure', 'pedicure', 'sobrancelha', 'cilios', 'depilacao', 'estetica', 'limpeza de pele', 'massagem', 'spa',
+    'skincare', 'protetor solar', 'hidratante', 'shampoo', 'perfume', 'perfumaria', 'cosmetico',
+    'natura', 'boticario', 'o boticario', 'eudora', 'avon', 'sephora',
+  ],
+  presentes: [
+    'presente', 'lembrancinha', 'mimo', 'flor', 'floricultura', 'buque', 'cesta de cafe',
+    'namorado', 'namorada', 'dia das maes', 'dia dos pais', 'dia dos namorados', 'natal', 'pascoa', 'amigo secreto',
+    'aniversario', 'cha de bebe', 'cha de panela', 'casamento', 'doacao', 'caridade', 'dizimo', 'ong', 'vaquinha',
+  ],
+  outros: [],
 };
 
 export const APP_INFO = {

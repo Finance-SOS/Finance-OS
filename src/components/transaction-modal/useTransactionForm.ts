@@ -34,7 +34,7 @@ export function useTransactionForm({
   const [totalAmount, setTotalAmount] = useState('');
   const [category, setCategory] = useState<string>('outros');
   const [date, setDate] = useState(getLocalISODate());
-  const [isPaid, setIsPaid] = useState(true);
+  const [isPaid, setIsPaid] = useState(initialType === 'income');
   const [isInstallment, setIsInstallment] = useState(false);
   const [isFixed, setIsFixed] = useState(false);
   const [recurrence, setRecurrence] = useState<RecurrenceFrequency>('mensal');
@@ -70,7 +70,13 @@ export function useTransactionForm({
 
   useEffect(() => {
     if (isOpen) {
-      setTxType(initialType || 'expense');
+      const nextType = initialType || 'expense';
+      setTxType(nextType);
+      if (nextType === 'expense') {
+        setIsPaid(false);
+      } else {
+        setIsPaid(date <= getLocalISODate());
+      }
     }
   }, [isOpen, initialType]);
 
@@ -121,7 +127,11 @@ export function useTransactionForm({
     setDescription(val);
 
     if (!userSelectedCategory) {
-      const detected = detectCategoryFromDescription(val);
+      const detected = detectCategoryFromDescription(val, {
+        categories: customCats,
+        transactions,
+        txType,
+      });
       if (detected) {
         setCategory(detected);
         setAutoDetected(true);
@@ -171,10 +181,23 @@ export function useTransactionForm({
     if (type === 'income') {
       setIsInstallment(false);
       const today = getLocalISODate();
-      if (date > today) {
-        setIsPaid(false);
-      } else {
-        setIsPaid(true);
+      setIsPaid(date <= today);
+    } else {
+      setIsPaid(false);
+    }
+
+    if (!userSelectedCategory && description.trim()) {
+      const detected = detectCategoryFromDescription(description, {
+        categories: customCats,
+        transactions,
+        txType: type,
+      });
+      if (detected) {
+        setCategory(detected);
+        setAutoDetected(true);
+      } else if (category !== 'outros') {
+        setCategory('outros');
+        setAutoDetected(false);
       }
     }
   };
@@ -182,7 +205,7 @@ export function useTransactionForm({
   const resetForm = () => {
     setDescription('');
     setTotalAmount('');
-    setIsPaid(true);
+    setIsPaid(initialType === 'income');
     setIsInstallment(false);
     setIsFixed(false);
     setRecurrence('mensal');

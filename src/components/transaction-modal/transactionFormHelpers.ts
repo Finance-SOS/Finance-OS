@@ -1,7 +1,8 @@
 import { Transaction, TransactionType } from '../../types';
-import { categoryKeywords } from '../../lib/constants';
 import { addMonthsToDateString } from '../../lib/dateUtils';
 import { generateClientId } from '../../lib/session';
+export { detectCategoryFromDescription } from '../../lib/categoryDetection';
+export type { DetectCategoryOptions } from '../../lib/categoryDetection';
 
 export const DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => ({
   value: i + 1,
@@ -42,16 +43,6 @@ export interface BuiltTransactionPayload {
 
 export function parseAmountInput(raw: string): number {
   return parseFloat(raw.replace(',', '.'));
-}
-
-export function detectCategoryFromDescription(description: string): string | null {
-  const lowerVal = (description || '').toLowerCase();
-  for (const [cat, keywords] of Object.entries(categoryKeywords)) {
-    if (keywords.some((kw) => lowerVal.includes(kw))) {
-      return cat;
-    }
-  }
-  return null;
 }
 
 export function collectAvailableFolders(

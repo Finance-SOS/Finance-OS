@@ -10,7 +10,6 @@
     <a href="#funcionalidades">Funcionalidades</a> ·
     <a href="#arquitetura">Arquitetura</a> ·
     <a href="#banco-de-dados">Banco de Dados</a> ·
-    <a href="#como-executar">Como Executar</a> ·
     <a href="#referência-da-api">API REST</a> ·
     <a href="#segurança-e-conformidade">Segurança & LGPD</a> ·
     <a href="#testes-automatizados">Testes</a> ·
@@ -186,54 +185,6 @@ Financas/
 │   ├── App.tsx · index.css · main.tsx · types.ts
 ├── server.ts · vercel.json · vite.config.ts · tsconfig.json · package.json
 ```
-
----
-
-## Como Executar
-
-### Pré-requisitos
-- **Node.js** 18 ou superior (recomendado Node 22)
-- **MongoDB** local ou [MongoDB Atlas](https://www.mongodb.com/cloud/atlas)
-
-### Passo a passo
-1. **Clone o repositório e instale as dependências:**
-   ```bash
-   git clone https://github.com/rafaelmm16/Planilha-de-Financas.git
-   cd Planilha-de-Financas
-   npm install
-   ```
-
-2. **Crie o arquivo `.env` a partir do modelo:**
-   ```bash
-   # Linux / macOS / Git Bash
-   cp .env.example .env
-
-   # PowerShell (Windows)
-   Copy-Item .env.example .env
-   ```
-
-3. **Configure as variáveis de ambiente no `.env`:**
-
-   | Variável | Obrigatória | Descrição |
-   | :--- | :---: | :--- |
-   | `PORT` | Não | Porta HTTP do servidor Express (padrão: `3000`). |
-   | `MONGODB_URI` | Sim | String de conexão do MongoDB local ou Atlas. |
-   | `JWT_SECRET` | Sim (produção) | Segredo forte (mín. 32 bytes — `openssl rand -hex 32`) para JWT (`HS256`) e OTP HMAC. |
-   | `DATA_ENCRYPTION_KEY` | Opcional | Chave de 32 bytes (64 hex ou base64) para criptografia AES-256-GCM em camada de aplicação. |
-   | `SINGLE_OWNER_ONLY` | Não | Se `true`, restringe login/cadastro apenas ao `OWNER_EMAIL` (padrão: `false`, multiusuário). |
-   | `OWNER_EMAIL` | Opcional | Usado por scripts CLI e quando `SINGLE_OWNER_ONLY=true`. |
-   | `FRONTEND_URL` / `ALLOWED_ORIGINS` | Produção | Origens autorizadas pelo CORS em produção. |
-   | `RESEND_API_KEY` / `RESEND_FROM` | Opcional | Envio transacional de OTP via Resend (recomendado). |
-   | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Opcional | Alternativa de envio de OTP via SMTP. |
-   | `VITE_ADSENSE_CLIENT`, `VITE_ADSENSE_SLOT_*` | Opcional | Configuração do Google AdSense (carregado apenas após consentimento opt-in). |
-   | `VITE_PROVIDER_NAME`, `VITE_PROVIDER_DOC`, `VITE_SUPPORT_EMAIL`, `VITE_DPO_EMAIL` | Recomendado | Identificação do fornecedor e canal do DPO exibidos nas páginas legais públicas. |
-   | `BACKUP_DIR` / `BACKUP_RETENTION_DAYS` | Opcional | Diretório e retenção (padrão: 14 dias) do script `npm run db:backup`. |
-
-4. **Inicie o servidor de desenvolvimento:**
-   ```bash
-   npm run dev
-   ```
-   Acesse **`http://localhost:3000`**.
 
 ---
 

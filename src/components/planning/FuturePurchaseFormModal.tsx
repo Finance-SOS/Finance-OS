@@ -3,7 +3,7 @@ import { ShoppingBag, CreditCard, Check, X, Layers } from 'lucide-react';
 import { FuturePurchase, PurchasePriority } from '../../types';
 import type { MonthlyForecastPoint } from '../../lib/futurePurchases';
 import type { CustomCategory, CustomAccount } from '../../lib/settings';
-import { categoryKeywords } from '../../lib/constants';
+import { detectCategoryFromDescription } from '../../lib/categoryDetection';
 import { formatCurrency, getCurrencySymbol, getLocalISODate } from '../../lib/utils';
 import { CustomSelect } from '../ui/CustomSelect';
 
@@ -56,6 +56,7 @@ export function FuturePurchaseFormModal({
     return getLocalISODate(nextMonth);
   });
   const [category, setCategory] = useState(() => editingItem?.category || 'outros');
+  const [userSelectedCategory, setUserSelectedCategory] = useState(() => Boolean(editingItem));
   const [account, setAccount] = useState(() => editingItem?.account || 'cartao_credito');
   const [priority, setPriority] = useState<PurchasePriority>(() => editingItem?.priority || 'medium');
   const [notes, setNotes] = useState(() => editingItem?.notes || '');
@@ -65,13 +66,12 @@ export function FuturePurchaseFormModal({
   // Auto-detect category from title keywords when creating new item
   const handleTitleChange = (val: string) => {
     setTitle(val);
-    if (!editingId && val.trim().length > 2) {
-      const lower = val.toLowerCase();
-      for (const [catKey, keywords] of Object.entries(categoryKeywords)) {
-        if (keywords.some(kw => lower.includes(kw))) {
-          setCategory(catKey);
-          break;
-        }
+    if (!editingId && !userSelectedCategory) {
+      const detected = detectCategoryFromDescription(val, { categories });
+      if (detected) {
+        setCategory(detected);
+      } else if (category !== 'outros') {
+        setCategory('outros');
       }
     }
   };
@@ -248,7 +248,10 @@ export function FuturePurchaseFormModal({
               </label>
               <CustomSelect
                 value={category}
-                onChange={val => setCategory(val)}
+                onChange={val => {
+                  setCategory(val);
+                  setUserSelectedCategory(true);
+                }}
                 size="lg"
                 className="w-full"
                 options={categories.map(c => ({
