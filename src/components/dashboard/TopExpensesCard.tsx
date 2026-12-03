@@ -3,6 +3,10 @@ import { Transaction } from '../../types';
 import { formatCurrency, formatDate } from '../../lib/utils';
 import { getCategoryLabel, getCategoryColor } from '../../lib/settings';
 import { ChevronRight, Layers, Repeat, CreditCard, Zap } from 'lucide-react';
+import {
+  InvoiceEndMonthTooltip,
+  useListInvoiceEndMonthHover,
+} from '../ui/InvoiceEndMonthTooltip';
 
 interface TopExpensesCardProps {
   topExpenses: Transaction[];
@@ -19,6 +23,7 @@ export const TopExpensesCard: React.FC<TopExpensesCardProps> = ({
   onNavigateToAll,
   onUpdateTransaction,
 }) => {
+  const { hoveredInfo, hoveredAnchor, handleEnter, handleLeave } = useListInvoiceEndMonthHover();
   const composition = useMemo(() => {
     let fixedCount = 0;
     let installmentCount = 0;
@@ -112,6 +117,8 @@ export const TopExpensesCard: React.FC<TopExpensesCardProps> = ({
                     onNavigateToCategory?.(tx.category);
                   }
                 }}
+                onMouseEnter={(e) => handleEnter(tx, e)}
+                onMouseLeave={handleLeave}
                 className="flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-[#f6f9fa] dark:bg-white/4 hover:bg-[#edf3f5] dark:hover:bg-white/[0.07] transition-colors cursor-pointer"
                 title="Filtrar esta categoria"
               >
@@ -164,6 +171,7 @@ export const TopExpensesCard: React.FC<TopExpensesCardProps> = ({
           Nenhuma fatura registrada no período.
         </div>
       )}
+      <InvoiceEndMonthTooltip info={hoveredInfo} anchor={hoveredAnchor} />
     </div>
   );
 };

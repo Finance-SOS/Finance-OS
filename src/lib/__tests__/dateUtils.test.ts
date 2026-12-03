@@ -13,6 +13,7 @@ import {
   getIncomesDueTodayToAutoPay,
   getDueAlerts,
   getInstallmentPayoffSummary,
+  getTransactionEndMonthInfo,
 } from '../dateUtils';
 import type { Transaction } from '../../types';
 
@@ -551,6 +552,60 @@ describe('dateUtils', () => {
         isPaid: false,
       };
       expect(getInstallmentPayoffSummary(singleTx, [singleTx])).toBeNull();
+    });
+  });
+
+  describe('getTransactionEndMonthInfo', () => {
+    it('calcula o mês final corretamente para fatura parcelada cruzando virada de ano', () => {
+      const info = getTransactionEndMonthInfo({
+        date: '2026-12-10',
+        currentInstallment: 3,
+        totalInstallments: 12,
+        isFixed: false,
+      });
+
+      expect(info).toEqual({
+        kind: 'installment',
+        endDateIso: '2027-09-10',
+        endMonthShort: 'Set/2027',
+        endMonthLong: 'Setembro de 2027',
+        remainingAfterCurrent: 9,
+        headline: 'Vai até Setembro de 2027',
+        detail: 'Parcela 3/12 · faltam 9 meses',
+        compactBadge: 'Até Set/2027',
+      });
+    });
+
+    it('indica última parcela quando currentInstallment === totalInstallments', () => {
+      const info = getTransactionEndMonthInfo({
+        date: '2026-12-10',
+        currentInstallment: 6,
+        totalInstallments: 6,
+        isFixed: false,
+      });
+
+      expect(info?.headline).toBe('Termina em Dezembro de 2026');
+      expect(info?.detail).toBe('Última parcela (6/6)');
+      expect(info?.remainingAfterCurrent).toBe(0);
+    });
+
+    it('retorna informação adequada para fatura fixa e para pagamento à vista', () => {
+      const fixedInfo = getTransactionEndMonthInfo({
+        date: '2026-12-05',
+        isFixed: true,
+        recurrence: 'mensal',
+      });
+      expect(fixedInfo?.kind).toBe('fixed');
+      expect(fixedInfo?.headline).toBe('Fatura recorrente (sem mês de término)');
+      expect(fixedInfo?.detail).toBe('Recorrência mensal');
+
+      const singleInfo = getTransactionEndMonthInfo({
+        date: '2026-12-15',
+        isFixed: false,
+      });
+      expect(singleInfo?.kind).toBe('single');
+      expect(singleInfo?.headline).toBe('Vai até Dezembro de 2026');
+      expect(singleInfo?.detail).toBe('Pagamento único (à vista)');
     });
   });
 });

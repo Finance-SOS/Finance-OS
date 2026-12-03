@@ -655,3 +655,136 @@ export function getInstallmentPayoffSummary(
     remainingAmount,
   };
 }
+
+const PT_MONTHS_FULL = [
+  'Janeiro',
+  'Fevereiro',
+  'Março',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
+] as const;
+
+const PT_MONTHS_SHORT = [
+  'Jan',
+  'Fev',
+  'Mar',
+  'Abr',
+  'Mai',
+  'Jun',
+  'Jul',
+  'Ago',
+  'Set',
+  'Out',
+  'Nov',
+  'Dez',
+] as const;
+
+export interface TransactionEndMonthInfo {
+  kind: 'installment' | 'fixed' | 'single';
+  endDateIso: string | null;
+  endMonthShort: string | null;
+  endMonthLong: string | null;
+  remainingAfterCurrent: number | null;
+  headline: string;
+  detail: string;
+  compactBadge: string;
+}
+
+function formatMonthYearFromIso(isoDate: string): { short: string; long: string } | null {
+  if (!isoDate || typeof isoDate !== 'string') return null;
+  const parts = isoDate.split('-');
+  if (parts.length < 2) return null;
+  const year = parseInt(parts[0], 10);
+  const monthIdx = parseInt(parts[1], 10) - 1;
+  if (isNaN(year) || isNaN(monthIdx) || monthIdx < 0 || monthIdx > 11) return null;
+  return {
+    short: `${PT_MONTHS_SHORT[monthIdx]}/${year}`,
+    long: `${PT_MONTHS_FULL[monthIdx]} de ${year}`,
+  };
+}
+
+/**
+ * Calcula até qual mês/ano uma fatura vai (parcelada, fixa/recorrente ou à vista)
+ * para exibição em tooltips e badges de previsão de término.
+ */
+export function getTransactionEndMonthInfo(
+  tx: Pick<Transaction, 'date' | 'isFixed' | 'recurrence' | 'currentInstallment' | 'totalInstallments'>,
+): TransactionEndMonthInfo | null {
+  if (!tx) return null;
+
+  if (tx.totalInstallments && tx.totalInstallments > 1) {
+    const total = Math.max(1, Math.round(tx.totalInstallments));
+    const current = Math.max(1, Math.min(total, Math.round(tx.currentInstallment || 1)));
+    const remainingAfterCurrent = Math.max(0, total - current);
+    const endDateIso = addMonthsToDateString(tx.date, remainingAfterCurrent);
+    const formatted = formatMonthYearFromIso(endDateIso);
+    if (!formatted) return null;
+
+    if (remainingAfterCurrent === 0) {
+      return {
+        kind: 'installment',
+        endDateIso,
+        endMonthShort: formatted.short,
+        endMonthLong: formatted.long,
+        remainingAfterCurrent: 0,
+        headline: `Termina em ${formatted.long}`,
+        detail: `Última parcela (${current}/${total})`,
+        compactBadge: `Última · ${formatted.short}`,
+      };
+    }
+
+    return {
+      kind: 'installment',
+      endDateIso,
+      endMonthShort: formatted.short,
+      endMonthLong: formatted.long,
+      remainingAfterCurrent,
+      headline: `Vai até ${formatted.long}`,
+      detail: `Parcela ${current}/${total} · ${
+        remainingAfterCurrent === 1 ? 'falta 1 mês' : `faltam ${remainingAfterCurrent} meses`
+      }`,
+      compactBadge: `Até ${formatted.short}`,
+    };
+  }
+
+  if (tx.isFixed) {
+    const freqLabel =
+      tx.recurrence === 'semanal'
+        ? 'Recorrência semanal'
+        : tx.recurrence === 'anual'
+          ? 'Recorrência anual'
+          : 'Recorrência mensal';
+
+    return {
+      kind: 'fixed',
+      endDateIso: null,
+      endMonthShort: null,
+      endMonthLong: null,
+      remainingAfterCurrent: null,
+      headline: 'Fatura recorrente (sem mês de término)',
+      detail: freqLabel,
+      compactBadge: 'Sem término',
+    };
+  }
+
+  const formatted = formatMonthYearFromIso(tx.date);
+  if (!formatted) return null;
+
+  return {
+    kind: 'single',
+    endDateIso: tx.date,
+    endMonthShort: formatted.short,
+    endMonthLong: formatted.long,
+    remainingAfterCurrent: 0,
+    headline: `Vai até ${formatted.long}`,
+    detail: 'Pagamento único (à vista)',
+    compactBadge: `Até ${formatted.short}`,
+  };
+}

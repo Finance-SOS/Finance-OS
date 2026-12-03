@@ -28,6 +28,10 @@ import { getCategoryIcon, formatFullDate } from '../../lib/categoryIcons';
 import { CustomSelect } from '../ui/CustomSelect';
 import { DAY_OPTIONS, AttachmentBadge } from './tableHelpers';
 import { TransactionDesktopEditCell } from './TransactionDesktopEditCell';
+import {
+  InvoiceEndMonthTooltip,
+  useInvoiceEndMonthHover,
+} from '../ui/InvoiceEndMonthTooltip';
 
 interface TransactionDesktopRowProps {
   tx: Transaction;
@@ -78,12 +82,19 @@ export function TransactionDesktopRow({
   onRequestPayoff,
   onToggleFolderFilter,
 }: TransactionDesktopRowProps) {
+  const { info: endMonthInfo, anchor: endMonthAnchor, hoverProps } = useInvoiceEndMonthHover(
+    tx,
+    isEditing || isQuickDueDayOpen,
+  );
+
   return (
+    <>
     <motion.tr
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.15 }}
+      {...hoverProps}
       className={`group table-row transition-colors print:border-b print:border-zinc-300 print:bg-transparent print:text-zinc-900 ${
         isSelected
           ? 'bg-indigo-50/60 dark:bg-indigo-950/25'
@@ -227,11 +238,19 @@ export function TransactionDesktopRow({
             <span className="md:hidden font-bold uppercase text-[10px] text-zinc-400">Parcela</span>
             <span className="text-right md:text-left font-semibold text-zinc-600 dark:text-zinc-400">
               {tx.totalInstallments && tx.totalInstallments > 1 ? (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-700 dark:text-blue-300 font-bold text-xs border border-blue-500/30 font-mono-numbers backdrop-blur-md">
+                <span
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-700 dark:text-blue-300 font-bold text-xs border border-blue-500/30 font-mono-numbers backdrop-blur-md"
+                  title={endMonthInfo ? `${endMonthInfo.headline} (${endMonthInfo.detail})` : undefined}
+                >
                   {tx.currentInstallment || 1} / {tx.totalInstallments}
                 </span>
               ) : (
-                <span className="text-zinc-400 dark:text-zinc-500 text-xs font-semibold">À vista</span>
+                <span
+                  className="text-zinc-400 dark:text-zinc-500 text-xs font-semibold"
+                  title={endMonthInfo?.headline}
+                >
+                  À vista
+                </span>
               )}
             </span>
           </td>
@@ -375,5 +394,7 @@ export function TransactionDesktopRow({
         </>
       )}
     </motion.tr>
+    <InvoiceEndMonthTooltip info={endMonthInfo} anchor={endMonthAnchor} />
+    </>
   );
 }

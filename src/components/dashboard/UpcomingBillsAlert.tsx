@@ -6,6 +6,10 @@ import { setDayInDateString, getDayFromDateString, getTransactionKey } from '../
 import { getCategoryLabel, getCategoryColor } from '../../lib/settings';
 import { AlertCircle, ChevronRight, Check, Calendar } from 'lucide-react';
 import { CustomSelect } from '../ui/CustomSelect';
+import {
+  InvoiceEndMonthTooltip,
+  useListInvoiceEndMonthHover,
+} from '../ui/InvoiceEndMonthTooltip';
 
 const DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => ({
   value: i + 1,
@@ -41,6 +45,7 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
   onNavigateToPending,
   onUpdateTransaction,
 }) => {
+  const { hoveredInfo, hoveredAnchor, handleEnter, handleLeave } = useListInvoiceEndMonthHover();
   if (upcomingInvoices.length === 0) return null;
 
   return (
@@ -105,6 +110,8 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
           return (
             <div
               key={getTransactionKey(tx)}
+              onMouseEnter={(e) => handleEnter(tx, e)}
+              onMouseLeave={handleLeave}
               className="bg-[#f6f9fa] dark:bg-white/4 border border-zinc-200/70 dark:border-white/8 p-3.5 rounded-2xl flex flex-col justify-between gap-3"
             >
               <div>
@@ -166,6 +173,7 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
           );
         })}
       </div>
+      <InvoiceEndMonthTooltip info={hoveredInfo} anchor={hoveredAnchor} />
     </div>
   );
 };

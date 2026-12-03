@@ -27,6 +27,10 @@ import { getCategoryIcon, formatFullDate } from '../../lib/categoryIcons';
 import { CustomSelect } from '../ui/CustomSelect';
 import { DAY_OPTIONS, AttachmentBadge } from './tableHelpers';
 import { useExpenseInlineEdit } from './inlineEditHelpers';
+import {
+  InvoiceEndMonthTooltip,
+  useInvoiceEndMonthHover,
+} from '../ui/InvoiceEndMonthTooltip';
 
 interface TransactionMobileEditFormProps {
   tx: Transaction;
@@ -294,8 +298,15 @@ export function TransactionMobileCard({
   onRequestPayoff,
   onToggleFolderFilter,
 }: TransactionMobileCardProps) {
+  const { info: endMonthInfo, anchor: endMonthAnchor, hoverProps } = useInvoiceEndMonthHover(
+    tx,
+    isEditing || isQuickDueDayOpen,
+  );
+
   return (
+    <>
     <div
+      {...hoverProps}
       className={`rounded-2xl border transition-all overflow-hidden ${
         isSelected
           ? 'bg-indigo-50/70 dark:bg-indigo-950/25 border-indigo-400 dark:border-indigo-500/50'
@@ -383,9 +394,12 @@ export function TransactionMobileCard({
                 </div>
 
                 {tx.totalInstallments && tx.totalInstallments > 1 ? (
-                  <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 font-mono-numbers shrink-0">
-                    {tx.currentInstallment || 1}/{tx.totalInstallments} (
-                    {formatCurrency(tx.totalAmount || tx.amount)})
+                  <span
+                    className="text-[10px] font-bold text-blue-600 dark:text-blue-400 font-mono-numbers shrink-0"
+                    title={endMonthInfo ? `${endMonthInfo.headline} (${endMonthInfo.detail})` : undefined}
+                  >
+                    {tx.currentInstallment || 1}/{tx.totalInstallments}
+                    {endMonthInfo?.endMonthShort ? ` · até ${endMonthInfo.endMonthShort}` : ''}
                   </span>
                 ) : tx.isFixed ? (
                   <span className="text-[10px] font-bold text-purple-600 dark:text-purple-400 shrink-0">
@@ -493,5 +507,7 @@ export function TransactionMobileCard({
         </div>
       )}
     </div>
+    <InvoiceEndMonthTooltip info={endMonthInfo} anchor={endMonthAnchor} />
+    </>
   );
 }
