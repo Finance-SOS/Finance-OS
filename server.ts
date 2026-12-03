@@ -307,6 +307,8 @@ async function startServer() {
         const base = path.basename(filePath);
         if (base === 'index.html' || base === 'sw.js' || base === 'registerSW.js' || base === 'manifest.webmanifest') {
           res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        } else if (base.startsWith('favicon') || base === 'apple-touch-icon.png') {
+          res.setHeader('Cache-Control', 'public, max-age=86400, must-revalidate');
         } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
           res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
         }

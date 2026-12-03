@@ -25,6 +25,14 @@ export default defineConfig(() => {
       },
       VitePWA({
         registerType: 'autoUpdate',
+        includeAssets: [
+          'favicon.ico',
+          'favicon.svg',
+          'favicon.png',
+          'favicon-32x32.png',
+          'favicon-192x192.png',
+          'apple-touch-icon.png',
+        ],
         workbox: {
           cleanupOutdatedCaches: true,
           navigateFallback: null,
@@ -48,14 +56,14 @@ export default defineConfig(() => {
           short_name: 'Finanças',
           description: 'Gerencie suas finanças pessoais de forma simples.',
           lang: 'pt-BR',
-          theme_color: '#4f46e5',
+          theme_color: '#156773',
           background_color: '#eef2f7',
           display: 'standalone',
           icons: [
             {
-              src: '/favicon.svg',
-              sizes: 'any',
-              type: 'image/svg+xml',
+              src: '/favicon-192x192.png',
+              sizes: '192x192',
+              type: 'image/png',
               purpose: 'any',
             },
             {
@@ -63,6 +71,12 @@ export default defineConfig(() => {
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any maskable',
+            },
+            {
+              src: '/favicon.svg',
+              sizes: 'any',
+              type: 'image/svg+xml',
+              purpose: 'any',
             },
           ],
         },

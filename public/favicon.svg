@@ -9,17 +9,17 @@
       <stop offset="0%" stop-color="#34d399"/>
       <stop offset="100%" stop-color="#14b8a6"/>
     </linearGradient>
-    <filter id="shadow" x="-12%" y="-12%" width="124%" height="124%">
-      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#041920" flood-opacity="0.32"/>
-    </filter>
   </defs>
 
   <!-- Ocean Teal Rounded App Icon -->
   <rect x="24" y="24" width="464" height="464" rx="120" fill="url(#bgGrad)"/>
   <circle cx="404" cy="112" r="96" fill="#5eead4" opacity="0.14"/>
 
+  <!-- Subtle vector shadow (avoids SVG filter rasterization issues in browser favicons) -->
+  <rect x="116" y="178" width="280" height="208" rx="44" fill="#041920" opacity="0.22"/>
+
   <!-- Minimalist Wallet Emblem -->
-  <g filter="url(#shadow)">
+  <g>
     <!-- Top Flap / Card Peek -->
     <path d="M138 176 C138 150 158 132 184 132 L322 132 C344 132 362 150 362 172 L362 184 L138 184 Z" fill="#ffffff" opacity="0.35"/>
     <!-- Wallet Body -->
@@ -28,8 +28,8 @@
     <rect x="296" y="242" width="112" height="60" rx="30" fill="#144350"/>
     <!-- Clasp Dot -->
     <circle cx="328" cy="272" r="14" fill="url(#claspGrad)"/>
-    <!-- Subtle Accent Line -->
-    <rect x="156" y="220" width="96" height="14" rx="7" fill="#156773" opacity="0.22"/>
-    <rect x="156" y="250" width="60" height="12" rx="6" fill="#156773" opacity="0.14"/>
+    <!-- Subtle Accent Lines -->
+    <rect x="156" y="220" width="96" height="14" rx="7" fill="#156773" opacity="0.24"/>
+    <rect x="156" y="250" width="60" height="12" rx="6" fill="#156773" opacity="0.16"/>
   </g>
 </svg>
