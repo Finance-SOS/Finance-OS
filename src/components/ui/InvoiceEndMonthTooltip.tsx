@@ -147,7 +147,7 @@ export function InvoiceEndMonthTooltip({ info, anchor }: InvoiceEndMonthTooltipP
         top: `${anchor.top}px`,
         transform: anchor.placeBelow ? 'translate(-50%, 0)' : 'translate(-50%, -100%)',
       }}
-      className="pointer-events-none fixed z-[9999] max-w-[300px] animate-in fade-in zoom-in-95 duration-150"
+      className="pointer-events-none fixed z-9999 max-w-75 animate-in fade-in zoom-in-95 duration-150"
     >
       <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-zinc-900/95 dark:bg-[#0b0e14]/95 text-white border border-white/12 shadow-xl backdrop-blur-md">
         <span

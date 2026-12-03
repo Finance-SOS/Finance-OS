@@ -6,6 +6,7 @@ import {
   Calculator,
   Wallet,
   Landmark,
+  Search,
 } from 'lucide-react';
 import { AppPreferences } from '../lib/settings';
 import { formatCurrency } from '../lib/utils';
@@ -66,6 +67,7 @@ export interface HeaderProps {
   onNavigateToTransactions?: (filters?: { status?: string; category?: string; folder?: string }) => void;
   onNavigateToIncomes?: () => void;
   onQuickPayTransaction?: (tx: Transaction) => void;
+  onOpenCommandPalette?: () => void;
 }
 
 export function Header({
@@ -101,6 +103,7 @@ export function Header({
   onNavigateToTransactions,
   onNavigateToIncomes,
   onQuickPayTransaction,
+  onOpenCommandPalette,
 }: HeaderProps) {
   const now = new Date();
   const isCurrentMonthActive = selectedMonth === now.getMonth() && selectedYear === now.getFullYear();
@@ -246,6 +249,21 @@ export function Header({
             >
               {preferences.privacyMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
+
+            {onOpenCommandPalette && (
+              <button
+                type="button"
+                onClick={onOpenCommandPalette}
+                className="h-9 w-9 md:w-auto md:px-2.5 xl:px-3 rounded-full flex items-center justify-center gap-2 bg-white/12 hover:bg-white/22 border border-white/20 text-white/90 hover:text-white backdrop-blur-md transition-colors cursor-pointer shrink-0"
+                aria-label="Abrir busca global (Ctrl+K)"
+                title="Busca rápida e comandos (Ctrl+K)"
+              >
+                <Search className="w-4 h-4 shrink-0" />
+                <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded-md bg-white/15 border border-white/20 text-[10px] font-semibold font-mono leading-none text-white/90 whitespace-nowrap">
+                  Ctrl K
+                </kbd>
+              </button>
+            )}
 
             <ThemeSwitch variant="glass" isDark={isDark} onToggle={() => setIsDark((prev) => !prev)} />
 

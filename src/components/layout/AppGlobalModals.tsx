@@ -1,12 +1,14 @@
 import { Suspense } from 'react';
 import type { PublicPageSlug } from '../../lib/adsense';
 import type { AppToastState } from '../../hooks/useAppToast';
+import type { AppTab } from '../Header';
 import type { Transaction } from '../../types';
 import { lazyWithRetry } from '../../lib/chunkRecovery';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { InactivityWarningModal } from '../InactivityWarningModal';
 import { CookieConsentBanner } from '../ui/CookieConsentBanner';
 import { AppToast } from './AppToast';
+import { CommandPalette } from './CommandPalette';
 
 const NewTransactionModal = lazyWithRetry(() =>
   import('../NewTransactionModal').then((m) => ({ default: m.NewTransactionModal }))
@@ -36,6 +38,17 @@ interface AppGlobalModalsProps {
   isCalculatorOpen: boolean;
   onCloseCalculator: () => void;
   onNavigatePublicPage: (page: PublicPageSlug | null) => void;
+  isCommandPaletteOpen: boolean;
+  onCloseCommandPalette: () => void;
+  isDark: boolean;
+  privacyMode: boolean;
+  onNavigateTab: (tab: AppTab) => void;
+  onOpenNewTransaction: (type: 'expense' | 'income') => void;
+  onToggleDark: () => void;
+  onTogglePrivacy: () => void;
+  onOpenCalculator: () => void;
+  onOpenNotes: () => void;
+  onSelectTransactionFromSearch: (tx: Transaction) => void;
 }
 
 export function AppGlobalModals({
@@ -56,6 +69,17 @@ export function AppGlobalModals({
   isCalculatorOpen,
   onCloseCalculator,
   onNavigatePublicPage,
+  isCommandPaletteOpen,
+  onCloseCommandPalette,
+  isDark,
+  privacyMode,
+  onNavigateTab,
+  onOpenNewTransaction,
+  onToggleDark,
+  onTogglePrivacy,
+  onOpenCalculator,
+  onOpenNotes,
+  onSelectTransactionFromSearch,
 }: AppGlobalModalsProps) {
   return (
     <>
@@ -94,6 +118,21 @@ export function AppGlobalModals({
           <CalculatorWidget isOpen={isCalculatorOpen} onClose={onCloseCalculator} hideFab />
         </Suspense>
       )}
+
+      <CommandPalette
+        isOpen={isCommandPaletteOpen}
+        onClose={onCloseCommandPalette}
+        transactions={transactions}
+        isDark={isDark}
+        privacyMode={privacyMode}
+        onNavigateTab={onNavigateTab}
+        onOpenNewTransaction={onOpenNewTransaction}
+        onToggleDark={onToggleDark}
+        onTogglePrivacy={onTogglePrivacy}
+        onOpenCalculator={onOpenCalculator}
+        onOpenNotes={onOpenNotes}
+        onSelectTransaction={onSelectTransactionFromSearch}
+      />
 
       <CookieConsentBanner onOpenPublicPage={onNavigatePublicPage} />
     </>

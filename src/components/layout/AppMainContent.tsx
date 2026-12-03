@@ -61,6 +61,7 @@ interface AppMainContentProps {
   onBulkDelete: (ids: string[]) => void;
   onBulkUpdate: (ids: string[], updates: Partial<Transaction>) => void;
   onBulkChangeDueDay: (ids: string[], targetDay: number) => void;
+  onBulkImport: (items: Transaction[]) => Promise<void>;
   onPayoffInstallmentDebt: (tx: Transaction, options: PayoffInstallmentOptions) => Promise<boolean>;
   onRenameFolder: (oldName: string, newName: string) => void;
   onDeleteFolder: (name: string) => void;
@@ -103,6 +104,7 @@ export function AppMainContent({
   onBulkDelete,
   onBulkUpdate,
   onBulkChangeDueDay,
+  onBulkImport,
   onPayoffInstallmentDebt,
   onRenameFolder,
   onDeleteFolder,
@@ -160,6 +162,7 @@ export function AppMainContent({
                   onBulkDelete={onBulkDelete}
                   onBulkUpdate={onBulkUpdate}
                   onBulkChangeDueDay={onBulkChangeDueDay}
+                  onBulkImport={onBulkImport}
                   onPayoffDebt={onPayoffInstallmentDebt}
                   initialFilter={tableFilter}
                 />

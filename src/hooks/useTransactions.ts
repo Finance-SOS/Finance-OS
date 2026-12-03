@@ -8,7 +8,7 @@ import {
   getIncomesDueTodayToAutoPay,
 } from '../lib/dateUtils';
 import { renameFolderOnServer, deleteFolderOnServer } from '../lib/folders';
-import { getUserScopedStorageKey } from '../lib/session';
+import { getUserScopedStorageKey, generateClientId } from '../lib/session';
 import {
   getPeriodRange,
   buildFilteredOccurrences,
@@ -29,10 +29,13 @@ import {
   createTransactionsApiClient,
   fetchTransactionsAndIncomes,
   getTransactionEndpoint,
+  getBulkTransactionEndpoint,
   isAuthErrorStatus,
   formatApiErrorSnippet,
   extractApiErrorMessage,
 } from '../lib/transactionsApi';
+import { enqueueOfflineMutation, isOfflineNetworkError } from '../lib/offlineQueue';
+import type { AppToastAction, AppToastType } from './useAppToast';
 import { useTransactionPayoff } from './useTransactionPayoff';
 import { ViewMode } from '../components/Header';
 
@@ -41,12 +44,58 @@ export type { PayoffInstallmentOptions } from './useTransactionPayoff';
 interface UseTransactionsOptions {
   token: string | null;
   onSessionExpired: () => void;
-  showToast: (message: string, type: 'success' | 'error') => void;
+  showToast: (message: string, type?: AppToastType, action?: AppToastAction) => void;
   selectedMonth: number;
   selectedYear: number;
   viewMode: ViewMode;
   customStartDate: string;
   customEndDate: string;
+}
+
+const OFFLINE_SAVED_TOAST_MESSAGE = 'Salvo offline — será sincronizado quando a conexão voltar.';
+const BULK_IMPORT_CHUNK_SIZE = 250;
+
+function isOnlyIsPaidToggle(
+  updatedTx: Transaction,
+  existingList: Transaction[],
+  filteredList: Transaction[]
+): boolean {
+  const isVirtual = Boolean(updatedTx.originalDate && updatedTx.originalDate !== updatedTx.date);
+  const exactPrev = isVirtual
+    ? filteredList.find((t) => getTransactionKey(t) === getTransactionKey(updatedTx))
+    : existingList.find((t) => t.id === updatedTx.id);
+
+  if (exactPrev) {
+    if (Boolean(exactPrev.isPaid) === Boolean(updatedTx.isPaid)) return false;
+    return (
+      exactPrev.description === updatedTx.description &&
+      Number(exactPrev.amount) === Number(updatedTx.amount) &&
+      exactPrev.category === updatedTx.category &&
+      exactPrev.date === updatedTx.date &&
+      Boolean(exactPrev.isFixed) === Boolean(updatedTx.isFixed) &&
+      (exactPrev.account ?? '') === (updatedTx.account ?? '') &&
+      (exactPrev.group ?? '') === (updatedTx.group ?? '') &&
+      (exactPrev.attachment ?? '') === (updatedTx.attachment ?? '') &&
+      (exactPrev.totalInstallments ?? 1) === (updatedTx.totalInstallments ?? 1) &&
+      (exactPrev.currentInstallment ?? 1) === (updatedTx.currentInstallment ?? 1)
+    );
+  }
+
+  if (isVirtual) {
+    const basePrev = existingList.find((t) => t.id === updatedTx.id);
+    if (!basePrev) return false;
+    return (
+      Boolean(updatedTx.isPaid) === true &&
+      basePrev.description === updatedTx.description &&
+      Number(basePrev.amount) === Number(updatedTx.amount) &&
+      basePrev.category === updatedTx.category &&
+      Boolean(basePrev.isFixed) === Boolean(updatedTx.isFixed) &&
+      (basePrev.account ?? '') === (updatedTx.account ?? '') &&
+      (basePrev.group ?? '') === (updatedTx.group ?? '')
+    );
+  }
+
+  return false;
 }
 
 function readCachedTransactions(storageKey: string, type: 'expense' | 'income'): Transaction[] {
@@ -79,6 +128,9 @@ export function useTransactions({
 
   const showToastRef = useRef(showToast);
   showToastRef.current = showToast;
+  const payoffShowToastRef = useRef<(message: string, type: 'success' | 'error') => void>(
+    (message, type) => showToastRef.current(message, type)
+  );
 
   const [expenses, setExpenses] = useState<Transaction[]>(() =>
     readCachedTransactions('cached_transactions', 'expense')
@@ -315,17 +367,44 @@ export function useTransactions({
     async (tx: Transaction): Promise<boolean> => {
       return withMutationLock(async () => {
         const isIncome = tx.type === 'income';
+        const txType: 'income' | 'expense' = isIncome ? 'income' : 'expense';
         const endpoint = getTransactionEndpoint(isIncome);
         const entityLabel = isIncome ? 'Receita' : 'Fatura';
+        const localTx: Transaction = {
+          ...tx,
+          id: tx.id || generateClientId('tx'),
+          type: txType,
+        };
+
+        const applyOfflineSave = (): boolean => {
+          if (isIncome) {
+            setIncomes((prev) => sortTransactionsByDateDesc([localTx, ...prev]));
+          } else {
+            setExpenses((prev) => sortTransactionsByDateDesc([localTx, ...prev]));
+          }
+          enqueueOfflineMutation({
+            kind: 'create',
+            txType,
+            payload: localTx,
+            targetId: localTx.id,
+          });
+          setIsDatabaseConnected(false);
+          showToastRef.current(OFFLINE_SAVED_TOAST_MESSAGE, 'info');
+          return true;
+        };
+
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          return applyOfflineSave();
+        }
 
         try {
-          const { response, bodyText, parsedBody } = await api.createTransaction(tx, isIncome);
+          const { response, bodyText, parsedBody } = await api.createTransaction(localTx, isIncome);
 
           if (response.ok && typeof parsedBody === 'object' && parsedBody !== null) {
             const savedTx = normalizeServerTransaction(
               parsedBody as Record<string, unknown>,
-              isIncome ? 'income' : 'expense',
-              tx.id
+              txType,
+              localTx.id
             );
 
             if (isIncome) {
@@ -357,6 +436,9 @@ export function useTransactions({
           );
           return false;
         } catch (error) {
+          if (isOfflineNetworkError(error)) {
+            return applyOfflineSave();
+          }
           console.error(`Failed to save ${entityLabel.toLowerCase()}:`, error);
           showToastRef.current(
             `Falha de rede ao salvar: ${error instanceof Error ? error.message : String(error)}`,
@@ -369,6 +451,10 @@ export function useTransactions({
     [api, withMutationLock]
   );
 
+  const handleUpdateTransactionRef = useRef<
+    (updatedTx: Transaction, options?: { silent?: boolean }) => Promise<boolean>
+  >(async () => false);
+
   const handleUpdateTransaction = useCallback(
     async (
       updatedTx: Transaction,
@@ -379,13 +465,89 @@ export function useTransactions({
         const txId = updatedTx.id;
         const existsInIncomes = incomesRef.current.some((i) => i.id === txId);
         const isIncome = updatedTx.type === 'income' || existsInIncomes;
+        const txType: 'income' | 'expense' = isIncome ? 'income' : 'expense';
         const baseEndpoint = getTransactionEndpoint(isIncome);
         const entityLabel = isIncome ? 'Receita' : 'Fatura';
+        const existingList = isIncome ? incomesRef.current : expensesRef.current;
+        const onlyIsPaidChanged = isOnlyIsPaidToggle(
+          updatedTx,
+          existingList,
+          filteredTransactionsRef.current
+        );
+        const plan = resolveTransactionUpdatePlan(updatedTx, existingList, isIncome);
+
+        const showUpdateSuccessToast = (savedTx: Transaction) => {
+          if (silent) return;
+          if (onlyIsPaidChanged) {
+            const paidMessage = isIncome
+              ? savedTx.isPaid
+                ? 'Receita marcada como recebida!'
+                : 'Receita marcada como pendente!'
+              : savedTx.isPaid
+                ? 'Fatura marcada como paga!'
+                : 'Fatura marcada como pendente!';
+            showToastRef.current(paidMessage, 'success', {
+              label: 'Desfazer',
+              onClick: () => {
+                void handleUpdateTransactionRef.current({
+                  ...savedTx,
+                  isPaid: !savedTx.isPaid,
+                });
+              },
+            });
+          } else {
+            showToastRef.current(`${entityLabel} atualizada com sucesso!`, 'success');
+          }
+        };
+
+        const applyOfflineUpdate = (): boolean => {
+          if (plan.kind === 'create_concrete') {
+            const localTx: Transaction = {
+              ...plan.payload,
+              id: plan.payload.id || generateClientId('tx'),
+              type: txType,
+            };
+            if (isIncome) {
+              setIncomes((prev) => sortTransactionsByDateDesc([localTx, ...prev]));
+            } else {
+              setExpenses((prev) => sortTransactionsByDateDesc([localTx, ...prev]));
+            }
+            enqueueOfflineMutation({
+              kind: 'create',
+              txType,
+              payload: localTx,
+              targetId: localTx.id,
+            });
+          } else {
+            const localTx: Transaction = {
+              ...plan.payload,
+              id: txId,
+              type: txType,
+            };
+            if (isIncome) {
+              setIncomes((prev) => prev.map((tx) => (tx.id === txId ? localTx : tx)));
+            } else {
+              setExpenses((prev) => prev.map((tx) => (tx.id === txId ? localTx : tx)));
+            }
+            enqueueOfflineMutation({
+              kind: 'update',
+              txType,
+              payload: localTx,
+              targetId: txId,
+            });
+          }
+          setIsDatabaseConnected(false);
+          if (!silent) {
+            showToastRef.current(OFFLINE_SAVED_TOAST_MESSAGE, 'info');
+          }
+          return true;
+        };
+
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          return applyOfflineUpdate();
+        }
 
         try {
-          const existingList = isIncome ? incomesRef.current : expensesRef.current;
-          const plan = resolveTransactionUpdatePlan(updatedTx, existingList, isIncome);
-
           if (plan.kind === 'create_concrete') {
             const { response, bodyText, parsedBody } = await api.createTransaction(
               plan.payload,
@@ -395,7 +557,7 @@ export function useTransactions({
             if (response.ok && typeof parsedBody === 'object' && parsedBody !== null) {
               const savedTx = normalizeServerTransaction(
                 parsedBody as Record<string, unknown>,
-                isIncome ? 'income' : 'expense',
+                txType,
                 plan.payload.id
               );
               if (isIncome) {
@@ -403,7 +565,7 @@ export function useTransactions({
               } else {
                 setExpenses((prev) => sortTransactionsByDateDesc([savedTx, ...prev]));
               }
-              if (!silent) showToastRef.current(`${entityLabel} atualizada com sucesso!`, 'success');
+              showUpdateSuccessToast(savedTx);
               return true;
             }
 
@@ -422,7 +584,7 @@ export function useTransactions({
           if (response.ok && typeof parsedBody === 'object' && parsedBody !== null) {
             const savedTx = normalizeServerTransaction(
               parsedBody as Record<string, unknown>,
-              isIncome ? 'income' : 'expense',
+              txType,
               txId
             );
             if (isIncome) {
@@ -430,7 +592,7 @@ export function useTransactions({
             } else {
               setExpenses((prev) => prev.map((tx) => (tx.id === txId ? savedTx : tx)));
             }
-            if (!silent) showToastRef.current(`${entityLabel} atualizada com sucesso!`, 'success');
+            showUpdateSuccessToast(savedTx);
             return true;
           }
 
@@ -456,6 +618,9 @@ export function useTransactions({
           }
           return false;
         } catch (error) {
+          if (isOfflineNetworkError(error)) {
+            return applyOfflineUpdate();
+          }
           console.error(`Failed to update ${entityLabel.toLowerCase()}:`, error);
           if (!silent) {
             showToastRef.current(
@@ -469,6 +634,8 @@ export function useTransactions({
     },
     [api, withMutationLock]
   );
+
+  handleUpdateTransactionRef.current = handleUpdateTransaction;
 
   // Marca automaticamente como paga/recebida qualquer receita cujo vencimento seja HOJE
   useEffect(() => {
@@ -530,7 +697,38 @@ export function useTransactions({
     async (id: string) => {
       await withMutationLock(async () => {
         const isIncome = incomesRef.current.some((tx) => tx.id === id);
+        const txType: 'income' | 'expense' = isIncome ? 'income' : 'expense';
         const entityLabel = isIncome ? 'Receita' : 'Fatura';
+        const existingList = isIncome ? incomesRef.current : expensesRef.current;
+        const deletedTx = existingList.find((tx) => tx.id === id);
+
+        const applyOfflineDelete = () => {
+          if (isIncome) setIncomes((prev) => removeSeriesItemsById(prev, id));
+          else setExpenses((prev) => removeSeriesItemsById(prev, id));
+
+          const payload: Transaction = deletedTx ?? {
+            id,
+            date: new Date().toISOString().slice(0, 10),
+            description: '',
+            amount: 0,
+            category: 'outros',
+            type: txType,
+          };
+
+          enqueueOfflineMutation({
+            kind: 'delete',
+            txType,
+            payload,
+            targetId: id,
+          });
+          setIsDatabaseConnected(false);
+          showToastRef.current(OFFLINE_SAVED_TOAST_MESSAGE, 'info');
+        };
+
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          applyOfflineDelete();
+          return;
+        }
 
         try {
           const { response } = await api.deleteTransaction(id, isIncome);
@@ -544,6 +742,10 @@ export function useTransactions({
             return;
           }
         } catch (error) {
+          if (isOfflineNetworkError(error)) {
+            applyOfflineDelete();
+            return;
+          }
           console.error('Backend delete network error:', error);
           showToastRef.current(`Falha de rede ao excluir ${entityLabel.toLowerCase()}.`, 'error');
           return;
@@ -551,10 +753,158 @@ export function useTransactions({
 
         if (isIncome) setIncomes((prev) => removeSeriesItemsById(prev, id));
         else setExpenses((prev) => removeSeriesItemsById(prev, id));
-        showToastRef.current(`${entityLabel} excluída com sucesso!`, 'success');
+
+        showToastRef.current(
+          `${entityLabel} excluída com sucesso!`,
+          'success',
+          deletedTx
+            ? {
+                label: 'Desfazer',
+                onClick: () => {
+                  const {
+                    originalDate: _od,
+                    originalCurrentInstallment: _oci,
+                    ...rest
+                  } = deletedTx;
+                  void handleSaveTransaction({
+                    ...rest,
+                    id: generateClientId('tx'),
+                    type: txType,
+                  });
+                },
+              }
+            : undefined
+        );
       });
     },
-    [api, withMutationLock]
+    [api, handleSaveTransaction, withMutationLock]
+  );
+
+  const handleBulkImportTransactions = useCallback(
+    async (items: Transaction[]): Promise<void> => {
+      if (!items || items.length === 0) return;
+
+      await withMutationLock(async () => {
+        const normalized: Transaction[] = items.map((item) => ({
+          ...item,
+          id: item.id || generateClientId('tx'),
+          type: item.type === 'income' ? 'income' : 'expense',
+        }));
+
+        const expenseItems = normalized.filter((item) => item.type !== 'income');
+        const incomeItems = normalized.filter((item) => item.type === 'income');
+
+        const prevExpenses = expensesRef.current;
+        const prevIncomes = incomesRef.current;
+
+        if (expenseItems.length > 0) {
+          setExpenses((prev) => sortTransactionsByDateDesc([...expenseItems, ...prev]));
+        }
+        if (incomeItems.length > 0) {
+          setIncomes((prev) => sortTransactionsByDateDesc([...incomeItems, ...prev]));
+        }
+
+        const enqueueAllOffline = () => {
+          for (const item of expenseItems) {
+            enqueueOfflineMutation({
+              kind: 'create',
+              txType: 'expense',
+              payload: item,
+              targetId: item.id,
+            });
+          }
+          for (const item of incomeItems) {
+            enqueueOfflineMutation({
+              kind: 'create',
+              txType: 'income',
+              payload: item,
+              targetId: item.id,
+            });
+          }
+          setIsDatabaseConnected(false);
+          showToastRef.current(OFFLINE_SAVED_TOAST_MESSAGE, 'info');
+        };
+
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          enqueueAllOffline();
+          return;
+        }
+
+        const postBulkBatch = async (batch: Transaction[], isIncome: boolean) => {
+          const endpoint = getBulkTransactionEndpoint(isIncome);
+          for (let i = 0; i < batch.length; i += BULK_IMPORT_CHUNK_SIZE) {
+            const chunk = batch.slice(i, i + BULK_IMPORT_CHUNK_SIZE).map((tx) => {
+              const {
+                id: _id,
+                originalDate: _od,
+                originalCurrentInstallment: _oci,
+                ...rest
+              } = tx;
+              return rest;
+            });
+            const result = await api.fetchJson(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ items: chunk }),
+            });
+            if (!result.response.ok) {
+              return result;
+            }
+          }
+          return null;
+        };
+
+        try {
+          const [expErr, incErr] = await Promise.all([
+            expenseItems.length > 0 ? postBulkBatch(expenseItems, false) : Promise.resolve(null),
+            incomeItems.length > 0 ? postBulkBatch(incomeItems, true) : Promise.resolve(null),
+          ]);
+
+          const failedResult = expErr || incErr;
+          if (failedResult) {
+            setExpenses(prevExpenses);
+            setIncomes(prevIncomes);
+            if (!isAuthErrorStatus(failedResult.response.status)) {
+              showToastRef.current(
+                `Falha ao importar lançamentos: ${extractApiErrorMessage(
+                  failedResult.response,
+                  failedResult.parsedBody
+                )}`,
+                'error'
+              );
+            }
+            return;
+          }
+
+          await refreshTransactionsAndIncomes({
+            expenses: expenseItems.length > 0,
+            incomes: incomeItems.length > 0,
+            silent: false,
+          });
+
+          const count = normalized.length;
+          showToastRef.current(
+            `${count} ${count === 1 ? 'lançamento importado' : 'lançamentos importados'} com sucesso!`,
+            'success'
+          );
+        } catch (error) {
+          if (isOfflineNetworkError(error)) {
+            enqueueAllOffline();
+            return;
+          }
+          setExpenses(prevExpenses);
+          setIncomes(prevIncomes);
+          console.error('Failed to bulk import transactions:', error);
+          showToastRef.current(
+            `Falha de rede ao importar lançamentos: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+            'error'
+          );
+        }
+      });
+    },
+    [api, refreshTransactionsAndIncomes, withMutationLock]
   );
 
   const handleBulkDelete = useCallback(
@@ -713,7 +1063,7 @@ export function useTransactions({
   const { handlePayoffInstallmentDebt } = useTransactionPayoff({
     api,
     expensesRef,
-    showToastRef,
+    showToastRef: payoffShowToastRef,
     withMutationLock,
     refreshTransactionsAndIncomes,
   });
@@ -819,6 +1169,7 @@ export function useTransactions({
     handleUpdateTransaction,
     handleDuplicateTransaction,
     handleDeleteTransaction,
+    handleBulkImportTransactions,
     handleBulkDelete,
     handleBulkUpdate,
     handleBulkChangeDueDay,

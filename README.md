@@ -23,7 +23,7 @@
     <img src="https://img.shields.io/badge/Tailwind_CSS-v4-38bdf8?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
     <img src="https://img.shields.io/badge/Express-5.3-18181b?style=flat-square&logo=express&logoColor=white" alt="Express 5" />
     <img src="https://img.shields.io/badge/MongoDB-Mongoose_9-16a34a?style=flat-square&logo=mongodb&logoColor=white" alt="MongoDB" />
-    <img src="https://img.shields.io/badge/Vitest-5.1_(72_testes)-65a30d?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 72 testes" />
+    <img src="https://img.shields.io/badge/Vitest-5.1_(143_testes)-65a30d?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 143 testes" />
     <img src="https://img.shields.io/badge/licença-MIT-10b981?style=flat-square" alt="Licença MIT" />
   </p>
 </div>
@@ -59,10 +59,12 @@ O backend compartilha **uma única camada de serviços, validação, criptografi
   - **Fluxo de Caixa (`CashFlowHero`):** saldo líquido do período (com breakdown de receitas do mês + saldo anterior) em barra horizontal multissegmentada (pago, pendente e livre) e micro-indicadores de entradas, saídas e taxa de poupança.
   - **Maiores Faturas & Composição (`TopExpensesCard`):** 3 blocos em tons pastel contando faturas **Fixas**, **Parceladas** e **Avulsas**, seguidos da lista rápida das maiores despesas com alternância de status (paga/aberta) em 1 clique.
   - **Evolução Semestral (`SemesterFlowCard`):** barras duplas arredondadas comparando receitas e faturas dos últimos 6 meses com média mensal trimestral.
-- **Alertas e Blocos Detalhados:** avisos proativos de faturas prestes a vencer/atrasadas com troca rápida de dia e quitação (`UpcomingBillsAlert`), avisos de receitas prestes a receber ou vencendo hoje — liquidadas automaticamente no dia do vencimento (`UpcomingIncomesAlert`), monitoramento de tetos por categoria (`BudgetMonitoringWidget`), movimentação por conta (`AccountsBalanceCard`) e gestão de pastas (`FoldersSummaryCard`).
+- **Alertas e Blocos Detalhados:** avisos proativos de faturas prestes a vencer/atrasadas com troca rápida de dia e quitação (`UpcomingBillsAlert`), avisos de receitas prestes a receber ou vencendo hoje — liquidadas automaticamente no dia do vencimento (`UpcomingIncomesAlert`), **Mapa de Parcelamentos & Alívio Mensal** (`InstallmentsTimelineCard`) projetando compromissos nos próximos 6/12 meses e quando cada parcela libera orçamento, monitoramento de tetos por categoria (`BudgetMonitoringWidget`), movimentação por conta (`AccountsBalanceCard`) e gestão de pastas (`FoldersSummaryCard`).
 
 ### 2. Faturas, Receitas, Compras Futuras & Metas
-- **Faturas (`TransactionsTable`):** gastos à vista, fixos (semanal/mensal/anual) e parcelados até 240x com projeção virtual `O(N)` e deduplicação de ocorrências concretas, ações em lote (`/api/transactions/bulk`), anexos comprimidos com visualização segura via `Blob` URL, impressão/PDF e exportação CSV protegida contra *CSV Formula Injection*.
+- **Faturas (`TransactionsTable`):** gastos à vista, fixos (semanal/mensal/anual) e parcelados até 240x com projeção virtual `O(N)`, tooltip flutuante indicando até qual mês a fatura vai (`InvoiceEndMonthTooltip`), **importação de extratos/faturas em CSV e OFX** com detecção de duplicadas e categorização automática (`ImportStatementModal`), ações em lote (`/api/transactions/bulk`), **Desfazer (Undo)** no toast ao excluir ou alterar status, anexos comprimidos com visualização segura via `Blob` URL, impressão/PDF e exportação CSV protegida contra *CSV Formula Injection*.
+- **Novo Lançamento Inteligente (`NewTransactionModal`):** inicia novas faturas como **Pendente**, aceita formato brasileiro (`1.250,90`) e alternância **Total / Por parcela**, oferece sugestões rápidas do histórico, fluxo **Salvar e nova** e detecção automática de categoria com normalização de acentos, aprendizado por histórico e **palavras-chave editáveis por categoria** (`CategoriasTab`).
+- **Produtividade & Resiliência:** **Paleta de Comandos / Busca Global (`Ctrl+K`)** e atalho `N` para nova fatura, persistência de aba e mês na URL, e **fila offline PWA** (`offlineQueue.ts`) enfileirando criações/edições/exclusões sem internet e sincronizando automaticamente ao reconectar.
 - **Receitas (`IncomesTable`):** coleção separada (`incomes`), contabilização estrita na data de vencimento (`isIncomeDue`: `data <= hoje`), aviso + marcação automática como paga/recebida no dia em que vence (`getIncomesDueTodayToAutoPay`), status (*Recebido*, *A Receber*, *A Vencer*), edição inline e ações em lote (`/api/incomes/bulk`).
 - **Compras Futuras (`FuturePurchases`):** simulador de impacto nos próximos 6 ou 12 meses com alerta de comprometimento >85% e conversão em fatura real em 1 clique.
 - **Metas de Economia (`SavingsGoals`):** 6 desafios prontos (52 Semanas, 100 Envelopes, Reserva R$ 5.000, etc.) + criador personalizado (2 a 365 depósitos com precisão em centavos) e sorteio do próximo bloco.
@@ -153,20 +155,20 @@ Financas/
 ├── SECURITY.md                          # Política de segurança, SLAs e resposta a incidentes
 ├── public/
 │   ├── ads.txt                          # Declaração autorizada de publicidade (AdSense)
-│   ├── favicon.svg / favicon.png        # Ícones do app e PWA
+│   ├── favicon.ico / favicon.svg / favicon*.png / apple-touch-icon.png # Ícones multi-resolução do app e PWA
 │   └── theme-init.js                    # Script CSP-safe pré-render (tema + escala de acento)
 ├── api/                                 # 12 funções serverless (Vercel) e núcleo compartilhado
 │   ├── _lib/
 │   │   ├── __tests__/                   # auth.test.ts, db.test.ts, security.test.ts, validators.test.ts
+│   │   ├── models/ + models.ts          # 11 coleções Mongoose modularizadas por domínio (barrel ESM)
+│   │   ├── services/ + services.ts      # Regras de negócio modularizadas por domínio + CRUD compartilhado
+│   │   ├── validators/ + validators.ts  # Whitelists, senha forte, ObjectId estrito e URLs seguras
 │   │   ├── auth.ts                      # JWT HS256 (iss/aud/sub/jti), verifyActiveSession, OTP HMAC
 │   │   ├── crypto.ts                    # Criptografia autenticada AES-256-GCM opcional por campo
 │   │   ├── db.ts                        # Conexão MongoDB resiliente (reconexão/retry) e stripMongoOperators
 │   │   ├── emailService.ts              # Envio de OTP sem vazar PII nos logs (Resend / SMTP)
 │   │   ├── http.ts                      # Headers, rate limit serverless e requireAuthenticatedSession
-│   │   ├── logger.ts                    # Mascaramento de e-mail, redação e telemetria de segurança
-│   │   ├── models.ts                    # 11 coleções Mongoose + select: false + toJSON seguro
-│   │   ├── services.ts                  # Regras de negócio (auth, CRUD, sync, exclusão de conta)
-│   │   └── validators.ts                # Whitelists, senha forte, ObjectId estrito e URLs seguras
+│   │   └── logger.ts                    # Mascaramento de e-mail, redação e telemetria de segurança
 │   ├── auth/[action].ts                 # register, login, verify, profile, change-password, logout-all, account, OTP
 │   ├── sync.ts                          # Endpoint leve GET /api/sync (impressões digitais por domínio)
 │   └── accounts.ts · budgets.ts · categories.ts · folders.ts · future-purchases.ts
@@ -175,13 +177,15 @@ Financas/
 ├── scripts/                             # backupDatabase.ts, exportAllToDB.ts, exportCategoriesToDB.ts
 ├── src/
 │   ├── components/
-│   │   ├── dashboard/                   # DashboardKPIs (Glass), VeloraTopBento, SemesterFlowCard, CashFlowHero, Alertas
-│   │   ├── settings/                    # Abas: Perfil (8 avatares + Cartão de Membro), Aparência, Categorias, Contas, Orçamentos, Segurança, Dados
-│   │   ├── tables/                      # DeleteConfirmModal, FolderAssignModal, TablePagination
-│   │   ├── ui/                          # AdSlot, CookieConsentBanner, CustomSelect (default/glass), ErrorBoundary
-│   │   └── *.tsx                        # Auth, Header (Top Pill Nav + Caixa + Notificações), Dashboard, PublicLegalPage, etc.
-│   ├── hooks/                           # useTransactions (auto-pay + retry 503), useRealtimeSync, useMediaQuery
-│   ├── lib/                             # dateUtils (Caixa/carryover/alertas), avatars (8 SVGs), sync, consent, accentPalette, etc.
+│   │   ├── auth/ · header/ · layout/    # Fluxos de autenticação, cabeçalho, CommandPalette (Ctrl+K) e shell
+│   │   ├── dashboard/                   # KPIs, charts/, CashFlowHero, InstallmentsTimelineCard, Alertas
+│   │   ├── planning/ · savings/         # Subcomponentes de Compras Futuras e Metas de Economia
+│   │   ├── settings/                    # Controller + abas (Perfil, Aparência, Categorias com keywords, Contas, Orçamentos, Segurança, Dados)
+│   │   ├── tables/                      # Linhas/cards desktop & mobile, ImportStatementModal (CSV/OFX), PayoffDebtModal, Paginação
+│   │   ├── transaction-modal/           # Modal modular de nova fatura/receita
+│   │   └── ui/                          # AdSlot, CookieConsentBanner, CustomSelect, ErrorBoundary, InvoiceEndMonthTooltip
+│   ├── hooks/                           # useTransactions (undo + offline queue), useRealtimeSync, useAppNavigation/Period (URL), etc.
+│   ├── lib/                             # settings/, dateUtils, categoryDetection, statementImport, installmentsTimeline, offlineQueue, etc.
 │   ├── App.tsx · index.css · main.tsx · types.ts
 ├── server.ts · vercel.json · vite.config.ts · tsconfig.json · package.json
 ```
@@ -224,14 +228,14 @@ Todas as rotas protegidas exigem `Authorization: Bearer <token>` (JWT `HS256` co
 
 ## Testes Automatizados
 
-A suíte utiliza **Vitest** e cobre **15 arquivos (72 testes)**:
+A suíte utiliza **Vitest** e cobre **22 arquivos (143 testes)**:
 
 ```bash
 npm test
 ```
 
 - **Backend & Segurança (`api/_lib/__tests__/`):** `auth.test.ts`, `db.test.ts` (reconexão após ociosidade e retry automático de conexão), `validators.test.ts` e `security.test.ts` (NoSQL injection, limite de profundidade, prototype pollution, ObjectId estrito, força de senha, AES-256-GCM, mascaramento de logs, JWT claims, OTP vinculado ao `userId` e rate limiting).
-- **Frontend (`src/lib/__tests__/`):** `dateUtils.test.ts` (regra de vencimento de receitas, carryover de meses anteriores, cálculo de Caixa, alertas de vencimento/recebimento e auto-pay de receitas no dia), `sync.test.ts`, `consent.test.ts`, `accentPalette.test.ts`, `adsense.test.ts`, `avatars.test.ts`, `chunkRecovery.test.ts`, `futurePurchases.test.ts`, `safeLinks.test.ts`, `savingsGoals.test.ts` e `utils.test.ts`.
+- **Frontend (`src/lib/__tests__/`):** `dateUtils.test.ts`, `transactionOccurrences.test.ts`, `categoryDetection.test.ts`, `statementImport.test.ts`, `installmentsTimeline.test.ts`, `offlineQueue.test.ts`, `transactionFormHelpers.test.ts`, `chartDataHelpers.test.ts`, `sync.test.ts`, `consent.test.ts`, `accentPalette.test.ts`, `adsense.test.ts`, `avatars.test.ts`, `chunkRecovery.test.ts`, `futurePurchases.test.ts`, `safeLinks.test.ts`, `savingsGoals.test.ts` e `utils.test.ts`.
 
 ---
 
@@ -257,7 +261,7 @@ npm start
 | :--- | :--- | :--- |
 | `npm run dev` | `tsx watch server.ts` | Desenvolvimento fullstack com hot-reload |
 | `npm run lint` | `tsc --noEmit` | Verificação estática TypeScript (`strict: true`) |
-| `npm test` | `vitest run` | Executa todos os testes (15 arquivos / 72 testes) |
+| `npm test` | `vitest run` | Executa todos os testes (22 arquivos / 143 testes) |
 | `npm run audit:prod` | `npm audit --omit=dev` | Auditoria de vulnerabilidades das dependências de produção |
 | `npm run security:check` | `lint && test && audit:prod` | Validação completa de segurança e qualidade |
 | `npm run build` | `vite build && esbuild ...` | Build de produção (`dist/` + `dist-server/server.cjs`) |

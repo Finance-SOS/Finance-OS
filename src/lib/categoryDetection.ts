@@ -184,16 +184,46 @@ export function detectCategoryFromDescription(
     if (historyMatch) return historyMatch;
   }
 
-  // 2. Pontuação por palavras-chave padrão + labels das categorias configuradas (inclusive personalizadas)
+  // 2. Pontuação por palavras-chave padrão + palavras-chave personalizadas + labels das categorias configuradas
   const scores = new Map<string, number>();
+  const userKeywordsByCat = new Map<string, Set<string>>();
+
+  if (options.categories && options.categories.length > 0) {
+    for (const cat of options.categories) {
+      if (!cat.id || !Array.isArray(cat.keywords) || cat.keywords.length === 0) continue;
+      const seenUserKws = new Set<string>();
+      let customKwScore = 0;
+
+      for (const rawKw of cat.keywords) {
+        const kwNorm = normalizeForCategoryMatch(rawKw);
+        if (!kwNorm || seenUserKws.has(kwNorm)) continue;
+        seenUserKws.add(kwNorm);
+
+        const pts = matchKeywordScore(normalized, tokens, kwNorm);
+        if (pts > 0) {
+          // Alta prioridade (+4) sobre o dicionário padrão para que regras do usuário sempre prevaleçam
+          customKwScore += pts + 4;
+        }
+      }
+
+      if (seenUserKws.size > 0) {
+        userKeywordsByCat.set(cat.id, seenUserKws);
+      }
+      if (customKwScore > 0) {
+        scores.set(cat.id, (scores.get(cat.id) || 0) + customKwScore);
+      }
+    }
+  }
 
   for (const [catId, keywords] of Object.entries(categoryKeywords)) {
     if (catId === 'outros') continue;
     if (allowedIds && !allowedIds.has(catId)) continue;
 
+    const customSet = userKeywordsByCat.get(catId);
     let catScore = 0;
     for (const rawKw of keywords) {
       const kwNorm = normalizeForCategoryMatch(rawKw);
+      if (customSet && customSet.has(kwNorm)) continue;
       const pts = matchKeywordScore(normalized, tokens, kwNorm);
       if (pts > 0) {
         catScore += pts;

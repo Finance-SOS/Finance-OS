@@ -67,6 +67,38 @@ describe('categoryDetection', () => {
     ).toBeNull();
   });
 
+  it('prioriza keywords definidas pelo usuário em CustomCategory sobre o dicionário padrão', () => {
+    const customCategories: CustomCategory[] = [
+      { id: 'transporte', label: 'Transporte', color: '#3b82f6' },
+      { id: 'lazer', label: 'Lazer', color: '#8b5cf6' },
+      {
+        id: 'trabalho_reembolso',
+        label: 'Reembolso Trabalho',
+        color: '#0ea5e9',
+        keywords: ['uber', 'café corporativo', 'almoço cliente'],
+      },
+      {
+        id: 'assinaturas_familia',
+        label: 'Família Streaming',
+        color: '#ec4899',
+        keywords: ['netflix'],
+      },
+      { id: 'outros', label: 'Outros', color: '#6b7280' },
+    ];
+
+    // Sem keywords customizadas, "Uber" -> transporte e "Netflix" -> lazer.
+    // Com keywords do usuário, a regra personalizada deve prevalecer.
+    expect(
+      detectCategoryFromDescription('Uber corrida centro', { categories: customCategories }),
+    ).toBe('trabalho_reembolso');
+    expect(
+      detectCategoryFromDescription('Netflix plano família', { categories: customCategories }),
+    ).toBe('assinaturas_familia');
+    expect(
+      detectCategoryFromDescription('Cafe corporativo reuniao', { categories: customCategories }),
+    ).toBe('trabalho_reembolso');
+  });
+
   it('aprende com o histórico de transações do mesmo tipo ignorando "outros"', () => {
     const history: Transaction[] = [
       {

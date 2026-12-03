@@ -21,7 +21,7 @@ export function HeaderNavigation({ currentTab, setCurrentTab }: HeaderNavigation
             type="button"
             aria-current={isActive ? 'page' : undefined}
             onClick={() => setCurrentTab(tab.id)}
-            className={`relative flex items-center gap-2 px-3.5 xl:px-4 py-2 rounded-full text-[13px] transition-all cursor-pointer whitespace-nowrap ${
+            className={`relative flex items-center gap-1.5 xl:gap-2 px-2.5 xl:px-3.5 2xl:px-4 py-2 rounded-full text-[13px] transition-all cursor-pointer whitespace-nowrap ${
               isActive
                 ? 'bg-white text-[#123842] font-semibold shadow-sm'
                 : 'text-white/80 hover:text-white hover:bg-white/10 font-medium'

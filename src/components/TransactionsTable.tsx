@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { Check } from 'lucide-react';
+import { Check, Upload } from 'lucide-react';
 import { Transaction } from '../types';
 import { formatCurrency, getCurrencySymbol } from '../lib/utils';
 import {
@@ -17,6 +17,7 @@ import { TablePagination } from './tables/TablePagination';
 import { DeleteConfirmModal } from './tables/DeleteConfirmModal';
 import { FolderAssignModal } from './tables/FolderAssignModal';
 import { PayoffDebtModal } from './tables/PayoffDebtModal';
+import { ImportStatementModal } from './tables/ImportStatementModal';
 import { ExpenseSummaryMetrics, ExpenseSummaryMetricsData } from './tables/TableSummaryMetrics';
 import { TableFilterBar } from './tables/TableFilterBar';
 import { ExpenseBulkActionsBar } from './tables/TableBulkActionsBar';
@@ -39,6 +40,7 @@ interface TransactionsTableProps {
   onBulkDelete?: (ids: string[]) => void;
   onBulkUpdate?: (ids: string[], updates: Partial<Transaction>) => void;
   onBulkChangeDueDay?: (ids: string[], targetDay: number) => void;
+  onBulkImport?: (transactions: Transaction[]) => Promise<void> | void;
   onPayoffDebt?: (tx: Transaction, options: PayoffInstallmentOptions) => Promise<boolean>;
   initialFilter?: { status?: string; category?: string; folder?: string };
 }
@@ -52,6 +54,7 @@ export function TransactionsTable({
   onBulkDelete,
   onBulkUpdate,
   onBulkChangeDueDay,
+  onBulkImport,
   onPayoffDebt,
   initialFilter,
 }: TransactionsTableProps) {
@@ -62,6 +65,7 @@ export function TransactionsTable({
   const [payoffTx, setPayoffTx] = useState<Transaction | null>(null);
   const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
   const [groupInput, setGroupInput] = useState('');
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
   const { categories: customCats, accounts: customAccs } = useSettings();
   const isDesktop = useMediaQuery('(min-width: 768px)');
@@ -124,6 +128,27 @@ export function TransactionsTable({
   });
 
   const payoffSourceExpenses = allExpenses || expenseTransactions;
+
+  const knownTransactions = useMemo(() => {
+    const byId = new Map<string, Transaction>();
+    (allExpenses || []).forEach((tx) => byId.set(tx.id, tx));
+    transactions.forEach((tx) => byId.set(tx.id, tx));
+    return Array.from(byId.values());
+  }, [allExpenses, transactions]);
+
+  const handleImportTransactions = useCallback(
+    async (items: Transaction[]) => {
+      if (items.length === 0) return;
+      if (onBulkImport) {
+        await onBulkImport(items);
+      } else {
+        for (const item of items) {
+          onDuplicate(item);
+        }
+      }
+    },
+    [onBulkImport, onDuplicate]
+  );
 
   const payoffSummary = useMemo(
     () => (payoffTx ? getInstallmentPayoffSummary(payoffTx, payoffSourceExpenses) : null),
@@ -208,7 +233,29 @@ export function TransactionsTable({
   };
 
   if (expenseTransactions.length === 0) {
-    return <ExpenseEmptyState />;
+    return (
+      <div className="flex flex-col gap-3">
+        <ExpenseEmptyState />
+        <div className="flex justify-center print:hidden">
+          <button
+            type="button"
+            onClick={() => setIsImportModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#156773]/10 dark:bg-teal-500/15 border border-[#156773]/25 dark:border-teal-400/25 hover:bg-[#156773]/20 dark:hover:bg-teal-500/25 text-[#125560] dark:text-teal-300 text-xs font-bold transition-all cursor-pointer shadow-xs"
+          >
+            <Upload className="w-4 h-4" />
+            <span>Importar extrato ou fatura (CSV / OFX)</span>
+          </button>
+        </div>
+
+        <ImportStatementModal
+          isOpen={isImportModalOpen}
+          onClose={() => setIsImportModalOpen(false)}
+          existingTransactions={knownTransactions}
+          existingGroups={existingGroups}
+          onImport={handleImportTransactions}
+        />
+      </div>
+    );
   }
 
   return (
@@ -241,6 +288,7 @@ export function TransactionsTable({
         onClearAllFilters={clearAllFilters}
         onExportCsv={() => exportExpensesToCsv(sortedTransactions)}
         onPrint={() => window.print()}
+        onImportStatement={() => setIsImportModalOpen(true)}
         bulkActions={
           <ExpenseBulkActionsBar
             selectedCount={selectedTransactions.length}
@@ -463,6 +511,14 @@ export function TransactionsTable({
         onConfirm={(opts) =>
           payoffTx && onPayoffDebt ? onPayoffDebt(payoffTx, opts) : Promise.resolve(false)
         }
+      />
+
+      <ImportStatementModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        existingTransactions={knownTransactions}
+        existingGroups={existingGroups}
+        onImport={handleImportTransactions}
       />
     </div>
   );

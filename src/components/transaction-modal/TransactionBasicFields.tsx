@@ -255,7 +255,7 @@ export function TransactionBasicFields({
                   key={item.description}
                   type="button"
                   onClick={() => onApplySuggestion(item)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-100/90 dark:bg-[#1c2028] hover:bg-indigo-500/12 border border-zinc-200/80 dark:border-[#2a2e38] hover:border-indigo-500/35 text-[11px] font-medium text-zinc-700 dark:text-zinc-300 hover:text-indigo-700 dark:hover:text-indigo-300 transition-all cursor-pointer shrink-0 max-w-[170px]"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-100/90 dark:bg-[#1c2028] hover:bg-indigo-500/12 border border-zinc-200/80 dark:border-[#2a2e38] hover:border-indigo-500/35 text-[11px] font-medium text-zinc-700 dark:text-zinc-300 hover:text-indigo-700 dark:hover:text-indigo-300 transition-all cursor-pointer shrink-0 max-w-42.5"
                   title={`Preencher "${item.description}" com categoria e conta usadas anteriormente`}
                 >
                   <span

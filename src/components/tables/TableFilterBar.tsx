@@ -10,6 +10,7 @@ import {
   Printer,
   RotateCcw,
   Plus,
+  Upload,
 } from 'lucide-react';
 import { Transaction } from '../../types';
 import { CustomCategory, getCategoryLabel } from '../../lib/settings';
@@ -36,6 +37,7 @@ interface TableFilterBarProps {
   onClearAllFilters: () => void;
   onExportCsv: () => void;
   onPrint: () => void;
+  onImportStatement?: () => void;
   onOpenNewIncome?: () => void;
   bulkActions?: React.ReactNode;
 }
@@ -60,6 +62,7 @@ export function TableFilterBar({
   onClearAllFilters,
   onExportCsv,
   onPrint,
+  onImportStatement,
   onOpenNewIncome,
   bulkActions,
 }: TableFilterBarProps) {
@@ -111,6 +114,18 @@ export function TableFilterBar({
               <SlidersHorizontal className="w-3.5 h-3.5" />
               <span>Filtros</span>
             </button>
+
+            {/* Compact Mobile Import Statement */}
+            {onImportStatement && (
+              <button
+                type="button"
+                onClick={onImportStatement}
+                className="sm:hidden p-2 rounded-xl bg-[#156773]/10 dark:bg-teal-500/15 border border-[#156773]/25 dark:border-teal-400/25 text-[#125560] dark:text-teal-300 cursor-pointer shrink-0"
+                title="Importar extrato CSV ou OFX"
+              >
+                <Upload className="w-4 h-4" />
+              </button>
+            )}
 
             {/* Compact Mobile CSV Export */}
             <button
@@ -262,6 +277,17 @@ export function TableFilterBar({
                 <span>Nova receita</span>
               </button>
             )}
+            {onImportStatement && (
+              <button
+                type="button"
+                onClick={onImportStatement}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#156773]/10 dark:bg-teal-500/15 border border-[#156773]/25 dark:border-teal-400/25 hover:bg-[#156773]/20 dark:hover:bg-teal-500/25 text-[#125560] dark:text-teal-300 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap"
+                title="Importar extrato bancário ou fatura (CSV / OFX)"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>Importar</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onExportCsv}
@@ -281,6 +307,16 @@ export function TableFilterBar({
           </div>
         ) : (
           <div className="hidden sm:flex items-center gap-2 flex-wrap justify-end">
+            {onImportStatement && (
+              <button
+                type="button"
+                onClick={onImportStatement}
+                className="flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#156773]/10 dark:bg-teal-500/15 border border-[#156773]/25 dark:border-teal-400/25 hover:bg-[#156773]/20 dark:hover:bg-teal-500/25 text-[#125560] dark:text-teal-300 rounded-xl text-xs font-semibold cursor-pointer shadow-xs transition-all"
+                title="Importar extrato bancário ou fatura (CSV / OFX)"
+              >
+                <Upload className="w-3.5 h-3.5" /> Importar
+              </button>
+            )}
             <button
               onClick={onExportCsv}
               className="flex items-center justify-center gap-1.5 px-3.5 py-2 bg-zinc-50 dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] hover:bg-zinc-100 dark:hover:bg-[#262a35]/80 text-zinc-700 dark:text-zinc-200 rounded-xl text-xs font-semibold cursor-pointer shadow-xs transition-all"

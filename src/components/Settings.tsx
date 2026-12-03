@@ -79,6 +79,7 @@ export function Settings({
     addCategory,
     removeCategory,
     updateCategory,
+    updateCategoryKeywords,
     addAccount,
     removeAccount,
     updateAccount,
@@ -172,6 +173,7 @@ export function Settings({
                   onAddCategory={addCategory}
                   onRemoveCategory={removeCategory}
                   onUpdateCategory={updateCategory}
+                  onUpdateCategoryKeywords={updateCategoryKeywords}
                   onOpenColorPicker={setColorPickerCatId}
                   onOpenIconPicker={setIconPickerCatId}
                 />

@@ -3,6 +3,7 @@ export interface CustomCategory {
   label: string;
   color: string;
   icon?: string;
+  keywords?: string[];
 }
 
 export interface CustomAccount {

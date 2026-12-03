@@ -14,6 +14,7 @@ import {
   saveProfileAuto,
   flushPendingSettingsSync,
 } from '../../lib/settings';
+import { sanitizeCategoryKeywords } from '../../lib/settings/storage';
 import { expandAndDeduplicateOccurrences } from '../../lib/dateUtils';
 import { generateClientId, getSessionInfo, clearSession, SessionInfo } from '../../lib/session';
 import { Transaction, UserProfile } from '../../types';
@@ -250,6 +251,7 @@ export function useSettingsController({
       label: 'Nova Categoria',
       color: randomColor,
       icon: 'CircleEllipsis',
+      keywords: [],
     };
     const nextCats = [newCat, ...editingCats];
     setEditingCats(nextCats);
@@ -271,6 +273,17 @@ export function useSettingsController({
 
   const updateCategory = (id: string, field: keyof CustomCategory, value: string) => {
     const nextCats = editingCats.map((c) => (c.id === id ? { ...c, [field]: value } : c));
+    const hasEmptyLabel = nextCats.some((c) => c.label.trim() === '');
+    isEditingCatsOrAccsRef.current = hasEmptyLabel;
+    setEditingCats(nextCats);
+    if (!hasEmptyLabel) {
+      saveCategories(nextCats);
+    }
+  };
+
+  const updateCategoryKeywords = (id: string, keywords: string[]) => {
+    const sanitized = sanitizeCategoryKeywords(keywords);
+    const nextCats = editingCats.map((c) => (c.id === id ? { ...c, keywords: sanitized } : c));
     const hasEmptyLabel = nextCats.some((c) => c.label.trim() === '');
     isEditingCatsOrAccsRef.current = hasEmptyLabel;
     setEditingCats(nextCats);
@@ -369,7 +382,11 @@ export function useSettingsController({
   const filteredCats = useMemo(() => {
     if (!categorySearch.trim()) return editingCats;
     const q = categorySearch.toLowerCase();
-    return editingCats.filter((c) => c.label.toLowerCase().includes(q));
+    return editingCats.filter(
+      (c) =>
+        c.label.toLowerCase().includes(q) ||
+        (c.keywords || []).some((kw) => kw.toLowerCase().includes(q))
+    );
   }, [editingCats, categorySearch]);
 
   const allAvailableCategoryKeys = useMemo(() => {
@@ -425,6 +442,7 @@ export function useSettingsController({
     addCategory,
     removeCategory,
     updateCategory,
+    updateCategoryKeywords,
     addAccount,
     removeAccount,
     updateAccount,

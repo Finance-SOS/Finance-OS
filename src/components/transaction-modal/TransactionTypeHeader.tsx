@@ -20,8 +20,8 @@ export function TransactionTypeHeader({
     <div
       className={`relative px-4 pt-4 pb-3.5 sm:px-6 sm:pt-5 sm:pb-4 border-b border-zinc-200/80 dark:border-[#242730] transition-colors shrink-0 overflow-hidden ${
         isIncome
-          ? 'bg-gradient-to-br from-emerald-500/[0.08] via-zinc-50/90 to-white dark:from-emerald-500/[0.10] dark:via-[#161a20] dark:to-[#13151a]'
-          : 'bg-gradient-to-br from-indigo-500/[0.08] via-zinc-50/90 to-white dark:from-indigo-500/[0.12] dark:via-[#161a20] dark:to-[#13151a]'
+          ? 'bg-linear-to-br from-emerald-500/8 via-zinc-50/90 to-white dark:from-emerald-500/10 dark:via-[#161a20] dark:to-[#13151a]'
+          : 'bg-linear-to-br from-indigo-500/8 via-zinc-50/90 to-white dark:from-indigo-500/12 dark:via-[#161a20] dark:to-[#13151a]'
       }`}
     >
       <div className="flex items-center justify-between gap-3">

@@ -1,5 +1,6 @@
-import { useCallback, useMemo, Suspense } from 'react';
+import { useCallback, useEffect, useMemo, useState, Suspense } from 'react';
 import { Header } from './components/Header';
+import type { Transaction } from './types';
 import { lazyWithRetry } from './lib/chunkRecovery';
 import { getDueAlerts } from './lib/dateUtils';
 import { usePreferences } from './lib/settings';
@@ -31,17 +32,20 @@ export default function App() {
   const period = useAppPeriod();
   const modals = useAppModals();
   const navigation = useAppNavigation();
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
 
   const handleResetForLogin = useCallback(() => {
     navigation.resetNavigation();
     modals.resetModals();
     period.resetPeriod();
+    setIsCommandPaletteOpen(false);
   }, [navigation.resetNavigation, modals.resetModals, period.resetPeriod]);
 
   const handleResetForLogout = useCallback(() => {
     navigation.resetNavigation();
     modals.resetModals({ includeWidgets: true });
     period.resetPeriod();
+    setIsCommandPaletteOpen(false);
   }, [navigation.resetNavigation, modals.resetModals, period.resetPeriod]);
 
   const {
@@ -96,6 +100,60 @@ export default function App() {
     onSessionExpired: handleSessionExpired,
     refreshTransactionsAndIncomes: tx.refreshTransactionsAndIncomes,
   });
+
+  // Atalhos globais de teclado: Ctrl/Cmd+K (Paleta de Comandos) e N (Nova Fatura)
+  useEffect(() => {
+    if (!token || publicPage) return;
+
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsCommandPaletteOpen((prev) => !prev);
+        return;
+      }
+
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (modals.isModalOpen || isCommandPaletteOpen || showWarningModal) return;
+
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      const isEditable =
+        tag === 'input' ||
+        tag === 'textarea' ||
+        tag === 'select' ||
+        Boolean(target?.isContentEditable);
+      if (isEditable) return;
+
+      if (e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        modals.handleOpenNewTransaction('expense');
+      }
+    };
+
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, [token, publicPage, modals.isModalOpen, modals.handleOpenNewTransaction, isCommandPaletteOpen, showWarningModal]);
+
+  const handleTogglePrivacy = useCallback(() => {
+    updatePreferences({ ...preferences, privacyMode: !preferences.privacyMode });
+  }, [preferences, updatePreferences]);
+
+  const handleSelectTransactionFromSearch = useCallback(
+    (selectedTx: Transaction) => {
+      if (selectedTx.date && /^\d{4}-\d{2}-\d{2}/.test(selectedTx.date)) {
+        const [y, m] = selectedTx.date.split('-').map(Number);
+        if (!isNaN(y) && !isNaN(m)) {
+          period.setMonthYear(m - 1, y);
+        }
+      }
+      if (selectedTx.type === 'income') {
+        navigation.handleNavigateToIncomes();
+      } else {
+        navigation.handleNavigateToTransactions({ status: 'all', category: '', folder: '' });
+      }
+    },
+    [period.setMonthYear, navigation.handleNavigateToIncomes, navigation.handleNavigateToTransactions],
+  );
 
   if (publicPage) {
     return (
@@ -175,6 +233,7 @@ export default function App() {
         onNavigateToTransactions={navigation.handleNavigateToTransactions}
         onNavigateToIncomes={navigation.handleNavigateToIncomes}
         onQuickPayTransaction={tx.handleUpdateTransaction}
+        onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
       />
 
       <AppMainContent
@@ -213,6 +272,7 @@ export default function App() {
         onBulkDelete={tx.handleBulkDelete}
         onBulkUpdate={tx.handleBulkUpdate}
         onBulkChangeDueDay={tx.handleBulkChangeDueDay}
+        onBulkImport={tx.handleBulkImportTransactions}
         onPayoffInstallmentDebt={tx.handlePayoffInstallmentDebt}
         onRenameFolder={tx.handleRenameFolder}
         onDeleteFolder={tx.handleDeleteFolder}
@@ -239,6 +299,17 @@ export default function App() {
         isCalculatorOpen={modals.isCalculatorOpen}
         onCloseCalculator={modals.handleCloseCalculator}
         onNavigatePublicPage={handleNavigatePublicPage}
+        isCommandPaletteOpen={isCommandPaletteOpen}
+        onCloseCommandPalette={() => setIsCommandPaletteOpen(false)}
+        isDark={isDark}
+        privacyMode={Boolean(preferences.privacyMode)}
+        onNavigateTab={navigation.setCurrentTab}
+        onOpenNewTransaction={modals.handleOpenNewTransaction}
+        onToggleDark={handleToggleDark}
+        onTogglePrivacy={handleTogglePrivacy}
+        onOpenCalculator={modals.handleToggleCalculator}
+        onOpenNotes={modals.handleToggleNotes}
+        onSelectTransactionFromSearch={handleSelectTransactionFromSearch}
       />
     </div>
   );

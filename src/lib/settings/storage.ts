@@ -88,6 +88,39 @@ export function setCachedBudgets(budgets: Record<string, number>): void {
   cachedBudgets = { ...budgets };
 }
 
+const MAX_CATEGORY_KEYWORDS = 50;
+const MAX_CATEGORY_KEYWORD_LENGTH = 50;
+
+export function sanitizeCategoryKeywords(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== 'string') continue;
+    const trimmed = item.trim().slice(0, MAX_CATEGORY_KEYWORD_LENGTH).trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(trimmed);
+    if (result.length >= MAX_CATEGORY_KEYWORDS) break;
+  }
+  return result;
+}
+
+function normalizeCustomCategory(cat: CustomCategory): CustomCategory {
+  const normalized: CustomCategory = {
+    id: cat.id,
+    label: cat.label,
+    color: cat.color,
+    ...(cat.icon !== undefined ? { icon: cat.icon } : {}),
+  };
+  if (Array.isArray(cat.keywords)) {
+    normalized.keywords = sanitizeCategoryKeywords(cat.keywords);
+  }
+  return normalized;
+}
+
 export function getCategories(): CustomCategory[] {
   if (cachedCategories) return cachedCategories;
   if (typeof window === 'undefined') return [];
@@ -99,8 +132,9 @@ export function getCategories(): CustomCategory[] {
     try {
       const parsed = JSON.parse(saved);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        updateCategoryCache(parsed as CustomCategory[]);
-        return parsed as CustomCategory[];
+        const normalized = parsed.map((c: CustomCategory) => normalizeCustomCategory(c));
+        updateCategoryCache(normalized);
+        return normalized;
       }
     } catch (e) {
       console.error('Failed to parse customCategories', e);
@@ -118,9 +152,10 @@ export function getCategories(): CustomCategory[] {
 }
 
 export function saveCategories(newCategories: CustomCategory[], syncToDatabase = true): void {
-  updateCategoryCache(newCategories);
+  const normalized = newCategories.map((c) => normalizeCustomCategory(c));
+  updateCategoryCache(normalized);
   const scopedKey = getUserStorageKey('customCategories');
-  localStorage.setItem(scopedKey, JSON.stringify(newCategories));
+  localStorage.setItem(scopedKey, JSON.stringify(normalized));
   markSettingDirty('categories');
   window.dispatchEvent(new Event('settings-updated'));
 

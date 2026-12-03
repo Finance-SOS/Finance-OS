@@ -22,6 +22,7 @@ import { DashboardKPIs } from './dashboard/DashboardKPIs';
 import { BudgetMonitoringWidget } from './dashboard/BudgetMonitoringWidget';
 import { VeloraTopBento, SemesterFlowCard } from './dashboard/DashboardCharts';
 import { TopExpensesCard } from './dashboard/TopExpensesCard';
+import { InstallmentsTimelineCard } from './dashboard/InstallmentsTimelineCard';
 
 import type { ViewMode } from './Header';
 
@@ -416,6 +417,16 @@ export const Dashboard = React.memo(function Dashboard({
             previousMonthsAverageExpense={previousMonthsAverageExpense}
           />
         </div>
+      </motion.div>
+
+      {/* 3.5 INSTALLMENTS TIMELINE & MONTHLY BUDGET RELIEF */}
+      <motion.div variants={sectionVariants} className="empty:hidden">
+        <InstallmentsTimelineCard
+          allExpenses={allExpenses}
+          selectedYear={selectedYear}
+          selectedMonth={selectedMonth}
+          onNavigateToTransactions={onNavigateToTransactions}
+        />
       </motion.div>
 
       {/* 4. DETAILED BUDGETS, ACCOUNTS & FOLDERS */}

@@ -18,6 +18,7 @@ import { syncFoldersFromDatabase } from '../lib/folders';
 import { fetchNotesFromDatabase } from '../lib/notes';
 import { fetchFuturePurchasesFromDatabase } from '../lib/futurePurchases';
 import { fetchSavingsGoalsFromDatabase } from '../lib/savingsGoals';
+import { flushOfflineQueue, getOfflineQueueCount } from '../lib/offlineQueue';
 
 const POLL_INTERVAL_MS = 10_000;
 const MIN_CHECK_GAP_MS = 2_500;
@@ -74,6 +75,13 @@ export function useRealtimeSync({
         // Garante que alterações locais pendentes sejam enviadas antes de comparar versões
         if (hasDirtySettings()) {
           await flushPendingSettingsSync(token);
+        }
+
+        if (getOfflineQueueCount() > 0) {
+          const flushResult = await flushOfflineQueue(token);
+          if (flushResult.synced > 0) {
+            await refreshTxRef.current({ expenses: true, incomes: true, silent: true });
+          }
         }
 
         const result = await fetchSyncVersions(token);

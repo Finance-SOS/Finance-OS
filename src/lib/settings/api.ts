@@ -2,7 +2,6 @@ import {
   categoryLabels,
   paymentMethodLabels,
   paymentMethodColors,
-  categoryKeywords,
 } from '../constants';
 import { fetchNotesFromDatabase } from '../notes';
 import { fetchFuturePurchasesFromDatabase } from '../futurePurchases';
@@ -34,6 +33,7 @@ import {
   updateCategoryCache,
   updateAccountCache,
   setCachedBudgets,
+  sanitizeCategoryKeywords,
 } from './storage';
 import {
   DEFAULT_PREFERENCES,
@@ -66,7 +66,7 @@ export async function exportCategoriesToDatabase(
       color: cat.color,
       icon: cat.icon,
       isDefault: Object.prototype.hasOwnProperty.call(categoryLabels, cat.id),
-      keywords: categoryKeywords[cat.id] || [],
+      keywords: sanitizeCategoryKeywords(cat.keywords),
     }));
     const body = JSON.stringify({ categories: payload });
 
@@ -146,6 +146,7 @@ export async function fetchCategoriesFromDatabase(token?: string | null): Promis
       label: d.label,
       color: d.color,
       icon: d.icon,
+      ...(Array.isArray(d.keywords) ? { keywords: sanitizeCategoryKeywords(d.keywords) } : {}),
     }));
 
     updateCategoryCache(loadedCats);
