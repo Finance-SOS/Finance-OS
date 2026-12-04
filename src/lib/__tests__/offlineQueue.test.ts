@@ -6,6 +6,7 @@ import {
   getOfflineQueue,
   getOfflineQueueCount,
 } from '../offlineQueue';
+import { clearSession } from '../session';
 import type { Transaction } from '../../types';
 
 const memoryStorage = new Map<string, string>();
@@ -119,5 +120,14 @@ describe('offlineQueue', () => {
     expect(res.synced).toBe(0);
     expect(res.remaining).toBe(1);
     expect(getOfflineQueueCount()).toBe(1);
+  });
+
+  it('limpa a fila offline ao encerrar a sessão (clearSession) mesmo sem user_data', () => {
+    const tx = makeTx({ id: 'tx_logout_1' });
+    enqueueOfflineMutation({ kind: 'create', txType: 'expense', payload: tx, targetId: tx.id });
+    expect(getOfflineQueueCount()).toBe(1);
+
+    clearSession('manual');
+    expect(getOfflineQueueCount()).toBe(0);
   });
 });

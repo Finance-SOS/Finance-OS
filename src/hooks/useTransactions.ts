@@ -54,6 +54,16 @@ interface UseTransactionsOptions {
 
 const OFFLINE_SAVED_TOAST_MESSAGE = 'Salvo offline — será sincronizado quando a conexão voltar.';
 const BULK_IMPORT_CHUNK_SIZE = 250;
+const MONGO_OBJECT_ID_RE = /^[a-fA-F0-9]{24}$/;
+
+function isServerObjectId(id: string | undefined): boolean {
+  return typeof id === 'string' && MONGO_OBJECT_ID_RE.test(id);
+}
+
+function isSeriesLinkRecurrence(rec: string | undefined): boolean {
+  if (!rec) return false;
+  return MONGO_OBJECT_ID_RE.test(rec) || rec.startsWith('series:');
+}
 
 function isOnlyIsPaidToggle(
   updatedTx: Transaction,
@@ -543,7 +553,10 @@ export function useTransactions({
           return true;
         };
 
-        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        if (
+          (typeof navigator !== 'undefined' && navigator.onLine === false) ||
+          (plan.kind === 'update_existing' && !isServerObjectId(txId))
+        ) {
           return applyOfflineUpdate();
         }
 
@@ -701,8 +714,14 @@ export function useTransactions({
         const entityLabel = isIncome ? 'Receita' : 'Fatura';
         const existingList = isIncome ? incomesRef.current : expensesRef.current;
         const deletedTx = existingList.find((tx) => tx.id === id);
+        const seriesRootId = deletedTx && isSeriesLinkRecurrence(deletedTx.recurrence)
+          ? deletedTx.recurrence!
+          : id;
+        const deletedSeriesItems = existingList.filter(
+          (tx) => tx.id === id || tx.id === seriesRootId || tx.recurrence === seriesRootId
+        );
 
-        const applyOfflineDelete = () => {
+        const applyOfflineDelete = (toastMessage = OFFLINE_SAVED_TOAST_MESSAGE, toastType: AppToastType = 'info') => {
           if (isIncome) setIncomes((prev) => removeSeriesItemsById(prev, id));
           else setExpenses((prev) => removeSeriesItemsById(prev, id));
 
@@ -721,9 +740,16 @@ export function useTransactions({
             payload,
             targetId: id,
           });
-          setIsDatabaseConnected(false);
-          showToastRef.current(OFFLINE_SAVED_TOAST_MESSAGE, 'info');
+          if (toastType === 'info') {
+            setIsDatabaseConnected(false);
+          }
+          showToastRef.current(toastMessage, toastType);
         };
+
+        if (!isServerObjectId(id)) {
+          applyOfflineDelete(`${entityLabel} excluída com sucesso!`, 'success');
+          return;
+        }
 
         if (typeof navigator !== 'undefined' && navigator.onLine === false) {
           applyOfflineDelete();
@@ -757,20 +783,82 @@ export function useTransactions({
         showToastRef.current(
           `${entityLabel} excluída com sucesso!`,
           'success',
-          deletedTx
+          deletedSeriesItems.length > 0
             ? {
                 label: 'Desfazer',
                 onClick: () => {
-                  const {
-                    originalDate: _od,
-                    originalCurrentInstallment: _oci,
-                    ...rest
-                  } = deletedTx;
-                  void handleSaveTransaction({
-                    ...rest,
-                    id: generateClientId('tx'),
-                    type: txType,
-                  });
+                  const stripVolatile = (item: Transaction): Transaction => {
+                    const {
+                      originalDate: _od,
+                      originalCurrentInstallment: _oci,
+                      ...rest
+                    } = item;
+                    return {
+                      ...rest,
+                      id: generateClientId('tx'),
+                      type: txType,
+                      recurrence: isSeriesLinkRecurrence(rest.recurrence)
+                        ? undefined
+                        : rest.recurrence,
+                    };
+                  };
+
+                  if (deletedSeriesItems.length === 1) {
+                    void handleSaveTransaction(stripVolatile(deletedSeriesItems[0]));
+                    return;
+                  }
+
+                  // Restaura série completa (pai + ocorrências concretas) re-vinculando ao novo _id do pai
+                  void (async () => {
+                    const sortedSeries = [...deletedSeriesItems].sort((a, b) =>
+                      a.date.localeCompare(b.date)
+                    );
+                    const baseItem =
+                      sortedSeries.find((item) => !isSeriesLinkRecurrence(item.recurrence)) ||
+                      sortedSeries[0];
+                    const siblings = sortedSeries.filter((item) => item.id !== baseItem.id);
+
+                    const basePayload = stripVolatile(baseItem);
+                    const { response, parsedBody } = await api.createTransaction(basePayload, isIncome);
+                    if (!response.ok || !parsedBody || typeof parsedBody !== 'object') {
+                      showToastRef.current(
+                        `Não foi possível desfazer a exclusão da ${entityLabel.toLowerCase()}.`,
+                        'error'
+                      );
+                      return;
+                    }
+                    const restoredBase = normalizeServerTransaction(
+                      parsedBody as Record<string, unknown>,
+                      txType,
+                      basePayload.id
+                    );
+
+                    const restoredSiblings: Transaction[] = [];
+                    for (const sib of siblings) {
+                      const sibPayload: Transaction = {
+                        ...stripVolatile(sib),
+                        recurrence: restoredBase.id,
+                      };
+                      const sibRes = await api.createTransaction(sibPayload, isIncome);
+                      if (sibRes.response.ok && sibRes.parsedBody && typeof sibRes.parsedBody === 'object') {
+                        restoredSiblings.push(
+                          normalizeServerTransaction(
+                            sibRes.parsedBody as Record<string, unknown>,
+                            txType,
+                            sibPayload.id
+                          )
+                        );
+                      }
+                    }
+
+                    const allRestored = [restoredBase, ...restoredSiblings];
+                    if (isIncome) {
+                      setIncomes((prev) => sortTransactionsByDateDesc([...allRestored, ...prev]));
+                    } else {
+                      setExpenses((prev) => sortTransactionsByDateDesc([...allRestored, ...prev]));
+                    }
+                    showToastRef.current(`${entityLabel} restaurada com sucesso!`, 'success');
+                  })();
                 },
               }
             : undefined

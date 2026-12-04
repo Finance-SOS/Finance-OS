@@ -107,6 +107,7 @@ const USER_SCOPED_STORAGE_PREFIXES = [
   'dirty_budgets',
   'dirty_preferences',
   'dirty_profile',
+  'offline_mutation_queue',
 ] as const;
 
 export function clearSession(reason?: SessionLogoutReason): void {
@@ -154,7 +155,8 @@ export function clearSession(reason?: SessionLogoutReason): void {
   // Invalida cache e cancela timers de sync pendentes ao deslogar
   invalidateSettingsCache();
 
-  // Broadcast to other tabs & within current tab
+  // Notifica fila offline e broadcast para abas/componentes
+  window.dispatchEvent(new Event('offline-queue-updated'));
   window.dispatchEvent(new CustomEvent('session-updated', { detail: { type: 'logout', reason } }));
 }
 

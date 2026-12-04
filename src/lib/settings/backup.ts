@@ -91,9 +91,34 @@ export function exportBackupData() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+const BACKUP_BULK_CHUNK_SIZE = 250;
+
+async function postBulkInChunks(
+  endpoint: string,
+  items: unknown[],
+  token: string,
+): Promise<boolean> {
+  for (let i = 0; i < items.length; i += BACKUP_BULK_CHUNK_SIZE) {
+    const chunk = items.slice(i, i + BACKUP_BULK_CHUNK_SIZE);
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ items: chunk }),
+    });
+    if (!res.ok) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export async function importBackupData(jsonString: string): Promise<boolean> {
   try {
     const parsed = JSON.parse(jsonString);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return false;
+    }
+
     const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
     const isAuthenticated = Boolean(token && token !== 'local-offline-mode');
 
@@ -102,12 +127,16 @@ export async function importBackupData(jsonString: string): Promise<boolean> {
 
     if (parsed.transactions && Array.isArray(parsed.transactions)) {
       parsed.transactions.forEach((item: any) => {
-        if (item?.type === 'income') incomeList.push(item);
+        if (!item || typeof item !== 'object') return;
+        if (item.type === 'income') incomeList.push(item);
         else expenseList.push(item);
       });
     }
     if (parsed.incomes && Array.isArray(parsed.incomes)) {
-      parsed.incomes.forEach((item: any) => incomeList.push({ ...item, type: 'income' }));
+      parsed.incomes.forEach((item: any) => {
+        if (!item || typeof item !== 'object') return;
+        incomeList.push({ ...item, type: 'income' });
+      });
     }
 
     if (expenseList.length > 0) {
@@ -117,23 +146,18 @@ export async function importBackupData(jsonString: string): Promise<boolean> {
       localStorage.setItem(getUserStorageKey('cached_incomes'), JSON.stringify(incomeList));
     }
 
-    if (isAuthenticated && (expenseList.length > 0 || incomeList.length > 0)) {
-      await Promise.allSettled([
+    if (isAuthenticated && token && (expenseList.length > 0 || incomeList.length > 0)) {
+      const [expOk, incOk] = await Promise.all([
         expenseList.length > 0
-          ? fetch('/api/transactions/bulk', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-              body: JSON.stringify({ items: expenseList }),
-            })
-          : Promise.resolve(),
+          ? postBulkInChunks('/api/transactions/bulk', expenseList, token)
+          : Promise.resolve(true),
         incomeList.length > 0
-          ? fetch('/api/incomes/bulk', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-              body: JSON.stringify({ items: incomeList }),
-            })
-          : Promise.resolve(),
+          ? postBulkInChunks('/api/incomes/bulk', incomeList, token)
+          : Promise.resolve(true),
       ]);
+      if (!expOk || !incOk) {
+        return false;
+      }
       window.dispatchEvent(new Event('transactions-imported'));
     }
 
@@ -146,10 +170,10 @@ export async function importBackupData(jsonString: string): Promise<boolean> {
     if (parsed.customAccounts && Array.isArray(parsed.customAccounts)) {
       saveAccounts(parsed.customAccounts);
     }
-    if (parsed.user_budgets) {
+    if (parsed.user_budgets && typeof parsed.user_budgets === 'object' && !Array.isArray(parsed.user_budgets)) {
       saveBudgets(parsed.user_budgets);
     }
-    if (parsed.appPreferences) {
+    if (parsed.appPreferences && typeof parsed.appPreferences === 'object' && !Array.isArray(parsed.appPreferences)) {
       savePreferences(parsed.appPreferences);
     }
     if (parsed.notes && Array.isArray(parsed.notes)) {

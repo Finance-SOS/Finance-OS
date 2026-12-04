@@ -281,6 +281,23 @@ DATA:OFXSGML
       expect(result.rows).toEqual([]);
       expect(result.warnings[0]).toContain('<STMTTRN>');
     });
+
+    it('decodifica entidades XML hexadecimais (&#x...;) em descrições OFX', () => {
+      const ofx = `
+        <OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><BANKTRANLIST>
+          <STMTTRN>
+            <TRNTYPE>DEBIT</TRNTYPE>
+            <DTPOSTED>20261201</DTPOSTED>
+            <TRNAMT>-64.50</TRNAMT>
+            <NAME>Farm&#xE1;cia S&#xE3;o Jo&#xE3;o</NAME>
+          </STMTTRN>
+        </BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>
+      `;
+      const result = parseOfxStatement(ofx);
+      expect(result.rows).toHaveLength(1);
+      expect(result.rows[0].description).toBe('Farmácia São João');
+      expect(result.rows[0].category).toBe('saude');
+    });
   });
 
   describe('detecção de duplicatas e categorização automática', () => {

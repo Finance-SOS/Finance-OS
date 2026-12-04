@@ -158,17 +158,11 @@ export function authenticateToken(req: IncomingMessage): AuthTokenPayload | null
   try {
     const payload = jwt.verify(token, getJwtSecret(), {
       algorithms: ['HS256'],
+      issuer: JWT_ISSUER,
+      audience: JWT_AUDIENCE,
     }) as Record<string, unknown>;
 
     if (!payload || typeof payload.userId !== 'string' || !isEmailAuthorized(payload.email)) {
-      return null;
-    }
-
-    // Valida claims padrão quando presentes no token (mantém compatibilidade com tokens emitidos antes da atualização)
-    if (payload.iss !== undefined && payload.iss !== JWT_ISSUER) {
-      return null;
-    }
-    if (payload.aud !== undefined && payload.aud !== JWT_AUDIENCE) {
       return null;
     }
 

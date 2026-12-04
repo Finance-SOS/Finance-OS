@@ -1,11 +1,13 @@
 import crypto from 'crypto';
+import jwt from 'jsonwebtoken';
 import { describe, it, expect } from 'vitest';
 import { stripMongoOperators } from '../db.js';
 import { encryptField, decryptField, parseEncryptionKey } from '../crypto.js';
 import { maskEmail, redactSensitive } from '../logger.js';
 import { isStrictObjectId, validatePasswordStrength } from '../validators.js';
-import { hashResetCode, verifyResetCode, signAuthToken, authenticateToken } from '../auth.js';
-import { checkServerlessRateLimit, getClientIp } from '../http.js';
+import { hashResetCode, verifyResetCode, signAuthToken, authenticateToken, getJwtSecret } from '../auth.js';
+import { checkServerlessRateLimit, getClientIp, isOriginAllowedForServerless } from '../http.js';
+import { registerService } from '../services/auth.js';
 import type { IncomingMessage } from 'http';
 
 describe('Security controls (Items 1-10 & 32-36)', () => {
@@ -141,6 +143,49 @@ describe('Security controls (Items 1-10 & 32-36)', () => {
       const blocked = checkServerlessRateLimit(req, bucket, 2, 60_000);
       expect(blocked.allowed).toBe(false);
       expect(blocked.retryAfterSec).toBeGreaterThan(0);
+    });
+
+    it('rejects JWT tokens missing required iss/aud claims', () => {
+      const legacyToken = jwt.sign(
+        { userId: '507f1f77bcf86cd799439011', email: 'tester@example.com', tokenVersion: 0 },
+        getJwtSecret(),
+        { algorithm: 'HS256', expiresIn: '1h' }
+      );
+      const req = {
+        headers: { authorization: `Bearer ${legacyToken}` },
+      } as unknown as IncomingMessage;
+      expect(authenticateToken(req)).toBeNull();
+    });
+
+    it('normalizes ALLOWED_ORIGINS trailing slashes and ignores malformed FRONTEND_URL', () => {
+      const prevFrontend = process.env.FRONTEND_URL;
+      const prevAllowed = process.env.ALLOWED_ORIGINS;
+      const prevVercel = process.env.VERCEL_URL;
+      try {
+        process.env.FRONTEND_URL = 'not-a-valid-url';
+        process.env.VERCEL_URL = 'finance-os.vercel.app';
+        process.env.ALLOWED_ORIGINS = 'https://app.example.com/, https://other.example.com';
+
+        expect(isOriginAllowedForServerless('https://finance-os.vercel.app')).toBe(true);
+        expect(isOriginAllowedForServerless('https://app.example.com')).toBe(true);
+        expect(isOriginAllowedForServerless('https://evil.example.com')).toBe(false);
+      } finally {
+        if (prevFrontend === undefined) delete process.env.FRONTEND_URL;
+        else process.env.FRONTEND_URL = prevFrontend;
+        if (prevAllowed === undefined) delete process.env.ALLOWED_ORIGINS;
+        else process.env.ALLOWED_ORIGINS = prevAllowed;
+        if (prevVercel === undefined) delete process.env.VERCEL_URL;
+        else process.env.VERCEL_URL = prevVercel;
+      }
+    });
+
+    it('requires explicit acceptedTerms === true in registerService (blocks omitted consent)', async () => {
+      const res = await registerService({
+        email: 'novo@example.com',
+        password: 'Password2026',
+        name: 'Novo Usuário',
+      });
+      expect(res.status).toBe(400);
     });
   });
 });

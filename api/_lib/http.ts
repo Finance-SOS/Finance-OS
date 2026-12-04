@@ -144,21 +144,35 @@ export async function requireAuthenticatedSession(
   return userPayload;
 }
 
-function isOriginAllowedForServerless(origin: string): boolean {
-  const clean = origin.trim();
-  if (!clean) return false;
+function parseOriginSafe(raw?: string): string {
+  const clean = (raw || '').trim();
+  if (!clean) return '';
   try {
-    const parsed = new URL(clean).origin;
-    const frontendOrigin = process.env.FRONTEND_URL ? new URL(process.env.FRONTEND_URL.trim()).origin : '';
-    const vercelOrigin = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL.trim()}` : '';
-    const extra = (process.env.ALLOWED_ORIGINS || '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    return parsed === frontendOrigin || parsed === vercelOrigin || extra.includes(parsed);
+    return new URL(clean).origin;
   } catch {
-    return false;
+    return '';
   }
+}
+
+export function isOriginAllowedForServerless(origin: string): boolean {
+  const parsed = parseOriginSafe(origin);
+  if (!parsed) return false;
+
+  const frontendOrigin = parseOriginSafe(process.env.FRONTEND_URL);
+  const vercelRaw = (process.env.VERCEL_URL || '').trim();
+  const vercelOrigin = vercelRaw
+    ? parseOriginSafe(vercelRaw.startsWith('http://') || vercelRaw.startsWith('https://') ? vercelRaw : `https://${vercelRaw}`)
+    : '';
+  const extra = (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((s) => parseOriginSafe(s))
+    .filter(Boolean);
+
+  return (
+    (Boolean(frontendOrigin) && parsed === frontendOrigin) ||
+    (Boolean(vercelOrigin) && parsed === vercelOrigin) ||
+    extra.includes(parsed)
+  );
 }
 
 export function applySecurityHeaders(res: ServerResponse, allowMethods: string) {

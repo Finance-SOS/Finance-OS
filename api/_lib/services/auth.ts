@@ -75,7 +75,7 @@ export async function registerService(body: Record<string, unknown>): Promise<Se
     return { status: 400, body: { error: pwdCheck.error } };
   }
 
-  if (acceptedTerms === false) {
+  if (acceptedTerms !== true) {
     return {
       status: 400,
       body: { error: 'É necessário aceitar os Termos de Uso e a Política de Privacidade para criar sua conta.' },
@@ -316,17 +316,49 @@ export async function changePasswordService(
     return { status: 400, body: { error: 'A nova senha deve ser diferente da senha atual.' } };
   }
 
-  const user = await UserModel.findById(payload.userId).select('+password +tokenVersion');
+  const user = await UserModel.findById(payload.userId).select(
+    '+password +tokenVersion +failedLoginAttempts +lockUntil'
+  );
   if (!user || !isEmailAuthorized(user.email) || !isTokenVersionValid(payload, user.tokenVersion)) {
     return { status: 401, body: { error: 'Sessão inválida ou expirada.' } };
   }
 
-  const isMatch = await bcrypt.compare(currentPassword, user.password);
-  if (!isMatch) {
-    safeLogSecurityEvent('auth.login_failed', {
+  if (user.lockUntil && user.lockUntil.getTime() > Date.now()) {
+    const remainingMin = Math.max(1, Math.ceil((user.lockUntil.getTime() - Date.now()) / 60000));
+    safeLogSecurityEvent('auth.account_locked', {
       userId: user._id.toString(),
       context: 'change_password',
+      remainingMin,
     });
+    return {
+      status: 423,
+      body: {
+        error: `Conta temporariamente bloqueada após múltiplas tentativas inválidas. Tente novamente em ${remainingMin} minuto(s).`,
+      },
+    };
+  }
+
+  const isMatch = await bcrypt.compare(currentPassword, user.password);
+  if (!isMatch) {
+    const nextAttempts = (user.failedLoginAttempts ?? 0) + 1;
+    const shouldLock = nextAttempts >= MAX_FAILED_LOGIN_ATTEMPTS;
+    user.failedLoginAttempts = shouldLock ? 0 : nextAttempts;
+    user.lockUntil = shouldLock ? new Date(Date.now() + LOGIN_LOCKOUT_MS) : undefined;
+    await user.save();
+
+    safeLogSecurityEvent(shouldLock ? 'auth.account_locked' : 'auth.login_failed', {
+      userId: user._id.toString(),
+      context: 'change_password',
+      attempts: nextAttempts,
+    });
+    if (shouldLock) {
+      return {
+        status: 423,
+        body: {
+          error: 'Muitas tentativas inválidas. Por segurança, a operação foi bloqueada por 15 minutos.',
+        },
+      };
+    }
     return { status: 400, body: { error: 'A senha atual informada está incorreta.' } };
   }
 
@@ -391,13 +423,49 @@ export async function deleteUserAccountService(
     return { status: 400, body: { error: 'Informe sua senha atual para confirmar a exclusão definitiva da conta.' } };
   }
 
-  const user = await UserModel.findById(payload.userId).select('+password +tokenVersion');
+  const user = await UserModel.findById(payload.userId).select(
+    '+password +tokenVersion +failedLoginAttempts +lockUntil'
+  );
   if (!user || !isEmailAuthorized(user.email) || !isTokenVersionValid(payload, user.tokenVersion)) {
     return { status: 401, body: { error: 'Sessão inválida ou expirada.' } };
   }
 
+  if (user.lockUntil && user.lockUntil.getTime() > Date.now()) {
+    const remainingMin = Math.max(1, Math.ceil((user.lockUntil.getTime() - Date.now()) / 60000));
+    safeLogSecurityEvent('auth.account_locked', {
+      userId: user._id.toString(),
+      context: 'delete_account',
+      remainingMin,
+    });
+    return {
+      status: 423,
+      body: {
+        error: `Conta temporariamente bloqueada após múltiplas tentativas inválidas. Tente novamente em ${remainingMin} minuto(s).`,
+      },
+    };
+  }
+
   const isMatch = await bcrypt.compare(password, user.password);
   if (!isMatch) {
+    const nextAttempts = (user.failedLoginAttempts ?? 0) + 1;
+    const shouldLock = nextAttempts >= MAX_FAILED_LOGIN_ATTEMPTS;
+    user.failedLoginAttempts = shouldLock ? 0 : nextAttempts;
+    user.lockUntil = shouldLock ? new Date(Date.now() + LOGIN_LOCKOUT_MS) : undefined;
+    await user.save();
+
+    safeLogSecurityEvent(shouldLock ? 'auth.account_locked' : 'auth.login_failed', {
+      userId: user._id.toString(),
+      context: 'delete_account',
+      attempts: nextAttempts,
+    });
+    if (shouldLock) {
+      return {
+        status: 423,
+        body: {
+          error: 'Muitas tentativas inválidas. Por segurança, a operação foi bloqueada por 15 minutos.',
+        },
+      };
+    }
     return { status: 401, body: { error: 'Senha incorreta. A exclusão da conta foi cancelada.' } };
   }
 
@@ -459,11 +527,16 @@ export async function forgotPasswordService(body: Record<string, unknown>): Prom
     return { status: 200, body: genericOk };
   }
 
-  // Cooldown anti-spam de 60s por conta
+  // Cooldown anti-spam de 60s por conta — retorna a mesma resposta neutra (200) para evitar enumeração de e-mails
   if (user.resetCodeLastSentAt && Date.now() - user.resetCodeLastSentAt.getTime() < RESET_CODE_COOLDOWN_MS) {
+    safeLogSecurityEvent('security.rate_limited', {
+      context: 'forgot_password_cooldown',
+      userId: user._id.toString(),
+      email: maskEmail(email),
+    });
     return {
-      status: 429,
-      body: { error: 'Aguarde 1 minuto antes de solicitar um novo código de recuperação.' },
+      status: 200,
+      body: genericOk,
     };
   }
 

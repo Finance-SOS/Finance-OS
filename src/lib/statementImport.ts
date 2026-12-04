@@ -1148,9 +1148,13 @@ function decodeXmlEntities(text: string): string {
     .replace(/&gt;/gi, '>')
     .replace(/&quot;/gi, '"')
     .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => {
+      const num = Number.parseInt(hex, 16);
+      return Number.isFinite(num) && num >= 0 && num <= 0x10ffff ? String.fromCodePoint(num) : _;
+    })
     .replace(/&#(\d+);/g, (_, code) => {
       const num = Number.parseInt(code, 10);
-      return Number.isFinite(num) ? String.fromCharCode(num) : _;
+      return Number.isFinite(num) && num >= 0 && num <= 0x10ffff ? String.fromCodePoint(num) : _;
     });
 }
 
