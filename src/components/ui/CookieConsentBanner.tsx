@@ -215,7 +215,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
                     </span>
                   </div>
                   <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">
-                    Ajuda a entender navegação e melhorar a interface (mapas de calor e métricas agregadas, sem dados sensíveis). Quando desativado, o script não é carregado.
+                    Ativa cookies de análise de navegação do Microsoft Clarity (mapas de calor e métricas agregadas, sem dados sensíveis). Quando desativado, o Clarity opera sem cookies de rastreamento (Consent Mode V2).
                   </p>
                 </div>
                 <input

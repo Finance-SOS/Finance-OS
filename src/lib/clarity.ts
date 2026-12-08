@@ -24,9 +24,12 @@ export function isClarityEnabled(projectIdOverride?: string): boolean {
 }
 
 /**
- * Inicializa ou atualiza o consentimento do Microsoft Clarity sob demanda:
- * - Só carrega o SDK após consentimento explícito em `analytics` (LGPD Art. 7º, I).
- * - Caso o usuário revogue o consentimento depois, sinaliza `consentV2` como `denied`.
+ * Inicializa o Microsoft Clarity com Consent Mode V2 (padrão oficial):
+ * - Carrega a tag assim que um Project ID válido está configurado (permitindo a verificação
+ *   da instalação no painel do Clarity).
+ * - Envia `consentV2` imediatamente: sem opt-in em `analytics`, o Clarity opera com
+ *   `analytics_Storage: 'denied'` (sem gravar cookies de rastreamento `_clck`/`_clsk`).
+ * - Quando o usuário aceita ou revoga cookies no banner LGPD, atualiza `consentV2` em tempo real.
  * - Nunca envia PII (e-mail, nome, telefone ou valores financeiros).
  */
 export function syncClarityWithConsent(projectIdOverride?: string): boolean {
@@ -35,33 +38,24 @@ export function syncClarityWithConsent(projectIdOverride?: string): boolean {
   const projectId = (projectIdOverride ?? CLARITY_PROJECT_ID).trim();
   if (!isValidClarityProjectId(projectId)) return false;
 
+  if (!clarityInitialized) {
+    Clarity.init(projectId);
+    clarityInitialized = true;
+  }
+
   const analyticsGranted = hasAnalyticsConsent();
   const adsGranted = hasAdsConsent();
 
-  if (analyticsGranted) {
-    if (!clarityInitialized) {
-      Clarity.init(projectId);
-      clarityInitialized = true;
-    }
-    Clarity.consentV2({
-      ad_Storage: adsGranted ? 'granted' : 'denied',
-      analytics_Storage: 'granted',
-    });
-    return true;
-  }
+  Clarity.consentV2({
+    ad_Storage: adsGranted ? 'granted' : 'denied',
+    analytics_Storage: analyticsGranted ? 'granted' : 'denied',
+  });
 
-  if (clarityInitialized) {
-    Clarity.consentV2({
-      ad_Storage: adsGranted ? 'granted' : 'denied',
-      analytics_Storage: 'denied',
-    });
-  }
-
-  return false;
+  return analyticsGranted;
 }
 
 /**
- * Sincroniza o Clarity imediatamente no boot e reage a mudanças no banner/modal de cookies.
+ * Inicializa o Clarity imediatamente no boot e reage a mudanças no banner/modal de cookies.
  */
 export function setupClarityConsentListener(projectIdOverride?: string): () => void {
   if (typeof window === 'undefined') return () => {};

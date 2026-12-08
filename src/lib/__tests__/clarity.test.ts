@@ -40,7 +40,7 @@ const mockLocalStorage = {
   },
 };
 
-describe('Microsoft Clarity integration (LGPD opt-in)', () => {
+describe('Microsoft Clarity integration (Consent Mode V2)', () => {
   beforeEach(() => {
     memoryStorage.clear();
     initMock.mockClear();
@@ -58,35 +58,39 @@ describe('Microsoft Clarity integration (LGPD opt-in)', () => {
   });
 
   it('valida o formato do Project ID do Clarity', () => {
-    expect(isValidClarityProjectId('p1a2b3c4d5')).toBe(true);
+    expect(isValidClarityProjectId('zpyckex3yv')).toBe(true);
     expect(isValidClarityProjectId('abc')).toBe(false);
     expect(isValidClarityProjectId('id com espaco')).toBe(false);
     expect(isValidClarityProjectId('<script>alert(1)</script>')).toBe(false);
   });
 
-  it('não inicializa o Clarity antes do consentimento explícito em analytics', () => {
-    expect(syncClarityWithConsent('p1a2b3c4d5')).toBe(false);
-    expect(initMock).not.toHaveBeenCalled();
+  it('inicializa a tag no boot em modo sem cookies (analytics_Storage: denied) antes do opt-in', () => {
+    expect(syncClarityWithConsent('zpyckex3yv')).toBe(false);
+    expect(initMock).toHaveBeenCalledTimes(1);
+    expect(initMock).toHaveBeenCalledWith('zpyckex3yv');
+    expect(consentV2Mock).toHaveBeenCalledWith({
+      ad_Storage: 'denied',
+      analytics_Storage: 'denied',
+    });
 
-    saveCookieConsent({ preferences: true, analytics: false, ads: true });
-    expect(syncClarityWithConsent('p1a2b3c4d5')).toBe(false);
-    expect(initMock).not.toHaveBeenCalled();
+    // Tags e eventos personalizados ficam bloqueados sem consentimento
+    setClarityTag('theme', 'dark');
+    trackClarityEvent('before_opt_in');
+    expect(setTagMock).not.toHaveBeenCalled();
+    expect(eventMock).not.toHaveBeenCalled();
   });
 
-  it('inicializa uma única vez após opt-in, respeita tags/eventos e revoga via consentV2', () => {
-    saveCookieConsent({ preferences: true, analytics: true, ads: false });
-
-    expect(syncClarityWithConsent('p1a2b3c4d5')).toBe(true);
+  it('atualiza para granted após opt-in sem reinicializar e revoga corretamente', () => {
+    syncClarityWithConsent('zpyckex3yv');
     expect(initMock).toHaveBeenCalledTimes(1);
-    expect(initMock).toHaveBeenCalledWith('p1a2b3c4d5');
-    expect(consentV2Mock).toHaveBeenCalledWith({
+
+    saveCookieConsent({ preferences: true, analytics: true, ads: false });
+    expect(syncClarityWithConsent('zpyckex3yv')).toBe(true);
+    expect(initMock).toHaveBeenCalledTimes(1);
+    expect(consentV2Mock).toHaveBeenLastCalledWith({
       ad_Storage: 'denied',
       analytics_Storage: 'granted',
     });
-
-    // Segunda chamada não re-inicializa
-    expect(syncClarityWithConsent('p1a2b3c4d5')).toBe(true);
-    expect(initMock).toHaveBeenCalledTimes(1);
 
     setClarityTag('theme', 'dark');
     trackClarityEvent('tab_changed');
@@ -95,7 +99,7 @@ describe('Microsoft Clarity integration (LGPD opt-in)', () => {
 
     // Revogação de consentimento sinaliza denied e bloqueia novas tags/eventos
     saveCookieConsent({ preferences: true, analytics: false, ads: false });
-    expect(syncClarityWithConsent('p1a2b3c4d5')).toBe(false);
+    expect(syncClarityWithConsent('zpyckex3yv')).toBe(false);
     expect(consentV2Mock).toHaveBeenLastCalledWith({
       ad_Storage: 'denied',
       analytics_Storage: 'denied',

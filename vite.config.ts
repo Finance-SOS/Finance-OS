@@ -1,15 +1,31 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig(() => {
-  const adsenseClient = (process.env.VITE_ADSENSE_CLIENT || '').trim();
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  const adsenseClient = (env.VITE_ADSENSE_CLIENT || process.env.VITE_ADSENSE_CLIENT || '').trim();
   const hasValidAdsenseClient = /^ca-pub-\d{10,20}$/.test(adsenseClient);
+  const rawClarityId = (
+    env.VITE_CLARITY_PROJECT_ID ||
+    env.CLARITY_PROJECT_ID ||
+    process.env.VITE_CLARITY_PROJECT_ID ||
+    process.env.CLARITY_PROJECT_ID ||
+    ''
+  ).trim();
+  const resolvedClarityId = /^[a-zA-Z0-9_-]{6,32}$/.test(rawClarityId) ? rawClarityId : '';
 
   return {
     root: path.resolve(import.meta.dirname, '.'),
+    ...(resolvedClarityId
+      ? {
+          define: {
+            'import.meta.env.VITE_CLARITY_PROJECT_ID': JSON.stringify(resolvedClarityId),
+          },
+        }
+      : {}),
     plugins: [
       react(),
       tailwindcss(),

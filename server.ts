@@ -38,12 +38,14 @@ app.disable('x-powered-by');
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 const isDev = process.env.NODE_ENV !== 'production';
 const adsenseEnabled = /^ca-pub-\d{10,20}$/.test((process.env.VITE_ADSENSE_CLIENT || '').trim());
-const clarityEnabled = /^[a-zA-Z0-9_-]{6,32}$/.test((process.env.VITE_CLARITY_PROJECT_ID || '').trim());
+const clarityEnabled = /^[a-zA-Z0-9_-]{6,32}$/.test(
+  (process.env.VITE_CLARITY_PROJECT_ID || process.env.CLARITY_PROJECT_ID || '').trim()
+);
 
 // Security Middlewares (CSP explícita compatível com Google Fonts, /theme-init.js, Clarity e Google AdSense opcionais)
 const scriptSrcDirectives: string[] = ["'self'"];
 if (clarityEnabled) {
-  scriptSrcDirectives.push('https://www.clarity.ms', 'https://scripts.clarity.ms');
+  scriptSrcDirectives.push('https://www.clarity.ms', 'https://scripts.clarity.ms', 'https://*.clarity.ms');
 }
 if (adsenseEnabled) {
   scriptSrcDirectives.push(
