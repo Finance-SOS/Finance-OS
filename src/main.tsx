@@ -3,6 +3,10 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import { recoverFromChunkError } from './lib/chunkRecovery';
+import { setupClarityConsentListener } from './lib/clarity';
+
+// Inicializa Microsoft Clarity sob demanda respeitando consentimento LGPD
+setupClarityConsentListener();
 
 // Recupera automaticamente quando um novo deploy invalida chunks JS ou CSS antigos em cache
 window.addEventListener('vite:preloadError', (event) => {

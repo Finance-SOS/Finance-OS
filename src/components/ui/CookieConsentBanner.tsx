@@ -5,6 +5,7 @@ import {
   useCookieConsent,
 } from '../../lib/consent';
 import { isAdSenseEnabled, type PublicPageSlug } from '../../lib/adsense';
+import { isClarityEnabled } from '../../lib/clarity';
 
 interface CookieConsentBannerProps {
   onOpenPublicPage?: (page: PublicPageSlug) => void;
@@ -21,29 +22,37 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
   const { consent, updateConsent, acceptAll, rejectNonEssential } = useCookieConsent();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [draftPreferences, setDraftPreferences] = useState(consent.preferences);
+  const [draftAnalytics, setDraftAnalytics] = useState(consent.analytics);
   const [draftAds, setDraftAds] = useState(consent.ads);
 
   useEffect(() => {
     setDraftPreferences(consent.preferences);
+    setDraftAnalytics(consent.analytics);
     setDraftAds(consent.ads);
-  }, [consent.preferences, consent.ads]);
+  }, [consent.preferences, consent.analytics, consent.ads]);
 
   useEffect(() => {
     const handleOpen = () => {
       setDraftPreferences(consent.preferences);
+      setDraftAnalytics(consent.analytics);
       setDraftAds(consent.ads);
       setIsModalOpen(true);
     };
     window.addEventListener(OPEN_CONSENT_MODAL_EVENT, handleOpen);
     return () => window.removeEventListener(OPEN_CONSENT_MODAL_EVENT, handleOpen);
-  }, [consent.preferences, consent.ads]);
+  }, [consent.preferences, consent.analytics, consent.ads]);
 
   const handleSaveCustom = () => {
-    updateConsent({ preferences: draftPreferences, ads: draftAds });
+    updateConsent({
+      preferences: draftPreferences,
+      analytics: draftAnalytics,
+      ads: draftAds,
+    });
     setIsModalOpen(false);
   };
 
   const adsConfigured = isAdSenseEnabled();
+  const clarityConfigured = isClarityEnabled();
 
   return (
     <>
@@ -65,9 +74,13 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
                 </p>
                 <p className="mt-0.5">
                   Usamos armazenamento local essencial para segurança e sessão.{' '}
-                  {adsConfigured
-                    ? 'Cookies de publicidade (Google AdSense) só são ativados com seu consentimento explícito.'
-                    : 'Você pode personalizar ou revisar suas preferências a qualquer momento.'}{' '}
+                  {clarityConfigured && adsConfigured
+                    ? 'Cookies opcionais de análise (Microsoft Clarity) e publicidade (Google AdSense) só são ativados com seu consentimento explícito.'
+                    : clarityConfigured
+                      ? 'Cookies opcionais de análise de usabilidade (Microsoft Clarity) só são ativados com seu consentimento explícito.'
+                      : adsConfigured
+                        ? 'Cookies de publicidade (Google AdSense) só são ativados com seu consentimento explícito.'
+                        : 'Você pode personalizar ou revisar suas preferências a qualquer momento.'}{' '}
                   Consulte nossa{' '}
                   <button
                     type="button"
@@ -190,12 +203,35 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
                 />
               </label>
 
+              {/* Análise de Uso (Microsoft Clarity) */}
+              <label className="p-3.5 rounded-xl bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#242730] flex items-start justify-between gap-3 cursor-pointer">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                      3. Análise de Uso (Microsoft Clarity)
+                    </span>
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-zinc-200/70 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
+                      Opcional
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">
+                    Ajuda a entender navegação e melhorar a interface (mapas de calor e métricas agregadas, sem dados sensíveis). Quando desativado, o script não é carregado.
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={draftAnalytics}
+                  onChange={(e) => setDraftAnalytics(e.target.checked)}
+                  className="mt-1 w-4 h-4 rounded border-zinc-300 dark:border-zinc-700 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
+                />
+              </label>
+
               {/* Publicidade */}
               <label className="p-3.5 rounded-xl bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#242730] flex items-start justify-between gap-3 cursor-pointer">
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
-                      3. Publicidade (Google AdSense)
+                      4. Publicidade (Google AdSense)
                     </span>
                     <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-zinc-200/70 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
                       Opcional

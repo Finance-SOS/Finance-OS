@@ -3,9 +3,10 @@ import { DEFAULT_CONSENT_STATE, sanitizeConsentState } from '../consent';
 import { getPublicPageFromPath } from '../adsense';
 
 describe('LGPD Consent & Legal routes', () => {
-  it('defaults ads consent to false (strict opt-in)', () => {
+  it('defaults ads and analytics consent to false (strict opt-in)', () => {
     expect(DEFAULT_CONSENT_STATE.essential).toBe(true);
     expect(DEFAULT_CONSENT_STATE.decided).toBe(false);
+    expect(DEFAULT_CONSENT_STATE.analytics).toBe(false);
     expect(DEFAULT_CONSENT_STATE.ads).toBe(false);
   });
 

@@ -5,6 +5,7 @@ import { APP_INFO } from './constants';
  * Gestão granular de consentimento de cookies e armazenamento local (LGPD Art. 7º, I e Art. 8º).
  * - `essential`: sempre true (sessão JWT, segurança, CSRF/anti-abuso).
  * - `preferences`: preferências visuais e cache offline local.
+ * - `analytics`: telemetria de usabilidade (Microsoft Clarity) — opt-in estrito (false por padrão).
  * - `ads`: publicidade / cookies de terceiros (Google AdSense) — opt-in estrito (false por padrão).
  */
 
@@ -13,6 +14,7 @@ export interface CookieConsentState {
   decided: boolean;
   essential: true;
   preferences: boolean;
+  analytics: boolean;
   ads: boolean;
   updatedAt: string | null;
 }
@@ -26,6 +28,7 @@ export const DEFAULT_CONSENT_STATE: CookieConsentState = {
   decided: false,
   essential: true,
   preferences: true,
+  analytics: false,
   ads: false,
   updatedAt: null,
 };
@@ -40,6 +43,7 @@ export function sanitizeConsentState(raw: unknown): CookieConsentState {
     decided: Boolean(obj.decided),
     essential: true,
     preferences: typeof obj.preferences === 'boolean' ? obj.preferences : true,
+    analytics: obj.analytics === true,
     ads: obj.ads === true,
     updatedAt: typeof obj.updatedAt === 'string' ? obj.updatedAt : null,
   };
@@ -56,12 +60,17 @@ export function getCookieConsent(): CookieConsentState {
   }
 }
 
-export function saveCookieConsent(choices: { preferences: boolean; ads: boolean }): CookieConsentState {
+export function saveCookieConsent(choices: {
+  preferences: boolean;
+  analytics?: boolean;
+  ads: boolean;
+}): CookieConsentState {
   const next: CookieConsentState = {
     version: APP_INFO.policyVersion,
     decided: true,
     essential: true,
     preferences: Boolean(choices.preferences),
+    analytics: Boolean(choices.analytics),
     ads: Boolean(choices.ads),
     updatedAt: new Date().toISOString(),
   };
@@ -74,6 +83,11 @@ export function saveCookieConsent(choices: { preferences: boolean; ads: boolean 
     window.dispatchEvent(new CustomEvent(CONSENT_UPDATED_EVENT, { detail: next }));
   }
   return next;
+}
+
+export function hasAnalyticsConsent(): boolean {
+  const state = getCookieConsent();
+  return state.decided && state.analytics === true;
 }
 
 export function hasAdsConsent(): boolean {
@@ -102,15 +116,21 @@ export function useCookieConsent() {
     };
   }, []);
 
-  const updateConsent = useCallback((choices: { preferences: boolean; ads: boolean }) => {
-    const saved = saveCookieConsent(choices);
-    setConsent(saved);
-    return saved;
-  }, []);
+  const updateConsent = useCallback(
+    (choices: { preferences: boolean; analytics?: boolean; ads: boolean }) => {
+      const saved = saveCookieConsent(choices);
+      setConsent(saved);
+      return saved;
+    },
+    []
+  );
 
-  const acceptAll = useCallback(() => updateConsent({ preferences: true, ads: true }), [updateConsent]);
+  const acceptAll = useCallback(
+    () => updateConsent({ preferences: true, analytics: true, ads: true }),
+    [updateConsent]
+  );
   const rejectNonEssential = useCallback(
-    () => updateConsent({ preferences: true, ads: false }),
+    () => updateConsent({ preferences: true, analytics: false, ads: false }),
     [updateConsent]
   );
 
