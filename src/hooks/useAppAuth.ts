@@ -54,82 +54,99 @@ export function useAppAuth({ onResetForLogin, onResetForLogout }: UseAppAuthOpti
   }, []);
 
   useEffect(() => {
-    if (token) {
-      if (token === 'local-offline-mode') {
-        handleLogout('manual');
-        return;
-      }
-      localStorage.setItem('token', token);
-      const verifyAuth = async () => {
-        let res = await fetch('/api/auth/verify', {
-          headers: { Authorization: `Bearer ${token}` },
-          cache: 'no-store',
-        });
-        if (res.status === 503) {
-          await new Promise((resolve) => setTimeout(resolve, 650));
-          res = await fetch('/api/auth/verify', {
-            headers: { Authorization: `Bearer ${token}` },
-            cache: 'no-store',
-          });
-        }
-        return res;
-      };
-      verifyAuth()
-        .then((res) => {
-          if (res.status === 401 || res.status === 403 || res.status === 404) {
-            const authErr = new Error('Invalid token') as Error & { isAuthError?: boolean };
-            authErr.isAuthError = true;
-            throw authErr;
-          }
-          if (!res.ok) throw new Error('Server temporarily unavailable');
-          return res.json();
-        })
-        .then((data: { user?: UserProfile }) => {
-          if (data.user) {
-            if (isSettingDirty('profile')) {
-              try {
-                const localRaw = localStorage.getItem('user_data');
-                const localUser = localRaw ? (JSON.parse(localRaw) as UserProfile) : null;
-                if (localUser) {
-                  const mergedUser: UserProfile = { ...data.user, ...localUser };
-                  setUser(mergedUser);
-                  localStorage.setItem('user_data', JSON.stringify(mergedUser));
-                  updateUserProfile({
-                    name: mergedUser.name,
-                    avatar: mergedUser.avatar,
-                    phone: mergedUser.phone,
-                    bio: mergedUser.bio,
-                    occupation: mergedUser.occupation,
-                  }).catch(() => {});
-                } else {
-                  setUser(data.user);
-                  localStorage.setItem('user_data', JSON.stringify(data.user));
-                }
-              } catch {
-                setUser(data.user);
-                localStorage.setItem('user_data', JSON.stringify(data.user));
-              }
-            } else {
-              setUser(data.user);
-              localStorage.setItem('user_data', JSON.stringify(data.user));
-            }
-          }
-          localStorage.setItem('db_online', 'true');
-          // Sincronização única de todas as tabelas ao iniciar/validar sessão
-          syncAllFromDatabase(token).catch(() => {});
-        })
-        .catch((err: Error & { isAuthError?: boolean }) => {
-          if (err?.isAuthError) {
-            handleLogout('server');
-          } else {
-            localStorage.setItem('db_online', 'false');
-          }
-        });
-    } else {
+    if (!token) {
       localStorage.removeItem('token');
       localStorage.removeItem('user_data');
       setUser(null);
+      return;
     }
+
+    if (token === 'local-offline-mode') {
+      handleLogout('manual');
+      return;
+    }
+
+    let cancelled = false;
+    const controller = new AbortController();
+
+    localStorage.setItem('token', token);
+    const verifyAuth = async () => {
+      let res = await fetch('/api/auth/verify', {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      if (res.status === 503 && !cancelled) {
+        await new Promise((resolve) => setTimeout(resolve, 650));
+        if (cancelled) return res;
+        res = await fetch('/api/auth/verify', {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+      }
+      return res;
+    };
+
+    verifyAuth()
+      .then((res) => {
+        if (cancelled) return null;
+        if (res.status === 401 || res.status === 403 || res.status === 404) {
+          const authErr = new Error('Invalid token') as Error & { isAuthError?: boolean };
+          authErr.isAuthError = true;
+          throw authErr;
+        }
+        if (!res.ok) throw new Error('Server temporarily unavailable');
+        return res.json() as Promise<{ user?: UserProfile }>;
+      })
+      .then((data) => {
+        if (cancelled || !data) return;
+        if (data.user) {
+          if (isSettingDirty('profile')) {
+            try {
+              const localRaw = localStorage.getItem('user_data');
+              const localUser = localRaw ? (JSON.parse(localRaw) as UserProfile) : null;
+              if (localUser) {
+                const mergedUser: UserProfile = { ...data.user, ...localUser };
+                setUser(mergedUser);
+                localStorage.setItem('user_data', JSON.stringify(mergedUser));
+                updateUserProfile({
+                  name: mergedUser.name,
+                  avatar: mergedUser.avatar,
+                  phone: mergedUser.phone,
+                  bio: mergedUser.bio,
+                  occupation: mergedUser.occupation,
+                }).catch(() => {});
+              } else {
+                setUser(data.user);
+                localStorage.setItem('user_data', JSON.stringify(data.user));
+              }
+            } catch {
+              setUser(data.user);
+              localStorage.setItem('user_data', JSON.stringify(data.user));
+            }
+          } else {
+            setUser(data.user);
+            localStorage.setItem('user_data', JSON.stringify(data.user));
+          }
+        }
+        localStorage.setItem('db_online', 'true');
+        // Sincronização única de todas as tabelas ao iniciar/validar sessão
+        syncAllFromDatabase(token).catch(() => {});
+      })
+      .catch((err: Error & { isAuthError?: boolean }) => {
+        if (cancelled || err?.name === 'AbortError') return;
+        if (err?.isAuthError) {
+          handleLogout('server');
+        } else {
+          localStorage.setItem('db_online', 'false');
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [token, handleLogout]);
 
   useEffect(() => {

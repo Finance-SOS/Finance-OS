@@ -1,4 +1,3 @@
-import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Sparkles, X } from 'lucide-react';
 import { SAVINGS_TEMPLATES, type SavingsTemplate } from '../../lib/savingsGoals';

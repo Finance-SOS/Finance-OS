@@ -1,4 +1,3 @@
-import React from 'react';
 import { motion } from 'motion/react';
 import { CheckCircle2, TrendingDown, TrendingUp, X } from 'lucide-react';
 import { TransactionType } from '../../types';

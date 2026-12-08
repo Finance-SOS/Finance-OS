@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Transaction, UserProfile } from '../types';
 
@@ -35,6 +35,7 @@ interface SettingsProps {
   currentUser?: UserProfile | null;
   onUpdateUser?: (updatedUser: UserProfile) => void;
   initialTab?: SettingsTab;
+  onTabChange?: (tab: SettingsTab) => void;
   onOpenPublicPage?: (page: import('../lib/adsense').PublicPageSlug) => void;
 }
 
@@ -45,6 +46,7 @@ export function Settings({
   currentUser: propCurrentUser,
   onUpdateUser,
   initialTab = 'perfil',
+  onTabChange,
   onOpenPublicPage,
 }: SettingsProps) {
   const {
@@ -99,6 +101,7 @@ export function Settings({
     propCurrentUser,
     onUpdateUser,
     initialTab,
+    onTabChange,
   });
 
   const navSections = useMemo(

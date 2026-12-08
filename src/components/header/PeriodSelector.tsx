@@ -1,4 +1,3 @@
-import React from 'react';
 import { Calendar, ChevronLeftIcon, ChevronRightIcon, RotateCcw } from 'lucide-react';
 import { CustomSelect } from '../ui/CustomSelect';
 import type { ViewMode } from './headerUtils';

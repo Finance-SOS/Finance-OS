@@ -14,7 +14,7 @@ import {
 } from '../lib/settings';
 
 import { CashFlowHero } from './dashboard/CashFlowHero';
-import { UpcomingBillsAlert, UpcomingInvoiceItem } from './dashboard/UpcomingBillsAlert';
+import { UpcomingBillsAlert } from './dashboard/UpcomingBillsAlert';
 import { UpcomingIncomesAlert } from './dashboard/UpcomingIncomesAlert';
 import { AccountsBalanceCard } from './dashboard/AccountsBalanceCard';
 import { FoldersSummaryCard } from './dashboard/FoldersSummaryCard';

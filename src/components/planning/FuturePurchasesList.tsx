@@ -1,4 +1,3 @@
-import React from 'react';
 import { ShoppingBag, Plus, Search } from 'lucide-react';
 import { FuturePurchase, PurchasePriority, PurchaseStatus } from '../../types';
 import { CustomSelect } from '../ui/CustomSelect';

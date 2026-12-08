@@ -239,6 +239,7 @@ export default function App() {
       <AppMainContent
         currentTab={navigation.currentTab}
         settingsTab={navigation.settingsTab}
+        onSettingsTabChange={navigation.setSettingsTab}
         tableFilter={navigation.tableFilter}
         transactions={tx.transactions}
         expenses={tx.expenses}

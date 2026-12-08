@@ -1,4 +1,3 @@
-import React from 'react';
 import { PlusIcon } from 'lucide-react';
 import { NAV_TABS, type AppTab } from './headerUtils';
 

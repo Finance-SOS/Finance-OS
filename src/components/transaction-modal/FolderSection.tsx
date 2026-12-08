@@ -1,4 +1,3 @@
-import React from 'react';
 import { Check, Folder, FolderPlus, X } from 'lucide-react';
 import { CustomSelect } from '../ui/CustomSelect';
 

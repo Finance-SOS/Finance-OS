@@ -1,4 +1,3 @@
-import React from 'react';
 import { motion } from 'motion/react';
 import { PiggyBank, Trophy, Target, Layers, TrendingUp } from 'lucide-react';
 import { SavingsGoal } from '../../types';

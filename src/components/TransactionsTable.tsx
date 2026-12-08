@@ -40,7 +40,7 @@ interface TransactionsTableProps {
   onBulkDelete?: (ids: string[]) => void;
   onBulkUpdate?: (ids: string[], updates: Partial<Transaction>) => void;
   onBulkChangeDueDay?: (ids: string[], targetDay: number) => void;
-  onBulkImport?: (transactions: Transaction[]) => Promise<void> | void;
+  onBulkImport?: (transactions: Transaction[]) => Promise<boolean | void> | boolean | void;
   onPayoffDebt?: (tx: Transaction, options: PayoffInstallmentOptions) => Promise<boolean>;
   initialFilter?: { status?: string; category?: string; folder?: string };
 }

@@ -1,4 +1,3 @@
-import React from 'react';
 import { Plus, LayoutGrid } from 'lucide-react';
 import { SavingsGoal } from '../../types';
 import { getGoalStats } from '../../lib/savingsGoals';

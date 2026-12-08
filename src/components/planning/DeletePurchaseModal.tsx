@@ -1,4 +1,3 @@
-import React from 'react';
 import { FuturePurchase } from '../../types';
 
 interface DeletePurchaseModalProps {

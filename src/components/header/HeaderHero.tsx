@@ -1,4 +1,3 @@
-import React from 'react';
 import { ArrowUpRight, Landmark, PlusIcon } from 'lucide-react';
 import { formatCurrency } from '../../lib/utils';
 import type { AppTab, ViewMode } from './headerUtils';

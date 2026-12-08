@@ -1,4 +1,3 @@
-import React from 'react';
 import { Folder, Layers, Repeat } from 'lucide-react';
 import { formatCurrency } from '../../lib/utils';
 import { formatShortDateBR, RecurrenceFrequency } from './transactionFormHelpers';

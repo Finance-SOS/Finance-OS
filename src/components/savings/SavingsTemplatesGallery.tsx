@@ -1,4 +1,3 @@
-import React from 'react';
 import { PiggyBank } from 'lucide-react';
 import { SAVINGS_TEMPLATES, type SavingsTemplate } from '../../lib/savingsGoals';
 import { formatCurrency } from '../../lib/utils';

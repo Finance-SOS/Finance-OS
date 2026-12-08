@@ -34,7 +34,12 @@ import {
   formatApiErrorSnippet,
   extractApiErrorMessage,
 } from '../lib/transactionsApi';
-import { enqueueOfflineMutation, isOfflineNetworkError } from '../lib/offlineQueue';
+import {
+  enqueueOfflineMutation,
+  flushOfflineQueue,
+  getOfflineQueueCount,
+  isOfflineNetworkError,
+} from '../lib/offlineQueue';
 import type { AppToastAction, AppToastType } from './useAppToast';
 import { useTransactionPayoff } from './useTransactionPayoff';
 import { ViewMode } from '../components/Header';
@@ -213,7 +218,7 @@ export function useTransactions({
       } = targets;
       if (!token || token === 'local-offline-mode') return false;
       if (!shouldFetchExpenses && !shouldFetchIncomes) return true;
-      if (silent && inFlightMutationsRef.current > 0) return false;
+      if (silent && (inFlightMutationsRef.current > 0 || getOfflineQueueCount() > 0)) return false;
 
       const expKey = getUserScopedStorageKey('cached_transactions');
       const incKey = getUserScopedStorageKey('cached_incomes');
@@ -224,6 +229,11 @@ export function useTransactions({
           fetchExpenses: shouldFetchExpenses,
           fetchIncomes: shouldFetchIncomes,
         });
+
+        // Evita aplicar resposta obsoleta se o componente desmontou ou a sessão mudou durante o GET
+        if (!isMountedRef.current || tokenRef.current !== token) {
+          return false;
+        }
 
         if (result.unauthorized) {
           onSessionExpiredRef.current();
@@ -294,6 +304,14 @@ export function useTransactions({
       }
 
       try {
+        // Descarrega primeiro eventuais mutações offline pendentes para não sobrescrever itens locais com dados antigos do servidor
+        if (getOfflineQueueCount() > 0) {
+          await flushOfflineQueue(token);
+          if (isCancelled || tokenRef.current !== token) return;
+          if (getOfflineQueueCount() > 0) {
+            return;
+          }
+        }
         await refreshTransactionsAndIncomes({ expenses: true, incomes: true, silent: false });
       } finally {
         if (!isCancelled) {
@@ -869,10 +887,10 @@ export function useTransactions({
   );
 
   const handleBulkImportTransactions = useCallback(
-    async (items: Transaction[]): Promise<void> => {
-      if (!items || items.length === 0) return;
+    async (items: Transaction[]): Promise<boolean> => {
+      if (!items || items.length === 0) return false;
 
-      await withMutationLock(async () => {
+      return withMutationLock(async () => {
         const normalized: Transaction[] = items.map((item) => ({
           ...item,
           id: item.id || generateClientId('tx'),
@@ -915,7 +933,7 @@ export function useTransactions({
 
         if (typeof navigator !== 'undefined' && navigator.onLine === false) {
           enqueueAllOffline();
-          return;
+          return true;
         }
 
         const postBulkBatch = async (batch: Transaction[], isIncome: boolean) => {
@@ -961,7 +979,7 @@ export function useTransactions({
                 'error'
               );
             }
-            return;
+            return false;
           }
 
           await refreshTransactionsAndIncomes({
@@ -975,10 +993,11 @@ export function useTransactions({
             `${count} ${count === 1 ? 'lançamento importado' : 'lançamentos importados'} com sucesso!`,
             'success'
           );
+          return true;
         } catch (error) {
           if (isOfflineNetworkError(error)) {
             enqueueAllOffline();
-            return;
+            return true;
           }
           setExpenses(prevExpenses);
           setIncomes(prevIncomes);
@@ -989,6 +1008,7 @@ export function useTransactions({
             }`,
             'error'
           );
+          return false;
         }
       });
     },

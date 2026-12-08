@@ -40,7 +40,7 @@ export interface ImportStatementModalProps {
   onClose: () => void;
   existingTransactions: Transaction[];
   existingGroups?: string[];
-  onImport: (transactions: Transaction[]) => Promise<void> | void;
+  onImport: (transactions: Transaction[]) => Promise<boolean | void> | boolean | void;
 }
 
 function formatDateBR(isoDate: string): string {
@@ -337,8 +337,14 @@ export function ImportStatementModal({
     setErrorMsg(null);
     setIsSubmitting(true);
     try {
-      await onImport(payloads);
-      onClose();
+      const ok = await onImport(payloads);
+      if (ok !== false) {
+        onClose();
+      } else {
+        setErrorMsg(
+          'Não foi possível salvar os lançamentos importados. Revise os itens e tente novamente.',
+        );
+      }
     } catch {
       setErrorMsg('Ocorreu um erro ao salvar os lançamentos importados. Tente novamente.');
     } finally {

@@ -40,6 +40,7 @@ export interface UseSettingsControllerParams {
   propCurrentUser?: UserProfile | null;
   onUpdateUser?: (updatedUser: UserProfile) => void;
   initialTab?: SettingsTab;
+  onTabChange?: (tab: SettingsTab) => void;
 }
 
 export function useSettingsController({
@@ -49,15 +50,24 @@ export function useSettingsController({
   propCurrentUser,
   onUpdateUser,
   initialTab = 'perfil',
+  onTabChange,
 }: UseSettingsControllerParams) {
   const { categories, accounts, saveCategories, saveAccounts } = useSettings();
   const { preferences, updatePreferences } = usePreferences();
 
-  const [activeTab, setActiveTab] = useState<SettingsTab>(() => initialTab || 'perfil');
+  const [activeTab, setActiveTabState] = useState<SettingsTab>(() => initialTab || 'perfil');
+
+  const onTabChangeRef = useRef(onTabChange);
+  onTabChangeRef.current = onTabChange;
+
+  const setActiveTab = (tab: SettingsTab) => {
+    setActiveTabState(tab);
+    onTabChangeRef.current?.(tab);
+  };
 
   useEffect(() => {
     if (initialTab) {
-      setActiveTab(initialTab);
+      setActiveTabState(initialTab);
     }
   }, [initialTab]);
 

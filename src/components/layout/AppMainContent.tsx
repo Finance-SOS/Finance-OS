@@ -28,6 +28,7 @@ export interface TableFilterState {
 interface AppMainContentProps {
   currentTab: AppTab;
   settingsTab: SettingsTab;
+  onSettingsTabChange?: (tab: SettingsTab) => void;
   tableFilter: TableFilterState;
   transactions: Transaction[];
   expenses: Transaction[];
@@ -61,7 +62,7 @@ interface AppMainContentProps {
   onBulkDelete: (ids: string[]) => void;
   onBulkUpdate: (ids: string[], updates: Partial<Transaction>) => void;
   onBulkChangeDueDay: (ids: string[], targetDay: number) => void;
-  onBulkImport: (items: Transaction[]) => Promise<void>;
+  onBulkImport: (items: Transaction[]) => Promise<boolean>;
   onPayoffInstallmentDebt: (tx: Transaction, options: PayoffInstallmentOptions) => Promise<boolean>;
   onRenameFolder: (oldName: string, newName: string) => void;
   onDeleteFolder: (name: string) => void;
@@ -71,6 +72,7 @@ interface AppMainContentProps {
 export function AppMainContent({
   currentTab,
   settingsTab,
+  onSettingsTabChange,
   tableFilter,
   transactions,
   expenses,
@@ -220,6 +222,7 @@ export function AppMainContent({
                   currentUser={user}
                   onUpdateUser={onUpdateUser}
                   initialTab={settingsTab}
+                  onTabChange={onSettingsTabChange}
                   onOpenPublicPage={onNavigatePublicPage}
                 />
               </Suspense>

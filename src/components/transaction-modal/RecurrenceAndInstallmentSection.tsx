@@ -1,4 +1,3 @@
-import React from 'react';
 import { motion } from 'motion/react';
 import { CircleDot, Layers, Minus, Plus, Repeat } from 'lucide-react';
 import { formatCurrency } from '../../lib/utils';
