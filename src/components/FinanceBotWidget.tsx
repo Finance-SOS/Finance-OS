@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { createPortal } from 'react-dom';
 import {
   Bot,
   X,
@@ -346,33 +346,24 @@ export function FinanceBotWidget({
     return 'bg-zinc-500/10 border-zinc-400/25 text-zinc-700 dark:text-zinc-300';
   };
 
-  return (
-    <AnimatePresence>
-      {isOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Assistente Financeiro"
-          className="fixed inset-0 z-50 pointer-events-none flex items-end sm:items-end justify-end sm:p-5 p-0"
-        >
-          {/* Backdrop on mobile */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="absolute inset-0 bg-zinc-900/45 dark:bg-black/65 backdrop-blur-xs pointer-events-auto sm:hidden"
-          />
+  if (!isOpen) return null;
 
-          <motion.div
-            initial={{ opacity: 0, y: 28, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 28, scale: 0.97 }}
-            transition={{ type: 'spring', damping: 28, stiffness: 360 }}
-            className="pointer-events-auto w-full sm:w-105 md:w-110 h-[85dvh] sm:h-152 max-h-[90dvh] bg-white dark:bg-[#13151a] border-t sm:border border-zinc-200/90 dark:border-[#242730] shadow-2xl rounded-t-2xl sm:rounded-2xl overflow-hidden flex flex-col z-50 pb-safe"
-          >
-            {/* Header */}
-            <div className="px-4 py-3.5 bg-linear-to-r from-[#144350] to-[#156773] text-white flex items-center justify-between shrink-0">
+  const chatContent = (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Assistente Financeiro"
+      className="fixed inset-0 z-70 pointer-events-none flex items-end justify-end sm:p-5 p-0"
+    >
+      {/* Backdrop on mobile */}
+      <div
+        onClick={onClose}
+        className="absolute inset-0 bg-zinc-900/45 dark:bg-black/65 backdrop-blur-xs pointer-events-auto sm:hidden"
+      />
+
+      <div className="pointer-events-auto relative w-full sm:w-[420px] h-[84dvh] sm:h-[600px] max-h-[88dvh] bg-white dark:bg-[#13151a] border-t sm:border border-zinc-200/90 dark:border-[#242730] shadow-2xl rounded-t-2xl sm:rounded-2xl overflow-hidden flex flex-col z-10 pb-safe">
+        {/* Header */}
+        <div className="px-4 py-3.5 bg-[#156773] bg-linear-to-r from-[#144350] to-[#156773] text-white flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
                   <Bot className="w-5 h-5 text-white" />
@@ -674,9 +665,12 @@ export function FinanceBotWidget({
                 <Send className="w-4 h-4" />
               </button>
             </form>
-          </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
+      </div>
+    </div>
   );
+
+  if (typeof document !== 'undefined') {
+    return createPortal(chatContent, document.body);
+  }
+  return chatContent;
 }

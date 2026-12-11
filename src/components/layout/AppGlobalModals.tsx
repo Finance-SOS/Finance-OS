@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { createPortal } from 'react-dom';
 import { Bot } from 'lucide-react';
 import type { PublicPageSlug } from '../../lib/adsense';
 import type { AppToastState } from '../../hooks/useAppToast';
@@ -9,6 +10,7 @@ import { lazyWithRetry } from '../../lib/chunkRecovery';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { InactivityWarningModal } from '../InactivityWarningModal';
 import { CookieConsentBanner } from '../ui/CookieConsentBanner';
+import { FinanceBotWidget } from '../FinanceBotWidget';
 import { AppToast } from './AppToast';
 import { CommandPalette } from './CommandPalette';
 
@@ -20,9 +22,6 @@ const CalculatorWidget = lazyWithRetry(() =>
 );
 const NotesWidget = lazyWithRetry(() =>
   import('../NotesWidget').then((m) => ({ default: m.NotesWidget }))
-);
-const FinanceBotWidget = lazyWithRetry(() =>
-  import('../FinanceBotWidget').then((m) => ({ default: m.FinanceBotWidget }))
 );
 
 interface AppGlobalModalsProps {
@@ -156,41 +155,43 @@ export function AppGlobalModals({
         </Suspense>
       )}
 
-      {!isBotOpen && (
-        <button
-          type="button"
-          onClick={onToggleBot}
-          aria-label="Abrir Assistente Financeiro"
-          title="Assistente Financeiro (Bot)"
-          className="fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-40 w-12 h-12 rounded-full bg-gradient-to-br from-[#144350] to-[#156773] hover:from-[#103843] hover:to-[#11555f] text-white shadow-lg shadow-[#144350]/35 border border-white/20 flex items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer print:hidden"
-        >
-          <Bot className="w-5.5 h-5.5" />
-        </button>
-      )}
+      {!isBotOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <button
+            type="button"
+            onClick={onToggleBot}
+            aria-label="Abrir Assistente Financeiro"
+            title="Assistente Financeiro (Bot)"
+            className="fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-60 h-12 px-3.5 sm:px-4 rounded-full bg-[#156773] bg-linear-to-br from-[#144350] to-[#156773] hover:from-[#103843] hover:to-[#11555f] text-white shadow-xl shadow-[#144350]/40 border border-white/25 flex items-center justify-center gap-2 transition-transform hover:scale-105 active:scale-95 cursor-pointer print:hidden"
+          >
+            <Bot className="w-5 h-5 shrink-0" />
+            <span className="hidden sm:inline text-xs font-semibold tracking-tight">Assistente</span>
+          </button>,
+          document.body
+        )}
 
       {isBotOpen && (
         <ErrorBoundary fallbackTitle="Erro no assistente financeiro">
-          <Suspense fallback={null}>
-            <FinanceBotWidget
-              isOpen={isBotOpen}
-              onClose={onCloseBot}
-              userName={user?.name}
-              transactions={transactions}
-              expenses={expenses}
-              incomes={incomes}
-              filteredExpenses={filteredExpenses}
-              filteredIncomes={filteredIncomes}
-              currentMonthIncome={currentMonthIncome}
-              currentMonthExpense={currentMonthExpense}
-              currentCashBalance={currentCashBalance}
-              dashboardBalanceWithCarryover={dashboardBalanceWithCarryover}
-              selectedMonth={selectedMonth}
-              selectedYear={selectedYear}
-              upcomingBills={upcomingBills}
-              upcomingIncomes={upcomingIncomes}
-              onSaveTransaction={onSaveTransaction}
-            />
-          </Suspense>
+          <FinanceBotWidget
+            isOpen={isBotOpen}
+            onClose={onCloseBot}
+            userName={user?.name}
+            transactions={transactions}
+            expenses={expenses}
+            incomes={incomes}
+            filteredExpenses={filteredExpenses}
+            filteredIncomes={filteredIncomes}
+            currentMonthIncome={currentMonthIncome}
+            currentMonthExpense={currentMonthExpense}
+            currentCashBalance={currentCashBalance}
+            dashboardBalanceWithCarryover={dashboardBalanceWithCarryover}
+            selectedMonth={selectedMonth}
+            selectedYear={selectedYear}
+            upcomingBills={upcomingBills}
+            upcomingIncomes={upcomingIncomes}
+            onSaveTransaction={onSaveTransaction}
+          />
         </ErrorBoundary>
       )}
 

@@ -218,7 +218,7 @@ export function Header({
               <button
                 type="button"
                 onClick={onToggleBot}
-                className="w-9 h-9 rounded-full flex items-center justify-center bg-white/12 hover:bg-white/22 border border-white/20 text-white/90 hover:text-white backdrop-blur-md transition-colors cursor-pointer shrink-0"
+                className="hidden sm:flex w-9 h-9 rounded-full items-center justify-center bg-white/12 hover:bg-white/22 border border-white/20 text-white/90 hover:text-white backdrop-blur-md transition-colors cursor-pointer shrink-0"
                 aria-label="Abrir Assistente Financeiro"
                 title="Assistente Financeiro (Bot)"
               >
