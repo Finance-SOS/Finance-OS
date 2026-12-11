@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { LogOut, SettingsIcon, User } from 'lucide-react';
+import { Bot, Calculator, LogOut, SettingsIcon, User } from 'lucide-react';
 import type { UserProfile } from '../../types';
 import type { SettingsTab } from '../Settings';
 import type { AppTab } from './headerUtils';
@@ -15,6 +15,8 @@ interface UserProfileMenuProps {
   userInitial: string;
   avatarSrc?: string | null;
   onNavigateToSettings?: (tab?: SettingsTab) => void;
+  onOpenCalculator?: () => void;
+  onOpenBot?: () => void;
   setCurrentTab: (tab: AppTab) => void;
   onLogout: () => void;
 }
@@ -29,6 +31,8 @@ export function UserProfileMenu({
   userInitial,
   avatarSrc,
   onNavigateToSettings,
+  onOpenCalculator,
+  onOpenBot,
   setCurrentTab,
   onLogout,
 }: UserProfileMenuProps) {
@@ -37,7 +41,7 @@ export function UserProfileMenu({
       <button
         type="button"
         onClick={onToggle}
-        className="w-9 h-9 sm:w-10 sm:h-10 rounded-full ring-2 ring-white/45 hover:ring-white/80 bg-white/20 text-white flex items-center justify-center text-xs font-bold overflow-hidden transition-all cursor-pointer shadow-sm"
+        className="w-8 h-8 sm:w-9.5 sm:h-9.5 rounded-full ring-2 ring-white/45 hover:ring-white/80 bg-white/20 text-white flex items-center justify-center text-xs font-bold overflow-hidden transition-all cursor-pointer shadow-sm"
         aria-label="Menu do Perfil"
         aria-expanded={isOpen}
         title={userDisplayName}
@@ -80,6 +84,32 @@ export function UserProfileMenu({
               <User className="w-3.5 h-3.5 text-zinc-400" />
               <span>Meu perfil</span>
             </button>
+            {onOpenBot && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenBot();
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/8 cursor-pointer transition-colors"
+              >
+                <Bot className="w-3.5 h-3.5 text-[#156773] dark:text-teal-400" />
+                <span>Assistente Financeiro</span>
+              </button>
+            )}
+            {onOpenCalculator && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenCalculator();
+                }}
+                className="w-full sm:hidden flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/8 cursor-pointer transition-colors"
+              >
+                <Calculator className="w-3.5 h-3.5 text-zinc-400" />
+                <span>Calculadora rápida</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {

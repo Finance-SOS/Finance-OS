@@ -66,7 +66,7 @@ export function HeaderHero({
               type="button"
               onClick={() => setCurrentTab('overview')}
               title="Caixa atual: receitas no vencimento até hoje menos faturas já pagas"
-              className="inline-flex xl:hidden items-center gap-1.5 px-3 py-1 rounded-full bg-white/16 hover:bg-white/24 border border-white/25 backdrop-blur-md text-[11px] transition-colors cursor-pointer"
+              className="inline-flex 2xl:hidden items-center gap-1.5 px-3 py-1 rounded-full bg-white/16 hover:bg-white/24 border border-white/25 backdrop-blur-md text-[11px] transition-colors cursor-pointer"
             >
               <Landmark
                 className={`w-3 h-3 shrink-0 ${

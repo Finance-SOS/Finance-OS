@@ -42,7 +42,7 @@ export function AlertsPopover({
       <button
         type="button"
         onClick={onToggle}
-        className={`w-9 h-9 rounded-full flex items-center justify-center border backdrop-blur-md transition-colors cursor-pointer relative shrink-0 ${
+        className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center border backdrop-blur-md transition-colors cursor-pointer relative shrink-0 ${
           isOpen
             ? 'bg-white text-[#144350] border-white'
             : 'bg-white/12 hover:bg-white/22 border-white/20 text-white/90 hover:text-white'
@@ -55,7 +55,7 @@ export function AlertsPopover({
             : 'Avisos de vencimentos'
         }
       >
-        <Bell className="w-4 h-4" />
+        <Bell className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
         {totalAlertsCount > 0 && (
           <span
             className={`absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full text-[9px] font-bold flex items-center justify-center shadow-xs ${

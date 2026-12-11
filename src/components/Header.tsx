@@ -4,7 +4,6 @@ import {
   EyeOff,
   StickyNote,
   Calculator,
-  Bot,
   Wallet,
   Landmark,
   Search,
@@ -161,22 +160,22 @@ export function Header({
   return (
     <header className="w-full relative z-30 print:hidden">
       {/* 1. TOP FLOATING NAVIGATION BAR (Velora Style) */}
-      <div className="w-full max-w-340 mx-auto px-4 sm:px-6 lg:px-8 pt-safe">
-        <div className="h-16 sm:h-18.5 flex items-center justify-between gap-3">
+      <div className="w-full max-w-340 mx-auto px-3 sm:px-6 lg:px-8 pt-safe">
+        <div className="h-15 sm:h-18 flex items-center justify-between gap-2 lg:gap-3">
           {/* Brand Identity */}
           <button
             type="button"
             onClick={() => setCurrentTab('overview')}
-            className="flex items-center gap-2.5 sm:gap-3 cursor-pointer text-left shrink-0 group"
+            className="flex items-center gap-2 sm:gap-2.5 cursor-pointer text-left shrink-0 group"
           >
-            <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white text-[#144350] flex items-center justify-center shadow-md shadow-black/10 group-hover:scale-105 transition-transform shrink-0">
-              <Wallet className="w-4.5 h-4.5 sm:w-5 sm:h-5 stroke-[2.2]" />
+            <span className="w-8 h-8 sm:w-9.5 sm:h-9.5 rounded-full bg-white text-[#144350] flex items-center justify-center shadow-md shadow-black/10 group-hover:scale-105 transition-transform shrink-0">
+              <Wallet className="w-4 h-4 sm:w-4.5 sm:h-4.5 stroke-[2.2]" />
             </span>
             <div className="leading-tight">
-              <span className="block text-[15px] sm:text-[17px] font-semibold tracking-tight text-white">
+              <span className="block text-[14px] sm:text-[16px] font-semibold tracking-tight text-white">
                 Finanças
               </span>
-              <span className="hidden sm:block text-[9.5px] font-semibold uppercase tracking-[0.2em] text-white/65">
+              <span className="hidden sm:block text-[9px] font-semibold uppercase tracking-[0.2em] text-white/65">
                 FINANCE OS
               </span>
             </div>
@@ -186,12 +185,12 @@ export function Header({
           <HeaderNavigation currentTab={currentTab} setCurrentTab={setCurrentTab} />
 
           {/* Right Utility Controls + Caixa Pill + Avatar Menu */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setCurrentTab('overview')}
               title="Caixa atual: receitas no vencimento até hoje menos faturas já pagas"
-              className="hidden xl:inline-flex items-center gap-2 pl-2 pr-3.5 h-9 rounded-full bg-white/14 hover:bg-white/22 border border-white/25 backdrop-blur-md transition-all cursor-pointer shrink-0"
+              className="hidden 2xl:inline-flex items-center gap-2 pl-2 pr-3.5 h-9 rounded-full bg-white/14 hover:bg-white/22 border border-white/25 backdrop-blur-md transition-all cursor-pointer shrink-0"
             >
               <span
                 className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 border ${
@@ -214,22 +213,10 @@ export function Header({
               </span>
             </button>
 
-            {onToggleBot && (
-              <button
-                type="button"
-                onClick={onToggleBot}
-                className="hidden sm:flex w-9 h-9 rounded-full items-center justify-center bg-white/12 hover:bg-white/22 border border-white/20 text-white/90 hover:text-white backdrop-blur-md transition-colors cursor-pointer shrink-0"
-                aria-label="Abrir Assistente Financeiro"
-                title="Assistente Financeiro (Bot)"
-              >
-                <Bot className="w-4 h-4" />
-              </button>
-            )}
-
             <button
               type="button"
               onClick={triggerCalculator}
-              className="w-9 h-9 rounded-full flex items-center justify-center bg-white/12 hover:bg-white/22 border border-white/20 text-white/90 hover:text-white backdrop-blur-md transition-colors cursor-pointer shrink-0"
+              className="hidden sm:flex w-9 h-9 rounded-full items-center justify-center bg-white/12 hover:bg-white/22 border border-white/20 text-white/90 hover:text-white backdrop-blur-md transition-colors cursor-pointer shrink-0"
               aria-label="Abrir Calculadora"
               title="Calculadora rápida"
             >
@@ -239,11 +226,11 @@ export function Header({
             <button
               type="button"
               onClick={triggerNotes}
-              className="w-9 h-9 rounded-full flex items-center justify-center bg-white/12 hover:bg-white/22 border border-white/20 text-white/90 hover:text-white backdrop-blur-md transition-colors cursor-pointer relative shrink-0"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center bg-white/12 hover:bg-white/22 border border-white/20 text-white/90 hover:text-white backdrop-blur-md transition-colors cursor-pointer relative shrink-0"
               aria-label="Abrir Bloco de Notas"
               title="Bloco de notas"
             >
-              <StickyNote className="w-4 h-4" />
+              <StickyNote className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               {notesCount !== undefined && notesCount > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-emerald-400 text-[#0b272e] text-[9px] font-bold flex items-center justify-center shadow-xs">
                   {notesCount > 9 ? '9+' : notesCount}
@@ -254,7 +241,7 @@ export function Header({
             <button
               type="button"
               onClick={() => updatePreferences({ privacyMode: !preferences.privacyMode })}
-              className={`w-9 h-9 rounded-full flex items-center justify-center border backdrop-blur-md transition-colors cursor-pointer shrink-0 ${
+              className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center border backdrop-blur-md transition-colors cursor-pointer shrink-0 ${
                 preferences.privacyMode
                   ? 'bg-rose-500/30 border-rose-300/50 text-white'
                   : 'bg-white/12 hover:bg-white/22 border-white/20 text-white/90 hover:text-white'
@@ -262,19 +249,23 @@ export function Header({
               aria-label="Alternar modo privacidade"
               title={preferences.privacyMode ? 'Mostrar valores' : 'Ocultar valores'}
             >
-              {preferences.privacyMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              {preferences.privacyMode ? (
+                <EyeOff className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              ) : (
+                <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              )}
             </button>
 
             {onOpenCommandPalette && (
               <button
                 type="button"
                 onClick={onOpenCommandPalette}
-                className="h-9 w-9 md:w-auto md:px-2.5 xl:px-3 rounded-full flex items-center justify-center gap-2 bg-white/12 hover:bg-white/22 border border-white/20 text-white/90 hover:text-white backdrop-blur-md transition-colors cursor-pointer shrink-0"
+                className="h-8 w-8 sm:h-9 sm:w-9 xl:w-auto xl:px-2.5 rounded-full flex items-center justify-center gap-1.5 bg-white/12 hover:bg-white/22 border border-white/20 text-white/90 hover:text-white backdrop-blur-md transition-colors cursor-pointer shrink-0"
                 aria-label="Abrir busca global (Ctrl+K)"
                 title="Busca rápida e comandos (Ctrl+K)"
               >
-                <Search className="w-4 h-4 shrink-0" />
-                <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded-md bg-white/15 border border-white/20 text-[10px] font-semibold font-mono leading-none text-white/90 whitespace-nowrap">
+                <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                <kbd className="hidden xl:inline-flex items-center px-1.5 py-0.5 rounded-md bg-white/15 border border-white/20 text-[10px] font-semibold font-mono leading-none text-white/90 whitespace-nowrap">
                   Ctrl K
                 </kbd>
               </button>
@@ -310,6 +301,8 @@ export function Header({
               userInitial={userInitial}
               avatarSrc={avatarSrc}
               onNavigateToSettings={onNavigateToSettings}
+              onOpenCalculator={triggerCalculator}
+              onOpenBot={onToggleBot}
               setCurrentTab={setCurrentTab}
               onLogout={onLogout}
             />
