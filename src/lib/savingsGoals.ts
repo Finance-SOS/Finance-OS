@@ -205,23 +205,33 @@ export function saveStoredSavingsGoals(goals: SavingsGoal[]): void {
   }
 }
 
-export async function fetchSavingsGoalsFromDatabase(): Promise<SavingsGoal[]> {
+export async function fetchSavingsGoalsFromDatabase(
+  options?: { throwOnError?: boolean }
+): Promise<SavingsGoal[]> {
   try {
     const token = localStorage.getItem('token');
-    if (!token) return getStoredSavingsGoals();
+    if (!token || token === 'local-offline-mode') return getStoredSavingsGoals();
 
     const response = await fetch('/api/savings-goals', {
       headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store',
     });
 
+    if (localStorage.getItem('token') !== token) return [];
+
     if (response.status === 401 || response.status === 403) {
       notifySessionExpired();
+      if (options?.throwOnError) throw new Error('Sessão expirada');
       return getStoredSavingsGoals();
     }
-    if (!response.ok) return getStoredSavingsGoals();
+    if (!response.ok) {
+      if (options?.throwOnError) throw new Error(`HTTP ${response.status}`);
+      return getStoredSavingsGoals();
+    }
 
     const data = await response.json();
+    if (localStorage.getItem('token') !== token) return [];
+
     if (Array.isArray(data)) {
       const mapped: SavingsGoal[] = data.map((d: Record<string, unknown>) => ({
         ...(d as unknown as SavingsGoal),
@@ -233,6 +243,7 @@ export async function fetchSavingsGoalsFromDatabase(): Promise<SavingsGoal[]> {
     }
     return getStoredSavingsGoals();
   } catch (error) {
+    if (options?.throwOnError) throw error;
     console.warn('Could not sync savings goals with database, using local cache', error);
     return getStoredSavingsGoals();
   }
@@ -243,7 +254,7 @@ export async function createSavingsGoalInDatabase(
 ): Promise<SavingsGoal | null> {
   try {
     const token = localStorage.getItem('token');
-    if (!token) return null;
+    if (!token || token === 'local-offline-mode') return null;
 
     const response = await fetch('/api/savings-goals', {
       method: 'POST',
@@ -253,6 +264,8 @@ export async function createSavingsGoalInDatabase(
       },
       body: JSON.stringify(goal),
     });
+
+    if (localStorage.getItem('token') !== token) return null;
 
     if (response.status === 401 || response.status === 403) {
       notifySessionExpired();
@@ -274,20 +287,25 @@ export async function createSavingsGoalInDatabase(
 
 export async function updateSavingsGoalInDatabase(
   id: string,
-  updates: Partial<SavingsGoal>
+  updates: Partial<SavingsGoal>,
+  options?: { keepalive?: boolean }
 ): Promise<SavingsGoal | null> {
   try {
     const token = localStorage.getItem('token');
-    if (!token) return null;
+    if (!token || token === 'local-offline-mode') return null;
 
+    const body = JSON.stringify(updates);
     const response = await fetch(`/api/savings-goals/${encodeURIComponent(id)}`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify(updates),
+      body,
+      keepalive: Boolean(options?.keepalive && body.length < 60_000),
     });
+
+    if (localStorage.getItem('token') !== token) return null;
 
     if (response.status === 401 || response.status === 403) {
       notifySessionExpired();
@@ -310,12 +328,14 @@ export async function updateSavingsGoalInDatabase(
 export async function deleteSavingsGoalFromDatabase(id: string): Promise<boolean> {
   try {
     const token = localStorage.getItem('token');
-    if (!token) return true;
+    if (!token || token === 'local-offline-mode') return true;
 
     const response = await fetch(`/api/savings-goals/${encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },
     });
+
+    if (localStorage.getItem('token') !== token) return false;
 
     if (response.status === 401 || response.status === 403) {
       notifySessionExpired();

@@ -3,7 +3,6 @@ import {
   getQueryParam,
   handleOptionsPreflight,
   requireAuthenticatedSession,
-  safeDecodeURIComponent,
   sendInternalError,
   type VercelLikeRequest,
   type VercelLikeResponse,
@@ -42,7 +41,7 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
     }
 
     if (method === 'DELETE') {
-      const categoryId = safeDecodeURIComponent(getQueryParam(req, 'categoryId'));
+      const categoryId = getQueryParam(req, 'categoryId');
       const result = await deleteCategoryService(userPayload.userId, categoryId);
       return res.status(result.status).json(result.body);
     }

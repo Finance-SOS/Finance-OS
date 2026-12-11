@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { stripMongoOperators } from '../db.js';
 import { encryptField, decryptField, parseEncryptionKey } from '../crypto.js';
 import { maskEmail, redactSensitive } from '../logger.js';
@@ -8,6 +8,8 @@ import { isStrictObjectId, validatePasswordStrength } from '../validators.js';
 import { hashResetCode, verifyResetCode, signAuthToken, authenticateToken, getJwtSecret } from '../auth.js';
 import { checkServerlessRateLimit, getClientIp, isOriginAllowedForServerless } from '../http.js';
 import { registerService } from '../services/auth.js';
+import { syncBudgetsService, syncCategoriesService, syncAccountsService } from '../services/settings.js';
+import { BudgetModel, CategoryModel, AccountModel } from '../models.js';
 import type { IncomingMessage } from 'http';
 
 describe('Security controls (Items 1-10 & 32-36)', () => {
@@ -186,6 +188,56 @@ describe('Security controls (Items 1-10 & 32-36)', () => {
         name: 'Novo Usuário',
       });
       expect(res.status).toBe(400);
+    });
+
+    it('rejects empty {} body in syncBudgetsService so malformed JSON never wipes budgets', async () => {
+      const deleteSpy = vi.spyOn(BudgetModel, 'deleteMany');
+      try {
+        const res = await syncBudgetsService('507f1f77bcf86cd799439011', {});
+        expect(res.status).toBe(400);
+        expect(deleteSpy).not.toHaveBeenCalled();
+      } finally {
+        deleteSpy.mockRestore();
+      }
+    });
+
+    it('prioritizes categoryId/accountId over Mongo id in syncCategoriesService and syncAccountsService', async () => {
+      const catBulk = vi.spyOn(CategoryModel, 'bulkWrite').mockResolvedValue({ upsertedCount: 0, modifiedCount: 1 } as never);
+      const catDelete = vi.spyOn(CategoryModel, 'deleteMany').mockResolvedValue({ deletedCount: 0 } as never);
+      const catCount = vi.spyOn(CategoryModel, 'countDocuments').mockResolvedValue(1 as never);
+      const accBulk = vi.spyOn(AccountModel, 'bulkWrite').mockResolvedValue({ upsertedCount: 0, modifiedCount: 1 } as never);
+      const accDelete = vi.spyOn(AccountModel, 'deleteMany').mockResolvedValue({ deletedCount: 0 } as never);
+      const accCount = vi.spyOn(AccountModel, 'countDocuments').mockResolvedValue(1 as never);
+      try {
+        const catRes = await syncCategoriesService('507f1f77bcf86cd799439011', {
+          categories: [
+            { id: '507f1f77bcf86cd799439099', categoryId: 'alimentacao', label: 'Alimentação', color: '#f97316' },
+          ],
+        });
+        expect(catRes.status).toBe(200);
+        expect(catDelete).toHaveBeenCalledWith({
+          userId: '507f1f77bcf86cd799439011',
+          categoryId: { $nin: ['alimentacao'] },
+        });
+
+        const accRes = await syncAccountsService('507f1f77bcf86cd799439011', {
+          accounts: [
+            { id: '507f1f77bcf86cd799439088', accountId: 'pix', label: 'Pix', color: '#14b8a6' },
+          ],
+        });
+        expect(accRes.status).toBe(200);
+        expect(accDelete).toHaveBeenCalledWith({
+          userId: '507f1f77bcf86cd799439011',
+          accountId: { $nin: ['pix'] },
+        });
+      } finally {
+        catBulk.mockRestore();
+        catDelete.mockRestore();
+        catCount.mockRestore();
+        accBulk.mockRestore();
+        accDelete.mockRestore();
+        accCount.mockRestore();
+      }
     });
   });
 });

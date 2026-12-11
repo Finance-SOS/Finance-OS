@@ -48,7 +48,10 @@ export function saveStoredFolders(folders: string[]): void {
   window.dispatchEvent(new CustomEvent('folders-updated', { detail: clean }));
 }
 
-export async function syncFoldersFromDatabase(token?: string): Promise<string[]> {
+export async function syncFoldersFromDatabase(
+  token?: string,
+  options?: { throwOnError?: boolean }
+): Promise<string[]> {
   if (typeof window === 'undefined') return [];
   const authToken = token || localStorage.getItem('token');
   if (!authToken || authToken === 'local-offline-mode') return getStoredFolders();
@@ -58,12 +61,18 @@ export async function syncFoldersFromDatabase(token?: string): Promise<string[]>
       headers: { Authorization: `Bearer ${authToken}` },
       cache: 'no-store',
     });
+    if (localStorage.getItem('token') !== authToken) return [];
     if (res.status === 401 || res.status === 403) {
       notifySessionExpired();
+      if (options?.throwOnError) throw new Error('Sessão expirada');
       return getStoredFolders();
     }
-    if (!res.ok) return getStoredFolders();
+    if (!res.ok) {
+      if (options?.throwOnError) throw new Error(`HTTP ${res.status}`);
+      return getStoredFolders();
+    }
     const data = await res.json();
+    if (localStorage.getItem('token') !== authToken) return [];
     if (Array.isArray(data)) {
       const names = data
         .map((f: unknown) =>
@@ -73,8 +82,8 @@ export async function syncFoldersFromDatabase(token?: string): Promise<string[]>
       saveStoredFolders(names);
       return names;
     }
-  } catch {
-    // ignore
+  } catch (error) {
+    if (options?.throwOnError) throw error;
   }
   return getStoredFolders();
 }
@@ -133,6 +142,7 @@ export async function renameFolderOnServer(oldName: string, newName: string): Pr
       },
       body: JSON.stringify({ oldName: cleanOld, newName: cleanNew }),
     });
+    if (localStorage.getItem('token') !== token) return false;
     if (res.status === 401 || res.status === 403) {
       notifySessionExpired();
       return false;
@@ -165,6 +175,7 @@ export async function deleteFolderOnServer(name: string): Promise<boolean> {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },
     });
+    if (localStorage.getItem('token') !== token) return false;
     if (res.status === 401 || res.status === 403) {
       notifySessionExpired();
       return false;

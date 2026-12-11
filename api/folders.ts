@@ -3,7 +3,6 @@ import {
   getQueryParam,
   handleOptionsPreflight,
   requireAuthenticatedSession,
-  safeDecodeURIComponent,
   sendInternalError,
   type VercelLikeRequest,
   type VercelLikeResponse,
@@ -37,7 +36,7 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
       return res.status(result.status).json(result.body);
     }
     if (method === 'DELETE') {
-      const name = safeDecodeURIComponent(getQueryParam(req, 'name'));
+      const name = getQueryParam(req, 'name');
       const result = await deleteFolderService(userPayload.userId, name);
       return res.status(result.status).json(result.body);
     }

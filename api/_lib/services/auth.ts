@@ -44,6 +44,35 @@ const LOGIN_LOCKOUT_MS = 15 * 60 * 1000;
 // Hash bcrypt válido (cost 12) usado para igualar o tempo de resposta quando o e-mail não existe (anti-timing enumeration)
 const DUMMY_BCRYPT_HASH = '$2b$12$C6UzMDM.H6dfI/f/IKcEeO7H4I3uU8f9lP5dO2Z1B6H2x7v8c9K1q';
 
+/**
+ * Incrementa atomicamente `failedLoginAttempts` no MongoDB e aplica lockout quando o limite é atingido.
+ * Evita bypass por requisições paralelas (read-modify-write).
+ */
+async function recordFailedPasswordAttempt(userId: string): Promise<{ attempts: number; shouldLock: boolean }> {
+  const updated = await UserModel.findByIdAndUpdate(
+    userId,
+    { $inc: { failedLoginAttempts: 1 } },
+    { returnDocument: 'after' }
+  ).select('+failedLoginAttempts +lockUntil');
+
+  const attempts = updated?.failedLoginAttempts ?? 1;
+  const shouldLock = attempts >= MAX_FAILED_LOGIN_ATTEMPTS;
+
+  if (shouldLock) {
+    await UserModel.updateOne(
+      { _id: userId },
+      {
+        $set: {
+          failedLoginAttempts: 0,
+          lockUntil: new Date(Date.now() + LOGIN_LOCKOUT_MS),
+        },
+      }
+    );
+  }
+
+  return { attempts, shouldLock };
+}
+
 // ============================================================
 // AUTH SERVICES
 // ============================================================
@@ -189,11 +218,7 @@ export async function loginService(body: Record<string, unknown>): Promise<Servi
 
   const isMatch = await bcrypt.compare(rawPassword, user.password);
   if (!isMatch) {
-    const nextAttempts = (user.failedLoginAttempts ?? 0) + 1;
-    const shouldLock = nextAttempts >= MAX_FAILED_LOGIN_ATTEMPTS;
-    user.failedLoginAttempts = shouldLock ? 0 : nextAttempts;
-    user.lockUntil = shouldLock ? new Date(Date.now() + LOGIN_LOCKOUT_MS) : undefined;
-    await user.save();
+    const { attempts: nextAttempts, shouldLock } = await recordFailedPasswordAttempt(user._id.toString());
 
     safeLogSecurityEvent(shouldLock ? 'auth.account_locked' : 'auth.login_failed', {
       userId: user._id.toString(),
@@ -340,11 +365,7 @@ export async function changePasswordService(
 
   const isMatch = await bcrypt.compare(currentPassword, user.password);
   if (!isMatch) {
-    const nextAttempts = (user.failedLoginAttempts ?? 0) + 1;
-    const shouldLock = nextAttempts >= MAX_FAILED_LOGIN_ATTEMPTS;
-    user.failedLoginAttempts = shouldLock ? 0 : nextAttempts;
-    user.lockUntil = shouldLock ? new Date(Date.now() + LOGIN_LOCKOUT_MS) : undefined;
-    await user.save();
+    const { attempts: nextAttempts, shouldLock } = await recordFailedPasswordAttempt(user._id.toString());
 
     safeLogSecurityEvent(shouldLock ? 'auth.account_locked' : 'auth.login_failed', {
       userId: user._id.toString(),
@@ -447,11 +468,7 @@ export async function deleteUserAccountService(
 
   const isMatch = await bcrypt.compare(password, user.password);
   if (!isMatch) {
-    const nextAttempts = (user.failedLoginAttempts ?? 0) + 1;
-    const shouldLock = nextAttempts >= MAX_FAILED_LOGIN_ATTEMPTS;
-    user.failedLoginAttempts = shouldLock ? 0 : nextAttempts;
-    user.lockUntil = shouldLock ? new Date(Date.now() + LOGIN_LOCKOUT_MS) : undefined;
-    await user.save();
+    const { attempts: nextAttempts, shouldLock } = await recordFailedPasswordAttempt(user._id.toString());
 
     safeLogSecurityEvent(shouldLock ? 'auth.account_locked' : 'auth.login_failed', {
       userId: user._id.toString(),
@@ -640,35 +657,57 @@ export async function resetPasswordService(body: Record<string, unknown>): Promi
   }
 
   if (!verifyResetCode(code, user.resetCode, user._id.toString())) {
-    const nextAttempts = attempts + 1;
+    const incremented = await UserModel.findByIdAndUpdate(
+      user._id,
+      { $inc: { resetCodeAttempts: 1 } },
+      { returnDocument: 'after' }
+    ).select('+resetCodeAttempts');
+    const nextAttempts = incremented?.resetCodeAttempts ?? attempts + 1;
     if (nextAttempts >= MAX_RESET_CODE_ATTEMPTS) {
-      user.resetCode = undefined;
-      user.resetCodeExpires = undefined;
-      user.resetCodeAttempts = 0;
-    } else {
-      user.resetCodeAttempts = nextAttempts;
+      await UserModel.updateOne(
+        { _id: user._id },
+        { $unset: { resetCode: 1, resetCodeExpires: 1 }, $set: { resetCodeAttempts: 0 } }
+      );
     }
-    await user.save();
     return invalidCodeResponse;
   }
 
-  // Revoga todos os JWTs emitidos anteriormente incrementando tokenVersion e limpa lockout de login
-  user.password = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
-  user.tokenVersion = (user.tokenVersion ?? 0) + 1;
-  user.resetCode = undefined;
-  user.resetCodeExpires = undefined;
-  user.resetCodeAttempts = 0;
-  user.failedLoginAttempts = 0;
-  user.lockUntil = undefined;
-  await user.save();
+  // Consome o código atomicamente para impedir corrida/replay paralelo e revoga JWTs anteriores
+  const hashedPassword = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+  const consumedUser = await UserModel.findOneAndUpdate(
+    {
+      _id: user._id,
+      resetCode: user.resetCode,
+      resetCodeExpires: { $gt: new Date() },
+      resetCodeAttempts: { $lt: MAX_RESET_CODE_ATTEMPTS },
+    },
+    {
+      $set: {
+        password: hashedPassword,
+        resetCodeAttempts: 0,
+        failedLoginAttempts: 0,
+      },
+      $unset: {
+        resetCode: 1,
+        resetCodeExpires: 1,
+        lockUntil: 1,
+      },
+      $inc: { tokenVersion: 1 },
+    },
+    { returnDocument: 'after' }
+  ).select('+tokenVersion');
+
+  if (!consumedUser) {
+    return invalidCodeResponse;
+  }
 
   safeLogSecurityEvent('auth.password_reset', {
-    userId: user._id.toString(),
+    userId: consumedUser._id.toString(),
     email: maskEmail(email),
   });
 
   const token = signAuthToken(
-    { userId: user._id.toString(), email: user.email, tokenVersion: user.tokenVersion },
+    { userId: consumedUser._id.toString(), email: consumedUser.email, tokenVersion: consumedUser.tokenVersion ?? 1 },
     '7d'
   );
   return {
@@ -676,7 +715,7 @@ export async function resetPasswordService(body: Record<string, unknown>): Promi
     body: {
       message: 'Senha redefinida com sucesso!',
       token,
-      user: user.toJSON(),
+      user: consumedUser.toJSON(),
     },
   };
 }

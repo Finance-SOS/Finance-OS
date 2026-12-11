@@ -139,13 +139,6 @@ export async function importBackupData(jsonString: string): Promise<boolean> {
       });
     }
 
-    if (expenseList.length > 0) {
-      localStorage.setItem(getUserStorageKey('cached_transactions'), JSON.stringify(expenseList));
-    }
-    if (incomeList.length > 0) {
-      localStorage.setItem(getUserStorageKey('cached_incomes'), JSON.stringify(incomeList));
-    }
-
     if (isAuthenticated && token && (expenseList.length > 0 || incomeList.length > 0)) {
       const [expOk, incOk] = await Promise.all([
         expenseList.length > 0
@@ -158,6 +151,15 @@ export async function importBackupData(jsonString: string): Promise<boolean> {
       if (!expOk || !incOk) {
         return false;
       }
+    }
+
+    if (expenseList.length > 0) {
+      localStorage.setItem(getUserStorageKey('cached_transactions'), JSON.stringify(expenseList));
+    }
+    if (incomeList.length > 0) {
+      localStorage.setItem(getUserStorageKey('cached_incomes'), JSON.stringify(incomeList));
+    }
+    if (isAuthenticated && token && (expenseList.length > 0 || incomeList.length > 0)) {
       window.dispatchEvent(new Event('transactions-imported'));
     }
 

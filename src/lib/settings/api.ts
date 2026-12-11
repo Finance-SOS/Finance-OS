@@ -133,6 +133,7 @@ export async function fetchCategoriesFromDatabase(token?: string | null): Promis
 
     if (!res.ok) return null;
     const data = await res.json();
+    if (typeof window !== 'undefined' && localStorage.getItem('token') !== authToken) return null;
     if (!Array.isArray(data) || data.length === 0) return null;
 
     if (isSettingDirty('categories')) {
@@ -246,6 +247,7 @@ export async function fetchAccountsFromDatabase(token?: string | null): Promise<
 
     if (!res.ok) return null;
     const data = await res.json();
+    if (typeof window !== 'undefined' && localStorage.getItem('token') !== authToken) return null;
     if (!Array.isArray(data) || data.length === 0) return null;
 
     if (isSettingDirty('accounts')) {
@@ -355,6 +357,7 @@ export async function fetchBudgetsFromDatabase(token?: string | null): Promise<R
 
     if (!res.ok) return null;
     const data = await res.json();
+    if (typeof window !== 'undefined' && localStorage.getItem('token') !== authToken) return null;
 
     if (isSettingDirty('budgets')) {
       const localBudgets = getBudgets();
@@ -451,6 +454,7 @@ export async function fetchPreferencesFromDatabase(token?: string | null): Promi
 
     if (!res.ok) return null;
     const data = await res.json();
+    if (typeof window !== 'undefined' && localStorage.getItem('token') !== authToken) return null;
     if (!data || Object.keys(data).length === 0) return null;
 
     if (isSettingDirty('preferences')) {

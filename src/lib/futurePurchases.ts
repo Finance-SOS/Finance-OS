@@ -72,33 +72,48 @@ export function saveStoredFuturePurchases(items: FuturePurchase[]): void {
   }
 }
 
-export async function fetchFuturePurchasesFromDatabase(): Promise<FuturePurchase[]> {
+function normalizeFuturePurchase(raw: Record<string, unknown>): FuturePurchase {
+  return {
+    ...(raw as unknown as FuturePurchase),
+    id: String(raw.id || raw._id || ''),
+  };
+}
+
+export async function fetchFuturePurchasesFromDatabase(
+  options?: { throwOnError?: boolean }
+): Promise<FuturePurchase[]> {
   try {
     const token = localStorage.getItem('token');
-    if (!token) return getStoredFuturePurchases();
+    if (!token || token === 'local-offline-mode') return getStoredFuturePurchases();
 
     const response = await fetch('/api/future-purchases', {
       headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store',
     });
 
+    if (localStorage.getItem('token') !== token) return [];
+
     if (response.status === 401 || response.status === 403) {
       notifySessionExpired();
+      if (options?.throwOnError) throw new Error('Sessão expirada');
       return getStoredFuturePurchases();
     }
-    if (!response.ok) return getStoredFuturePurchases();
+    if (!response.ok) {
+      if (options?.throwOnError) throw new Error(`HTTP ${response.status}`);
+      return getStoredFuturePurchases();
+    }
 
     const data = await response.json();
+    if (localStorage.getItem('token') !== token) return [];
+
     if (Array.isArray(data)) {
-      const mapped: FuturePurchase[] = data.map((d: Record<string, unknown>) => ({
-        ...(d as unknown as FuturePurchase),
-        id: String(d.id || d._id || ''),
-      }));
+      const mapped: FuturePurchase[] = data.map((d: Record<string, unknown>) => normalizeFuturePurchase(d));
       saveStoredFuturePurchases(mapped);
       return mapped;
     }
     return getStoredFuturePurchases();
   } catch (error) {
+    if (options?.throwOnError) throw error;
     console.warn('Could not sync future purchases with database, using local cache', error);
     return getStoredFuturePurchases();
   }
@@ -109,7 +124,7 @@ export async function createFuturePurchaseInDatabase(
 ): Promise<FuturePurchase | null> {
   try {
     const token = localStorage.getItem('token');
-    if (!token) return null;
+    if (!token || token === 'local-offline-mode') return null;
 
     const response = await fetch('/api/future-purchases', {
       method: 'POST',
@@ -120,11 +135,16 @@ export async function createFuturePurchaseInDatabase(
       body: JSON.stringify(item),
     });
 
+    if (localStorage.getItem('token') !== token) return null;
+
     if (response.status === 401 || response.status === 403) {
       notifySessionExpired();
       return null;
     }
-    if (response.ok) return await response.json();
+    if (response.ok) {
+      const data = (await response.json()) as Record<string, unknown>;
+      return normalizeFuturePurchase(data);
+    }
     return null;
   } catch (error) {
     console.error('Failed to create future purchase in database', error);
@@ -138,7 +158,7 @@ export async function updateFuturePurchaseInDatabase(
 ): Promise<FuturePurchase | null> {
   try {
     const token = localStorage.getItem('token');
-    if (!token) return null;
+    if (!token || token === 'local-offline-mode') return null;
 
     const response = await fetch(`/api/future-purchases/${encodeURIComponent(id)}`, {
       method: 'PUT',
@@ -149,11 +169,16 @@ export async function updateFuturePurchaseInDatabase(
       body: JSON.stringify(updates),
     });
 
+    if (localStorage.getItem('token') !== token) return null;
+
     if (response.status === 401 || response.status === 403) {
       notifySessionExpired();
       return null;
     }
-    if (response.ok) return await response.json();
+    if (response.ok) {
+      const data = (await response.json()) as Record<string, unknown>;
+      return normalizeFuturePurchase(data);
+    }
     return null;
   } catch (error) {
     console.error('Failed to update future purchase in database', error);
@@ -164,12 +189,14 @@ export async function updateFuturePurchaseInDatabase(
 export async function deleteFuturePurchaseFromDatabase(id: string): Promise<boolean> {
   try {
     const token = localStorage.getItem('token');
-    if (!token) return true;
+    if (!token || token === 'local-offline-mode') return true;
 
     const response = await fetch(`/api/future-purchases/${encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },
     });
+
+    if (localStorage.getItem('token') !== token) return false;
 
     if (response.status === 401 || response.status === 403) {
       notifySessionExpired();
@@ -288,6 +315,7 @@ export function buildMonthlyForecast({
       if (parts.length < 2) return;
       const itemYear = parseInt(parts[0], 10);
       const itemMonth = parseInt(parts[1], 10) - 1;
+      if (Number.isNaN(itemYear) || Number.isNaN(itemMonth) || itemMonth < 0 || itemMonth > 11) return;
       const totalInst = Math.max(1, Number(item.installments) || 1);
       const monthlyImpact = roundCurrency(item.amount / totalInst);
 

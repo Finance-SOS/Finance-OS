@@ -45,7 +45,7 @@ export interface UseSettingsControllerParams {
 
 export function useSettingsController({
   transactions = [],
-  filteredTransactions = [],
+  filteredTransactions,
   onLogout,
   propCurrentUser,
   onUpdateUser,
@@ -217,7 +217,7 @@ export function useSettingsController({
     const totals: Record<string, number> = {};
 
     let txsToUse = filteredTransactions;
-    if (!txsToUse || txsToUse.length === 0) {
+    if (txsToUse === undefined) {
       const now = new Date();
       const start = new Date(now.getFullYear(), now.getMonth(), 1);
       const end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);

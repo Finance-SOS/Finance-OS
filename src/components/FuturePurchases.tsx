@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { FuturePurchase, PurchasePriority, PurchaseStatus, Transaction } from '../types';
 import {
   getStoredFuturePurchases,
@@ -43,6 +43,11 @@ export function FuturePurchases({
   const { categories, accounts } = useSettings();
 
   const [items, setItems] = useState<FuturePurchase[]>(() => getStoredFuturePurchases());
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+  const idMapRef = useRef<Record<string, string>>({});
+  const pendingUpdatesRef = useRef<Record<string, Partial<FuturePurchase>>>({});
+  const pendingDeletesRef = useRef<Set<string>>(new Set());
   const [confirmDeleteItem, setConfirmDeleteItem] = useState<FuturePurchase | null>(null);
 
   const baseIncomeStorageKey = useMemo(() => getUserScopedStorageKey('future_purchases_base_income'), []);
@@ -201,9 +206,16 @@ export function FuturePurchases({
     setIsFormOpen(true);
   };
 
+  const commitItems = (nextList: FuturePurchase[]) => {
+    itemsRef.current = nextList;
+    setItems(nextList);
+    saveStoredFuturePurchases(nextList);
+  };
+
   const handleSaveItem = async (formData: FuturePurchaseFormData) => {
     if (formData.editingId) {
       const targetEditId = formData.editingId;
+      const resolvedId = idMapRef.current[targetEditId] || targetEditId;
       const updates: Partial<FuturePurchase> = {
         title: formData.title,
         amount: formData.amount,
@@ -217,20 +229,27 @@ export function FuturePurchases({
         link: formData.link,
       };
 
-      setItems((prev) => {
-        const nextList = prev.map((it) => (it.id === targetEditId ? { ...it, ...updates } : it));
-        saveStoredFuturePurchases(nextList);
-        return nextList;
-      });
+      const nextList = itemsRef.current.map((it) =>
+        it.id === targetEditId || it.id === resolvedId ? { ...it, ...updates } : it
+      );
+      commitItems(nextList);
       setIsFormOpen(false);
 
-      const dbUpdated = await updateFuturePurchaseInDatabase(targetEditId, updates);
+      if (resolvedId.startsWith('fp_')) {
+        pendingUpdatesRef.current[resolvedId] = {
+          ...(pendingUpdatesRef.current[resolvedId] || {}),
+          ...updates,
+        };
+        showToast('Compra planejada atualizada!', 'success');
+        return;
+      }
+
+      const dbUpdated = await updateFuturePurchaseInDatabase(resolvedId, updates);
       if (dbUpdated) {
-        setItems((prev) => {
-          const synced = prev.map((it) => (it.id === targetEditId ? { ...it, ...dbUpdated } : it));
-          saveStoredFuturePurchases(synced);
-          return synced;
-        });
+        const synced = itemsRef.current.map((it) =>
+          it.id === resolvedId || it.id === targetEditId ? { ...it, ...dbUpdated } : it
+        );
+        commitItems(synced);
         showToast('Compra planejada atualizada!', 'success');
       } else {
         showToast('Atualizado localmente, mas falhou ao sincronizar com o servidor.', 'error');
@@ -253,20 +272,30 @@ export function FuturePurchases({
         createdAt: new Date().toISOString(),
       };
 
-      setItems((prev) => {
-        const nextList = [newItem, ...prev];
-        saveStoredFuturePurchases(nextList);
-        return nextList;
-      });
+      commitItems([newItem, ...itemsRef.current]);
       setIsFormOpen(false);
 
       const savedDb = await createFuturePurchaseInDatabase(newItem);
-      if (savedDb) {
-        setItems((prev) => {
-          const replaced = prev.map((it) => (it.id === tempId ? savedDb : it));
-          saveStoredFuturePurchases(replaced);
-          return replaced;
-        });
+      if (savedDb && savedDb.id) {
+        // Se o item foi excluído localmente enquanto o POST estava em voo, remove no servidor
+        if (pendingDeletesRef.current.has(tempId)) {
+          pendingDeletesRef.current.delete(tempId);
+          delete pendingUpdatesRef.current[tempId];
+          void deleteFuturePurchaseFromDatabase(savedDb.id);
+          return;
+        }
+
+        idMapRef.current[tempId] = savedDb.id;
+        const queued = pendingUpdatesRef.current[tempId];
+        let finalItem = savedDb;
+        if (queued) {
+          delete pendingUpdatesRef.current[tempId];
+          const synced = await updateFuturePurchaseInDatabase(savedDb.id, queued);
+          finalItem = synced ? synced : { ...savedDb, ...queued };
+        }
+
+        const replaced = itemsRef.current.map((it) => (it.id === tempId ? finalItem : it));
+        commitItems(replaced);
         showToast('Compra futura adicionada ao planejamento!', 'success');
       } else {
         showToast('Salvo localmente, mas falhou ao sincronizar com o servidor.', 'error');
@@ -274,14 +303,25 @@ export function FuturePurchases({
     }
   };
 
+  const applyItemUpdate = async (item: FuturePurchase, updates: Partial<FuturePurchase>) => {
+    const resolvedId = idMapRef.current[item.id] || item.id;
+    const nextList = itemsRef.current.map((it) =>
+      it.id === item.id || it.id === resolvedId ? { ...it, ...updates } : it
+    );
+    commitItems(nextList);
+
+    if (resolvedId.startsWith('fp_')) {
+      pendingUpdatesRef.current[resolvedId] = {
+        ...(pendingUpdatesRef.current[resolvedId] || {}),
+        ...updates,
+      };
+      return;
+    }
+    await updateFuturePurchaseInDatabase(resolvedId, updates);
+  };
+
   const handleToggleSimulation = async (item: FuturePurchase) => {
-    const nextVal = !item.includeInSimulation;
-    setItems((prev) => {
-      const nextList = prev.map((it) => (it.id === item.id ? { ...it, includeInSimulation: nextVal } : it));
-      saveStoredFuturePurchases(nextList);
-      return nextList;
-    });
-    await updateFuturePurchaseInDatabase(item.id, { includeInSimulation: nextVal });
+    await applyItemUpdate(item, { includeInSimulation: !item.includeInSimulation });
   };
 
   const handlePostponeOneMonth = async (item: FuturePurchase) => {
@@ -291,36 +331,31 @@ export function FuturePurchases({
     const nextDateObj = new Date(y, m, Math.min(d, 28));
     const nextDateStr = getLocalISODate(nextDateObj);
 
-    setItems((prev) => {
-      const nextList = prev.map((it) => (it.id === item.id ? { ...it, targetDate: nextDateStr } : it));
-      saveStoredFuturePurchases(nextList);
-      return nextList;
-    });
-    await updateFuturePurchaseInDatabase(item.id, { targetDate: nextDateStr });
+    await applyItemUpdate(item, { targetDate: nextDateStr });
     showToast(`"${item.title}" adiada em +1 mês (${nextDateStr.split('-').reverse().join('/')}).`, 'success');
   };
 
   const handleChangeStatus = async (item: FuturePurchase, status: PurchaseStatus) => {
-    const updates: Partial<FuturePurchase> = {
+    await applyItemUpdate(item, {
       status,
       includeInSimulation: status === 'planned',
-    };
-    setItems((prev) => {
-      const nextList = prev.map((it) => (it.id === item.id ? { ...it, ...updates } : it));
-      saveStoredFuturePurchases(nextList);
-      return nextList;
     });
-    await updateFuturePurchaseInDatabase(item.id, updates);
   };
 
   const handleDelete = async (id: string) => {
     setConfirmDeleteItem(null);
-    setItems((prev) => {
-      const nextList = prev.filter((it) => it.id !== id);
-      saveStoredFuturePurchases(nextList);
-      return nextList;
-    });
-    const ok = await deleteFuturePurchaseFromDatabase(id);
+    const resolvedId = idMapRef.current[id] || id;
+    const nextList = itemsRef.current.filter((it) => it.id !== id && it.id !== resolvedId);
+    commitItems(nextList);
+
+    if (resolvedId.startsWith('fp_')) {
+      delete pendingUpdatesRef.current[resolvedId];
+      pendingDeletesRef.current.add(resolvedId);
+      showToast('Compra planejada removida.', 'success');
+      return;
+    }
+
+    const ok = await deleteFuturePurchaseFromDatabase(resolvedId);
     if (ok) {
       showToast('Compra planejada removida.', 'success');
     } else {

@@ -171,7 +171,7 @@ export async function sendPasswordResetEmail(toEmail: string, resetCode: string)
     };
   }
 
-  const isGmail = host.toLowerCase().includes('gmail') || user.toLowerCase().endsWith('@gmail.com');
+  const isGmail = host.toLowerCase().includes('gmail');
   const defaultFrom = `"Finanças Pro" <${user}>`;
   const from = process.env.SMTP_FROM?.trim() || defaultFrom;
 

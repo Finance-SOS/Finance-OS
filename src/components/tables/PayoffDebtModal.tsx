@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BadgeCheck,
@@ -31,15 +31,19 @@ export const PayoffDebtModal: React.FC<PayoffDebtModalProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const currencySymbol = getCurrencySymbol();
+  const activeSeriesId = summary?.seriesId ?? null;
+  const summaryRef = useRef(summary);
+  summaryRef.current = summary;
 
   useEffect(() => {
-    if (!summary) return;
+    const current = summaryRef.current;
+    if (!activeSeriesId || !current) return;
     setMode('single');
     setPayoffDate(getLocalISODate());
-    setPayoffAmount(summary.remainingAmount.toFixed(2));
+    setPayoffAmount(current.remainingAmount.toFixed(2));
     setErrorMsg(null);
     setIsSubmitting(false);
-  }, [summary]);
+  }, [activeSeriesId]);
 
   useEffect(() => {
     if (!summary) return;

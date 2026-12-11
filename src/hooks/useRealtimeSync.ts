@@ -55,6 +55,7 @@ export function useRealtimeSync({
 
   const lastVersionsRef = useRef<SyncVersions | null>(null);
   const syncInFlightRef = useRef(false);
+  const syncGenerationRef = useRef(0);
   const lastCheckAtRef = useRef(0);
   const backoffUntilRef = useRef(0);
 
@@ -68,6 +69,13 @@ export function useRealtimeSync({
       if (!options.force && now < backoffUntilRef.current) return;
       if (!options.force && now - lastCheckAtRef.current < MIN_CHECK_GAP_MS) return;
 
+      const generation = syncGenerationRef.current;
+      const isStaleSession = () =>
+        syncGenerationRef.current !== generation ||
+        (typeof window !== 'undefined' && localStorage.getItem('token') !== token);
+
+      if (isStaleSession()) return;
+
       syncInFlightRef.current = true;
       lastCheckAtRef.current = now;
 
@@ -75,16 +83,20 @@ export function useRealtimeSync({
         // Garante que alterações locais pendentes sejam enviadas antes de comparar versões
         if (hasDirtySettings()) {
           await flushPendingSettingsSync(token);
+          if (isStaleSession()) return;
         }
 
         if (getOfflineQueueCount() > 0) {
           const flushResult = await flushOfflineQueue(token);
+          if (isStaleSession()) return;
           if (flushResult.synced > 0) {
             await refreshTxRef.current({ expenses: true, incomes: true, silent: true });
+            if (isStaleSession()) return;
           }
         }
 
         const result = await fetchSyncVersions(token);
+        if (isStaleSession()) return;
 
         if (result.status === 'unauthorized') {
           onSessionExpiredRef.current();
@@ -133,6 +145,20 @@ export function useRealtimeSync({
         const skippedDomains = new Set<SyncDomain>();
         const tasks: Promise<unknown>[] = [];
 
+        const runDomainTask = (domain: SyncDomain, task: () => Promise<unknown>, checkNull = false) => {
+          tasks.push(
+            task()
+              .then((val) => {
+                if (checkNull && val === null) {
+                  skippedDomains.add(domain);
+                }
+              })
+              .catch(() => {
+                skippedDomains.add(domain);
+              })
+          );
+        };
+
         const txChanged = changedSet.has('transactions');
         const incChanged = changedSet.has('incomes');
         if (txChanged || incChanged) {
@@ -149,45 +175,49 @@ export function useRealtimeSync({
                   if (incChanged) skippedDomains.add('incomes');
                 }
               })
+              .catch(() => {
+                if (txChanged) skippedDomains.add('transactions');
+                if (incChanged) skippedDomains.add('incomes');
+              })
           );
         }
 
         if (changedSet.has('folders')) {
-          tasks.push(syncFoldersFromDatabase(token));
+          runDomainTask('folders', () => syncFoldersFromDatabase(token, { throwOnError: true }));
         }
         if (changedSet.has('categories')) {
-          tasks.push(fetchCategoriesFromDatabase(token));
+          runDomainTask('categories', () => fetchCategoriesFromDatabase(token), true);
         }
         if (changedSet.has('accounts')) {
-          tasks.push(fetchAccountsFromDatabase(token));
+          runDomainTask('accounts', () => fetchAccountsFromDatabase(token), true);
         }
         if (changedSet.has('budgets')) {
-          tasks.push(fetchBudgetsFromDatabase(token));
+          runDomainTask('budgets', () => fetchBudgetsFromDatabase(token), true);
         }
         if (changedSet.has('preferences')) {
-          tasks.push(fetchPreferencesFromDatabase(token));
+          runDomainTask('preferences', () => fetchPreferencesFromDatabase(token), true);
         }
         if (changedSet.has('notes')) {
-          tasks.push(fetchNotesFromDatabase());
+          runDomainTask('notes', () => fetchNotesFromDatabase({ throwOnError: true }));
         }
         if (changedSet.has('futurePurchases')) {
-          tasks.push(fetchFuturePurchasesFromDatabase());
+          runDomainTask('futurePurchases', () => fetchFuturePurchasesFromDatabase({ throwOnError: true }));
         }
         if (changedSet.has('savingsGoals')) {
-          tasks.push(fetchSavingsGoalsFromDatabase());
+          runDomainTask('savingsGoals', () => fetchSavingsGoalsFromDatabase({ throwOnError: true }));
         }
         if (changedSet.has('profile')) {
-          tasks.push(fetchUserProfileFromDatabase(token));
+          runDomainTask('profile', () => fetchUserProfileFromDatabase(token), true);
         }
 
         await Promise.allSettled(tasks);
+        if (isStaleSession()) return;
 
-        // Atualiza snapshot apenas para os domínios efetivamente sincronizados
+        // Atualiza snapshot apenas para os domínios efetivamente sincronizados;
+        // domínios que falharam mantêm a versão anterior (ou sentinela '__retry__') para nova tentativa
         const mergedVersions: SyncVersions = { ...nextVersions };
-        if (previousVersions) {
-          for (const skipped of skippedDomains) {
-            mergedVersions[skipped] = previousVersions[skipped];
-          }
+        for (const skipped of skippedDomains) {
+          mergedVersions[skipped] = previousVersions ? previousVersions[skipped] : '__retry__';
         }
         lastVersionsRef.current = mergedVersions;
       } finally {
@@ -198,6 +228,7 @@ export function useRealtimeSync({
   );
 
   useEffect(() => {
+    syncGenerationRef.current += 1;
     lastVersionsRef.current = null;
     lastCheckAtRef.current = 0;
     backoffUntilRef.current = 0;
@@ -252,6 +283,7 @@ export function useRealtimeSync({
     window.addEventListener('pagehide', handlePageHide);
 
     return () => {
+      syncGenerationRef.current += 1;
       clearTimeout(baselineTimer);
       clearInterval(pollInterval);
       window.removeEventListener('online', handleOnline);

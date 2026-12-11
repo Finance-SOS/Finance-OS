@@ -111,8 +111,8 @@ export function CalculatorWidget({
     setWaitingForNewValue(false);
   };
 
-  const handleEqual = (nextOp?: string) => {
-    if (!operation || !previous) return;
+  const handleEqual = (nextOp?: string): boolean => {
+    if (!operation || !previous) return false;
     const prev = parseFloat(previous);
     const current = parseFloat(display);
     if (operation === '/' && current === 0) {
@@ -120,7 +120,7 @@ export function CalculatorWidget({
       setPrevious(null);
       setOperation(null);
       setWaitingForNewValue(true);
-      return;
+      return false;
     }
     let result = 0;
     switch (operation) {
@@ -129,14 +129,16 @@ export function CalculatorWidget({
       case '*': result = prev * current; break;
       case '/': result = prev / current; break;
     }
+    if (Number.isFinite(result) && Math.abs(result) < 1e15) {
+      result = Math.round(result * 100000000) / 100000000;
+    }
     if (!Number.isFinite(result)) {
       setDisplay('Erro');
       setPrevious(null);
       setOperation(null);
       setWaitingForNewValue(true);
-      return;
+      return false;
     }
-    result = Math.round(result * 100000000) / 100000000;
 
     const calculationString = `${prev} ${operation} ${current} = ${result}`;
     setHistory((prevHist) => [calculationString, ...prevHist].slice(0, 5));
@@ -145,6 +147,7 @@ export function CalculatorWidget({
     setPrevious(nextOp && typeof nextOp === 'string' ? result.toString() : null);
     setOperation(nextOp && typeof nextOp === 'string' ? nextOp : null);
     setWaitingForNewValue(true);
+    return true;
   };
 
   const handleOp = (op: string) => {
@@ -154,9 +157,9 @@ export function CalculatorWidget({
     }
     if (operation && previous && !waitingForNewValue) {
       handleEqual(op);
-    } else {
-      setPrevious(display);
+      return;
     }
+    setPrevious(display);
     setOperation(op);
     setWaitingForNewValue(true);
   };

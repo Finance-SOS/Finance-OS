@@ -1,5 +1,5 @@
 import { normalizeAvatarForStorage } from '../avatars';
-import { notifySessionExpired } from '../session';
+import { getCurrentUserId, notifySessionExpired } from '../session';
 import {
   markSettingDirty,
   clearSettingDirty,
@@ -8,6 +8,21 @@ import {
   markSyncEnd,
   scheduleDebouncedSync,
 } from './syncStatus';
+
+// Snapshot do último perfil confirmado antes de edições otimistas (usado para rollback 4xx)
+let preEditProfileSnapshot: { userId: string | null; raw: string } | null = null;
+
+export function resetProfileRollbackSnapshot(): void {
+  preEditProfileSnapshot = null;
+}
+
+function capturePreEditSnapshotIfClean(currentRaw: string | null): void {
+  if (!currentRaw) return;
+  const uid = getCurrentUserId();
+  if (!isSettingDirty('profile') || !preEditProfileSnapshot || preEditProfileSnapshot.userId !== uid) {
+    preEditProfileSnapshot = { userId: uid, raw: currentRaw };
+  }
+}
 
 /**
  * Atualiza os dados de personalização de perfil do usuário (nome, avatar, telefone, bio, ocupação)
@@ -29,21 +44,33 @@ export async function updateUserProfile(
   };
 
   const previousRaw = typeof window !== 'undefined' ? localStorage.getItem('user_data') : null;
-  const requestStartTs = Date.now();
+  if (typeof window !== 'undefined') {
+    capturePreEditSnapshotIfClean(previousRaw);
+  }
+  const currentUid = typeof window !== 'undefined' ? getCurrentUserId() : null;
+  const rollbackRaw =
+    preEditProfileSnapshot && preEditProfileSnapshot.userId === currentUid
+      ? preEditProfileSnapshot.raw
+      : previousRaw;
+
+  let dirtyTs = Date.now();
 
   try {
     if (typeof window !== 'undefined') {
       const currentUser = previousRaw ? JSON.parse(previousRaw) : {};
       const optimisticUser = { ...currentUser, ...normalizedPayload };
       localStorage.setItem('user_data', JSON.stringify(optimisticUser));
-      markSettingDirty('profile');
+      // Captura o timestamp retornado por markSettingDirty APÓS a escrita local para evitar
+      // inversão de timestamp (>=1ms) que travava clearSettingDirty('profile', ts)
+      dirtyTs = markSettingDirty('profile');
       window.dispatchEvent(new CustomEvent('user-profile-updated', { detail: optimisticUser }));
     }
 
     const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    if (!token) {
-      clearSettingDirty('profile', requestStartTs);
-      const local = localStorage.getItem('user_data');
+    if (!token || token === 'local-offline-mode') {
+      clearSettingDirty('profile', dirtyTs);
+      preEditProfileSnapshot = null;
+      const local = typeof window !== 'undefined' ? localStorage.getItem('user_data') : null;
       return { success: true, user: local ? JSON.parse(local) : normalizedPayload };
     }
 
@@ -59,6 +86,12 @@ export async function updateUserProfile(
       keepalive: Boolean(options?.keepalive && body.length < 60_000),
     });
 
+    // Aborta escrita se o usuário deslogou ou trocou de conta enquanto o PUT estava em voo
+    if (typeof window !== 'undefined' && localStorage.getItem('token') !== token) {
+      markSyncEnd(true);
+      return { success: false, error: 'Sessão alterada durante o salvamento.' };
+    }
+
     if (res.status === 401 || res.status === 403) {
       notifySessionExpired();
       markSyncEnd(false, 'Sessão expirada. Faça login novamente.');
@@ -67,12 +100,13 @@ export async function updateUserProfile(
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      // Se o servidor rejeitou por erro de validação (4xx), reverte o estado local e limpa dirty_profile
+      // Se o servidor rejeitou por erro de validação (4xx), reverte ao último estado confirmado e limpa dirty_profile
       if (res.status >= 400 && res.status < 500 && typeof window !== 'undefined') {
         clearSettingDirty('profile');
-        if (previousRaw) {
-          localStorage.setItem('user_data', previousRaw);
-          window.dispatchEvent(new CustomEvent('user-profile-updated', { detail: JSON.parse(previousRaw) }));
+        preEditProfileSnapshot = null;
+        if (rollbackRaw) {
+          localStorage.setItem('user_data', rollbackRaw);
+          window.dispatchEvent(new CustomEvent('user-profile-updated', { detail: JSON.parse(rollbackRaw) }));
         }
       }
       const errMsg = data.error || 'Erro ao atualizar perfil';
@@ -80,9 +114,11 @@ export async function updateUserProfile(
       return { success: false, error: errMsg };
     }
 
-    clearSettingDirty('profile', requestStartTs);
+    clearSettingDirty('profile', dirtyTs);
     if (data.user && !isSettingDirty('profile')) {
-      localStorage.setItem('user_data', JSON.stringify(data.user));
+      const syncedRaw = JSON.stringify(data.user);
+      localStorage.setItem('user_data', syncedRaw);
+      preEditProfileSnapshot = { userId: getCurrentUserId(), raw: syncedRaw };
       window.dispatchEvent(new CustomEvent('user-profile-updated', { detail: data.user }));
     }
     markSyncEnd(true);
@@ -117,6 +153,7 @@ export function saveProfileAuto(
 
   try {
     const previousRaw = localStorage.getItem('user_data');
+    capturePreEditSnapshotIfClean(previousRaw);
     const currentUser = previousRaw ? JSON.parse(previousRaw) : {};
     const mergedUser = { ...currentUser, ...normalizedPayload };
     localStorage.setItem('user_data', JSON.stringify(mergedUser));
@@ -164,6 +201,10 @@ export async function fetchUserProfileFromDatabase(
       cache: 'no-store',
     });
 
+    if (localStorage.getItem('token') !== authToken) {
+      return null;
+    }
+
     if (res.status === 401 || res.status === 403) {
       notifySessionExpired();
       return null;
@@ -173,12 +214,18 @@ export async function fetchUserProfileFromDatabase(
     const data = await res.json();
     if (!data?.user || typeof data.user !== 'object') return null;
 
+    if (localStorage.getItem('token') !== authToken) {
+      return null;
+    }
+
     // Garante que nenhuma edição local começou enquanto a requisição estava em voo
     if (isSettingDirty('profile')) {
       return null;
     }
 
-    localStorage.setItem('user_data', JSON.stringify(data.user));
+    const syncedRaw = JSON.stringify(data.user);
+    localStorage.setItem('user_data', syncedRaw);
+    preEditProfileSnapshot = { userId: getCurrentUserId(), raw: syncedRaw };
     clearSettingDirty('profile');
     window.dispatchEvent(new CustomEvent('user-profile-updated', { detail: data.user }));
     return data.user as Record<string, unknown>;

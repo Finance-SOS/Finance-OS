@@ -54,7 +54,7 @@ export async function syncCategoriesService(userId: string, body: unknown): Prom
     const rawCat = rawList[index];
     if (!rawCat || typeof rawCat !== 'object') continue;
     const cat = rawCat as Record<string, unknown>;
-    const rawId = cat.id || cat.categoryId || cat.label;
+    const rawId = cat.categoryId || cat.id || cat.label;
     if (!rawId) continue;
     const normalizedId = String(rawId).toLowerCase().trim().replace(/\s+/g, '_').slice(0, 80);
     const sanitized = sanitizeCategoryPayload({ ...cat, categoryId: normalizedId, label: cat.label || normalizedId }, index);
@@ -156,7 +156,7 @@ export async function syncAccountsService(userId: string, body: unknown): Promis
     const rawAcc = rawList[index];
     if (!rawAcc || typeof rawAcc !== 'object') continue;
     const acc = rawAcc as Record<string, unknown>;
-    const rawId = acc.id || acc.accountId || acc.label;
+    const rawId = acc.accountId || acc.id || acc.label;
     if (!rawId) continue;
     const normalizedId = String(rawId).toLowerCase().trim().replace(/\s+/g, '_').slice(0, 80);
     const sanitized = sanitizeAccountPayload({ ...acc, accountId: normalizedId, label: acc.label || normalizedId }, index);
@@ -239,8 +239,14 @@ export async function listBudgetsService(userId: string): Promise<ServiceRespons
 }
 
 export async function syncBudgetsService(userId: string, body: Record<string, unknown>): Promise<ServiceResponse> {
-  const rawBudgets = body.budgets !== undefined ? body.budgets : body;
+  const hasExplicitWrapper = Boolean(body && typeof body === 'object' && !Array.isArray(body) && body.budgets !== undefined);
+  const rawBudgets = hasExplicitWrapper ? body.budgets : body;
   if (!rawBudgets || typeof rawBudgets !== 'object') {
+    return { status: 400, body: { error: 'Formato de orçamentos inválido' } };
+  }
+  // Evita que payload vazio/malformado (ex: {} de JSON inválido) apague todos os orçamentos;
+  // limpeza explícita continua suportada via { budgets: {} } ou [].
+  if (!hasExplicitWrapper && !Array.isArray(rawBudgets) && Object.keys(rawBudgets).length === 0) {
     return { status: 400, body: { error: 'Formato de orçamentos inválido' } };
   }
 

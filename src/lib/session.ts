@@ -131,9 +131,12 @@ export function clearSession(reason?: SessionLogoutReason): void {
   localStorage.removeItem('calculatorState');
   localStorage.removeItem('db_online');
 
-  // Limpa TODOS os caches financeiros e dados pessoais do usuário (Item 3 e LGPD Minimização)
+  // Limpa TODOS os caches financeiros e dados pessoais do usuário (Item 3 e LGPD Minimização),
+  // incluindo chaves de fallback (_default / _guest) usadas por módulos de workspace
   for (const prefix of USER_SCOPED_STORAGE_PREFIXES) {
     localStorage.removeItem(prefix);
+    localStorage.removeItem(`${prefix}_default`);
+    localStorage.removeItem(`${prefix}_guest`);
     if (currentUid) {
       localStorage.removeItem(`${prefix}_${currentUid}`);
     }
@@ -279,8 +282,10 @@ export function getSessionInfo(): SessionInfo {
   const lastActRaw = localStorage.getItem(SESSION_KEYS.LAST_ACTIVITY);
   const remMeRaw = localStorage.getItem(SESSION_KEYS.REMEMBER_ME);
 
-  const startTime = startRaw ? parseInt(startRaw, 10) : null;
-  const lastActivity = lastActRaw ? parseInt(lastActRaw, 10) : null;
+  const parsedStart = startRaw ? parseInt(startRaw, 10) : NaN;
+  const parsedLastAct = lastActRaw ? parseInt(lastActRaw, 10) : NaN;
+  const startTime = Number.isFinite(parsedStart) ? parsedStart : null;
+  const lastActivity = Number.isFinite(parsedLastAct) ? parsedLastAct : null;
   const rememberMe = remMeRaw !== 'false';
 
   const now = Date.now();

@@ -19,6 +19,7 @@ import {
   resetSyncRuntimeState,
 } from './syncStatus';
 import { clearPreferencesMemoryCache } from './preferences';
+import { resetProfileRollbackSnapshot } from './profile';
 
 // In-memory cache to prevent blocking synchronous localStorage reads and JSON.parse in render loops
 let cachedCategories: CustomCategory[] | null = null;
@@ -55,6 +56,7 @@ function clearSettingsMemoryCache(): void {
  */
 export function invalidateSettingsCache(): void {
   resetSyncRuntimeState();
+  resetProfileRollbackSnapshot();
   clearSettingsMemoryCache();
   emitSyncStatus();
 }

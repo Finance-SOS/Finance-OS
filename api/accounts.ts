@@ -3,7 +3,6 @@ import {
   getQueryParam,
   handleOptionsPreflight,
   requireAuthenticatedSession,
-  safeDecodeURIComponent,
   sendInternalError,
   type VercelLikeRequest,
   type VercelLikeResponse,
@@ -42,7 +41,7 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
     }
 
     if (method === 'DELETE') {
-      const accountId = safeDecodeURIComponent(getQueryParam(req, 'accountId'));
+      const accountId = getQueryParam(req, 'accountId');
       const result = await deleteAccountService(userPayload.userId, accountId);
       return res.status(result.status).json(result.body);
     }

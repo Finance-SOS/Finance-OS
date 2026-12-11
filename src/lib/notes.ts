@@ -94,29 +94,46 @@ export function saveStoredNotes(notes: FinancialNote[]): void {
   }
 }
 
-export async function fetchNotesFromDatabase(): Promise<FinancialNote[]> {
+function normalizeNote(raw: Record<string, unknown>): FinancialNote {
+  return {
+    ...(raw as unknown as FinancialNote),
+    id: String(raw.id || raw._id || ''),
+  };
+}
+
+export async function fetchNotesFromDatabase(options?: { throwOnError?: boolean }): Promise<FinancialNote[]> {
   try {
     const token = localStorage.getItem('token');
-    if (!token) return getStoredNotes();
+    if (!token || token === 'local-offline-mode') return getStoredNotes();
 
     const response = await fetch('/api/notes', {
       headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store',
     });
 
+    if (localStorage.getItem('token') !== token) return [];
+
     if (response.status === 401 || response.status === 403) {
       notifySessionExpired();
+      if (options?.throwOnError) throw new Error('Sessão expirada');
       return getStoredNotes();
     }
-    if (!response.ok) return getStoredNotes();
+    if (!response.ok) {
+      if (options?.throwOnError) throw new Error(`HTTP ${response.status}`);
+      return getStoredNotes();
+    }
 
     const data = await response.json();
+    if (localStorage.getItem('token') !== token) return [];
+
     if (Array.isArray(data)) {
-      saveStoredNotes(data);
-      return data;
+      const normalized = data.map((d: Record<string, unknown>) => normalizeNote(d));
+      saveStoredNotes(normalized);
+      return normalized;
     }
     return getStoredNotes();
   } catch (error) {
+    if (options?.throwOnError) throw error;
     console.warn('Could not sync notes with database, using local cache', error);
     return getStoredNotes();
   }
@@ -125,7 +142,7 @@ export async function fetchNotesFromDatabase(): Promise<FinancialNote[]> {
 export async function createNoteInDatabase(note: Partial<FinancialNote>): Promise<FinancialNote | null> {
   try {
     const token = localStorage.getItem('token');
-    if (!token) return null;
+    if (!token || token === 'local-offline-mode') return null;
 
     const response = await fetch('/api/notes', {
       method: 'POST',
@@ -136,11 +153,16 @@ export async function createNoteInDatabase(note: Partial<FinancialNote>): Promis
       body: JSON.stringify(note),
     });
 
+    if (localStorage.getItem('token') !== token) return null;
+
     if (response.status === 401 || response.status === 403) {
       notifySessionExpired();
       return null;
     }
-    if (response.ok) return await response.json();
+    if (response.ok) {
+      const data = (await response.json()) as Record<string, unknown>;
+      return normalizeNote(data);
+    }
     return null;
   } catch (error) {
     console.error('Failed to create note in database', error);
@@ -148,25 +170,36 @@ export async function createNoteInDatabase(note: Partial<FinancialNote>): Promis
   }
 }
 
-export async function updateNoteInDatabase(id: string, updates: Partial<FinancialNote>): Promise<FinancialNote | null> {
+export async function updateNoteInDatabase(
+  id: string,
+  updates: Partial<FinancialNote>,
+  options?: { keepalive?: boolean }
+): Promise<FinancialNote | null> {
   try {
     const token = localStorage.getItem('token');
-    if (!token) return null;
+    if (!token || token === 'local-offline-mode') return null;
 
+    const body = JSON.stringify(updates);
     const response = await fetch(`/api/notes/${encodeURIComponent(id)}`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify(updates),
+      body,
+      keepalive: Boolean(options?.keepalive && body.length < 60_000),
     });
+
+    if (localStorage.getItem('token') !== token) return null;
 
     if (response.status === 401 || response.status === 403) {
       notifySessionExpired();
       return null;
     }
-    if (response.ok) return await response.json();
+    if (response.ok) {
+      const data = (await response.json()) as Record<string, unknown>;
+      return normalizeNote(data);
+    }
     return null;
   } catch (error) {
     console.error('Failed to update note in database', error);
@@ -177,12 +210,14 @@ export async function updateNoteInDatabase(id: string, updates: Partial<Financia
 export async function deleteNoteFromDatabase(id: string): Promise<boolean> {
   try {
     const token = localStorage.getItem('token');
-    if (!token) return true;
+    if (!token || token === 'local-offline-mode') return true;
 
     const response = await fetch(`/api/notes/${encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },
     });
+
+    if (localStorage.getItem('token') !== token) return false;
 
     if (response.status === 401 || response.status === 403) {
       notifySessionExpired();

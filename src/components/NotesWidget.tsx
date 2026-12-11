@@ -103,7 +103,16 @@ export function NotesWidget({
       window.removeEventListener('toggle-notes', handleExternalToggle);
       window.removeEventListener('financial-notes-updated', handleStorageUpdate);
       window.removeEventListener('session-updated', resetRefsAndSync);
-      Object.values(updateTimersRef.current).forEach(clearTimeout);
+      // Descarrega atualizações pendentes com keepalive ao fechar/desmontar para evitar perda silenciosa de edições
+      for (const [noteId, timer] of Object.entries(updateTimersRef.current)) {
+        clearTimeout(timer);
+        delete updateTimersRef.current[noteId];
+        const payload = pendingUpdatesRef.current[noteId];
+        delete pendingUpdatesRef.current[noteId];
+        if (payload && !noteId.startsWith('note-')) {
+          void updateNoteInDatabase(noteId, payload, { keepalive: true });
+        }
+      }
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     };
   }, [controlledOnClose]);

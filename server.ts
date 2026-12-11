@@ -104,12 +104,6 @@ if (!isDev) {
   });
 }
 
-// Strict CORS com allowlist em produção
-const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
-  .split(',')
-  .map((o) => o.trim())
-  .filter(Boolean);
-
 function parseOriginSafe(raw?: string): string {
   if (!raw) return '';
   try {
@@ -118,6 +112,12 @@ function parseOriginSafe(raw?: string): string {
     return '';
   }
 }
+
+// Strict CORS com allowlist normalizada em produção (paridade com api/_lib/http.ts)
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
+  .split(',')
+  .map((o) => parseOriginSafe(o) || o.trim())
+  .filter(Boolean);
 
 app.use(cors({
   origin(origin, callback) {
@@ -188,7 +188,9 @@ if (isDev) {
   });
 }
 
-// Limite restrito de payload (64KB) em endpoints públicos de autenticação; 10MB apenas para rotas de dados/anexos
+// Limite maior (4MB) em /api/auth/profile para suportar avatar base64 (validado em 2MB);
+// 64KB nos demais endpoints de autenticação; 10MB para rotas de dados/anexos
+app.use('/api/auth/profile', express.json({ limit: '4mb' }));
 app.use('/api/auth', express.json({ limit: '64kb' }));
 app.use(express.json({ limit: '10mb' }));
 
@@ -248,9 +250,31 @@ app.use('/api/auth/forgot-password', rateLimit({
   message: { error: 'Muitas solicitações de recuperação de senha. Aguarde alguns minutos.' },
 }));
 
+app.use('/api/auth/reset-password', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isDev ? 2000 : 25,
+  skip: isLocalhost,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Muitas tentativas de redefinição de senha. Aguarde alguns minutos.' },
+}));
+
+const sensitiveAccountLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isDev ? 2000 : 20,
+  skip: isLocalhost,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Muitas operações sensíveis de conta. Aguarde alguns minutos.' },
+});
+
+app.use('/api/auth/change-password', sensitiveAccountLimiter);
+app.use('/api/auth/account', sensitiveAccountLimiter);
+app.use('/api/auth/logout-all', sensitiveAccountLimiter);
+
 app.use('/api/auth/', rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: isDev ? 2000 : 50,
+  max: isDev ? 2000 : 120,
   skip: isLocalhost,
   standardHeaders: true,
   legacyHeaders: false,

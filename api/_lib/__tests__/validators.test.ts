@@ -68,9 +68,20 @@ describe('API validators', () => {
     const blocks = sanitizeSavingsBlocks([
       { index: 1, amount: -50, saved: true, savedAt: '2026-11-23' },
       { amount: 100, saved: false, savedAt: '2026-11-23' },
+      { index: 3, amount: 'Infinity', saved: false },
+      { index: 4, amount: 1e309, saved: false },
     ]);
     expect(blocks[0]).toEqual({ index: 1, amount: 0, saved: true, savedAt: '2026-11-23' });
     expect(blocks[1]).toEqual({ index: 2, amount: 100, saved: false, savedAt: undefined });
+    expect(blocks[2]).toEqual({ index: 3, amount: 0, saved: false, savedAt: undefined });
+    expect(blocks[3]).toEqual({ index: 4, amount: 0, saved: false, savedAt: undefined });
+
+    const goal = sanitizeSavingsGoalPayload({
+      title: 'Reserva',
+      blocks: [{ index: 1, amount: 'Infinity', saved: false }],
+    });
+    expect(Number.isFinite(goal.targetAmount)).toBe(true);
+    expect(goal.targetAmount).toBe(0);
   });
 
   it('remove operadores NoSQL ($unset, $gt, __proto__) no parseRequestBody', () => {

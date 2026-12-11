@@ -40,74 +40,110 @@ export const DEFAULT_SYSTEM_BUDGETS: Record<string, number> = {
   vestuario: 300,
 };
 
+const seedingInFlight = new Map<string, Promise<void>>();
+
+function isMongoDuplicateKeyError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as { code?: number; writeErrors?: Array<{ code?: number }> };
+  if (e.code === 11000) return true;
+  if (Array.isArray(e.writeErrors) && e.writeErrors.length > 0) {
+    return e.writeErrors.every((we) => we?.code === 11000);
+  }
+  return false;
+}
+
+async function runSeedStep(label: string, userId: string, fn: () => Promise<unknown>): Promise<void> {
+  try {
+    await fn();
+  } catch (err) {
+    if (isMongoDuplicateKeyError(err)) return;
+    console.error(`Erro ao criar ${label} iniciais para o usuário ${userId}:`, err);
+  }
+}
+
 export async function seedInitialUserData(userId: string, isNewUser = false) {
   if (!userId) return;
-  try {
-    const [catCount, accCount, pref] = await Promise.all([
-      CategoryModel.countDocuments({ userId }),
-      AccountModel.countDocuments({ userId }),
-      PreferenceModel.findOne({ userId }).lean(),
-    ]);
 
-    const isFirstTimeSetup = isNewUser || (catCount === 0 && accCount === 0 && !pref);
+  const existing = seedingInFlight.get(userId);
+  if (existing) {
+    return existing;
+  }
 
-    if (catCount === 0 && isFirstTimeSetup) {
-      const catOps = DEFAULT_SYSTEM_CATEGORIES.map((c, index) => ({
-        updateOne: {
-          filter: { userId, categoryId: c.categoryId },
-          update: { $setOnInsert: { userId, ...c, order: index } },
-          upsert: true,
-        },
-      }));
-      await CategoryModel.bulkWrite(catOps, { ordered: false });
-    }
+  const job = (async () => {
+    try {
+      const [catCount, accCount, pref] = await Promise.all([
+        CategoryModel.countDocuments({ userId }),
+        AccountModel.countDocuments({ userId }),
+        PreferenceModel.findOne({ userId }).lean(),
+      ]);
 
-    if (accCount === 0 && isFirstTimeSetup) {
-      const accOps = DEFAULT_SYSTEM_ACCOUNTS.map((a, index) => ({
-        updateOne: {
-          filter: { userId, accountId: a.accountId },
-          update: { $setOnInsert: { userId, ...a, order: index } },
-          upsert: true,
-        },
-      }));
-      await AccountModel.bulkWrite(accOps, { ordered: false });
-    }
+      const isFirstTimeSetup = isNewUser || (catCount === 0 && accCount === 0 && !pref);
 
-    if (isFirstTimeSetup) {
-      const budgetCount = await BudgetModel.countDocuments({ userId });
-      if (budgetCount === 0) {
-        const budgetOps = Object.entries(DEFAULT_SYSTEM_BUDGETS).map(([categoryKey, limitAmount]) => ({
+      if (catCount === 0 && isFirstTimeSetup) {
+        const catOps = DEFAULT_SYSTEM_CATEGORIES.map((c, index) => ({
           updateOne: {
-            filter: { userId, categoryKey, period: 'monthly' },
-            update: { $setOnInsert: { userId, categoryKey, limitAmount, period: 'monthly' } },
+            filter: { userId, categoryId: c.categoryId },
+            update: { $setOnInsert: { userId, ...c, order: index } },
             upsert: true,
           },
         }));
-        await BudgetModel.bulkWrite(budgetOps, { ordered: false });
+        await runSeedStep('categorias', userId, () => CategoryModel.bulkWrite(catOps, { ordered: false }));
       }
-    }
 
-    if (!pref) {
-      // Upsert atômico evita E11000 em chamadas concorrentes no primeiro login
-      await PreferenceModel.findOneAndUpdate(
-        { userId },
-        {
-          $setOnInsert: {
-            userId,
-            currency: 'BRL',
-            privacyMode: false,
-            accentTheme: 'indigo',
-            animatedBg: true,
-            reminderDays: 3,
-            sessionTimeoutMinutes: 30,
-            sessionWarningSeconds: 60,
-            maxSessionHours: 168,
+      if (accCount === 0 && isFirstTimeSetup) {
+        const accOps = DEFAULT_SYSTEM_ACCOUNTS.map((a, index) => ({
+          updateOne: {
+            filter: { userId, accountId: a.accountId },
+            update: { $setOnInsert: { userId, ...a, order: index } },
+            upsert: true,
           },
-        },
-        { upsert: true }
-      );
+        }));
+        await runSeedStep('contas', userId, () => AccountModel.bulkWrite(accOps, { ordered: false }));
+      }
+
+      if (isFirstTimeSetup) {
+        const budgetCount = await BudgetModel.countDocuments({ userId });
+        if (budgetCount === 0) {
+          const budgetOps = Object.entries(DEFAULT_SYSTEM_BUDGETS).map(([categoryKey, limitAmount]) => ({
+            updateOne: {
+              filter: { userId, categoryKey, period: 'monthly' },
+              update: { $setOnInsert: { userId, categoryKey, limitAmount, period: 'monthly' } },
+              upsert: true,
+            },
+          }));
+          await runSeedStep('orçamentos', userId, () => BudgetModel.bulkWrite(budgetOps, { ordered: false }));
+        }
+      }
+
+      if (!pref) {
+        // Upsert atômico + tolerância a E11000 em chamadas concorrentes no primeiro login
+        await runSeedStep('preferências', userId, () =>
+          PreferenceModel.findOneAndUpdate(
+            { userId },
+            {
+              $setOnInsert: {
+                userId,
+                currency: 'BRL',
+                privacyMode: false,
+                accentTheme: 'indigo',
+                animatedBg: true,
+                reminderDays: 3,
+                sessionTimeoutMinutes: 30,
+                sessionWarningSeconds: 60,
+                maxSessionHours: 168,
+              },
+            },
+            { upsert: true }
+          )
+        );
+      }
+    } catch (err) {
+      console.error(`Erro ao criar dados iniciais para o usuário ${userId}:`, err);
+    } finally {
+      seedingInFlight.delete(userId);
     }
-  } catch (err) {
-    console.error(`Erro ao criar dados iniciais para o usuário ${userId}:`, err);
-  }
+  })();
+
+  seedingInFlight.set(userId, job);
+  return job;
 }

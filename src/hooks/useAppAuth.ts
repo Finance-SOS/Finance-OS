@@ -166,8 +166,29 @@ export function useAppAuth({ onResetForLogin, onResetForLogout }: UseAppAuthOpti
         setUser(updated);
       }
     };
+    const handleSessionUpdated = (e: Event) => {
+      const custom = e as CustomEvent<{ type?: string } | undefined>;
+      if (custom.detail?.type === 'token-refreshed') {
+        const refreshedToken = localStorage.getItem('token');
+        if (refreshedToken) {
+          setToken(refreshedToken);
+        }
+        try {
+          const raw = localStorage.getItem('user_data');
+          if (raw) {
+            setUser(JSON.parse(raw) as UserProfile);
+          }
+        } catch {
+          // ignore malformed localStorage
+        }
+      }
+    };
     window.addEventListener('user-profile-updated', handleProfileUpdate);
-    return () => window.removeEventListener('user-profile-updated', handleProfileUpdate);
+    window.addEventListener('session-updated', handleSessionUpdated);
+    return () => {
+      window.removeEventListener('user-profile-updated', handleProfileUpdate);
+      window.removeEventListener('session-updated', handleSessionUpdated);
+    };
   }, []);
 
   return {

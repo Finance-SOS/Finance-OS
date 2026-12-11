@@ -27,7 +27,7 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
     const method = (req.method || 'GET').toUpperCase();
     const action = getQueryParam(req, 'action') || (req.url || '').split('?')[0].split('/').pop() || '';
 
-    // Rate limiting em memória nas rotas de autenticação na Vercel
+    // Rate limiting em memória nas rotas de autenticação na Vercel (com bucket fixo para ações desconhecidas)
     if (action === 'register' || action === 'login' || action === 'forgot-password' || action === 'reset-password') {
       const limit = action === 'register' || action === 'forgot-password' ? 10 : 25;
       if (!enforceServerlessRateLimit(req, res, `auth:${action}`, limit, 15 * 60 * 1000)) {
@@ -37,10 +37,15 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
       if (!enforceServerlessRateLimit(req, res, `auth:${action}`, 20, 15 * 60 * 1000)) {
         return;
       }
-    } else {
-      if (!enforceServerlessRateLimit(req, res, `auth:${action || 'other'}`, 120, 15 * 60 * 1000)) {
+    } else if (action === 'verify' || action === 'profile') {
+      if (!enforceServerlessRateLimit(req, res, `auth:${action}`, 120, 15 * 60 * 1000)) {
         return;
       }
+    } else {
+      if (!enforceServerlessRateLimit(req, res, 'auth:unknown', 30, 15 * 60 * 1000)) {
+        return;
+      }
+      return res.status(404).json({ error: 'Auth endpoint not found' });
     }
 
     const connected = await connectDB();

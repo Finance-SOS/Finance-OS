@@ -76,7 +76,21 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
     return () => {
       mounted = false;
       window.removeEventListener('savings-goals-updated', handleUpdated);
-      Object.values(blockSaveTimersRef.current).forEach(clearTimeout);
+      // Descarrega alterações de blocos pendentes ao trocar de aba/desmontar para evitar perda de cliques
+      for (const [resolvedId, timer] of Object.entries(blockSaveTimersRef.current)) {
+        clearTimeout(timer);
+        delete blockSaveTimersRef.current[resolvedId];
+        const latestGoal = goalsRef.current.find(
+          (g) => (idMapRef.current[g.id] || g.id) === resolvedId
+        );
+        if (latestGoal && !resolvedId.startsWith('sg_')) {
+          void updateSavingsGoalInDatabase(
+            resolvedId,
+            { blocks: latestGoal.blocks },
+            { keepalive: true }
+          );
+        }
+      }
     };
   }, []);
 
@@ -170,10 +184,15 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
         if (synced) finalGoal = synced;
       }
 
-      const replaced = goalsRef.current.map(g => (g.id === tempId ? finalGoal : g));
+      // Preserva eventuais cliques feitos enquanto o PUT de criação estava em voo, apenas trocando tempId pelo ID real
+      const hasPendingNewerSave = Boolean(blockSaveTimersRef.current[savedDb.id]);
+      const replaced = goalsRef.current.map(g => {
+        if (g.id !== tempId) return g;
+        return hasPendingNewerSave ? { ...g, id: savedDb.id } : finalGoal;
+      });
       setGoals(replaced);
       saveStoredSavingsGoals(replaced);
-      setSelectedGoalId(prev => (prev === tempId ? finalGoal.id : prev));
+      setSelectedGoalId(prev => (prev === tempId ? savedDb.id : prev));
       return true;
     }
     return false;
@@ -246,7 +265,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
     blocks: SavingsBlock[];
   }) => {
     setIsCustomModalOpen(false);
-    await persistGoalCreation({
+    const ok = await persistGoalCreation({
       title: payload.title,
       description: payload.description,
       templateId: 'custom',
@@ -255,7 +274,12 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
       targetAmount: payload.targetAmount,
       blocks: payload.blocks,
     });
-    showToast(`Meta "${payload.title}" criada e salva no banco!`, 'success');
+    showToast(
+      ok
+        ? `Meta "${payload.title}" criada e salva no banco!`
+        : `Meta "${payload.title}" salva localmente (falha ao sincronizar).`,
+      ok ? 'success' : 'error'
+    );
   };
 
   const handleToggleBlock = async (goal: SavingsGoal, blockIndex: number) => {

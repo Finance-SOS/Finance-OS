@@ -41,7 +41,7 @@ interface SettingsProps {
 
 export function Settings({
   transactions = [],
-  filteredTransactions = [],
+  filteredTransactions,
   onLogout,
   currentUser: propCurrentUser,
   onUpdateUser,

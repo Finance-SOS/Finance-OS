@@ -21,12 +21,15 @@ export interface SanitizedSavingsBlock {
 
 export function sanitizeSavingsBlocks(rawBlocks: unknown): SanitizedSavingsBlock[] {
   if (!Array.isArray(rawBlocks)) return [];
-  return rawBlocks.slice(0, MAX_SAVINGS_BLOCKS).map((b: Record<string, unknown>, i: number) => ({
-    index: Number.isFinite(Number(b?.index)) ? Math.max(1, Math.round(Number(b.index))) : i + 1,
-    amount: Number(Math.max(0, Number(b?.amount) || 0).toFixed(2)),
-    saved: Boolean(b?.saved),
-    savedAt: b?.saved && b?.savedAt ? String(b.savedAt).slice(0, 40) : undefined,
-  }));
+  return rawBlocks.slice(0, MAX_SAVINGS_BLOCKS).map((b: Record<string, unknown>, i: number) => {
+    const parsedAmount = sanitizeAmount(b?.amount);
+    return {
+      index: Number.isFinite(Number(b?.index)) ? Math.max(1, Math.round(Number(b.index))) : i + 1,
+      amount: parsedAmount !== null ? parsedAmount : 0,
+      saved: Boolean(b?.saved),
+      savedAt: b?.saved && b?.savedAt ? String(b.savedAt).slice(0, 40) : undefined,
+    };
+  });
 }
 
 export function sanitizeSavingsGoalPayload(

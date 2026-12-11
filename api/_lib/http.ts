@@ -20,6 +20,7 @@ interface RateLimitBucket {
   resetAt: number;
 }
 
+const MAX_RATE_LIMIT_ENTRIES = 5000;
 const rateLimitStore = new Map<string, RateLimitBucket>();
 
 function extractSingleHeader(req: IncomingMessage, name: string): string {
@@ -60,6 +61,16 @@ export function checkServerlessRateLimit(
   if (rateLimitStore.size > 2000) {
     for (const [k, v] of rateLimitStore.entries()) {
       if (v.resetAt <= now) rateLimitStore.delete(k);
+    }
+    // Evicção defensiva caso o mapa ainda exceda o limite rígido dentro da janela ativa
+    if (rateLimitStore.size >= MAX_RATE_LIMIT_ENTRIES) {
+      const overflow = rateLimitStore.size - MAX_RATE_LIMIT_ENTRIES + 1;
+      let removed = 0;
+      for (const k of rateLimitStore.keys()) {
+        rateLimitStore.delete(k);
+        removed += 1;
+        if (removed >= overflow) break;
+      }
     }
   }
 

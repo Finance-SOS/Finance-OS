@@ -76,7 +76,7 @@ export function FuturePurchaseFormModal({
     }
   };
 
-  // Preview calculation inside the Form Modal
+  // Preview calculation inside the Form Modal (suporta edição descontando impacto anterior do próprio item)
   const formPreview = useMemo(() => {
     const numAmt = parseFloat(amount.replace(',', '.')) || 0;
     const numInst = Math.max(1, parseInt(installments, 10) || 1);
@@ -84,13 +84,22 @@ export function FuturePurchaseFormModal({
 
     const targetMonthKey = targetDate ? targetDate.substring(0, 7) : '';
     const matchingPoint = forecastPoints.find(p => p.monthKey === targetMonthKey);
+    const existingItemImpact =
+      editingId && matchingPoint
+        ? matchingPoint.activePlannedItems.find(p => p.id === editingId)?.monthlyImpact ?? 0
+        : 0;
+    const nextItemImpact = includeInSimulation ? monthlyValue : 0;
+    const projectedFreeBalance = matchingPoint
+      ? Number((matchingPoint.freeBalanceAfterSimulation + existingItemImpact - nextItemImpact).toFixed(2))
+      : null;
 
     return {
       monthlyValue,
       numInst,
       matchingPoint,
+      projectedFreeBalance,
     };
-  }, [amount, installments, targetDate, forecastPoints]);
+  }, [amount, installments, targetDate, forecastPoints, editingId, includeInSimulation]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -319,23 +328,19 @@ export function FuturePurchaseFormModal({
                   {formPreview.numInst}x de {formatCurrency(formPreview.monthlyValue)} / mês
                 </div>
               </div>
-              {formPreview.matchingPoint && (
+              {formPreview.matchingPoint && formPreview.projectedFreeBalance !== null && (
                 <div className="text-right">
                   <span className="text-[10px] font-bold text-zinc-500 dark:text-zinc-400">
                     Saldo livre em {formPreview.matchingPoint.label}:
                   </span>
                   <div
                     className={`text-xs font-semibold ${
-                      formPreview.matchingPoint.freeBalanceAfterSimulation -
-                        (editingId ? 0 : formPreview.monthlyValue) >= 0
+                      formPreview.projectedFreeBalance >= 0
                         ? 'text-emerald-600 dark:text-emerald-400'
                         : 'text-rose-600 dark:text-rose-400'
                     }`}
                   >
-                    {formatCurrency(
-                      formPreview.matchingPoint.freeBalanceAfterSimulation -
-                        (editingId ? 0 : formPreview.monthlyValue)
-                    )}
+                    {formatCurrency(formPreview.projectedFreeBalance)}
                   </div>
                 </div>
               )}
