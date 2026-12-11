@@ -226,6 +226,7 @@ export default function App() {
         onLogout={handleManualLogout}
         onToggleNotes={modals.handleToggleNotes}
         onToggleCalculator={modals.handleToggleCalculator}
+        onToggleBot={modals.handleToggleBot}
         notesCount={modals.notesCount}
         currentCashBalance={tx.currentCashBalance}
         upcomingBills={dueAlerts.upcomingBills}
@@ -286,6 +287,19 @@ export default function App() {
         isModalOpen={modals.isModalOpen}
         modalInitialType={modals.modalInitialType}
         transactions={tx.transactions}
+        expenses={tx.expenses}
+        incomes={tx.incomes}
+        filteredExpenses={tx.filteredExpenses}
+        filteredIncomes={tx.filteredIncomes}
+        currentMonthIncome={tx.currentMonthIncome}
+        currentMonthExpense={tx.currentMonthExpense}
+        currentCashBalance={tx.currentCashBalance}
+        dashboardBalanceWithCarryover={tx.dashboardBalanceWithCarryover}
+        selectedMonth={period.selectedMonth}
+        selectedYear={period.selectedYear}
+        upcomingBills={dueAlerts.upcomingBills}
+        upcomingIncomes={dueAlerts.upcomingIncomes}
+        user={user}
         onCloseModal={modals.handleCloseModal}
         onSaveTransaction={tx.handleSaveTransaction}
         showWarningModal={showWarningModal}
@@ -299,6 +313,9 @@ export default function App() {
         onCloseNotes={modals.handleCloseNotes}
         isCalculatorOpen={modals.isCalculatorOpen}
         onCloseCalculator={modals.handleCloseCalculator}
+        isBotOpen={modals.isBotOpen}
+        onToggleBot={modals.handleToggleBot}
+        onCloseBot={modals.handleCloseBot}
         onNavigatePublicPage={handleNavigatePublicPage}
         isCommandPaletteOpen={isCommandPaletteOpen}
         onCloseCommandPalette={() => setIsCommandPaletteOpen(false)}

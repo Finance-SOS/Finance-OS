@@ -11,6 +11,7 @@ import {
   EyeOff,
   Calculator,
   StickyNote,
+  Bot,
   LayoutDashboard,
   ListOrdered,
   ShoppingBag,
@@ -41,6 +42,7 @@ export interface CommandPaletteProps {
   onTogglePrivacy: () => void;
   onOpenCalculator: () => void;
   onOpenNotes: () => void;
+  onOpenBot?: () => void;
   onSelectTransaction: (tx: Transaction) => void;
 }
 
@@ -138,6 +140,7 @@ export function CommandPalette({
   onTogglePrivacy,
   onOpenCalculator,
   onOpenNotes,
+  onOpenBot,
   onSelectTransaction,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
@@ -222,6 +225,24 @@ export function CommandPalette({
           onClose();
         },
       },
+      ...(onOpenBot
+        ? [
+            {
+              kind: 'action' as const,
+              id: 'action-finance-bot',
+              section: 'actions' as const,
+              label: 'Abrir Assistente Financeiro',
+              description: 'Chat local para dúvidas, simulações e lançamentos rápidos',
+              icon: Bot,
+              iconTint: 'text-teal-600 dark:text-teal-400 bg-teal-500/10 dark:bg-teal-500/20',
+              keywords: 'abrir assistente bot chat ia perguntas simular lancar gasto dicas',
+              run: () => {
+                onOpenBot();
+                onClose();
+              },
+            },
+          ]
+        : []),
       {
         kind: 'action',
         id: 'action-calculator',
@@ -259,6 +280,7 @@ export function CommandPalette({
       onTogglePrivacy,
       onOpenCalculator,
       onOpenNotes,
+      onOpenBot,
       onClose,
     ]
   );

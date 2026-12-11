@@ -155,6 +155,18 @@ export function clearSession(reason?: SessionLogoutReason): void {
     keysToRemove.forEach((k) => localStorage.removeItem(k));
   }
 
+  // Limpa histórico efêmero do chat do assistente financeiro no sessionStorage
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem('finance_bot_chat_default');
+      if (currentUid) {
+        sessionStorage.removeItem(`finance_bot_chat_${currentUid}`);
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+
   // Invalida cache e cancela timers de sync pendentes ao deslogar
   invalidateSettingsCache();
 

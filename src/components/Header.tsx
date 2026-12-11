@@ -4,6 +4,7 @@ import {
   EyeOff,
   StickyNote,
   Calculator,
+  Bot,
   Wallet,
   Landmark,
   Search,
@@ -60,6 +61,7 @@ export interface HeaderProps {
   onLogout: () => void;
   onToggleNotes?: () => void;
   onToggleCalculator?: () => void;
+  onToggleBot?: () => void;
   notesCount?: number;
   currentCashBalance?: number;
   upcomingBills?: DueAlertItem[];
@@ -96,6 +98,7 @@ export function Header({
   onLogout,
   onToggleNotes,
   onToggleCalculator,
+  onToggleBot,
   notesCount,
   currentCashBalance = 0,
   upcomingBills = [],
@@ -210,6 +213,18 @@ export function Header({
                 {formatCurrency(currentCashBalance)}
               </span>
             </button>
+
+            {onToggleBot && (
+              <button
+                type="button"
+                onClick={onToggleBot}
+                className="w-9 h-9 rounded-full flex items-center justify-center bg-white/12 hover:bg-white/22 border border-white/20 text-white/90 hover:text-white backdrop-blur-md transition-colors cursor-pointer shrink-0"
+                aria-label="Abrir Assistente Financeiro"
+                title="Assistente Financeiro (Bot)"
+              >
+                <Bot className="w-4 h-4" />
+              </button>
+            )}
 
             <button
               type="button"
