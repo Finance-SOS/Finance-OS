@@ -23,7 +23,7 @@
     <img src="https://img.shields.io/badge/Tailwind_CSS-v4-38bdf8?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
     <img src="https://img.shields.io/badge/Express-5.3-18181b?style=flat-square&logo=express&logoColor=white" alt="Express 5" />
     <img src="https://img.shields.io/badge/MongoDB-Mongoose_9-16a34a?style=flat-square&logo=mongodb&logoColor=white" alt="MongoDB" />
-    <img src="https://img.shields.io/badge/Vitest-5.1_(143_testes)-65a30d?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 143 testes" />
+    <img src="https://img.shields.io/badge/Vitest-5.1_(163_testes)-65a30d?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 163 testes" />
     <img src="https://img.shields.io/badge/licença-MIT-10b981?style=flat-square" alt="Licença MIT" />
   </p>
 </div>
@@ -41,8 +41,9 @@ O backend compartilha **uma única camada de serviços, validação, criptografi
 - **Caixa ao vivo no cabeçalho & receitas contabilizadas no vencimento:** indicador **Caixa** em tempo real no cabeçalho (`calculateCurrentCashBalance`), soma automática do saldo acumulado de meses anteriores às receitas do Dashboard (`calculatePreviousMonthsCarryover`) e regra estrita de vencimento (`isIncomeDue`) para que receitas futuras só entrem no saldo e nas entradas a partir da data em que vencem.
 - **Alertas de vencimento/recebimento & liquidação automática de receitas:** central de notificações (sininho interativo no cabeçalho) e widgets de alerta no Dashboard avisando antecipadamente quando faturas estão prestes a vencer ou receitas estão prestes a receber (inclusive cruzando virada de mês). No dia do vencimento de uma receita, o sistema exibe o aviso correspondente e a altera automaticamente para **paga/recebida**.
 - **Tela de Personalização do Perfil & 8 avatares vetoriais:** aba **Perfil** redesenhada no padrão Ocean Teal com **8 avatares SVG *full-bleed*** (sem vazamento de borda), preview do **Cartão de Membro** em tempo real, contador de biografia e barra de completude do perfil.
-- **Sincronização automática em tempo real entre dispositivos (Desktop ↔ Mobile):** novo endpoint leve `GET /api/sync` + motor [`useRealtimeSync`](src/hooks/useRealtimeSync.ts) que detecta alterações em segundos por impressão digital de cada domínio e atualiza silenciosamente apenas o que mudou — sem recarregar a página e protegido contra conflitos de edição local.
-- **Resiliência MongoDB & Blindagem de Segurança/LGPD (40 controles):** reconexão imediata após ociosidade + retry automático em [`api/_lib/db.ts`](api/_lib/db.ts) e retry de `503` no frontend (eliminando falhas intermitentes na primeira requisição), revogação imediata de `tokenVersion` em todas as rotas, bloqueio persistente contra força bruta no login, criptografia opcional AES-256-GCM por campo sensível, logs seguros sem PII, CSP na Vercel, gestão granular de consentimento e cookies (opt-in estrito para AdSense), exclusão definitiva de conta (`DELETE /api/auth/account`), alteração autenticada de senha, revogação global de sessões, script de backup automatizado, CI de segurança e **0 vulnerabilidades** no `npm audit` (via `overrides` de `glob` e `minimatch`).
+- **Assistente Financeiro (Bot) 100% local & offline:** chat interativo acessível pelo botão flutuante **Assistente**, pelo topo (desktop) ou via `Ctrl+K`, processando tudo no próprio navegador (zero custo, sem API key e privacidade total). Responde perguntas em português natural sobre saldo, gastos por categoria, vencimentos, orçamentos, parcelamentos e metas; **lança faturas e receitas por mensagem** com cartão interativo de revisão/status (`Pendente`/`Pago`); **simula compras parceladas** nos próximos meses e gera dicas personalizadas de economia.
+- **Sincronização automática em tempo real entre dispositivos (Desktop ↔ Mobile):** novo endpoint leve `GET /api/sync` + motor [`useRealtimeSync`](src/hooks/useRealtimeSync.ts) que detecta alterações em segundos por impressão digital de cada domínio, faz retentativa automática por domínio em caso de falha transitória e atualiza silenciosamente apenas o que mudou — sem recarregar a página e protegido contra conflitos de edição local ou troca de sessão.
+- **Resiliência MongoDB & Blindagem de Segurança/LGPD (40 controles):** reconexão imediata após ociosidade + retry automático em [`api/_lib/db.ts`](api/_lib/db.ts) e retry de `503` no frontend, revogação imediata de `tokenVersion` em todas as rotas, bloqueio atômico contra força bruta no login/troca de senha/exclusão de conta/OTP, rate limit serverless com proteção de memória, criptografia opcional AES-256-GCM por campo sensível, logs seguros sem PII, CSP na Vercel, gestão granular de consentimento e cookies (opt-in estrito para AdSense e Microsoft Clarity com Consent Mode V2), exclusão definitiva de conta (`DELETE /api/auth/account`), alteração autenticada de senha com renovação automática de sessão, revogação global de sessões, script de backup automatizado, CI de segurança e **0 vulnerabilidades** no `npm audit`.
 
 ---
 
@@ -64,7 +65,8 @@ O backend compartilha **uma única camada de serviços, validação, criptografi
 ### 2. Faturas, Receitas, Compras Futuras & Metas
 - **Faturas (`TransactionsTable`):** gastos à vista, fixos (semanal/mensal/anual) e parcelados até 240x com projeção virtual `O(N)`, tooltip flutuante indicando até qual mês a fatura vai (`InvoiceEndMonthTooltip`), **importação de extratos/faturas em CSV e OFX** com detecção de duplicadas e categorização automática (`ImportStatementModal`), ações em lote (`/api/transactions/bulk`), **Desfazer (Undo)** no toast ao excluir ou alterar status, anexos comprimidos com visualização segura via `Blob` URL, impressão/PDF e exportação CSV protegida contra *CSV Formula Injection*.
 - **Novo Lançamento Inteligente (`NewTransactionModal`):** inicia novas faturas como **Pendente**, aceita formato brasileiro (`1.250,90`) e alternância **Total / Por parcela**, oferece sugestões rápidas do histórico, fluxo **Salvar e nova** e detecção automática de categoria com normalização de acentos, aprendizado por histórico e **palavras-chave editáveis por categoria** (`CategoriasTab`).
-- **Produtividade & Resiliência:** **Paleta de Comandos / Busca Global (`Ctrl+K`)** e atalho `N` para nova fatura, persistência de aba e mês na URL, e **fila offline PWA** (`offlineQueue.ts`) enfileirando criações/edições/exclusões sem internet e sincronizando automaticamente ao reconectar.
+- **Assistente Financeiro Local (`FinanceBotWidget` & `src/lib/financeBot/`):** bot 100% client-side que consulta seus dados reais do período, simula impacto de compras/parcelamentos no fluxo de caixa, recomenda economias personalizadas e permite lançar despesas/receitas por texto (ex.: *"Gastei 45,90 no iFood no pix ontem"*, *"Parcelei 1200 em 6x notebook"*, *"Recebi 3500 salário"*).
+- **Produtividade & Resiliência:** **Paleta de Comandos / Busca Global (`Ctrl+K`)** com acesso rápido ao Assistente, Calculadora e Notas, atalho `N` para nova fatura, persistência de aba, sub-aba de configurações e mês/período na URL, e **fila offline PWA** (`offlineQueue.ts`) enfileirando criações/edições/exclusões sem internet e sincronizando automaticamente ao reconectar.
 - **Receitas (`IncomesTable`):** coleção separada (`incomes`), contabilização estrita na data de vencimento (`isIncomeDue`: `data <= hoje`), aviso + marcação automática como paga/recebida no dia em que vence (`getIncomesDueTodayToAutoPay`), status (*Recebido*, *A Receber*, *A Vencer*), edição inline e ações em lote (`/api/incomes/bulk`).
 - **Compras Futuras (`FuturePurchases`):** simulador de impacto nos próximos 6 ou 12 meses com alerta de comprometimento >85% e conversão em fatura real em 1 clique.
 - **Metas de Economia (`SavingsGoals`):** 6 desafios prontos (52 Semanas, 100 Envelopes, Reserva R$ 5.000, etc.) + criador personalizado (2 a 365 depósitos com precisão em centavos) e sorteio do próximo bloco.
@@ -81,9 +83,9 @@ O backend compartilha **uma única camada de serviços, validação, criptografi
 
 O projeto implementa e documenta **40 controles** cobrindo Segurança, LGPD, Direito do Consumidor e Operação em Produção. Consulte a matriz completa em [`docs/SECURITY_AND_COMPLIANCE.md`](docs/SECURITY_AND_COMPLIANCE.md) e a política de vulnerabilidades em [`SECURITY.md`](SECURITY.md).
 
-- **Autenticação & Controle de Acesso:** `bcryptjs` (custo 12), senha forte (8–128 caracteres com letras e números), JWT `HS256` com `iss`/`aud`/`sub`/`jti`, verificação de `tokenVersion` no banco em **todas** as rotas, bloqueio persistente de força bruta no login (5 tentativas → 15 min), comparação dummy anti-timing, OTP CSPRNG de 6 dígitos vinculado ao `userId`, isolamento estrito por `userId` (zero IDOR) e modo opcional `SINGLE_OWNER_ONLY=true`.
-- **Proteção de Dados & APIs:** HTTPS/HSTS (`preload`), CSP completa na Vercel (`vercel.json`) e Helmet no Express, `Cache-Control: no-store` em todas as APIs, rate limiting universal (Express e Vercel), sanitização recursiva com trava de profundidade contra NoSQL Injection e Prototype Pollution (`stripMongoOperators`), validação estrita de ObjectId (24 hex), criptografia opcional **AES-256-GCM** (`DATA_ENCRYPTION_KEY`) para telefone/bio/ocupação/notas, `select: false` nos campos sensíveis do `UserModel` e limpeza integral do `localStorage` ao sair (`clearSession()`).
-- **LGPD, Cookies & Consumidor:** páginas públicas indexáveis (`/sobre`, `/privacidade`, `/cookies`, `/termos`), consentimento opt-in no cadastro com registro de versão/timestamp, banner e central granular de cookies (`CookieConsentBanner`) bloqueando o Google AdSense até opt-in explícito, exportação de portabilidade em JSON e **exclusão definitiva de conta e dados** (`DELETE /api/auth/account`).
+- **Autenticação & Controle de Acesso:** `bcryptjs` (custo 12), senha forte (8–128 caracteres com letras e números), JWT `HS256` com `iss`/`aud`/`sub`/`jti` exigidos na verificação, checagem de `tokenVersion` no banco em **todas** as rotas, bloqueio persistente e atômico (`$inc`) contra força bruta no login, troca de senha, exclusão de conta e OTP (5 tentativas → 15 min), comparação dummy anti-timing, OTP CSPRNG de 6 dígitos vinculado ao `userId`, isolamento estrito por `userId` (zero IDOR) e modo opcional `SINGLE_OWNER_ONLY=true`.
+- **Proteção de Dados & APIs:** HTTPS/HSTS (`preload`), CSP completa na Vercel (`vercel.json`) e Helmet no Express, `Cache-Control: no-store` em todas as APIs, rate limiting universal (Express e Vercel com limite rígido de entradas em memória), sanitização recursiva com trava de profundidade contra NoSQL Injection e Prototype Pollution (`stripMongoOperators`), validação estrita de ObjectId (24 hex), criptografia opcional **AES-256-GCM** (`DATA_ENCRYPTION_KEY`) para telefone/bio/ocupação/notas, `select: false` nos campos sensíveis do `UserModel` e limpeza integral do `localStorage` (incluindo chaves de fallback e fila offline) e `sessionStorage` do chat ao sair (`clearSession()`).
+- **LGPD, Cookies & Consumidor:** páginas públicas indexáveis (`/sobre`, `/privacidade`, `/cookies`, `/termos`), consentimento opt-in explícito no cadastro (`acceptedTerms === true`) com registro de versão/timestamp, banner e central granular de cookies (`CookieConsentBanner`) bloqueando o Google AdSense e mantendo o **Microsoft Clarity** em **Consent Mode V2** (`analytics_Storage: 'denied'`) até opt-in explícito, exportação de portabilidade em JSON e **exclusão definitiva de conta e dados** (`DELETE /api/auth/account`).
 - **Produção & Auditoria:** logs seguros sem PII e eventos estruturados de segurança (`api/_lib/logger.ts`), reconexão resiliente com retry automático no MongoDB (`api/_lib/db.ts`), script de backup automatizado com retenção (`npm run db:backup`), pipeline de CI + auditoria semanal de dependências (`.github/workflows/security-ci.yml`) e `0 vulnerabilities` no `npm audit` (produção e desenvolvimento, com `overrides` para `glob` e `minimatch`).
 
 ---
@@ -96,12 +98,15 @@ flowchart TB
         App["App.tsx (Hero Atmosférico + Top Pill Nav · lazyWithRetry · ErrorBoundary)"]
         Sync["useRealtimeSync (GET /api/sync diferencial Desktop ↔ Mobile)"]
         Views["Dashboard · Faturas · Receitas · Compras · Metas · Configurações"]
+        Bot["Assistente Financeiro (Bot 100% Local · NLP + Simulações + Lançamento)"]
         Legal["Páginas Públicas (/sobre · /privacidade · /cookies · /termos) + Consentimento"]
-        Cache[("LocalStorage\n(escopado por userId, limpo no logout)")]
+        Cache[("LocalStorage / SessionStorage\n(escopado por userId, limpo no logout)")]
         App --> Views
+        App --> Bot
         App --> Sync
         App --> Legal
         Views <--> Cache
+        Bot <--> Cache
         Sync <--> Cache
     end
 
@@ -183,9 +188,10 @@ Financas/
 │   │   ├── settings/                    # Controller + abas (Perfil, Aparência, Categorias com keywords, Contas, Orçamentos, Segurança, Dados)
 │   │   ├── tables/                      # Linhas/cards desktop & mobile, ImportStatementModal (CSV/OFX), PayoffDebtModal, Paginação
 │   │   ├── transaction-modal/           # Modal modular de nova fatura/receita
+│   │   ├── FinanceBotWidget.tsx         # Chat interativo do Assistente Financeiro (100% local)
 │   │   └── ui/                          # AdSlot, CookieConsentBanner, CustomSelect, ErrorBoundary, InvoiceEndMonthTooltip
 │   ├── hooks/                           # useTransactions (undo + offline queue), useRealtimeSync, useAppNavigation/Period (URL), etc.
-│   ├── lib/                             # settings/, dateUtils, categoryDetection, statementImport, installmentsTimeline, offlineQueue, etc.
+│   ├── lib/                             # settings/, financeBot/, clarity, dateUtils, categoryDetection, statementImport, installmentsTimeline, offlineQueue, etc.
 │   ├── App.tsx · index.css · main.tsx · types.ts
 ├── server.ts · vercel.json · vite.config.ts · tsconfig.json · package.json
 ```
@@ -228,14 +234,14 @@ Todas as rotas protegidas exigem `Authorization: Bearer <token>` (JWT `HS256` co
 
 ## Testes Automatizados
 
-A suíte utiliza **Vitest** e cobre **22 arquivos (143 testes)**:
+A suíte utiliza **Vitest** e cobre **25 arquivos (163 testes)**:
 
 ```bash
 npm test
 ```
 
-- **Backend & Segurança (`api/_lib/__tests__/`):** `auth.test.ts`, `db.test.ts` (reconexão após ociosidade e retry automático de conexão), `validators.test.ts` e `security.test.ts` (NoSQL injection, limite de profundidade, prototype pollution, ObjectId estrito, força de senha, AES-256-GCM, mascaramento de logs, JWT claims, OTP vinculado ao `userId` e rate limiting).
-- **Frontend (`src/lib/__tests__/`):** `dateUtils.test.ts`, `transactionOccurrences.test.ts`, `categoryDetection.test.ts`, `statementImport.test.ts`, `installmentsTimeline.test.ts`, `offlineQueue.test.ts`, `transactionFormHelpers.test.ts`, `chartDataHelpers.test.ts`, `sync.test.ts`, `consent.test.ts`, `accentPalette.test.ts`, `adsense.test.ts`, `avatars.test.ts`, `chunkRecovery.test.ts`, `futurePurchases.test.ts`, `safeLinks.test.ts`, `savingsGoals.test.ts` e `utils.test.ts`.
+- **Backend & Segurança (`api/_lib/__tests__/`):** `auth.test.ts`, `db.test.ts` (reconexão após ociosidade e retry automático de conexão), `validators.test.ts` e `security.test.ts` (NoSQL injection, limite de profundidade, prototype pollution, ObjectId estrito, força de senha, AES-256-GCM, mascaramento de logs, JWT claims, OTP vinculado ao `userId`, rate limiting e integridade de sync de configurações/orçamentos).
+- **Frontend (`src/lib/__tests__/`):** `financeBot.test.ts`, `sessionAndProfile.test.ts`, `clarity.test.ts`, `dateUtils.test.ts`, `transactionOccurrences.test.ts`, `categoryDetection.test.ts`, `statementImport.test.ts`, `installmentsTimeline.test.ts`, `offlineQueue.test.ts`, `transactionFormHelpers.test.ts`, `chartDataHelpers.test.ts`, `sync.test.ts`, `consent.test.ts`, `accentPalette.test.ts`, `adsense.test.ts`, `avatars.test.ts`, `chunkRecovery.test.ts`, `futurePurchases.test.ts`, `safeLinks.test.ts`, `savingsGoals.test.ts` e `utils.test.ts`.
 
 ---
 
@@ -250,7 +256,7 @@ npm start
 
 ### Vercel (Frontend PWA + 12 Serverless Functions)
 1. Importe o repositório na Vercel.
-2. Configure `MONGODB_URI`, `JWT_SECRET`, `FRONTEND_URL` e opcionalmente `DATA_ENCRYPTION_KEY`, `RESEND_API_KEY`, `VITE_PROVIDER_*` e `VITE_ADSENSE_*`.
+2. Configure `MONGODB_URI`, `JWT_SECRET`, `FRONTEND_URL` e opcionalmente `DATA_ENCRYPTION_KEY`, `RESEND_API_KEY`, `VITE_CLARITY_PROJECT_ID`, `VITE_PROVIDER_*` e `VITE_ADSENSE_*`.
 3. Headers de segurança (incluindo `Content-Security-Policy` e `HSTS`), `Cache-Control` e rewrites de API/rotas legais (`/sobre`, `/privacidade`, `/cookies`, `/termos`) já estão configurados em [`vercel.json`](vercel.json).
 
 ---
@@ -261,7 +267,7 @@ npm start
 | :--- | :--- | :--- |
 | `npm run dev` | `tsx watch server.ts` | Desenvolvimento fullstack com hot-reload |
 | `npm run lint` | `tsc --noEmit` | Verificação estática TypeScript (`strict: true`) |
-| `npm test` | `vitest run` | Executa todos os testes (22 arquivos / 143 testes) |
+| `npm test` | `vitest run` | Executa todos os testes (25 arquivos / 163 testes) |
 | `npm run audit:prod` | `npm audit --omit=dev` | Auditoria de vulnerabilidades das dependências de produção |
 | `npm run security:check` | `lint && test && audit:prod` | Validação completa de segurança e qualidade |
 | `npm run build` | `vite build && esbuild ...` | Build de produção (`dist/` + `dist-server/server.cjs`) |
