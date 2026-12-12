@@ -259,6 +259,14 @@ npm start
 2. Configure `MONGODB_URI`, `JWT_SECRET`, `FRONTEND_URL` e opcionalmente `DATA_ENCRYPTION_KEY`, `RESEND_API_KEY`, `VITE_CLARITY_PROJECT_ID`, `VITE_PROVIDER_*` e `VITE_ADSENSE_*`.
 3. Headers de segurança (incluindo `Content-Security-Policy` e `HSTS`), `Cache-Control` e rewrites de API/rotas legais (`/sobre`, `/privacidade`, `/cookies`, `/termos`) já estão configurados em [`vercel.json`](vercel.json).
 
+### Android APK (Build Automático via GitHub Actions)
+O repositório está configurado com **Capacitor** ([`capacitor.config.ts`](capacitor.config.ts) + [`scripts/prepareAndroidBuild.ts`](scripts/prepareAndroidBuild.ts)) e workflow automático em [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml):
+
+- **A cada push em `main`/`master` ou disparo manual (*Actions → Build Android APK → Run workflow*):** compila automaticamente o `.apk` conectado à URL publicada (`https://planilha-de-financas.vercel.app`, personalizável via variável de repositório `ANDROID_APP_URL`) e disponibiliza o download em **Actions → Artifacts** (com `SHA256SUMS.txt`).
+- **A cada tag de versão (ex.: `git tag v3.0.0 && git push --tags`):** publica automaticamente uma **GitHub Release** com o `.apk` anexado.
+- **Modo padrão sem secrets (pronto para uso imediato):** gera `Financas-v3.0.0-debug.apk`, instalável direto no celular Android.
+- **Modo Release assinado (opcional / Google Play):** ao adicionar os 4 secrets no repositório (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD`), o workflow passa a gerar automaticamente `Financas-v3.0.0-release.apk` e `Financas-v3.0.0-release.aab`.
+
 ---
 
 ## Scripts Disponíveis
@@ -272,6 +280,8 @@ npm start
 | `npm run security:check` | `lint && test && audit:prod` | Validação completa de segurança e qualidade |
 | `npm run build` | `vite build && esbuild ...` | Build de produção (`dist/` + `dist-server/server.cjs`) |
 | `npm start` | `node dist-server/server.cjs --prod` | Inicia o servidor compilado em modo produção |
+| `npm run android:prepare` | `tsx scripts/prepareAndroidBuild.ts` | Gera/sincroniza `./android` com versão, ícones, splash e hardening |
+| `npm run android:sync` | `npx cap sync android` | Sincroniza assets e configurações com o projeto Android |
 | `npm run db:backup` | `tsx scripts/backupDatabase.ts` | Gera snapshot JSON do MongoDB com rotação por retenção |
 | `npm run db:export-categories` | `tsx scripts/exportCategoriesToDB.ts` | Exporta categorias padrão para `OWNER_EMAIL` |
 | `npm run db:export-all` | `tsx scripts/exportAllToDB.ts` | Exportação completa para `OWNER_EMAIL` |

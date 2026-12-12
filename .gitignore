@@ -8,3 +8,7 @@ coverage/
 .env*
 !.env.example
 backups/
+android/
+release-artifacts/
+*.keystore
+*.jks
