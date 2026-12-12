@@ -165,9 +165,19 @@ function parseOriginSafe(raw?: string): string {
   }
 }
 
+const CAPACITOR_NATIVE_ORIGINS = new Set([
+  'https://localhost',
+  'http://localhost',
+  'capacitor://localhost',
+]);
+
 export function isOriginAllowedForServerless(origin: string): boolean {
+  const cleanOrigin = (origin || '').trim().toLowerCase();
+  if (CAPACITOR_NATIVE_ORIGINS.has(cleanOrigin)) return true;
+
   const parsed = parseOriginSafe(origin);
   if (!parsed) return false;
+  if (CAPACITOR_NATIVE_ORIGINS.has(parsed.toLowerCase())) return true;
 
   const frontendOrigin = parseOriginSafe(process.env.FRONTEND_URL);
   const vercelRaw = (process.env.VERCEL_URL || '').trim();
@@ -209,6 +219,7 @@ export function handleOptionsPreflight(
   if ((req.method || 'GET').toUpperCase() === 'OPTIONS') {
     res.setHeader('Access-Control-Allow-Methods', allowMethods);
     res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+    res.setHeader('Access-Control-Max-Age', '86400');
     res.status(204).end();
     return true;
   }

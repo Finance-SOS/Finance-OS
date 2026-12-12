@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       app_url:
-        description: 'URL do site carregada no APK (vazio = padrão do repositório)'
+        description: 'URL da API em produção usada pelo APK (vazio = padrão do repositório)'
         required: false
         default: ''
         type: string
@@ -16,6 +16,11 @@ on:
         description: 'Publicar o APK na aba Releases do GitHub?'
         required: false
         default: true
+        type: boolean
+      build_aab:
+        description: 'Gerar também o arquivo .aab (Google Play) quando assinado?'
+        required: false
+        default: false
         type: boolean
 
 permissions:
@@ -78,11 +83,14 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
-      - name: Build web assets (dist/)
-        run: npm run build
-
-      - name: Prepare Android project (Capacitor + icons + version)
+      - name: Build embedded web bundle for APK (dist/)
         env:
+          VITE_API_BASE_URL: ${{ inputs.app_url || vars.ANDROID_APP_URL || 'https://planilha-de-financas.vercel.app' }}
+        run: npm run build:web
+
+      - name: Prepare Android project (Capacitor + adaptive icons + R8 + hardening)
+        env:
+          VITE_API_BASE_URL: ${{ inputs.app_url || vars.ANDROID_APP_URL || 'https://planilha-de-financas.vercel.app' }}
           ANDROID_APP_URL: ${{ inputs.app_url || vars.ANDROID_APP_URL || 'https://planilha-de-financas.vercel.app' }}
           ANDROID_APP_ID: ${{ vars.ANDROID_APP_ID || 'app.planilhafinancas.mobile' }}
           ANDROID_APP_NAME: ${{ vars.ANDROID_APP_NAME || 'Finanças' }}
@@ -102,14 +110,20 @@ jobs:
             echo "$KS_B64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
             echo "signed=true" >> "$GITHUB_OUTPUT"
             echo "variant=release" >> "$GITHUB_OUTPUT"
-            echo "✅ Keystore de release detectada — gerando APK + AAB assinados."
+            if [[ "${{ github.ref }}" == refs/tags/v* ]] || [ "${{ inputs.build_aab }}" = "true" ]; then
+              echo "build_aab=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "build_aab=false" >> "$GITHUB_OUTPUT"
+            fi
+            echo "✅ Keystore de release detectada — gerando APK assinado otimizado com R8."
           else
             echo "signed=false" >> "$GITHUB_OUTPUT"
             echo "variant=debug" >> "$GITHUB_OUTPUT"
+            echo "build_aab=false" >> "$GITHUB_OUTPUT"
             echo "ℹ️ Secrets de assinatura não configurados — gerando APK instalável (debug)."
           fi
 
-      - name: Compile signed Release APK & AAB
+      - name: Compile signed Release APK (R8 minified)
         if: steps.signing.outputs.signed == 'true'
         working-directory: android
         env:
@@ -119,24 +133,31 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleRelease bundleRelease --no-daemon
+          if [ "${{ steps.signing.outputs.build_aab }}" = "true" ]; then
+            ./gradlew assembleRelease bundleRelease --no-daemon --parallel
+          else
+            ./gradlew assembleRelease --no-daemon --parallel
+          fi
 
       - name: Compile installable Debug APK
         if: steps.signing.outputs.signed != 'true'
         working-directory: android
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --parallel
 
       - name: Package APK artifacts & SHA-256 checksums
         env:
           APP_VERSION: ${{ steps.meta.outputs.version }}
           VARIANT: ${{ steps.signing.outputs.variant }}
+          BUILD_AAB: ${{ steps.signing.outputs.build_aab }}
         run: |
           mkdir -p release-artifacts
           if [ "$VARIANT" = "release" ]; then
             cp android/app/build/outputs/apk/release/app-release.apk "release-artifacts/Financas-v${APP_VERSION}-release.apk"
-            cp android/app/build/outputs/bundle/release/app-release.aab "release-artifacts/Financas-v${APP_VERSION}-release.aab"
+            if [ "$BUILD_AAB" = "true" ] && [ -f android/app/build/outputs/bundle/release/app-release.aab ]; then
+              cp android/app/build/outputs/bundle/release/app-release.aab "release-artifacts/Financas-v${APP_VERSION}-release.aab"
+            fi
           else
             cp android/app/build/outputs/apk/debug/app-debug.apk "release-artifacts/Financas-v${APP_VERSION}-debug.apk"
           fi
@@ -169,8 +190,9 @@ jobs:
             ### Finanças para Android — v${{ steps.meta.outputs.version }}
 
             - **Build:** `#${{ github.run_number }}` (`${{ github.sha }}`)
+            - **Modo:** Bundle embarcado offline-first (abertura instantânea)
             - **Tipo de build:** `${{ steps.signing.outputs.variant }}`
-            - **URL conectada:** `${{ inputs.app_url || vars.ANDROID_APP_URL || 'https://planilha-de-financas.vercel.app' }}`
+            - **API conectada:** `${{ inputs.app_url || vars.ANDROID_APP_URL || 'https://planilha-de-financas.vercel.app' }}`
             - **Integridade:** confira o hash no arquivo `SHA256SUMS.txt` anexo.
 
             #### Como instalar no celular Android

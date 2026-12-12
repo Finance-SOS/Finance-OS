@@ -1,4 +1,5 @@
 import { hasAdsConsent } from './consent';
+import { isNativePlatform } from './nativeAndroid';
 
 export type PublicPageSlug = 'privacidade' | 'termos' | 'sobre' | 'cookies';
 
@@ -37,6 +38,8 @@ export function isValidAdSenseSlot(slot: string): boolean {
 }
 
 export function isAdSenseEnabled(): boolean {
+  // Política do Google: AdSense é proibido em WebViews de apps nativos (Android/iOS)
+  if (isNativePlatform()) return false;
   return Boolean(ADSENSE_CLIENT);
 }
 
@@ -44,11 +47,12 @@ let scriptRequested = false;
 
 /**
  * Carrega o script oficial do Google AdSense sob demanda (apenas uma vez)
- * quando VITE_ADSENSE_CLIENT está configurado E o usuário consentiu explicitamente
- * com cookies de publicidade (LGPD Art. 7º, I).
+ * quando VITE_ADSENSE_CLIENT está configurado, NÃO está em WebView nativo (APK)
+ * E o usuário consentiu explicitamente com cookies de publicidade (LGPD Art. 7º, I).
  */
 export function ensureAdSenseScript(): boolean {
   if (typeof document === 'undefined' || !ADSENSE_CLIENT) return false;
+  if (isNativePlatform()) return false;
   if (!hasAdsConsent()) return false;
   if (scriptRequested || document.querySelector('script[data-adsense-script="true"]')) {
     return true;

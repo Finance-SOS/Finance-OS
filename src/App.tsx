@@ -7,6 +7,7 @@ import { usePreferences } from './lib/settings';
 import { useSessionManager } from './lib/useSessionManager';
 import { useTransactions } from './hooks/useTransactions';
 import { useRealtimeSync } from './hooks/useRealtimeSync';
+import { useNativeAndroid } from './hooks/useNativeAndroid';
 import { usePublicLegalRoute } from './hooks/usePublicLegalRoute';
 import { useAppToast } from './hooks/useAppToast';
 import { useAppTheme } from './hooks/useAppTheme';
@@ -99,6 +100,27 @@ export default function App() {
     token,
     onSessionExpired: handleSessionExpired,
     refreshTransactionsAndIncomes: tx.refreshTransactionsAndIncomes,
+  });
+
+  // Integração nativa Android (Capacitor): StatusBar Edge-to-Edge, SplashScreen, Teclado, Botão Voltar e Sync ao retornar
+  useNativeAndroid({
+    isDark,
+    isAuthenticated: Boolean(token),
+    publicPage,
+    onClosePublicPage: () => handleNavigatePublicPage(null),
+    currentTab: navigation.currentTab,
+    onNavigateHome: () => navigation.setCurrentTab('overview'),
+    isCommandPaletteOpen,
+    onCloseCommandPalette: () => setIsCommandPaletteOpen(false),
+    isModalOpen: modals.isModalOpen,
+    onCloseModal: modals.handleCloseModal,
+    isBotOpen: modals.isBotOpen,
+    onCloseBot: modals.handleCloseBot,
+    isCalculatorOpen: modals.isCalculatorOpen,
+    onCloseCalculator: modals.handleCloseCalculator,
+    isNotesOpen: modals.isNotesOpen,
+    onCloseNotes: modals.handleCloseNotes,
+    onShowToast: showToast,
   });
 
   // Atalhos globais de teclado: Ctrl/Cmd+K (Paleta de Comandos) e N (Nova Fatura)

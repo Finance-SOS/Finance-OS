@@ -1,6 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
+import { KeyboardResize } from '@capacitor/keyboard';
 
 const DEFAULT_APP_URL = 'https://planilha-de-financas.vercel.app';
+const USE_REMOTE_URL = String(process.env.ANDROID_USE_REMOTE_URL || '').trim().toLowerCase() === 'true';
 
 function resolveServerUrl(): string {
   const raw = (process.env.ANDROID_APP_URL || process.env.FRONTEND_URL || DEFAULT_APP_URL).trim();
@@ -21,17 +23,45 @@ const config: CapacitorConfig = {
   appId: (process.env.ANDROID_APP_ID || 'app.planilhafinancas.mobile').trim(),
   appName: (process.env.ANDROID_APP_NAME || 'Finanças').trim(),
   webDir: 'dist',
-  server: {
-    url: serverUrl,
-    cleartext: false,
-    androidScheme: 'https',
-    allowNavigation: [allowedHost, `*.${allowedHost}`],
-  },
+  server: USE_REMOTE_URL
+    ? {
+        url: serverUrl,
+        cleartext: false,
+        androidScheme: 'https',
+        errorPath: 'offline.html',
+        allowNavigation: [allowedHost, `*.${allowedHost}`],
+      }
+    : {
+        // Modo padrão: bundle web embarcado no APK (abertura instantânea + offline-first)
+        androidScheme: 'https',
+        hostname: 'localhost',
+        cleartext: false,
+        errorPath: 'offline.html',
+      },
   android: {
     allowMixedContent: false,
-    backgroundColor: '#161614',
+    backgroundColor: '#0e252c',
     captureInput: true,
     webContentsDebuggingEnabled: false,
+  },
+  plugins: {
+    SplashScreen: {
+      launchAutoHide: false,
+      launchShowDuration: 0,
+      backgroundColor: '#0e252c',
+      showSpinner: false,
+      splashFullScreen: false,
+      splashImmersive: false,
+    },
+    StatusBar: {
+      overlaysWebView: true,
+      style: 'DARK',
+      backgroundColor: '#0e252c',
+    },
+    Keyboard: {
+      resize: KeyboardResize.Body,
+      resizeOnFullScreen: true,
+    },
   },
 };
 

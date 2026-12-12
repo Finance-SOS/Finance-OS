@@ -2,8 +2,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import { installApiFetchInterceptor } from './lib/apiBase';
 import { recoverFromChunkError } from './lib/chunkRecovery';
 import { setupClarityConsentListener } from './lib/clarity';
+
+// No APK embarcado (Capacitor), redireciona automaticamente chamadas `/api/*` para a API em produção
+installApiFetchInterceptor();
 
 // Inicializa Microsoft Clarity sob demanda respeitando consentimento LGPD
 setupClarityConsentListener();

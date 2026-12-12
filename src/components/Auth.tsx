@@ -191,7 +191,7 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
   };
 
   return (
-    <div className="min-h-dvh w-full relative flex items-center justify-center bg-(--surface-canvas) text-zinc-900 dark:text-zinc-100 p-3 sm:p-6 lg:p-8 antialiased overflow-x-hidden">
+    <div className="min-h-dvh w-full relative flex items-center justify-center bg-(--surface-canvas) text-zinc-900 dark:text-zinc-100 px-3 sm:px-6 lg:px-8 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:py-6 lg:py-8 antialiased overflow-x-hidden">
       {/* Signature Ocean Teal Atmospheric Backdrop (matches Dashboard & Header) */}
       <div
         aria-hidden="true"

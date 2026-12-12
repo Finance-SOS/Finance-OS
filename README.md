@@ -260,12 +260,12 @@ npm start
 3. Headers de segurança (incluindo `Content-Security-Policy` e `HSTS`), `Cache-Control` e rewrites de API/rotas legais (`/sobre`, `/privacidade`, `/cookies`, `/termos`) já estão configurados em [`vercel.json`](vercel.json).
 
 ### Android APK (Build Automático via GitHub Actions)
-O repositório está configurado com **Capacitor** ([`capacitor.config.ts`](capacitor.config.ts) + [`scripts/prepareAndroidBuild.ts`](scripts/prepareAndroidBuild.ts)) e workflow automático em [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml):
+O repositório está configurado com **Capacitor 9** ([`capacitor.config.ts`](capacitor.config.ts) + [`scripts/prepareAndroidBuild.ts`](scripts/prepareAndroidBuild.ts)) e workflow automático em [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml):
 
-- **A cada push em `main`/`master`, tag `v*` ou disparo manual (*Actions → Build Android APK → Run workflow*):** compila automaticamente o `.apk` conectado à URL publicada (`https://planilha-de-financas.vercel.app`, personalizável via variável de repositório `ANDROID_APP_URL`) e **publica/atualiza diretamente a GitHub Release** da versão atual (ex.: `v3.0.0`, marcada como *Latest*) com o `.apk` e `SHA256SUMS.txt` anexados (além de salvar em **Actions → Artifacts**).
-- **Ao incrementar a versão no `package.json` (ou criar uma nova tag `v*`):** cria automaticamente uma nova GitHub Release para a nova versão.
-- **Modo padrão sem secrets (pronto para uso imediato):** gera `Financas-v3.0.0-debug.apk`, instalável direto no celular Android.
-- **Modo Release assinado (opcional / Google Play):** ao adicionar os 4 secrets no repositório (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD`), o workflow passa a gerar automaticamente `Financas-v3.0.0-release.apk` e `Financas-v3.0.0-release.aab`.
+- **Bundle embarcado offline-first:** o APK carrega a interface diretamente do pacote local (abertura instantânea e suporte à fila offline) consumindo a API em produção via `VITE_API_BASE_URL` (`https://planilha-de-financas.vercel.app`, personalizável via variável `ANDROID_APP_URL`).
+- **UX nativa Android:** suporte completo a Edge-to-Edge / Safe Areas (`@capacitor/status-bar`), SplashScreen sem flash (`@capacitor/splash-screen`), gestão de teclado (`@capacitor/keyboard`), botão/gesto Voltar inteligente (`@capacitor/app`), feedback háptico (`@capacitor/haptics`), ícones adaptativos com zona segura de 18%, ressincronização automática ao retornar do segundo plano e desativação automática do Google AdSense no WebView nativo.
+- **Publicação direta em Releases:** a cada push em `main`/`master`, tag `v*` ou disparo manual (*Actions → Build Android APK → Run workflow*), compila apenas o bundle web (`npm run build:web`), gera o `.apk` com Gradle paralelo e **publica/atualiza diretamente a GitHub Release** da versão atual (ex.: `v3.0.0`, marcada como *Latest*) com `.apk` e `SHA256SUMS.txt`.
+- **Modo Release assinado com R8 (recomendado):** ao adicionar os 4 secrets no repositório (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD`), o workflow gera `Financas-v3.0.0-release.apk` minificado com R8 (`minifyEnabled` + `shrinkResources`) e atualizável por cima sem desinstalar (e `.aab` em tags `v*` ou marcando `build_aab`).
 
 ---
 

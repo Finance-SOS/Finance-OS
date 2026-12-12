@@ -114,6 +114,12 @@ function parseOriginSafe(raw?: string): string {
 }
 
 // Strict CORS com allowlist normalizada em produção (paridade com api/_lib/http.ts)
+const CAPACITOR_NATIVE_ORIGINS = new Set([
+  'https://localhost',
+  'http://localhost',
+  'capacitor://localhost',
+]);
+
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
   .split(',')
   .map((o) => parseOriginSafe(o) || o.trim())
@@ -124,6 +130,11 @@ app.use(cors({
     if (!origin) return callback(null, true);
     if (isDev) return callback(null, true);
 
+    const normalizedRaw = origin.trim().toLowerCase();
+    if (CAPACITOR_NATIVE_ORIGINS.has(normalizedRaw)) {
+      return callback(null, true);
+    }
+
     const parsedOrigin = parseOriginSafe(origin);
     if (!parsedOrigin) {
       return callback(new Error(`CORS origin not allowed: ${origin}`));
@@ -133,6 +144,7 @@ app.use(cors({
     const vercelOrigin = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '';
 
     const isAllowed =
+      CAPACITOR_NATIVE_ORIGINS.has(parsedOrigin.toLowerCase()) ||
       (Boolean(vercelOrigin) && parsedOrigin === vercelOrigin) ||
       (Boolean(frontendOrigin) && parsedOrigin === frontendOrigin) ||
       allowedOrigins.includes(parsedOrigin) ||
@@ -144,6 +156,7 @@ app.use(cors({
     return callback(new Error(`CORS origin not allowed: ${origin}`));
   },
   credentials: true,
+  maxAge: 86400,
 }));
 
 // Disable browser caching and kill stale PWA service worker in development only

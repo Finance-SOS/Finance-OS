@@ -3,6 +3,7 @@ import {
   ADSENSE_CLIENT,
   ADSENSE_TEST_MODE,
   ensureAdSenseScript,
+  isAdSenseEnabled,
   isValidAdSenseSlot,
 } from '../../lib/adsense';
 import { openCookiePreferencesModal, useCookieConsent } from '../../lib/consent';
@@ -37,7 +38,7 @@ export const AdSlot: React.FC<AdSlotProps> = ({
   const { consent } = useCookieConsent();
 
   const canRender =
-    Boolean(ADSENSE_CLIENT) &&
+    isAdSenseEnabled() &&
     isValidAdSenseSlot(slot) &&
     consent.decided &&
     consent.ads === true;

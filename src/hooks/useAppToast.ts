@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { triggerNativeHaptic } from '../lib/nativeAndroid';
 
 export type AppToastType = 'success' | 'error' | 'info';
 
@@ -25,6 +26,11 @@ export function useAppToast(durationMs = 3000) {
     (message: string, type: AppToastType = 'info', action?: AppToastAction) => {
       const effectiveDuration = action ? ACTION_TOAST_DURATION_MS : durationMs;
       toastSeqRef.current += 1;
+      if (type === 'success') {
+        triggerNativeHaptic('success');
+      } else if (type === 'error') {
+        triggerNativeHaptic('warning');
+      }
       setToast({
         id: toastSeqRef.current,
         message,

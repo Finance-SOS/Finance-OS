@@ -28,8 +28,8 @@ export const PublicLegalPage: React.FC<PublicLegalPageProps> = ({
   ];
 
   return (
-    <div className="min-h-screen bg-(--surface-canvas) text-zinc-900 dark:text-zinc-100 antialiased flex flex-col">
-      <header className="sticky top-0 z-30 bg-(--surface-sidebar)/90 border-b border-zinc-200/80 dark:border-zinc-800/80 backdrop-blur-md">
+    <div className="min-h-dvh pb-safe bg-(--surface-canvas) text-zinc-900 dark:text-zinc-100 antialiased flex flex-col">
+      <header className="sticky top-0 z-30 pt-safe bg-(--surface-sidebar)/90 border-b border-zinc-200/80 dark:border-zinc-800/80 backdrop-blur-md">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <button
             type="button"
