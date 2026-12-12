@@ -262,8 +262,8 @@ npm start
 ### Android APK (Build Automático via GitHub Actions)
 O repositório está configurado com **Capacitor** ([`capacitor.config.ts`](capacitor.config.ts) + [`scripts/prepareAndroidBuild.ts`](scripts/prepareAndroidBuild.ts)) e workflow automático em [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml):
 
-- **A cada push em `main`/`master` ou disparo manual (*Actions → Build Android APK → Run workflow*):** compila automaticamente o `.apk` conectado à URL publicada (`https://planilha-de-financas.vercel.app`, personalizável via variável de repositório `ANDROID_APP_URL`) e disponibiliza o download em **Actions → Artifacts** (com `SHA256SUMS.txt`).
-- **A cada tag de versão (ex.: `git tag v3.0.0 && git push --tags`):** publica automaticamente uma **GitHub Release** com o `.apk` anexado.
+- **A cada push em `main`/`master`, tag `v*` ou disparo manual (*Actions → Build Android APK → Run workflow*):** compila automaticamente o `.apk` conectado à URL publicada (`https://planilha-de-financas.vercel.app`, personalizável via variável de repositório `ANDROID_APP_URL`) e **publica/atualiza diretamente a GitHub Release** da versão atual (ex.: `v3.0.0`, marcada como *Latest*) com o `.apk` e `SHA256SUMS.txt` anexados (além de salvar em **Actions → Artifacts**).
+- **Ao incrementar a versão no `package.json` (ou criar uma nova tag `v*`):** cria automaticamente uma nova GitHub Release para a nova versão.
 - **Modo padrão sem secrets (pronto para uso imediato):** gera `Financas-v3.0.0-debug.apk`, instalável direto no celular Android.
 - **Modo Release assinado (opcional / Google Play):** ao adicionar os 4 secrets no repositório (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD`), o workflow passa a gerar automaticamente `Financas-v3.0.0-release.apk` e `Financas-v3.0.0-release.aab`.
 
