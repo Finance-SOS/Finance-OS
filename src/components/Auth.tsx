@@ -5,6 +5,11 @@ import { ArrowLeft } from 'lucide-react';
 import { clearSessionLogoutReason } from '../lib/session';
 import { APP_INFO } from '../lib/constants';
 import {
+  isNativePasswordManagerSupported,
+  requestSavedPasswordCredential,
+  savePasswordCredential,
+} from '../lib/passwordManager';
+import {
   getInitialSessionExpiredNotice,
   requestForgotPassword,
   requestLogin,
@@ -48,6 +53,51 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
   const [successMsg, setSuccessMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const resetRedirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoPromptedRef = useRef(false);
+  const showNativePasswordButton = isNativePasswordManagerSupported();
+
+  const performLoginWithCredentials = async (
+    loginEmail: string,
+    loginPassword: string,
+    options?: { skipSavePrompt?: boolean }
+  ) => {
+    clearMessages();
+    setIsLoading(true);
+    try {
+      const data = await requestLogin({ email: loginEmail, password: loginPassword, rememberMe });
+      clearSessionLogoutReason();
+      const userObj = data.user as UserProfile;
+      if (!options?.skipSavePrompt) {
+        void savePasswordCredential(loginEmail, loginPassword, userObj?.name);
+      }
+      onLogin(String(data.token), userObj, rememberMe);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Falha ao realizar login.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleUseGooglePasswordManager = async () => {
+    if (isLoading) return;
+    const saved = await requestSavedPasswordCredential();
+    if (saved.found && saved.username && saved.password) {
+      setEmail(saved.username);
+      setPassword(saved.password);
+      await performLoginWithCredentials(saved.username, saved.password, { skipSavePrompt: true });
+    }
+  };
+
+  useEffect(() => {
+    if (!showNativePasswordButton || autoPromptedRef.current || mode !== 'login') return;
+    autoPromptedRef.current = true;
+    // Solicita credencial salva no Google Password Manager ao abrir o app Android
+    const timer = setTimeout(() => {
+      void handleUseGooglePasswordManager();
+    }, 350);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showNativePasswordButton, mode]);
 
   useEffect(() => {
     return () => {
@@ -118,6 +168,7 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
         code: resetCode,
         newPassword: password,
       });
+      void savePasswordCredential(email, password);
       setSuccessMsg('Senha redefinida com sucesso. Conectando...');
       if (resetRedirectTimerRef.current) clearTimeout(resetRedirectTimerRef.current);
       resetRedirectTimerRef.current = setTimeout(() => {
@@ -166,7 +217,9 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
         privacyPolicyVersion: APP_INFO.policyVersion,
       });
       clearSessionLogoutReason();
-      onLogin(String(data.token), data.user as UserProfile, rememberMe);
+      const userObj = data.user as UserProfile;
+      void savePasswordCredential(email, password, userObj?.name || name.trim());
+      onLogin(String(data.token), userObj, rememberMe);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Falha ao criar conta.');
     } finally {
@@ -176,18 +229,7 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    clearMessages();
-    setIsLoading(true);
-
-    try {
-      const data = await requestLogin({ email, password, rememberMe });
-      clearSessionLogoutReason();
-      onLogin(String(data.token), data.user as UserProfile, rememberMe);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Falha ao realizar login.');
-    } finally {
-      setIsLoading(false);
-    }
+    await performLoginWithCredentials(email, password);
   };
 
   return (
@@ -257,6 +299,8 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
                 isLoading={isLoading}
                 onForgotPassword={() => switchMode('forgot')}
                 onSubmit={handleLogin}
+                showGooglePasswordButton={showNativePasswordButton}
+                onUseGooglePasswordManager={handleUseGooglePasswordManager}
               />
             )}
 
@@ -293,6 +337,7 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
 
             {mode === 'reset' && (
               <ResetPasswordForm
+                email={email}
                 resetCode={resetCode}
                 onResetCodeChange={setResetCode}
                 password={password}

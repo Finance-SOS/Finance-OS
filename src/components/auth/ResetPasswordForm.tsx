@@ -3,6 +3,7 @@ import { Eye, EyeOff, Loader2, RotateCcw } from 'lucide-react';
 import { AUTH_INPUT_CLASS, AUTH_PRIMARY_BTN_CLASS } from './authConstants';
 
 interface ResetPasswordFormProps {
+  email: string;
   resetCode: string;
   onResetCodeChange: (value: string) => void;
   password: string;
@@ -19,6 +20,7 @@ interface ResetPasswordFormProps {
 }
 
 export function ResetPasswordForm({
+  email,
   resetCode,
   onResetCodeChange,
   password,
@@ -34,12 +36,26 @@ export function ResetPasswordForm({
   onSubmit,
 }: ResetPasswordFormProps) {
   return (
-    <form onSubmit={onSubmit} className="space-y-3.5">
+    <form method="post" autoComplete="on" onSubmit={onSubmit} className="space-y-3.5">
+      {/* Campo oculto para que o Gerenciador de Senhas do Google associe a nova senha ao e-mail correto */}
+      <input
+        type="email"
+        name="username"
+        autoComplete="username"
+        value={email}
+        readOnly
+        tabIndex={-1}
+        aria-hidden="true"
+        className="sr-only"
+      />
+
       <input
         id="reset-code"
+        name="one-time-code"
         aria-label="Código de 6 dígitos"
         type="text"
         inputMode="numeric"
+        autoComplete="one-time-code"
         maxLength={6}
         value={resetCode}
         onChange={(e) => onResetCodeChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
@@ -51,6 +67,7 @@ export function ResetPasswordForm({
       <div className="relative">
         <input
           id="reset-password"
+          name="new-password"
           aria-label="Nova senha"
           type={showPassword ? 'text' : 'password'}
           autoComplete="new-password"
@@ -74,6 +91,7 @@ export function ResetPasswordForm({
       <div className="relative">
         <input
           id="reset-confirm"
+          name="confirm-password"
           aria-label="Confirmar nova senha"
           type={showConfirmPassword ? 'text' : 'password'}
           autoComplete="new-password"

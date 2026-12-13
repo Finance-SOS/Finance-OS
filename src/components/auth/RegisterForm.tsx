@@ -43,9 +43,10 @@ export function RegisterForm({
   onSubmit,
 }: RegisterFormProps) {
   return (
-    <form onSubmit={onSubmit} className="space-y-3">
+    <form method="post" autoComplete="on" onSubmit={onSubmit} className="space-y-3">
       <input
         id="reg-name"
+        name="name"
         aria-label="Nome"
         type="text"
         autoComplete="name"
@@ -59,9 +60,14 @@ export function RegisterForm({
 
       <input
         id="reg-email"
+        name="username"
         aria-label="E-mail"
         type="email"
-        autoComplete="email"
+        inputMode="email"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        autoComplete="username"
         value={email}
         onChange={(e) => onEmailChange(e.target.value)}
         className={AUTH_INPUT_CLASS}
@@ -72,6 +78,7 @@ export function RegisterForm({
       <div className="relative">
         <input
           id="reg-password"
+          name="new-password"
           aria-label="Senha"
           type={showPassword ? 'text' : 'password'}
           autoComplete="new-password"
@@ -95,6 +102,7 @@ export function RegisterForm({
       <div className="relative">
         <input
           id="reg-confirm"
+          name="confirm-password"
           aria-label="Confirmar senha"
           type={showConfirmPassword ? 'text' : 'password'}
           autoComplete="new-password"

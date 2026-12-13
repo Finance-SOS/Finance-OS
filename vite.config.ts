@@ -1,8 +1,18 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import fs from 'fs';
 import path from 'path';
 import { defineConfig, loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+
+const SHA256_FINGERPRINT_RE = /^[0-9A-F]{2}(:[0-9A-F]{2}){31}$/i;
+
+function parseSha256Fingerprints(raw: string): string[] {
+  return raw
+    .split(/[\s,;]+/)
+    .map((s) => s.trim().toUpperCase())
+    .filter((s) => SHA256_FINGERPRINT_RE.test(s));
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -16,6 +26,14 @@ export default defineConfig(({ mode }) => {
     ''
   ).trim();
   const resolvedClarityId = /^[a-zA-Z0-9_-]{6,32}$/.test(rawClarityId) ? rawClarityId : '';
+  const androidAppId = (
+    env.ANDROID_APP_ID ||
+    process.env.ANDROID_APP_ID ||
+    'app.planilhafinancas.mobile'
+  ).trim();
+  const androidFingerprints = parseSha256Fingerprints(
+    env.ANDROID_SHA256_FINGERPRINTS || process.env.ANDROID_SHA256_FINGERPRINTS || ''
+  );
 
   return {
     root: path.resolve(import.meta.dirname, '.'),
@@ -36,6 +54,33 @@ export default defineConfig(({ mode }) => {
           return html.replace(
             '</head>',
             `    <meta name="google-adsense-account" content="${adsenseClient}" />\n  </head>`
+          );
+        },
+      },
+      {
+        name: 'generate-android-assetlinks',
+        writeBundle(options) {
+          if (androidFingerprints.length === 0) return;
+          const outDir = options.dir || path.resolve(import.meta.dirname, 'dist');
+          const wellKnownDir = path.join(outDir, '.well-known');
+          fs.mkdirSync(wellKnownDir, { recursive: true });
+          const payload = [
+            {
+              relation: [
+                'delegate_permission/common.get_login_creds',
+                'delegate_permission/common.handle_all_urls',
+              ],
+              target: {
+                namespace: 'android_app',
+                package_name: androidAppId,
+                sha256_cert_fingerprints: androidFingerprints,
+              },
+            },
+          ];
+          fs.writeFileSync(
+            path.join(wellKnownDir, 'assetlinks.json'),
+            `${JSON.stringify(payload, null, 2)}\n`,
+            'utf8'
           );
         },
       },

@@ -294,6 +294,41 @@ app.use('/api/auth/', rateLimit({
   message: { error: 'Muitas tentativas de autenticação a partir deste IP. Por favor, tente novamente em alguns minutos.' },
 }));
 
+// Digital Asset Links para compartilhamento de senhas (Google Password Manager) e App Links no Android
+app.get('/.well-known/assetlinks.json', (_req, res) => {
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.setHeader('Access-Control-Allow-Origin', '*');
+
+  const fingerprints = (process.env.ANDROID_SHA256_FINGERPRINTS || '')
+    .split(/[\s,;]+/)
+    .map((s) => s.trim().toUpperCase())
+    .filter((s) => /^[0-9A-F]{2}(:[0-9A-F]{2}){31}$/.test(s));
+
+  if (fingerprints.length > 0) {
+    const packageName = (process.env.ANDROID_APP_ID || 'app.planilhafinancas.mobile').trim();
+    return res.json([
+      {
+        relation: [
+          'delegate_permission/common.get_login_creds',
+          'delegate_permission/common.handle_all_urls',
+        ],
+        target: {
+          namespace: 'android_app',
+          package_name: packageName,
+          sha256_cert_fingerprints: fingerprints,
+        },
+      },
+    ]);
+  }
+
+  const staticAssetLinks = path.resolve(process.cwd(), 'public', '.well-known', 'assetlinks.json');
+  if (fs.existsSync(staticAssetLinks)) {
+    return res.sendFile(staticAssetLinks);
+  }
+  return res.json([]);
+});
+
 // Modular API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/transactions', transactionRoutes);

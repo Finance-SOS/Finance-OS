@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 
 import type { UserProfile } from '../../../types';
+import { savePasswordCredential } from '../../../lib/passwordManager';
 
 interface SegurancaTabProps {
   sessionInfo: SessionInfo;
@@ -75,6 +76,9 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
     setIsChangingPassword(false);
 
     if (result.success) {
+      if (currentUser?.email) {
+        void savePasswordCredential(currentUser.email, newPassword, currentUser.name);
+      }
       setCurrentPassword('');
       setNewPassword('');
       setConfirmNewPassword('');

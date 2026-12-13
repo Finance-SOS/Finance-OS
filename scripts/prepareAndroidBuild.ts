@@ -9,6 +9,7 @@ const PROGUARD_PATH = path.join(ANDROID_DIR, 'app', 'proguard-rules.pro');
 const GRADLE_PROPS_PATH = path.join(ANDROID_DIR, 'gradle.properties');
 const MANIFEST_PATH = path.join(ANDROID_DIR, 'app', 'src', 'main', 'AndroidManifest.xml');
 const RES_DIR = path.join(ANDROID_DIR, 'app', 'src', 'main', 'res');
+const JAVA_SRC_DIR = path.join(ANDROID_DIR, 'app', 'src', 'main', 'java');
 
 function readPackageVersion(): string {
   const pkgPath = path.join(ROOT_DIR, 'package.json');
@@ -89,7 +90,7 @@ function optimizeGradleProperties(): void {
   console.log('✅ android/gradle.properties otimizado (parallel, caching e heap 3GB).');
 }
 
-function patchProguardRules(): void {
+function patchProguardRules(appId: string): void {
   const marker = '# Finanças Capacitor R8 Keep Rules';
   const existing = fs.existsSync(PROGUARD_PATH) ? fs.readFileSync(PROGUARD_PATH, 'utf8') : '';
   if (existing.includes(marker)) return;
@@ -98,16 +99,19 @@ function patchProguardRules(): void {
 ${marker}
 -keep class com.getcapacitor.** { *; }
 -keep class com.capacitorjs.** { *; }
+-keep class androidx.credentials.** { *; }
+-keep class ${appId}.GooglePasswordManagerPlugin { *; }
 -keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }
 -keepclassmembers class * {
     @com.getcapacitor.annotation.PluginMethod <methods>;
     @android.webkit.JavascriptInterface <methods>;
 }
 -dontwarn com.getcapacitor.**
+-dontwarn androidx.credentials.**
 `;
 
   fs.writeFileSync(PROGUARD_PATH, `${existing.trimEnd()}\n${rules}`, 'utf8');
-  console.log('✅ proguard-rules.pro configurado para R8 seguro com plugins Capacitor.');
+  console.log('✅ proguard-rules.pro configurado para R8 seguro com Capacitor + Android Credential Manager.');
 }
 
 function patchAppBuildGradle(versionName: string, versionCode: number): void {
@@ -145,8 +149,18 @@ function patchAppBuildGradle(versionName: string, versionCode: number): void {
     content = content.replace(releaseBlockRegex, replacementBlock);
   }
 
+  // Adiciona bibliotecas oficiais AndroidX Credential Manager para integração nativa com o Google Password Manager
+  if (!content.includes('androidx.credentials:credentials:')) {
+    content = content.replace(
+      'implementation project(\':capacitor-android\')',
+      `implementation project(':capacitor-android')
+    implementation "androidx.credentials:credentials:1.5.0"
+    implementation "androidx.credentials:credentials-play-services-auth:1.5.0"`
+    );
+  }
+
   fs.writeFileSync(APP_GRADLE_PATH, content, 'utf8');
-  console.log(`✅ android/app/build.gradle atualizado (versionName="${versionName}", versionCode=${versionCode}, R8 ativo em release).`);
+  console.log(`✅ android/app/build.gradle atualizado (versionName="${versionName}", versionCode=${versionCode}, R8 + Credential Manager).`);
 }
 
 function writeNetworkSecurityConfig(): void {
@@ -168,9 +182,39 @@ function writeNetworkSecurityConfig(): void {
   );
 }
 
-function patchAndroidManifest(): void {
+function patchAssetStatements(appOrigin: string): void {
+  const stringsPath = path.join(RES_DIR, 'values', 'strings.xml');
+  if (!fs.existsSync(stringsPath)) return;
+
+  let cleanOrigin = 'https://planilha-de-financas.vercel.app';
+  try {
+    cleanOrigin = new URL(appOrigin).origin;
+  } catch {
+    // mantém origem padrão válida
+  }
+
+  const statementValue = `[{\\"include\\": \\"${cleanOrigin}/.well-known/assetlinks.json\\"}]`;
+  let stringsXml = fs.readFileSync(stringsPath, 'utf8');
+
+  if (stringsXml.includes('name="asset_statements"')) {
+    stringsXml = stringsXml.replace(
+      /<string name="asset_statements"[^>]*>[\s\S]*?<\/string>/,
+      `<string name="asset_statements" translatable="false">${statementValue}</string>`
+    );
+  } else {
+    stringsXml = stringsXml.replace(
+      '</resources>',
+      `    <string name="asset_statements" translatable="false">${statementValue}</string>\n</resources>`
+    );
+  }
+
+  fs.writeFileSync(stringsPath, stringsXml, 'utf8');
+}
+
+function patchAndroidManifest(appOrigin: string): void {
   if (!fs.existsSync(MANIFEST_PATH)) return;
   writeNetworkSecurityConfig();
+  patchAssetStatements(appOrigin);
 
   let manifest = fs.readFileSync(MANIFEST_PATH, 'utf8');
 
@@ -190,6 +234,14 @@ function patchAndroidManifest(): void {
     );
   }
 
+  // Vincula o APK ao domínio web via Digital Asset Links (compartilhamento de senhas com o Google Password Manager)
+  if (!manifest.includes('android:name="asset_statements"')) {
+    manifest = manifest.replace(
+      '</application>',
+      `        <meta-data\n            android:name="asset_statements"\n            android:resource="@string/asset_statements" />\n    </application>`
+    );
+  }
+
   // Garante ajuste limpo do layout quando o teclado virtual do Android abrir
   if (!manifest.includes('android:windowSoftInputMode')) {
     manifest = manifest.replace(
@@ -199,7 +251,161 @@ function patchAndroidManifest(): void {
   }
 
   fs.writeFileSync(MANIFEST_PATH, manifest, 'utf8');
-  console.log('✅ AndroidManifest.xml endurecido (TLS estrito, allowBackup=false, adjustResize).');
+  console.log('✅ AndroidManifest.xml endurecido (TLS estrito, allowBackup=false, adjustResize, asset_statements).');
+}
+
+function injectGooglePasswordManagerPlugin(appId: string): void {
+  const pkgPath = path.join(JAVA_SRC_DIR, ...appId.split('.'));
+  if (!fs.existsSync(pkgPath)) {
+    console.warn(`⚠️ Diretório Java do pacote não encontrado em ${pkgPath} — pulando plugin Credential Manager.`);
+    return;
+  }
+
+  const pluginJava = `package ${appId};
+
+import android.app.Activity;
+import android.os.CancellationSignal;
+import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
+import androidx.credentials.CreateCredentialResponse;
+import androidx.credentials.CreatePasswordRequest;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.GetPasswordOption;
+import androidx.credentials.PasswordCredential;
+import androidx.credentials.exceptions.CreateCredentialException;
+import androidx.credentials.exceptions.GetCredentialException;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+@CapacitorPlugin(name = "GooglePasswordManager")
+public class GooglePasswordManagerPlugin extends Plugin {
+
+    @PluginMethod
+    public void getPassword(PluginCall call) {
+        Activity activity = getActivity();
+        if (activity == null) {
+            JSObject ret = new JSObject();
+            ret.put("found", false);
+            call.resolve(ret);
+            return;
+        }
+
+        try {
+            CredentialManager credentialManager = CredentialManager.create(activity);
+            GetPasswordOption passwordOption = new GetPasswordOption();
+            GetCredentialRequest request = new GetCredentialRequest.Builder()
+                .addCredentialOption(passwordOption)
+                .build();
+
+            credentialManager.getCredentialAsync(
+                activity,
+                request,
+                new CancellationSignal(),
+                ContextCompat.getMainExecutor(activity),
+                new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                    @Override
+                    public void onResult(@NonNull GetCredentialResponse result) {
+                        Credential credential = result.getCredential();
+                        JSObject ret = new JSObject();
+                        if (credential instanceof PasswordCredential) {
+                            PasswordCredential pc = (PasswordCredential) credential;
+                            ret.put("found", true);
+                            ret.put("username", pc.getId());
+                            ret.put("password", pc.getPassword());
+                        } else {
+                            ret.put("found", false);
+                        }
+                        call.resolve(ret);
+                    }
+
+                    @Override
+                    public void onError(@NonNull GetCredentialException e) {
+                        JSObject ret = new JSObject();
+                        ret.put("found", false);
+                        ret.put("cancelled", true);
+                        call.resolve(ret);
+                    }
+                }
+            );
+        } catch (Exception e) {
+            JSObject ret = new JSObject();
+            ret.put("found", false);
+            call.resolve(ret);
+        }
+    }
+
+    @PluginMethod
+    public void savePassword(PluginCall call) {
+        Activity activity = getActivity();
+        String username = call.getString("username", "");
+        String password = call.getString("password", "");
+
+        if (activity == null || username == null || username.isEmpty() || password == null || password.isEmpty()) {
+            JSObject ret = new JSObject();
+            ret.put("saved", false);
+            call.resolve(ret);
+            return;
+        }
+
+        try {
+            CredentialManager credentialManager = CredentialManager.create(activity);
+            CreatePasswordRequest request = new CreatePasswordRequest(username, password);
+
+            credentialManager.createCredentialAsync(
+                activity,
+                request,
+                new CancellationSignal(),
+                ContextCompat.getMainExecutor(activity),
+                new CredentialManagerCallback<CreateCredentialResponse, CreateCredentialException>() {
+                    @Override
+                    public void onResult(@NonNull CreateCredentialResponse result) {
+                        JSObject ret = new JSObject();
+                        ret.put("saved", true);
+                        call.resolve(ret);
+                    }
+
+                    @Override
+                    public void onError(@NonNull CreateCredentialException e) {
+                        JSObject ret = new JSObject();
+                        ret.put("saved", false);
+                        call.resolve(ret);
+                    }
+                }
+            );
+        } catch (Exception e) {
+            JSObject ret = new JSObject();
+            ret.put("saved", false);
+            call.resolve(ret);
+        }
+    }
+}
+`;
+
+  fs.writeFileSync(path.join(pkgPath, 'GooglePasswordManagerPlugin.java'), pluginJava, 'utf8');
+
+  const mainActivityPath = path.join(pkgPath, 'MainActivity.java');
+  const mainActivityJava = `package ${appId};
+
+import android.os.Bundle;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(GooglePasswordManagerPlugin.class);
+        super.onCreate(savedInstanceState);
+    }
+}
+`;
+  fs.writeFileSync(mainActivityPath, mainActivityJava, 'utf8');
+  console.log('✅ Plugin nativo GooglePasswordManager (Android Credential Manager) injetado e registrado na MainActivity.');
 }
 
 function applyAppIconsAndBranding(): void {
@@ -280,6 +486,7 @@ function applyAppIconsAndBranding(): void {
 function main(): void {
   const versionName = readPackageVersion();
   const versionCode = computeVersionCode(versionName, process.env.ANDROID_VERSION_CODE);
+  const appId = (process.env.ANDROID_APP_ID || 'app.planilhafinancas.mobile').trim();
   const apiBaseUrl = (
     process.env.VITE_API_BASE_URL ||
     process.env.ANDROID_APP_URL ||
@@ -298,9 +505,10 @@ function main(): void {
   ensureDistExists(apiBaseUrl);
   ensureAndroidProject();
   optimizeGradleProperties();
-  patchProguardRules();
+  patchProguardRules(appId);
   patchAppBuildGradle(versionName, versionCode);
-  patchAndroidManifest();
+  patchAndroidManifest(apiBaseUrl);
+  injectGooglePasswordManagerPlugin(appId);
   applyAppIconsAndBranding();
 
   console.log('🎉 Projeto Android pronto em ./android para compilação do APK via Gradle.');

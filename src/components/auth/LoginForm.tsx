@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, KeyRound, Loader2 } from 'lucide-react';
 import { AUTH_INPUT_CLASS, AUTH_PRIMARY_BTN_CLASS } from './authConstants';
 
 interface LoginFormProps {
@@ -14,6 +14,8 @@ interface LoginFormProps {
   isLoading: boolean;
   onForgotPassword: () => void;
   onSubmit: (e: React.FormEvent) => void;
+  showGooglePasswordButton?: boolean;
+  onUseGooglePasswordManager?: () => void;
 }
 
 export function LoginForm({
@@ -28,17 +30,24 @@ export function LoginForm({
   isLoading,
   onForgotPassword,
   onSubmit,
+  showGooglePasswordButton = false,
+  onUseGooglePasswordManager,
 }: LoginFormProps) {
   return (
-    <form onSubmit={onSubmit} className="space-y-3.5">
+    <form method="post" autoComplete="on" onSubmit={onSubmit} className="space-y-3.5">
       <div className="space-y-1.5">
         <label htmlFor="auth-email" className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
           E-mail
         </label>
         <input
           id="auth-email"
+          name="username"
           type="email"
-          autoComplete="email"
+          inputMode="email"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          autoComplete="username"
           value={email}
           onChange={(e) => onEmailChange(e.target.value)}
           className={AUTH_INPUT_CLASS}
@@ -63,6 +72,7 @@ export function LoginForm({
         <div className="relative">
           <input
             id="auth-password"
+            name="password"
             type={showPassword ? 'text' : 'password'}
             autoComplete="current-password"
             value={password}
@@ -105,6 +115,18 @@ export function LoginForm({
           </>
         )}
       </button>
+
+      {showGooglePasswordButton && onUseGooglePasswordManager && (
+        <button
+          type="button"
+          onClick={onUseGooglePasswordManager}
+          disabled={isLoading}
+          className="w-full h-11 rounded-xl border border-zinc-200 dark:border-zinc-700/80 bg-white dark:bg-[#131d22] hover:bg-zinc-50 dark:hover:bg-[#18262c] text-zinc-700 dark:text-zinc-200 text-[13px] font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+        >
+          <KeyRound className="w-4 h-4 text-[#156773] dark:text-teal-300" />
+          <span>Usar senha salva no Google</span>
+        </button>
+      )}
     </form>
   );
 }
