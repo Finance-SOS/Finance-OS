@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 
-export const DEFAULT_PRODUCTION_API_URL = 'https://planilha-de-financas.vercel.app';
+export const DEFAULT_PRODUCTION_API_URL = 'https://www.osfinance.com.br';
 
 /**
  * Normaliza e valida a URL base da API remota.

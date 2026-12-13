@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 import { KeyboardResize } from '@capacitor/keyboard';
 
-const DEFAULT_APP_URL = 'https://planilha-de-financas.vercel.app';
+const DEFAULT_APP_URL = 'https://www.osfinance.com.br';
 const USE_REMOTE_URL = String(process.env.ANDROID_USE_REMOTE_URL || '').trim().toLowerCase() === 'true';
 
 function resolveServerUrl(): string {
@@ -12,7 +12,7 @@ function resolveServerUrl(): string {
 
 const serverUrl = resolveServerUrl();
 
-let allowedHost = 'planilha-de-financas.vercel.app';
+let allowedHost = 'www.osfinance.com.br';
 try {
   allowedHost = new URL(serverUrl).hostname;
 } catch {

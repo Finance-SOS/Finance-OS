@@ -23,7 +23,7 @@
     <img src="https://img.shields.io/badge/Tailwind_CSS-v4-38bdf8?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
     <img src="https://img.shields.io/badge/Express-5.3-18181b?style=flat-square&logo=express&logoColor=white" alt="Express 5" />
     <img src="https://img.shields.io/badge/MongoDB-Mongoose_9-16a34a?style=flat-square&logo=mongodb&logoColor=white" alt="MongoDB" />
-    <img src="https://img.shields.io/badge/Vitest-5.1_(163_testes)-65a30d?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 163 testes" />
+    <img src="https://img.shields.io/badge/Vitest-5.1_(172_testes)-65a30d?style=flat-square&logo=vitest&logoColor=white" alt="Vitest 172 testes" />
     <img src="https://img.shields.io/badge/licença-MIT-10b981?style=flat-square" alt="Licença MIT" />
   </p>
 </div>
@@ -234,14 +234,14 @@ Todas as rotas protegidas exigem `Authorization: Bearer <token>` (JWT `HS256` co
 
 ## Testes Automatizados
 
-A suíte utiliza **Vitest** e cobre **25 arquivos (163 testes)**:
+A suíte utiliza **Vitest** e cobre **27 arquivos (172 testes)**:
 
 ```bash
 npm test
 ```
 
 - **Backend & Segurança (`api/_lib/__tests__/`):** `auth.test.ts`, `db.test.ts` (reconexão após ociosidade e retry automático de conexão), `validators.test.ts` e `security.test.ts` (NoSQL injection, limite de profundidade, prototype pollution, ObjectId estrito, força de senha, AES-256-GCM, mascaramento de logs, JWT claims, OTP vinculado ao `userId`, rate limiting e integridade de sync de configurações/orçamentos).
-- **Frontend (`src/lib/__tests__/`):** `financeBot.test.ts`, `sessionAndProfile.test.ts`, `clarity.test.ts`, `dateUtils.test.ts`, `transactionOccurrences.test.ts`, `categoryDetection.test.ts`, `statementImport.test.ts`, `installmentsTimeline.test.ts`, `offlineQueue.test.ts`, `transactionFormHelpers.test.ts`, `chartDataHelpers.test.ts`, `sync.test.ts`, `consent.test.ts`, `accentPalette.test.ts`, `adsense.test.ts`, `avatars.test.ts`, `chunkRecovery.test.ts`, `futurePurchases.test.ts`, `safeLinks.test.ts`, `savingsGoals.test.ts` e `utils.test.ts`.
+- **Frontend & Mobile (`src/lib/__tests__/`):** `financeBot.test.ts`, `passwordManager.test.ts`, `nativeApiAndAdsense.test.ts`, `sessionAndProfile.test.ts`, `clarity.test.ts`, `dateUtils.test.ts`, `transactionOccurrences.test.ts`, `categoryDetection.test.ts`, `statementImport.test.ts`, `installmentsTimeline.test.ts`, `offlineQueue.test.ts`, `transactionFormHelpers.test.ts`, `chartDataHelpers.test.ts`, `sync.test.ts`, `consent.test.ts`, `accentPalette.test.ts`, `adsense.test.ts`, `avatars.test.ts`, `chunkRecovery.test.ts`, `futurePurchases.test.ts`, `safeLinks.test.ts`, `savingsGoals.test.ts` e `utils.test.ts`.
 
 ---
 
@@ -262,8 +262,8 @@ npm start
 ### Android APK (Build Automático via GitHub Actions)
 O repositório está configurado com **Capacitor 9** ([`capacitor.config.ts`](capacitor.config.ts) + [`scripts/prepareAndroidBuild.ts`](scripts/prepareAndroidBuild.ts)) e workflow automático em [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml):
 
-- **Bundle embarcado offline-first:** o APK carrega a interface diretamente do pacote local (abertura instantânea e suporte à fila offline) consumindo a API em produção via `VITE_API_BASE_URL` (`https://planilha-de-financas.vercel.app`, personalizável via variável `ANDROID_APP_URL`).
-- **UX nativa Android:** suporte completo a Edge-to-Edge / Safe Areas (`@capacitor/status-bar`), SplashScreen sem flash (`@capacitor/splash-screen`), gestão de teclado (`@capacitor/keyboard`), botão/gesto Voltar inteligente (`@capacitor/app`), feedback háptico (`@capacitor/haptics`), ícones adaptativos com zona segura de 18%, ressincronização automática ao retornar do segundo plano e desativação automática do Google AdSense no WebView nativo.
+- **Bundle embarcado offline-first:** o APK carrega a interface diretamente do pacote local (abertura instantânea e suporte à fila offline) consumindo a API em produção via `VITE_API_BASE_URL` (`https://www.osfinance.com.br`, personalizável via variável `ANDROID_APP_URL`).
+- **UX nativa Android & Gerenciador de Senhas:** suporte completo a Edge-to-Edge / Safe Areas (`@capacitor/status-bar`), SplashScreen sem flash (`@capacitor/splash-screen`), gestão de teclado (`@capacitor/keyboard`), botão/gesto Voltar inteligente (`@capacitor/app`), feedback háptico (`@capacitor/haptics`), ícones adaptativos com zona segura de 18%, ressincronização automática ao retornar do segundo plano, desativação automática do Google AdSense no WebView nativo e **integração nativa ao Android Credential Manager** (`androidx.credentials`) + **Digital Asset Links** (`/.well-known/assetlinks.json`) para sincronização bidirecional de senhas com o Google Password Manager.
 - **Publicação direta em Releases:** a cada push em `main`/`master`, tag `v*` ou disparo manual (*Actions → Build Android APK → Run workflow*), compila apenas o bundle web (`npm run build:web`), gera o `.apk` com Gradle paralelo e **publica/atualiza diretamente a GitHub Release** da versão atual (ex.: `v3.0.0`, marcada como *Latest*) com `.apk` e `SHA256SUMS.txt`.
 - **Modo Release assinado com R8 (recomendado):** ao adicionar os 4 secrets no repositório (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD`), o workflow gera `Financas-v3.0.0-release.apk` minificado com R8 (`minifyEnabled` + `shrinkResources`) e atualizável por cima sem desinstalar (e `.aab` em tags `v*` ou marcando `build_aab`).
 
@@ -275,7 +275,7 @@ O repositório está configurado com **Capacitor 9** ([`capacitor.config.ts`](ca
 | :--- | :--- | :--- |
 | `npm run dev` | `tsx watch server.ts` | Desenvolvimento fullstack com hot-reload |
 | `npm run lint` | `tsc --noEmit` | Verificação estática TypeScript (`strict: true`) |
-| `npm test` | `vitest run` | Executa todos os testes (25 arquivos / 163 testes) |
+| `npm test` | `vitest run` | Executa todos os testes (27 arquivos / 172 testes) |
 | `npm run audit:prod` | `npm audit --omit=dev` | Auditoria de vulnerabilidades das dependências de produção |
 | `npm run security:check` | `lint && test && audit:prod` | Validação completa de segurança e qualidade |
 | `npm run build` | `vite build && esbuild ...` | Build de produção (`dist/` + `dist-server/server.cjs`) |

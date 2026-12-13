@@ -113,12 +113,12 @@ export default defineConfig(({ mode }) => {
           ],
         },
         manifest: {
-          name: 'Planilha de Finanças',
+          name: 'Finance OS — Finanças',
           short_name: 'Finanças',
-          description: 'Gerencie suas finanças pessoais de forma simples.',
+          description: 'Controle financeiro pessoal em Bento Grid Ocean Teal com sincronização em tempo real e Assistente local.',
           lang: 'pt-BR',
           theme_color: '#156773',
-          background_color: '#eef2f7',
+          background_color: '#eef3f4',
           display: 'standalone',
           icons: [
             {

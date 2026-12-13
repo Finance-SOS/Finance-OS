@@ -186,14 +186,40 @@ function patchAssetStatements(appOrigin: string): void {
   const stringsPath = path.join(RES_DIR, 'values', 'strings.xml');
   if (!fs.existsSync(stringsPath)) return;
 
-  let cleanOrigin = 'https://planilha-de-financas.vercel.app';
+  let cleanOrigin = 'https://www.osfinance.com.br';
   try {
     cleanOrigin = new URL(appOrigin).origin;
   } catch {
     // mantém origem padrão válida
   }
 
-  const statementValue = `[{\\"include\\": \\"${cleanOrigin}/.well-known/assetlinks.json\\"}]`;
+  const origins = new Set<string>([cleanOrigin]);
+  try {
+    const parsed = new URL(cleanOrigin);
+    if (parsed.hostname.startsWith('www.')) {
+      origins.add(`${parsed.protocol}//${parsed.hostname.slice(4)}`);
+    }
+  } catch {
+    // ignora
+  }
+
+  const extraOrigins = (process.env.ANDROID_ASSET_ORIGINS || '')
+    .split(/[\s,;]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  for (const raw of extraOrigins) {
+    try {
+      const parsed = new URL(raw);
+      if (parsed.protocol === 'https:') origins.add(parsed.origin);
+    } catch {
+      // ignora origem inválida
+    }
+  }
+
+  const statementEntries = Array.from(origins).map(
+    (origin) => `{\\"include\\": \\"${origin}/.well-known/assetlinks.json\\"}`
+  );
+  const statementValue = `[${statementEntries.join(', ')}]`;
   let stringsXml = fs.readFileSync(stringsPath, 'utf8');
 
   if (stringsXml.includes('name="asset_statements"')) {
@@ -491,7 +517,7 @@ function main(): void {
     process.env.VITE_API_BASE_URL ||
     process.env.ANDROID_APP_URL ||
     process.env.FRONTEND_URL ||
-    'https://planilha-de-financas.vercel.app'
+    'https://www.osfinance.com.br'
   ).trim();
   const useRemoteUrl = String(process.env.ANDROID_USE_REMOTE_URL || '').trim().toLowerCase() === 'true';
 

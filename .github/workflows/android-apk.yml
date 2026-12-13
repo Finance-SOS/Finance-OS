@@ -3,6 +3,10 @@ name: Build Android APK
 on:
   push:
     branches: [main, master]
+    paths-ignore:
+      - 'README.md'
+      - 'SECURITY.md'
+      - 'docs/**'
     tags:
       - 'v*'
   workflow_dispatch:
@@ -85,13 +89,13 @@ jobs:
 
       - name: Build embedded web bundle for APK (dist/)
         env:
-          VITE_API_BASE_URL: ${{ inputs.app_url || vars.ANDROID_APP_URL || 'https://planilha-de-financas.vercel.app' }}
+          VITE_API_BASE_URL: ${{ inputs.app_url || vars.ANDROID_APP_URL || 'https://www.osfinance.com.br' }}
         run: npm run build:web
 
       - name: Prepare Android project (Capacitor + adaptive icons + R8 + hardening)
         env:
-          VITE_API_BASE_URL: ${{ inputs.app_url || vars.ANDROID_APP_URL || 'https://planilha-de-financas.vercel.app' }}
-          ANDROID_APP_URL: ${{ inputs.app_url || vars.ANDROID_APP_URL || 'https://planilha-de-financas.vercel.app' }}
+          VITE_API_BASE_URL: ${{ inputs.app_url || vars.ANDROID_APP_URL || 'https://www.osfinance.com.br' }}
+          ANDROID_APP_URL: ${{ inputs.app_url || vars.ANDROID_APP_URL || 'https://www.osfinance.com.br' }}
           ANDROID_APP_ID: ${{ vars.ANDROID_APP_ID || 'app.planilhafinancas.mobile' }}
           ANDROID_APP_NAME: ${{ vars.ANDROID_APP_NAME || 'Finanças' }}
           ANDROID_VERSION_CODE: ${{ github.run_number }}
@@ -192,7 +196,7 @@ jobs:
             - **Build:** `#${{ github.run_number }}` (`${{ github.sha }}`)
             - **Modo:** Bundle embarcado offline-first (abertura instantânea)
             - **Tipo de build:** `${{ steps.signing.outputs.variant }}`
-            - **API conectada:** `${{ inputs.app_url || vars.ANDROID_APP_URL || 'https://planilha-de-financas.vercel.app' }}`
+            - **API conectada:** `${{ inputs.app_url || vars.ANDROID_APP_URL || 'https://www.osfinance.com.br' }}`
             - **Integridade:** confira o hash no arquivo `SHA256SUMS.txt` anexo.
 
             #### Como instalar no celular Android
