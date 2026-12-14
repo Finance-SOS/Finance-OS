@@ -2,14 +2,15 @@ import {
   FuturePurchaseModel,
   NoteModel,
   SavingsGoalModel,
-} from '../models.js';
+} from '../models/workspace.js';
 import { decryptField, encryptField } from '../crypto.js';
+import { isStrictObjectId } from '../validators/primitives.js';
 import {
-  isStrictObjectId,
   sanitizeFuturePurchasePayload,
   sanitizeNotePayload,
   sanitizeSavingsGoalPayload,
-} from '../validators.js';
+} from '../validators/workspace.js';
+import { bumpSyncVersion } from '../syncBump.js';
 import { stripLeanMeta, type ServiceResponse } from './helpers.js';
 
 // ============================================================
@@ -37,6 +38,7 @@ export async function createNoteService(userId: string, body: Record<string, unk
     ...(typeof sanitized.content === 'string' ? { content: encryptField(sanitized.content) } : {}),
   };
   const saved = await new NoteModel({ userId, ...payload }).save();
+  await bumpSyncVersion(userId, 'notes');
   return { status: 201, body: saved.toJSON() };
 }
 
@@ -56,12 +58,16 @@ export async function updateNoteService(
     { returnDocument: 'after', runValidators: true }
   );
   if (!updated) return { status: 404, body: { error: 'Nota não encontrada' } };
+  await bumpSyncVersion(userId, 'notes');
   return { status: 200, body: updated.toJSON() };
 }
 
 export async function deleteNoteService(userId: string, id: string): Promise<ServiceResponse> {
   if (!isStrictObjectId(id)) return { status: 400, body: { error: 'ID de nota inválido' } };
-  await NoteModel.findOneAndDelete({ _id: id, userId });
+  await Promise.all([
+    NoteModel.deleteOne({ _id: id, userId }),
+    bumpSyncVersion(userId, 'notes'),
+  ]);
   return { status: 200, body: { message: 'Nota excluída com sucesso' } };
 }
 
@@ -79,6 +85,7 @@ export async function createFuturePurchaseService(
     return { status: 400, body: { error: validationErr || 'Dados inválidos' } };
   }
   const saved = await new FuturePurchaseModel({ userId, ...sanitized }).save();
+  await bumpSyncVersion(userId, 'futurePurchases');
   return { status: 201, body: saved.toJSON() };
 }
 
@@ -98,12 +105,16 @@ export async function updateFuturePurchaseService(
     { returnDocument: 'after', runValidators: true }
   );
   if (!updated) return { status: 404, body: { error: 'Item não encontrado' } };
+  await bumpSyncVersion(userId, 'futurePurchases');
   return { status: 200, body: updated.toJSON() };
 }
 
 export async function deleteFuturePurchaseService(userId: string, id: string): Promise<ServiceResponse> {
   if (!isStrictObjectId(id)) return { status: 400, body: { error: 'ID inválido' } };
-  await FuturePurchaseModel.findOneAndDelete({ _id: id, userId });
+  await Promise.all([
+    FuturePurchaseModel.deleteOne({ _id: id, userId }),
+    bumpSyncVersion(userId, 'futurePurchases'),
+  ]);
   return { status: 200, body: { message: 'Compra planejada excluída com sucesso' } };
 }
 
@@ -118,6 +129,7 @@ export async function createSavingsGoalService(
 ): Promise<ServiceResponse> {
   const sanitized = sanitizeSavingsGoalPayload(body, { partial: false });
   const saved = await new SavingsGoalModel({ userId, ...sanitized }).save();
+  await bumpSyncVersion(userId, 'savingsGoals');
   return { status: 201, body: saved.toJSON() };
 }
 
@@ -134,11 +146,15 @@ export async function updateSavingsGoalService(
     { returnDocument: 'after', runValidators: true }
   );
   if (!updated) return { status: 404, body: { error: 'Meta de economia não encontrada' } };
+  await bumpSyncVersion(userId, 'savingsGoals');
   return { status: 200, body: updated.toJSON() };
 }
 
 export async function deleteSavingsGoalService(userId: string, id: string): Promise<ServiceResponse> {
   if (!isStrictObjectId(id)) return { status: 400, body: { error: 'ID de meta inválido' } };
-  await SavingsGoalModel.findOneAndDelete({ _id: id, userId });
+  await Promise.all([
+    SavingsGoalModel.deleteOne({ _id: id, userId }),
+    bumpSyncVersion(userId, 'savingsGoals'),
+  ]);
   return { status: 200, body: { message: 'Meta de economia excluída com sucesso' } };
 }

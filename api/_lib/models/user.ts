@@ -1,6 +1,20 @@
 import mongoose from 'mongoose';
 import { decryptField } from '../crypto.js';
 
+export interface UserSyncVersions {
+  transactions?: number;
+  incomes?: number;
+  folders?: number;
+  categories?: number;
+  accounts?: number;
+  budgets?: number;
+  preferences?: number;
+  notes?: number;
+  futurePurchases?: number;
+  savingsGoals?: number;
+  profile?: number;
+}
+
 // --- User Model ---
 export interface UserDoc extends mongoose.Document {
   email: string;
@@ -11,6 +25,8 @@ export interface UserDoc extends mongoose.Document {
   bio?: string;
   occupation?: string;
   tokenVersion?: number;
+  syncVersions?: UserSyncVersions;
+  legacyIncomesMigrated?: boolean;
   resetCode?: string;
   resetCodeExpires?: Date;
   resetCodeAttempts?: number;
@@ -31,6 +47,25 @@ const userSchema = new mongoose.Schema<UserDoc>(
     bio: { type: String, trim: true },
     occupation: { type: String, trim: true },
     tokenVersion: { type: Number, default: 0, select: false },
+    syncVersions: {
+      type: {
+        transactions: { type: Number, default: 0 },
+        incomes: { type: Number, default: 0 },
+        folders: { type: Number, default: 0 },
+        categories: { type: Number, default: 0 },
+        accounts: { type: Number, default: 0 },
+        budgets: { type: Number, default: 0 },
+        preferences: { type: Number, default: 0 },
+        notes: { type: Number, default: 0 },
+        futurePurchases: { type: Number, default: 0 },
+        savingsGoals: { type: Number, default: 0 },
+        profile: { type: Number, default: 0 },
+      },
+      default: () => ({}),
+      select: false,
+      _id: false,
+    },
+    legacyIncomesMigrated: { type: Boolean, default: false, select: false },
     resetCode: { type: String, select: false },
     resetCodeExpires: { type: Date, select: false },
     resetCodeAttempts: { type: Number, default: 0, select: false },
@@ -51,6 +86,8 @@ userSchema.set('toJSON', {
     delete ret._id;
     delete ret.password;
     delete ret.tokenVersion;
+    delete ret.syncVersions;
+    delete ret.legacyIncomesMigrated;
     delete ret.resetCode;
     delete ret.resetCodeExpires;
     delete ret.resetCodeAttempts;

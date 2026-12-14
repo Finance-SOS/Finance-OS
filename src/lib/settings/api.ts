@@ -3,10 +3,8 @@ import {
   paymentMethodLabels,
   paymentMethodColors,
 } from '../constants';
-import { fetchNotesFromDatabase } from '../notes';
-import { fetchFuturePurchasesFromDatabase } from '../futurePurchases';
-import { fetchSavingsGoalsFromDatabase } from '../savingsGoals';
-import { syncFoldersFromDatabase } from '../folders';
+import { saveStoredFolders, syncFoldersFromDatabase } from '../folders';
+import { isSyncVersionsPayload, setInitialSyncVersions } from '../sync';
 import { notifySessionExpired } from '../session';
 import type {
   CustomCategory,
@@ -513,50 +511,172 @@ export async function exportAllToDatabase(token?: string | null): Promise<{
   };
 }
 
+function hydrateBootstrapData(
+  bootstrap: {
+    categories?: unknown;
+    accounts?: unknown;
+    budgets?: unknown;
+    preferences?: unknown;
+    folders?: unknown;
+  },
+  authToken: string
+): boolean {
+  let hydratedAny = false;
+
+  if (Array.isArray(bootstrap.categories) && bootstrap.categories.length > 0 && !isSettingDirty('categories')) {
+    const mappedCats: CustomCategory[] = (bootstrap.categories as Record<string, unknown>[]).map((c) => {
+      const catId = String(c.categoryId || c.id || '');
+      const fallbackLabel = categoryLabels[catId as keyof typeof categoryLabels] || catId;
+      return {
+        id: catId,
+        label: String(c.label || fallbackLabel),
+        color: String(c.color || '#6366f1'),
+        icon: String(c.icon || 'CircleEllipsis'),
+        keywords: sanitizeCategoryKeywords(c.keywords),
+      };
+    });
+    updateCategoryCache(mappedCats);
+    localStorage.setItem(getUserStorageKey('user_categories'), JSON.stringify(mappedCats));
+    hydratedAny = true;
+  }
+
+  if (Array.isArray(bootstrap.accounts) && bootstrap.accounts.length > 0 && !isSettingDirty('accounts')) {
+    const mappedAccs: CustomAccount[] = (bootstrap.accounts as Record<string, unknown>[]).map((a) => {
+      const accId = String(a.accountId || a.id || '');
+      return {
+        id: accId,
+        label: String(a.label || paymentMethodLabels[accId as keyof typeof paymentMethodLabels] || accId),
+        color: String(a.color || paymentMethodColors[accId as keyof typeof paymentMethodColors] || '#6366f1'),
+      };
+    });
+    updateAccountCache(mappedAccs);
+    localStorage.setItem(getUserStorageKey('user_accounts'), JSON.stringify(mappedAccs));
+    hydratedAny = true;
+  }
+
+  if (bootstrap.budgets && typeof bootstrap.budgets === 'object' && !isSettingDirty('budgets')) {
+    const rawBud = bootstrap.budgets as { budgets?: Record<string, number> };
+    if (rawBud.budgets && typeof rawBud.budgets === 'object') {
+      const budgetMap: Record<string, number> = {};
+      for (const [k, v] of Object.entries(rawBud.budgets)) {
+        const num = Number(v);
+        if (k && Number.isFinite(num) && num > 0) budgetMap[k] = num;
+      }
+      setCachedBudgets(budgetMap);
+      localStorage.setItem(getUserStorageKey('user_budgets'), JSON.stringify(budgetMap));
+      hydratedAny = true;
+    }
+  }
+
+  if (bootstrap.preferences && typeof bootstrap.preferences === 'object' && !isSettingDirty('preferences')) {
+    const cleanPrefs = sanitizePreferences({ ...DEFAULT_PREFERENCES, ...(bootstrap.preferences as Record<string, unknown>) });
+    setCachedPreferences(cleanPrefs);
+    localStorage.setItem(getUserStorageKey('appPreferences'), JSON.stringify(cleanPrefs));
+    applyPreferences(cleanPrefs);
+    hydratedAny = true;
+  }
+
+  if (Array.isArray(bootstrap.folders)) {
+    const names = (bootstrap.folders as Array<string | { name?: string }>)
+      .map((f) => (typeof f === 'string' ? f : String(f?.name || '')).trim())
+      .filter(Boolean);
+    saveStoredFolders(names);
+    hydratedAny = true;
+  }
+
+  // Caso alguma tabela estivesse marcada como dirty localmente, envia pendentes sem travar o boot
+  if (isSettingDirty('categories')) void exportCategoriesToDatabase(getCategories(), authToken);
+  if (isSettingDirty('accounts')) void exportAccountsToDatabase(getAccounts(), authToken);
+  if (isSettingDirty('budgets')) void exportBudgetsToDatabase(getBudgets(), authToken);
+  if (isSettingDirty('preferences')) void exportPreferencesToDatabase(getPreferences(), authToken);
+
+  return hydratedAny;
+}
+
 /**
- * Importa e sincroniza automaticamente todas as tabelas do banco de dados (MongoDB Atlas)
- * para a memória e cache local.
+ * Importa e sincroniza automaticamente as configurações essenciais do banco de dados
+ * em uma única chamada consolidada (`GET /api/sync?include=bootstrap`), com fallback individual.
+ * Notas, Compras Futuras e Metas carregam sob demanda ao abrir suas telas.
  */
 export async function syncAllFromDatabase(token?: string | null): Promise<boolean> {
   try {
     const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
     if (!authToken) return false;
 
-    const tasks: Promise<unknown>[] = [
-      fetchCategoriesFromDatabase(authToken),
-      fetchAccountsFromDatabase(authToken),
-      fetchBudgetsFromDatabase(authToken),
-      fetchPreferencesFromDatabase(authToken),
-      fetchNotesFromDatabase(),
-      fetchFuturePurchasesFromDatabase(),
-      fetchSavingsGoalsFromDatabase(),
-      syncFoldersFromDatabase(authToken),
-    ];
+    const profileTask: Promise<unknown> | null =
+      isSettingDirty('profile') && typeof window !== 'undefined'
+        ? (() => {
+            try {
+              const raw = localStorage.getItem('user_data');
+              if (!raw) return null;
+              const parsed = JSON.parse(raw);
+              return updateUserProfile({
+                name: parsed.name,
+                avatar: parsed.avatar,
+                phone: parsed.phone,
+                bio: parsed.bio,
+                occupation: parsed.occupation,
+              });
+            } catch {
+              return null;
+            }
+          })()
+        : null;
 
-    if (isSettingDirty('profile') && typeof window !== 'undefined') {
-      try {
-        const raw = localStorage.getItem('user_data');
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          tasks.push(
-            updateUserProfile({
-              name: parsed.name,
-              avatar: parsed.avatar,
-              phone: parsed.phone,
-              bio: parsed.bio,
-              occupation: parsed.occupation,
-            })
-          );
-        }
-      } catch {
-        // ignore invalid local user_data
+    let bootstrapHandled = false;
+    try {
+      const res = await fetch('/api/sync?include=bootstrap', {
+        headers: { Authorization: `Bearer ${authToken}` },
+        cache: 'no-store',
+      });
+      if (typeof window !== 'undefined' && localStorage.getItem('token') !== authToken) {
+        return false;
       }
+      if (res.status === 401 || res.status === 403) {
+        notifySessionExpired();
+        return false;
+      }
+      if (res.ok) {
+        const data = (await res.json()) as {
+          versions?: unknown;
+          bootstrap?: {
+            categories?: unknown;
+            accounts?: unknown;
+            budgets?: unknown;
+            preferences?: unknown;
+            folders?: unknown;
+          };
+        };
+        if (isSyncVersionsPayload(data?.versions)) {
+          setInitialSyncVersions(authToken, data.versions);
+        }
+        if (data?.bootstrap) {
+          hydrateBootstrapData(data.bootstrap, authToken);
+          bootstrapHandled = true;
+        }
+      }
+    } catch {
+      // fallback abaixo
     }
 
-    await Promise.allSettled(tasks);
+    if (!bootstrapHandled) {
+      await Promise.allSettled([
+        fetchCategoriesFromDatabase(authToken),
+        fetchAccountsFromDatabase(authToken),
+        fetchBudgetsFromDatabase(authToken),
+        fetchPreferencesFromDatabase(authToken),
+        syncFoldersFromDatabase(authToken),
+      ]);
+    }
 
-    window.dispatchEvent(new Event('settings-updated'));
-    window.dispatchEvent(new Event('preferences-updated'));
+    if (profileTask) {
+      await Promise.allSettled([profileTask]);
+    }
+
+    if (typeof window !== 'undefined' && localStorage.getItem('token') === authToken) {
+      window.dispatchEvent(new Event('settings-updated'));
+      window.dispatchEvent(new Event('preferences-updated'));
+    }
     return true;
   } catch (error) {
     console.error('Falha ao sincronizar dados do banco:', error);

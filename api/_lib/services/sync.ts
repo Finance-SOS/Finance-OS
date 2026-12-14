@@ -1,23 +1,17 @@
-import type { Model } from 'mongoose';
+import { UserModel, type UserSyncVersions } from '../models/user.js';
+import { isEmailAuthorized, isTokenVersionValid, type AuthTokenPayload } from '../auth.js';
+import { isStrictObjectId } from '../validators/primitives.js';
 import {
-  UserModel,
-  TransactionModel,
-  IncomeModel,
-  FolderModel,
-  CategoryModel,
-  BudgetModel,
-  AccountModel,
-  PreferenceModel,
-  NoteModel,
-  FuturePurchaseModel,
-  SavingsGoalModel,
-} from '../models.js';
-import { isTokenVersionValid, type AuthTokenPayload } from '../auth.js';
-import { isStrictObjectId } from '../validators.js';
+  getPreferencesService,
+  listAccountsService,
+  listBudgetsService,
+  listCategoriesService,
+} from './settings.js';
+import { listFoldersService } from './folders.js';
 import type { ServiceResponse } from './helpers.js';
 
 // ============================================================
-// CROSS-DEVICE SYNC FINGERPRINT SERVICE
+// CROSS-DEVICE SYNC FINGERPRINT + OPTIONAL BOOTSTRAP SERVICE
 // ============================================================
 
 export interface SyncVersionsPayload {
@@ -34,81 +28,94 @@ export interface SyncVersionsPayload {
   profile: string;
 }
 
-async function computeCollectionVersion(
-  model: Model<any>,
-  filter: Record<string, unknown>
-): Promise<string> {
-  const [count, latest] = await Promise.all([
-    model.countDocuments(filter),
-    model
-      .findOne(filter)
-      .sort({ updatedAt: -1 })
-      .select('_id updatedAt')
-      .lean<{ _id?: unknown; updatedAt?: Date }>(),
-  ]);
-  const ts = latest?.updatedAt ? new Date(latest.updatedAt).getTime() : 0;
-  const id = latest?._id ? String(latest._id) : '';
-  return `${count}:${ts}:${id}`;
+export interface SyncBootstrapPayload {
+  categories: unknown;
+  accounts: unknown;
+  budgets: unknown;
+  preferences: unknown;
+  folders: unknown;
 }
 
+export interface SyncStateResponseBody {
+  serverTime: number;
+  versions: SyncVersionsPayload;
+  bootstrap?: SyncBootstrapPayload;
+}
+
+/**
+ * Retorna as versões de sincronização em 1 ÚNICA consulta ao MongoDB (validando sessão + `syncVersions`).
+ * Quando `includeBootstrap` é true, também retorna os metadados essenciais de boot em paralelo
+ * (eliminando a cascata de 5–8 requisições HTTP separadas na abertura do app).
+ */
 export async function getSyncStateService(
-  userPayload: AuthTokenPayload
-): Promise<ServiceResponse<{ serverTime: number; versions: SyncVersionsPayload } | { error: string }>> {
+  userPayload: AuthTokenPayload,
+  options: { includeBootstrap?: boolean } = {}
+): Promise<ServiceResponse<SyncStateResponseBody | { error: string }>> {
   const { userId } = userPayload;
+  const { includeBootstrap = false } = options;
 
-  const [
-    transactions,
-    incomes,
-    folders,
-    categories,
-    accounts,
-    budgets,
-    notes,
-    futurePurchases,
-    savingsGoals,
-    preferenceDoc,
-    userDoc,
-  ] = await Promise.all([
-    computeCollectionVersion(TransactionModel, { userId, type: { $ne: 'income' } }),
-    computeCollectionVersion(IncomeModel, { userId }),
-    computeCollectionVersion(FolderModel, { userId }),
-    computeCollectionVersion(CategoryModel, { userId }),
-    computeCollectionVersion(AccountModel, { userId }),
-    computeCollectionVersion(BudgetModel, { userId }),
-    computeCollectionVersion(NoteModel, { userId }),
-    computeCollectionVersion(FuturePurchaseModel, { userId }),
-    computeCollectionVersion(SavingsGoalModel, { userId }),
-    PreferenceModel.findOne({ userId }).select('updatedAt').lean<{ updatedAt?: Date }>(),
-    isStrictObjectId(userId)
-      ? UserModel.findById(userId)
-          .select('+tokenVersion updatedAt')
-          .lean<{ updatedAt?: Date; tokenVersion?: number }>()
-      : Promise.resolve(null),
-  ]);
+  const userDoc = isStrictObjectId(userId)
+    ? await UserModel.findById(userId)
+        .select('+tokenVersion +syncVersions email updatedAt -avatar')
+        .lean<{
+          email?: string;
+          updatedAt?: Date;
+          tokenVersion?: number;
+          syncVersions?: UserSyncVersions;
+        }>()
+    : null;
 
-  if (!userDoc || !isTokenVersionValid(userPayload, userDoc.tokenVersion)) {
+  if (!userDoc || !isEmailAuthorized(userDoc.email) || !isTokenVersionValid(userPayload, userDoc.tokenVersion)) {
     return { status: 401, body: { error: 'Sessão revogada. Faça login novamente.' } };
   }
 
+  const sv = userDoc.syncVersions || {};
+  const profileFallbackTs = userDoc.updatedAt ? new Date(userDoc.updatedAt).getTime() : 0;
+
   const versions: SyncVersionsPayload = {
-    transactions,
-    incomes,
-    folders,
-    categories,
-    accounts,
-    budgets,
-    preferences: String(preferenceDoc?.updatedAt ? new Date(preferenceDoc.updatedAt).getTime() : 0),
-    notes,
-    futurePurchases,
-    savingsGoals,
-    profile: String(userDoc?.updatedAt ? new Date(userDoc.updatedAt).getTime() : 0),
+    transactions: String(sv.transactions ?? 0),
+    incomes: String(sv.incomes ?? 0),
+    folders: String(sv.folders ?? 0),
+    categories: String(sv.categories ?? 0),
+    accounts: String(sv.accounts ?? 0),
+    budgets: String(sv.budgets ?? 0),
+    preferences: String(sv.preferences ?? 0),
+    notes: String(sv.notes ?? 0),
+    futurePurchases: String(sv.futurePurchases ?? 0),
+    savingsGoals: String(sv.savingsGoals ?? 0),
+    profile: `${sv.profile ?? 0}:${profileFallbackTs}`,
   };
+
+  if (!includeBootstrap) {
+    return {
+      status: 200,
+      body: {
+        serverTime: Date.now(),
+        versions,
+      },
+    };
+  }
+
+  const [catRes, accRes, budRes, prefRes, foldRes] = await Promise.all([
+    listCategoriesService(userId),
+    listAccountsService(userId),
+    listBudgetsService(userId),
+    getPreferencesService(userId),
+    listFoldersService(userId),
+  ]);
 
   return {
     status: 200,
     body: {
       serverTime: Date.now(),
       versions,
+      bootstrap: {
+        categories: catRes.status === 200 ? catRes.body : [],
+        accounts: accRes.status === 200 ? accRes.body : [],
+        budgets: budRes.status === 200 ? budRes.body : { budgets: {}, items: [] },
+        preferences: prefRes.status === 200 ? prefRes.body : {},
+        folders: foldRes.status === 200 ? foldRes.body : [],
+      },
     },
   };
 }

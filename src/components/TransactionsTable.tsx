@@ -155,6 +155,30 @@ export function TransactionsTable({
     [payoffTx, payoffSourceExpenses]
   );
 
+  // Pré-computa resumos de quitação por série 1x (elimina O(N × M) dentro do .map() em cada render)
+  const rowPayoffBySeries = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof getInstallmentPayoffSummary>>();
+    if (!onPayoffDebt) return map;
+    for (const tx of paginatedTransactions) {
+      if (
+        tx.isFixed ||
+        !tx.totalInstallments ||
+        tx.totalInstallments <= 1 ||
+        tx.recurrence === 'quitado'
+      ) {
+        continue;
+      }
+      const seriesKey =
+        tx.recurrence && !['mensal', 'semanal', 'anual', 'quitado'].includes(tx.recurrence)
+          ? tx.recurrence
+          : tx.id.split('__')[0];
+      if (map.has(seriesKey)) continue;
+      const info = getInstallmentPayoffSummary(tx, payoffSourceExpenses);
+      map.set(seriesKey, info && info.unpaidCount > 0 ? info : null);
+    }
+    return map;
+  }, [onPayoffDebt, paginatedTransactions, payoffSourceExpenses]);
+
   const getRowPayoffInfo = (tx: Transaction) => {
     if (
       !onPayoffDebt ||
@@ -165,8 +189,11 @@ export function TransactionsTable({
     ) {
       return null;
     }
-    const info = getInstallmentPayoffSummary(tx, payoffSourceExpenses);
-    return info && info.unpaidCount > 0 ? info : null;
+    const seriesKey =
+      tx.recurrence && !['mensal', 'semanal', 'anual', 'quitado'].includes(tx.recurrence)
+        ? tx.recurrence
+        : tx.id.split('__')[0];
+    return rowPayoffBySeries.get(seriesKey) ?? null;
   };
 
   // Base metrics calculated across matching search/category/folder filters (apenas faturas/despesas)

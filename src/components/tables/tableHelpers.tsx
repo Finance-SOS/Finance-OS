@@ -1,4 +1,5 @@
-import { ArrowUpDown, ArrowUp, ArrowDown, Paperclip, ExternalLink } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowUpDown, ArrowUp, ArrowDown, Paperclip, ExternalLink, Loader2 } from 'lucide-react';
 import { Transaction } from '../../types';
 import { SortConfig } from '../../hooks/useTransactionTableState';
 import {
@@ -11,6 +12,31 @@ export const DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => ({
   value: i + 1,
   label: `Dia ${String(i + 1).padStart(2, '0')}`,
 }));
+
+const deferredAttachmentCache = new Map<string, string>();
+
+async function fetchDeferredAttachment(txId: string, txType: 'expense' | 'income'): Promise<string | null> {
+  const cleanId = txId.split('__')[0];
+  const cacheKey = `${txType}:${cleanId}`;
+  const cached = deferredAttachmentCache.get(cacheKey);
+  if (cached) return cached;
+
+  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+  if (!token || !cleanId) return null;
+
+  const basePath = txType === 'income' ? '/api/incomes' : '/api/transactions';
+  const res = await fetch(`${basePath}/${encodeURIComponent(cleanId)}?includeAttachment=1`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  });
+  if (!res.ok) return null;
+  const data = (await res.json().catch(() => null)) as { attachment?: string } | null;
+  if (data?.attachment && isSafeRasterDataImage(data.attachment)) {
+    deferredAttachmentCache.set(cacheKey, data.attachment);
+    return data.attachment;
+  }
+  return null;
+}
 
 interface SortIconProps {
   columnKey: keyof Transaction;
@@ -39,11 +65,37 @@ export function SortIcon({ columnKey, sortConfig, accent = 'indigo' }: SortIconP
 interface AttachmentBadgeProps {
   attachment: string;
   variant: 'mobile' | 'expense-desktop' | 'income-desktop';
+  txId?: string;
+  txType?: 'expense' | 'income';
 }
 
-export function AttachmentBadge({ attachment, variant }: AttachmentBadgeProps) {
-  const isSafeImg = isSafeRasterDataImage(attachment);
+export function AttachmentBadge({
+  attachment,
+  variant,
+  txId,
+  txType = 'expense',
+}: AttachmentBadgeProps) {
+  const [loading, setLoading] = useState(false);
+  const isDeferred = attachment === '__deferred__';
+  const isSafeImg = isDeferred || isSafeRasterDataImage(attachment);
   const safeUrl = !isSafeImg ? getSafeExternalUrl(attachment) : null;
+
+  const handleOpenImage = async () => {
+    if (!isDeferred) {
+      openSafeImagePreview(attachment);
+      return;
+    }
+    if (!txId || loading) return;
+    setLoading(true);
+    try {
+      const fullDataUri = await fetchDeferredAttachment(txId, txType);
+      if (fullDataUri) {
+        openSafeImagePreview(fullDataUri);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
 
   if (variant === 'mobile') {
     return (
@@ -51,10 +103,12 @@ export function AttachmentBadge({ attachment, variant }: AttachmentBadgeProps) {
         {isSafeImg ? (
           <button
             type="button"
-            className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-            onClick={() => openSafeImagePreview(attachment)}
+            disabled={loading}
+            className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer disabled:opacity-60"
+            onClick={() => void handleOpenImage()}
           >
-            <Paperclip className="w-2.5 h-2.5" /> Comprovante
+            {loading ? <Loader2 className="w-2.5 h-2.5 animate-spin" /> : <Paperclip className="w-2.5 h-2.5" />}
+            Comprovante
           </button>
         ) : safeUrl ? (
           <a
@@ -80,10 +134,12 @@ export function AttachmentBadge({ attachment, variant }: AttachmentBadgeProps) {
         {isSafeImg ? (
           <button
             type="button"
-            className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-            onClick={() => openSafeImagePreview(attachment)}
+            disabled={loading}
+            className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer disabled:opacity-60"
+            onClick={() => void handleOpenImage()}
           >
-            <Paperclip className="w-3 h-3" /> Ver Comprovante
+            {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Paperclip className="w-3 h-3" />}
+            {loading ? 'Carregando...' : 'Ver Comprovante'}
           </button>
         ) : safeUrl ? (
           <a
@@ -108,11 +164,12 @@ export function AttachmentBadge({ attachment, variant }: AttachmentBadgeProps) {
     return (
       <button
         type="button"
-        onClick={() => openSafeImagePreview(attachment)}
-        className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+        disabled={loading}
+        onClick={() => void handleOpenImage()}
+        className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer disabled:opacity-60"
         title="Ver comprovante"
       >
-        <Paperclip className="w-3 h-3" />
+        {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Paperclip className="w-3 h-3" />}
         <ExternalLink className="w-2.5 h-2.5" />
       </button>
     );

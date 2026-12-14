@@ -43,7 +43,6 @@ const transactionSchema = new mongoose.Schema<TransactionDoc>(
 // Índices compostos otimizados (o prefixo userId elimina a necessidade de índice simples em userId)
 transactionSchema.index({ userId: 1, date: -1 });
 transactionSchema.index({ userId: 1, type: 1, date: -1 });
-transactionSchema.index({ userId: 1, isPaid: 1, date: -1 });
 transactionSchema.index({ userId: 1, group: 1 });
 transactionSchema.index({ userId: 1, recurrence: 1 });
 
@@ -97,7 +96,6 @@ const incomeSchema = new mongoose.Schema<IncomeDoc>(
 );
 
 incomeSchema.index({ userId: 1, date: -1 });
-incomeSchema.index({ userId: 1, isPaid: 1, date: -1 });
 incomeSchema.index({ userId: 1, group: 1 });
 incomeSchema.index({ userId: 1, recurrence: 1 });
 

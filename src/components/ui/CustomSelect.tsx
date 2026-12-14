@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'motion/react';
 import { ChevronDown, Check } from 'lucide-react';
 
 export interface SelectOption {
@@ -277,39 +276,22 @@ export function CustomSelect({
       </button>
 
       {typeof document !== 'undefined' &&
+        isOpen &&
         createPortal(
-          <AnimatePresence>
-            {isOpen && (
-              <motion.div
-                ref={menuRef}
-                role="listbox"
-                initial={{
-                  opacity: 0,
-                  scale: 0.95,
-                  y: coords.openUpward ? 6 : -6,
-                }}
-                animate={{
-                  opacity: 1,
-                  scale: 1,
-                  y: 0,
-                }}
-                exit={{
-                  opacity: 0,
-                  scale: 0.95,
-                  y: coords.openUpward ? 6 : -6,
-                }}
-                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                style={{
-                  position: 'fixed',
-                  top: coords.top,
-                  bottom: coords.bottom,
-                  left: coords.left,
-                  minWidth: coords.width,
-                  maxWidth: 'min(92vw, 340px)',
-                  zIndex: 9999,
-                }}
-                className="rounded-xl bg-white dark:bg-[#14161b] border border-zinc-200 dark:border-[#272a34] shadow-lg shadow-black/8 dark:shadow-black/45 p-1 overflow-hidden"
-              >
+          <div
+            ref={menuRef}
+            role="listbox"
+            style={{
+              position: 'fixed',
+              top: coords.top,
+              bottom: coords.bottom,
+              left: coords.left,
+              minWidth: coords.width,
+              maxWidth: 'min(92vw, 340px)',
+              zIndex: 9999,
+            }}
+            className="rounded-xl bg-white dark:bg-[#14161b] border border-zinc-200 dark:border-[#272a34] shadow-lg shadow-black/8 dark:shadow-black/45 p-1 overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+          >
                 <div className="max-h-64 overflow-y-auto custom-scrollbar space-y-0.5">
                   {options
                     .filter(opt => !opt.disabled)
@@ -376,9 +358,7 @@ export function CustomSelect({
                       );
                     })}
                 </div>
-              </motion.div>
-            )}
-          </AnimatePresence>,
+          </div>,
           document.body
         )}
     </div>

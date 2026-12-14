@@ -34,7 +34,14 @@ export function parseSignedBalanceInput(raw: string): number | null {
     }
   } else if (unsigned.includes('.')) {
     const parts = unsigned.split('.');
-    if (parts.length > 2) {
+    // PT-BR milhar sem centavos (ex.: "1.500", "12.000", "1.250.000") vs decimal (ex.: "1.5", "0.500")
+    if (
+      parts.length > 2 ||
+      (parts.length === 2 &&
+        parts[1].length === 3 &&
+        /^\d+$/.test(parts[0]) &&
+        Number(parts[0]) >= 1)
+    ) {
       normalized = unsigned.replace(/\./g, '');
     }
   }
@@ -72,11 +79,17 @@ export function EditBalanceModal({
   const [rawValue, setRawValue] = useState(() => formatInputInitialValue(currentCashBalance));
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const wasOpenRef = useRef(false);
 
   const currencySymbol = getCurrencySymbol();
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      wasOpenRef.current = false;
+      return;
+    }
+    if (wasOpenRef.current) return;
+    wasOpenRef.current = true;
     setRawValue(formatInputInitialValue(currentCashBalance));
     setErrorMsg(null);
     const timer = setTimeout(() => {
@@ -111,6 +124,10 @@ export function EditBalanceModal({
       return;
     }
     const nextAdj = Number((parsedTarget - calculatedCashBalance).toFixed(2));
+    if (Math.abs(nextAdj) > 999_999_999.99) {
+      setErrorMsg('O ajuste calculado excede o limite permitido.');
+      return;
+    }
     onSaveAdjustment(nextAdj, parsedTarget);
     onClose();
   };

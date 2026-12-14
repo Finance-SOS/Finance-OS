@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { ShoppingBag, CreditCard, Check, X, Layers } from 'lucide-react';
 import { FuturePurchase, PurchasePriority } from '../../types';
 import type { MonthlyForecastPoint } from '../../lib/futurePurchases';
@@ -62,6 +62,17 @@ export function FuturePurchaseFormModal({
   const [notes, setNotes] = useState(() => editingItem?.notes || '');
   const [link, setLink] = useState(() => editingItem?.link || '');
   const [includeInSimulation] = useState(() => editingItem?.includeInSimulation ?? true);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
 
   // Auto-detect category from title keywords when creating new item
   const handleTitleChange = (val: string) => {

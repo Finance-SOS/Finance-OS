@@ -153,7 +153,7 @@ export function usePreferences() {
     const handleSync = () => {
       cachedPreferences = null;
       const fresh = getPreferences();
-      setPrefs(fresh);
+      setPrefs((prev) => (JSON.stringify(prev) === JSON.stringify(fresh) ? prev : fresh));
       applyPreferences(fresh);
     };
     const handleStorage = (e: StorageEvent) => {

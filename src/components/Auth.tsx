@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import type { UserProfile } from '../types';
 import type { PublicPageSlug } from './PublicLegalPage';
 import { ArrowLeft } from 'lucide-react';
-import { clearSessionLogoutReason } from '../lib/session';
+import { clearSessionLogoutReason, SESSION_KEYS } from '../lib/session';
 import { APP_INFO } from '../lib/constants';
 import {
   isNativePasswordManagerSupported,
@@ -54,6 +54,7 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
   const [isLoading, setIsLoading] = useState(false);
   const resetRedirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const autoPromptedRef = useRef(false);
+  const passwordPromptInFlightRef = useRef(false);
   const showNativePasswordButton = isNativePasswordManagerSupported();
 
   const performLoginWithCredentials = async (
@@ -79,20 +80,33 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
   };
 
   const handleUseGooglePasswordManager = async () => {
-    if (isLoading) return;
-    const saved = await requestSavedPasswordCredential();
-    if (saved.found && saved.username && saved.password) {
-      setEmail(saved.username);
-      setPassword(saved.password);
-      await performLoginWithCredentials(saved.username, saved.password, { skipSavePrompt: true });
+    if (isLoading || passwordPromptInFlightRef.current) return;
+    passwordPromptInFlightRef.current = true;
+    try {
+      const saved = await requestSavedPasswordCredential();
+      if (saved.found && saved.username && saved.password) {
+        setEmail(saved.username);
+        setPassword(saved.password);
+        await performLoginWithCredentials(saved.username, saved.password, { skipSavePrompt: true });
+      }
+    } finally {
+      passwordPromptInFlightRef.current = false;
     }
   };
 
   useEffect(() => {
     if (!showNativePasswordButton || autoPromptedRef.current || mode !== 'login') return;
-    autoPromptedRef.current = true;
+    // Evita re-login automático imediato quando o usuário acabou de clicar em Sair
+    const logoutReason =
+      typeof window !== 'undefined' ? localStorage.getItem(SESSION_KEYS.LOGOUT_REASON) : null;
+    if (logoutReason === 'manual') {
+      autoPromptedRef.current = true;
+      return;
+    }
     // Solicita credencial salva no Google Password Manager ao abrir o app Android
     const timer = setTimeout(() => {
+      if (autoPromptedRef.current) return;
+      autoPromptedRef.current = true;
       void handleUseGooglePasswordManager();
     }, 350);
     return () => clearTimeout(timer);

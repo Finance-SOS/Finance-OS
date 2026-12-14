@@ -53,7 +53,9 @@ async function recordFailedPasswordAttempt(userId: string): Promise<{ attempts: 
     userId,
     { $inc: { failedLoginAttempts: 1 } },
     { returnDocument: 'after' }
-  ).select('+failedLoginAttempts +lockUntil');
+  )
+    .select('+failedLoginAttempts +lockUntil -avatar')
+    .lean<{ failedLoginAttempts?: number }>();
 
   const attempts = updated?.failedLoginAttempts ?? 1;
   const shouldLock = attempts >= MAX_FAILED_LOGIN_ATTEMPTS;
@@ -139,8 +141,8 @@ export async function registerService(body: Record<string, unknown>): Promise<Se
     throw err;
   }
 
-  // Inicializa categorias, contas e preferências padrão para o novo usuário
-  await seedInitialUserData(user._id.toString()).catch((seedErr) => {
+  // Inicializa categorias, contas e preferências padrão para o novo usuário (em paralelo, skip counts)
+  await seedInitialUserData(user._id.toString(), true).catch((seedErr) => {
     safeLogWarn('register', 'Falha ao semear dados iniciais do usuário', {
       userId: user._id.toString(),
       reason: seedErr instanceof Error ? seedErr.message : String(seedErr),
@@ -244,7 +246,9 @@ export async function loginService(body: Record<string, unknown>): Promise<Servi
     await user.save();
   }
 
-  const pref = await PreferenceModel.findOne({ userId: user._id.toString() }).lean();
+  const pref = await PreferenceModel.findOne({ userId: user._id.toString() })
+    .select('maxSessionHours')
+    .lean<{ maxSessionHours?: number }>();
   const maxHours = typeof pref?.maxSessionHours === 'number' && pref.maxSessionHours > 0
     ? Math.min(pref.maxSessionHours, 720)
     : 168;
@@ -284,7 +288,9 @@ export async function updateProfileService(
     return { status: 400, body: { error: validationErr || 'Dados de perfil inválidos' } };
   }
 
-  const existingUser = await UserModel.findById(payload.userId).select('+tokenVersion email');
+  const existingUser = await UserModel.findById(payload.userId)
+    .select('+tokenVersion email -avatar')
+    .lean<{ email?: string; tokenVersion?: number }>();
   if (!existingUser || !isEmailAuthorized(existingUser.email) || !isTokenVersionValid(payload, existingUser.tokenVersion)) {
     return { status: 401, body: { error: 'Sessão inválida ou expirada.' } };
   }
@@ -302,7 +308,7 @@ export async function updateProfileService(
 
   const user = await UserModel.findByIdAndUpdate(
     payload.userId,
-    { $set: encryptedUpdate },
+    { $set: encryptedUpdate, $inc: { 'syncVersions.profile': 1 } },
     { returnDocument: 'after', runValidators: true }
   );
   if (!user) return { status: 404, body: { error: 'Usuário não encontrado' } };
@@ -411,7 +417,7 @@ export async function logoutAllSessionsService(payload: AuthTokenPayload): Promi
     return { status: 401, body: { error: 'Sessão inválida ou expirada.' } };
   }
 
-  const user = await UserModel.findById(payload.userId).select('+tokenVersion email');
+  const user = await UserModel.findById(payload.userId).select('+tokenVersion email -avatar');
   if (!user || !isEmailAuthorized(user.email) || !isTokenVersionValid(payload, user.tokenVersion)) {
     return { status: 401, body: { error: 'Sessão inválida ou expirada.' } };
   }
@@ -445,7 +451,7 @@ export async function deleteUserAccountService(
   }
 
   const user = await UserModel.findById(payload.userId).select(
-    '+password +tokenVersion +failedLoginAttempts +lockUntil'
+    '+password +tokenVersion +failedLoginAttempts +lockUntil -avatar'
   );
   if (!user || !isEmailAuthorized(user.email) || !isTokenVersionValid(payload, user.tokenVersion)) {
     return { status: 401, body: { error: 'Sessão inválida ou expirada.' } };
@@ -538,7 +544,7 @@ export async function forgotPasswordService(body: Record<string, unknown>): Prom
   }
 
   const user = await UserModel.findOne({ email }).select(
-    '+resetCode +resetCodeExpires +resetCodeAttempts +resetCodeLastSentAt'
+    '+resetCode +resetCodeExpires +resetCodeAttempts +resetCodeLastSentAt -avatar'
   );
   if (!user) {
     return { status: 200, body: genericOk };
@@ -633,7 +639,7 @@ export async function resetPasswordService(body: Record<string, unknown>): Promi
   }
 
   const user = await UserModel.findOne({ email }).select(
-    '+resetCode +resetCodeExpires +resetCodeAttempts +tokenVersion'
+    '+resetCode +resetCodeExpires +resetCodeAttempts +tokenVersion -avatar'
   );
   if (!user || !user.resetCode || !user.resetCodeExpires) {
     return invalidCodeResponse;
@@ -661,7 +667,9 @@ export async function resetPasswordService(body: Record<string, unknown>): Promi
       user._id,
       { $inc: { resetCodeAttempts: 1 } },
       { returnDocument: 'after' }
-    ).select('+resetCodeAttempts');
+    )
+      .select('+resetCodeAttempts -avatar')
+      .lean<{ resetCodeAttempts?: number }>();
     const nextAttempts = incremented?.resetCodeAttempts ?? attempts + 1;
     if (nextAttempts >= MAX_RESET_CODE_ATTEMPTS) {
       await UserModel.updateOne(

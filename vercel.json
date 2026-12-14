@@ -28,7 +28,7 @@
       ]
     },
     {
-      "source": "/(favicon\\.ico|favicon\\.svg|favicon\\.png|favicon-32x32\\.png|favicon-192x192\\.png|apple-touch-icon\\.png)",
+      "source": "/(theme-init\\.js|favicon\\.ico|favicon\\.svg|favicon\\.png|favicon-32x32\\.png|favicon-192x192\\.png|apple-touch-icon\\.png)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=86400, must-revalidate" }
       ]

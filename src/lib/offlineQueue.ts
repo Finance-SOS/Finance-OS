@@ -128,7 +128,7 @@ export function enqueueOfflineMutation(
           ...mutation.payload,
           id: existingCreate.payload.id,
         },
-        queuedAt: now,
+        queuedAt: Math.max(now, existingCreate.queuedAt + 1),
       };
       const nextQueue = [...queue];
       nextQueue[queuedCreateIdx] = merged;
@@ -153,7 +153,7 @@ export function enqueueOfflineMutation(
           id: existingUpdate.payload.id,
         },
         targetId,
-        queuedAt: now,
+        queuedAt: Math.max(now, existingUpdate.queuedAt + 1),
       };
       const nextQueue = [...queue];
       nextQueue[queuedUpdateIdx] = merged;
@@ -238,10 +238,108 @@ export function clearOfflineQueue(): void {
   emitOfflineQueueUpdated();
 }
 
-function removeMutationFromQueue(mutationId: string): void {
+export function removeOfflineMutationsByTargetIds(
+  targetIds: string[],
+  txType?: 'expense' | 'income'
+): number {
+  if (!Array.isArray(targetIds) || targetIds.length === 0) return 0;
+  const idSet = new Set(targetIds.filter(Boolean));
+  if (idSet.size === 0) return 0;
+
   const current = getOfflineQueue();
-  const next = current.filter((item) => item.id !== mutationId);
-  if (next.length !== current.length) {
+  const next = current.filter((item) => {
+    if (txType && item.txType !== txType) return true;
+    const effId = getEffectiveTargetId(item);
+    return !idSet.has(effId) && !idSet.has(item.payload.id);
+  });
+
+  const removed = current.length - next.length;
+  if (removed > 0) {
+    writeOfflineQueue(next);
+  }
+  return removed;
+}
+
+function extractCreatedServerId(parsedBody: unknown): string | null {
+  if (!parsedBody || typeof parsedBody !== 'object') return null;
+  const body = parsedBody as { id?: unknown; _id?: unknown };
+  if (typeof body.id === 'string' && body.id.trim()) return body.id.trim();
+  if (typeof body._id === 'string' && body._id.trim()) return body._id.trim();
+  return null;
+}
+
+function remapMutationIds(
+  mutation: OfflineMutation,
+  idMap: Map<string, string>
+): OfflineMutation {
+  if (idMap.size === 0) return mutation;
+  const mappedTarget = mutation.targetId ? idMap.get(mutation.targetId) ?? mutation.targetId : mutation.targetId;
+  const mappedPayloadId = mutation.payload.id ? idMap.get(mutation.payload.id) ?? mutation.payload.id : mutation.payload.id;
+  const mappedRecurrence =
+    mutation.payload.recurrence && idMap.has(mutation.payload.recurrence)
+      ? idMap.get(mutation.payload.recurrence)
+      : mutation.payload.recurrence;
+
+  if (
+    mappedTarget === mutation.targetId &&
+    mappedPayloadId === mutation.payload.id &&
+    mappedRecurrence === mutation.payload.recurrence
+  ) {
+    return mutation;
+  }
+
+  return {
+    ...mutation,
+    targetId: mappedTarget,
+    payload: {
+      ...mutation.payload,
+      id: mappedPayloadId,
+      ...(mappedRecurrence !== undefined ? { recurrence: mappedRecurrence } : {}),
+    },
+  };
+}
+
+function completeMutationInQueue(
+  mutation: OfflineMutation,
+  options: { createdServerId?: string | null; idMap?: Map<string, string>; forceRemove?: boolean } = {}
+): void {
+  const { createdServerId, idMap, forceRemove = false } = options;
+  const current = getOfflineQueue();
+  let changed = false;
+
+  const next: OfflineMutation[] = [];
+  for (const liveItem of current) {
+    if (liveItem.id === mutation.id) {
+      if (!forceRemove && liveItem.queuedAt !== mutation.queuedAt) {
+        // Uma edição concorrente chegou enquanto a requisição estava em voo: preserva a edição mais nova
+        if (mutation.kind === 'create' && createdServerId) {
+          next.push({
+            ...liveItem,
+            kind: 'update',
+            targetId: createdServerId,
+            payload: {
+              ...liveItem.payload,
+              id: createdServerId,
+            },
+          });
+          changed = true;
+        } else {
+          next.push(idMap ? remapMutationIds(liveItem, idMap) : liveItem);
+        }
+      } else {
+        changed = true;
+      }
+      continue;
+    }
+
+    const remapped = idMap ? remapMutationIds(liveItem, idMap) : liveItem;
+    if (remapped !== liveItem) {
+      changed = true;
+    }
+    next.push(remapped);
+  }
+
+  if (changed) {
     writeOfflineQueue(next);
   }
 }
@@ -269,12 +367,14 @@ async function runFlushOfflineQueue(token: string): Promise<FlushOfflineQueueRes
 
   let synced = 0;
   let failed = 0;
+  const createdIdMap = new Map<string, string>();
 
-  for (const item of snapshot) {
+  for (const rawItem of snapshot) {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       break;
     }
 
+    const item = remapMutationIds(rawItem, createdIdMap);
     const isIncome = item.txType === 'income';
     const targetId = getEffectiveTargetId(item);
 
@@ -301,11 +401,16 @@ async function runFlushOfflineQueue(token: string): Promise<FlushOfflineQueueRes
 
       if (result.response.ok || (item.kind === 'delete' && result.response.status === 404)) {
         synced += 1;
-        removeMutationFromQueue(item.id);
+        const createdServerId =
+          item.kind === 'create' ? extractCreatedServerId(result.parsedBody) : null;
+        if (createdServerId && targetId && createdServerId !== targetId) {
+          createdIdMap.set(targetId, createdServerId);
+        }
+        completeMutationInQueue(item, { createdServerId, idMap: createdIdMap });
       } else {
         // Permanent 4xx client error — drop item so it does not block subsequent mutations
         failed += 1;
-        removeMutationFromQueue(item.id);
+        completeMutationInQueue(item, { forceRemove: true });
       }
     } catch (error) {
       if (isOfflineNetworkError(error)) {

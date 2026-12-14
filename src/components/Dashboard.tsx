@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'motion/react';
 import { Transaction } from '../types';
 import { getLocalISODate } from '../lib/utils';
-import { expandAndDeduplicateOccurrences, isIncomeDue, getDueAlerts } from '../lib/dateUtils';
+import { expandAndDeduplicateOccurrences, isIncomeDue, getDueAlerts, type DueAlertsResult } from '../lib/dateUtils';
 import {
   useSettings,
   usePreferences,
@@ -47,6 +47,7 @@ interface DashboardProps {
   onNavigateToPlanning?: () => void;
   onRenameFolder?: (oldName: string, newName: string) => void;
   onDeleteFolder?: (name: string) => void;
+  dueAlerts?: DueAlertsResult;
 }
 
 const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
@@ -76,6 +77,7 @@ export const Dashboard = React.memo(function Dashboard({
   onNavigateToPlanning,
   onRenameFolder,
   onDeleteFolder,
+  dueAlerts: providedDueAlerts,
 }: DashboardProps) {
   const periodLabel = useMemo(() => {
     if (viewMode === '7days') return 'Últimos 7 dias';
@@ -141,10 +143,10 @@ export const Dashboard = React.memo(function Dashboard({
   const paidPercentage =
     currentMonthExpense > 0 ? Math.min(100, (paidTotal / currentMonthExpense) * 100) : 100;
 
-  // Avisos de faturas e receitas prestes a vencer / vencendo hoje (inclusive cruzando virada de mês)
+  // Reaproveita dueAlerts pré-calculados no shell principal (elimina varredura duplicada de 180 dias)
   const { upcomingBills: upcomingInvoices, upcomingIncomes } = useMemo(
-    () => getDueAlerts(allIncomes, allExpenses, reminderDays),
-    [allIncomes, allExpenses, reminderDays]
+    () => providedDueAlerts ?? getDueAlerts(allIncomes, allExpenses, reminderDays),
+    [providedDueAlerts, allIncomes, allExpenses, reminderDays]
   );
 
   const overdueCount = useMemo(
@@ -262,33 +264,38 @@ export const Dashboard = React.memo(function Dashboard({
   }, [filteredTransactions, customCats]);
 
   const barData = useMemo(() => {
-    const data = [];
     const todayIso = getLocalISODate();
+    const rangeStart = new Date(selectedYear, selectedMonth - 5, 1, 0, 0, 0, 0);
+    const rangeEnd = new Date(selectedYear, selectedMonth + 1, 0, 23, 59, 59, 999);
+
+    const buckets = new Map<string, { name: string; Faturas: number; Receitas: number }>();
+    const orderedKeys: string[] = [];
     for (let i = 5; i >= 0; i--) {
-      const mStart = new Date(selectedYear, selectedMonth - i, 1, 0, 0, 0, 0);
-      const mEnd = new Date(selectedYear, selectedMonth - i + 1, 0, 23, 59, 59, 999);
+      const mStart = new Date(selectedYear, selectedMonth - i, 1);
       const y = mStart.getFullYear();
       const m = mStart.getMonth();
-
-      const monthOccurrences = expandAndDeduplicateOccurrences(transactions, mStart, mEnd);
-      let totalExpense = 0;
-      let totalIncome = 0;
-
-      for (const occ of monthOccurrences) {
-        if (occ.type === 'income') {
-          if (isIncomeDue(occ, todayIso)) totalIncome += occ.amount || 0;
-        } else {
-          totalExpense += occ.amount || 0;
-        }
-      }
-
-      data.push({
+      const key = `${y}-${String(m + 1).padStart(2, '0')}`;
+      orderedKeys.push(key);
+      buckets.set(key, {
         name: `${months[m]}/${y.toString().slice(-2)}`,
-        Faturas: totalExpense,
-        Receitas: totalIncome,
+        Faturas: 0,
+        Receitas: 0,
       });
     }
-    return data;
+
+    // Única passagem de expansão para os 6 meses (em vez de 6 expansões completas)
+    const allOccurrences = expandAndDeduplicateOccurrences(transactions, rangeStart, rangeEnd);
+    for (const occ of allOccurrences) {
+      const bucket = buckets.get(occ.date.slice(0, 7));
+      if (!bucket) continue;
+      if (occ.type === 'income') {
+        if (isIncomeDue(occ, todayIso)) bucket.Receitas += occ.amount || 0;
+      } else {
+        bucket.Faturas += occ.amount || 0;
+      }
+    }
+
+    return orderedKeys.map((k) => buckets.get(k)!);
   }, [transactions, selectedMonth, selectedYear]);
 
   const sectionVariants = {

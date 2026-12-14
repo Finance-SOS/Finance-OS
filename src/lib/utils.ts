@@ -11,6 +11,26 @@ export function getCurrencySymbol(overrideCurrency?: string): string {
   return 'R$';
 }
 
+const currencyFormatterCache = new Map<string, Intl.NumberFormat>();
+
+function getCurrencyFormatter(locale: string, currency: string): Intl.NumberFormat {
+  const key = `${locale}:${currency}`;
+  let formatter = currencyFormatterCache.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency,
+    });
+    currencyFormatterCache.set(key, formatter);
+  }
+  return formatter;
+}
+
+const defaultDateFormatter = new Intl.DateTimeFormat('pt-BR', {
+  month: '2-digit',
+  year: '2-digit',
+});
+
 export function formatCurrency(value: number, overrideCurrency?: string): string {
   const safeVal = Number.isFinite(value) ? value : 0;
   if (typeof window !== 'undefined') {
@@ -28,19 +48,13 @@ export function formatCurrency(value: number, overrideCurrency?: string): string
             : currency === 'EUR'
               ? 'de-DE'
               : 'en-GB';
-      return new Intl.NumberFormat(locale, {
-        style: 'currency',
-        currency,
-      }).format(safeVal);
+      return getCurrencyFormatter(locale, currency).format(safeVal);
     } catch {
       // Fallback below
     }
   }
 
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  }).format(safeVal);
+  return getCurrencyFormatter('pt-BR', 'BRL').format(safeVal);
 }
 
 /**
@@ -79,10 +93,7 @@ export function formatDate(dateString: string): string {
   }
   const parsed = new Date(dateString);
   if (isNaN(parsed.getTime())) return dateString;
-  return new Intl.DateTimeFormat('pt-BR', {
-    month: '2-digit',
-    year: '2-digit',
-  }).format(parsed);
+  return defaultDateFormatter.format(parsed);
 }
 
 export function getLocalISODate(date = new Date()): string {

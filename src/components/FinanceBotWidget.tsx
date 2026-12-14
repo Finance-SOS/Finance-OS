@@ -126,11 +126,24 @@ export function FinanceBotWidget({
   onSaveTransaction,
 }: FinanceBotWidgetProps) {
   const { categories, accounts } = useSettings();
+  const [budgets, setBudgets] = useState<Record<string, number>>(() => getBudgets());
   const [messages, setMessages] = useState<BotMessage[]>(() => loadSessionMessages(userName));
   const [input, setInput] = useState('');
   const [savingDraftId, setSavingDraftId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const refreshBudgets = () => setBudgets(getBudgets());
+    window.addEventListener('settings-updated', refreshBudgets);
+    window.addEventListener('session-updated', refreshBudgets);
+    window.addEventListener('storage', refreshBudgets);
+    return () => {
+      window.removeEventListener('settings-updated', refreshBudgets);
+      window.removeEventListener('session-updated', refreshBudgets);
+      window.removeEventListener('storage', refreshBudgets);
+    };
+  }, []);
 
   const botContext = useMemo<BotContext>(
     () => ({
@@ -150,7 +163,7 @@ export function FinanceBotWidget({
       upcomingIncomes,
       categories,
       accounts,
-      budgets: getBudgets(),
+      budgets,
     }),
     [
       userName,
@@ -169,6 +182,7 @@ export function FinanceBotWidget({
       upcomingIncomes,
       categories,
       accounts,
+      budgets,
     ]
   );
 
@@ -298,7 +312,19 @@ export function FinanceBotWidget({
         isFixed: draft.isFixed,
         recurrence: draft.recurrence,
       };
-      await Promise.resolve(onSaveTransaction(tx));
+      const result = await Promise.resolve(onSaveTransaction(tx));
+      if (result === false) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: generateClientId('b'),
+            role: 'bot',
+            text: `Não foi possível salvar "${draft.description}" no momento. Verifique sua conexão e tente confirmar novamente.`,
+            createdAt: new Date().toISOString(),
+          },
+        ]);
+        return;
+      }
 
       setMessages((prev) => [
         ...prev.map((m) => (m.id === msgId ? { ...m, draftStatus: 'saved' as const } : m)),
@@ -312,6 +338,16 @@ export function FinanceBotWidget({
             { label: 'Resumo atualizado', prompt: 'Resumo do mês' },
             { label: 'Orçamentos', prompt: 'Como estão meus orçamentos?' },
           ],
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: generateClientId('b'),
+          role: 'bot',
+          text: `Ocorreu um erro ao salvar "${draft.description}". Você pode tentar confirmar novamente.`,
           createdAt: new Date().toISOString(),
         },
       ]);

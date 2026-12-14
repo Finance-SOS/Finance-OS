@@ -213,7 +213,7 @@ export function TransactionDesktopRow({
                     </span>
                   )}
                   {tx.attachment && (
-                    <AttachmentBadge attachment={tx.attachment} variant="expense-desktop" />
+                    <AttachmentBadge attachment={tx.attachment} variant="expense-desktop" txId={tx.id} txType="expense" />
                   )}
                 </div>
               )}

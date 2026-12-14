@@ -1,10 +1,4 @@
 import { Capacitor } from '@capacitor/core';
-import { App as CapApp } from '@capacitor/app';
-import { Browser } from '@capacitor/browser';
-import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
-import { Keyboard } from '@capacitor/keyboard';
-import { SplashScreen } from '@capacitor/splash-screen';
-import { StatusBar, Style } from '@capacitor/status-bar';
 
 export type NativeHapticKind = 'light' | 'medium' | 'success' | 'warning';
 
@@ -29,11 +23,13 @@ let splashHidden = false;
 /**
  * Esconde a SplashScreen nativa apenas após o React ter pintado o primeiro frame,
  * eliminando flash branco/escuro na abertura do APK.
+ * Plugins @capacitor/* são importados sob demanda para não inflar o bundle web.
  */
 export async function hideNativeSplashScreen(): Promise<void> {
   if (splashHidden || !isNativePlatform()) return;
   splashHidden = true;
   try {
+    const { SplashScreen } = await import('@capacitor/splash-screen');
     await SplashScreen.hide({ fadeOutDuration: 220 });
   } catch {
     // Ignora se já tiver sido ocultada ou não suportada
@@ -42,12 +38,11 @@ export async function hideNativeSplashScreen(): Promise<void> {
 
 /**
  * Sincroniza o estilo dos ícones e overlay da StatusBar do Android (Edge-to-Edge).
- * - Quando `darkTopBackdrop` é true (Dashboard e Login com hero teal escuro), usa ícones brancos (`Style.Dark`).
- * - Quando `darkTopBackdrop` é false (ex.: páginas legais no tema claro), usa ícones escuros (`Style.Light`).
  */
 export async function syncNativeStatusBar(darkTopBackdrop: boolean): Promise<void> {
   if (!isNativePlatform()) return;
   try {
+    const { StatusBar, Style } = await import('@capacitor/status-bar');
     await StatusBar.setOverlaysWebView({ overlay: true });
     await StatusBar.setStyle({
       style: darkTopBackdrop ? Style.Dark : Style.Light,
@@ -68,6 +63,7 @@ export async function syncNativeStatusBar(darkTopBackdrop: boolean): Promise<voi
 export async function triggerNativeHaptic(kind: NativeHapticKind = 'light'): Promise<void> {
   if (!isNativePlatform()) return;
   try {
+    const { Haptics, ImpactStyle, NotificationType } = await import('@capacitor/haptics');
     if (kind === 'success') {
       await Haptics.notification({ type: NotificationType.Success });
     } else if (kind === 'warning') {
@@ -97,6 +93,7 @@ export async function openExternalUrl(rawUrl: string): Promise<boolean> {
     }
 
     if (isNativePlatform()) {
+      const { Browser } = await import('@capacitor/browser');
       await Browser.open({ url: parsed.toString() });
       return true;
     }
@@ -112,8 +109,7 @@ export async function openExternalUrl(rawUrl: string): Promise<boolean> {
 }
 
 /**
- * Alterna a classe `body.keyboard-open` quando o teclado virtual do Android abre/fecha,
- * permitindo ocultar a barra de navegação inferior fixa enquanto o usuário digita.
+ * Alterna a classe `body.keyboard-open` quando o teclado virtual do Android abre/fecha.
  */
 export function setupNativeKeyboardListeners(): () => void {
   if (!isNativePlatform() || typeof document === 'undefined') {
@@ -128,22 +124,27 @@ export function setupNativeKeyboardListeners(): () => void {
     document.body.classList.toggle('keyboard-open', open);
   };
 
-  Promise.allSettled([
-    Keyboard.addListener('keyboardWillShow', () => setOpen(true)),
-    Keyboard.addListener('keyboardDidShow', () => setOpen(true)),
-    Keyboard.addListener('keyboardWillHide', () => setOpen(false)),
-    Keyboard.addListener('keyboardDidHide', () => setOpen(false)),
-  ]).then((results) => {
-    for (const r of results) {
-      if (r.status === 'fulfilled') {
-        if (disposed) {
-          r.value.remove().catch(() => {});
-        } else {
-          handles.push(r.value);
+  import('@capacitor/keyboard')
+    .then(({ Keyboard }) => {
+      if (disposed) return;
+      return Promise.allSettled([
+        Keyboard.addListener('keyboardWillShow', () => setOpen(true)),
+        Keyboard.addListener('keyboardDidShow', () => setOpen(true)),
+        Keyboard.addListener('keyboardWillHide', () => setOpen(false)),
+        Keyboard.addListener('keyboardDidHide', () => setOpen(false)),
+      ]).then((results) => {
+        for (const r of results) {
+          if (r.status === 'fulfilled') {
+            if (disposed) {
+              r.value.remove().catch(() => {});
+            } else {
+              handles.push(r.value);
+            }
+          }
         }
-      }
-    }
-  });
+      });
+    })
+    .catch(() => {});
 
   return () => {
     disposed = true;
@@ -156,7 +157,6 @@ export function setupNativeKeyboardListeners(): () => void {
 
 /**
  * Registra o comportamento nativo do botão/gesto Voltar do Android.
- * Se `onBack()` retornar `true`, o evento é consumido; caso retorne `false`, o app é fechado.
  */
 export function registerAndroidBackButton(onBack: () => boolean): () => void {
   if (!isNativeAndroid()) {
@@ -166,19 +166,22 @@ export function registerAndroidBackButton(onBack: () => boolean): () => void {
   let disposed = false;
   let handle: { remove: () => Promise<void> } | null = null;
 
-  CapApp.addListener('backButton', () => {
-    if (disposed) return;
-    const handled = onBack();
-    if (!handled) {
-      CapApp.exitApp().catch(() => {});
-    }
-  })
-    .then((h) => {
-      if (disposed) {
-        h.remove().catch(() => {});
-      } else {
-        handle = h;
-      }
+  import('@capacitor/app')
+    .then(({ App: CapApp }) => {
+      if (disposed) return;
+      return CapApp.addListener('backButton', () => {
+        if (disposed) return;
+        const handled = onBack();
+        if (!handled) {
+          CapApp.exitApp().catch(() => {});
+        }
+      }).then((h) => {
+        if (disposed) {
+          h.remove().catch(() => {});
+        } else {
+          handle = h;
+        }
+      });
     })
     .catch(() => {});
 
@@ -189,8 +192,7 @@ export function registerAndroidBackButton(onBack: () => boolean): () => void {
 }
 
 /**
- * Dispara evento de foco na janela quando o app volta do segundo plano no celular,
- * acionando imediatamente a sincronização automática (`useRealtimeSync`).
+ * Dispara evento de foco na janela quando o app volta do segundo plano no celular.
  */
 export function registerNativeResumeSync(): () => void {
   if (!isNativePlatform() || typeof window === 'undefined') {
@@ -200,16 +202,19 @@ export function registerNativeResumeSync(): () => void {
   let disposed = false;
   let handle: { remove: () => Promise<void> } | null = null;
 
-  CapApp.addListener('appStateChange', ({ isActive }) => {
-    if (disposed || !isActive) return;
-    window.dispatchEvent(new Event('focus'));
-  })
-    .then((h) => {
-      if (disposed) {
-        h.remove().catch(() => {});
-      } else {
-        handle = h;
-      }
+  import('@capacitor/app')
+    .then(({ App: CapApp }) => {
+      if (disposed) return;
+      return CapApp.addListener('appStateChange', ({ isActive }) => {
+        if (disposed || !isActive) return;
+        window.dispatchEvent(new Event('focus'));
+      }).then((h) => {
+        if (disposed) {
+          h.remove().catch(() => {});
+        } else {
+          handle = h;
+        }
+      });
     })
     .catch(() => {});
 

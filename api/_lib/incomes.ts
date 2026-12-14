@@ -1,28 +1,38 @@
-import { IncomeModel, TransactionModel, type IncomeDoc } from './models.js';
+import { IncomeModel, TransactionModel, type IncomeDoc } from './models/finance.js';
+import { UserModel } from './models/user.js';
+import { isStrictObjectId } from './validators/primitives.js';
 
 export type { IncomeDoc };
 export { IncomeModel };
 
 const migratedUsers = new Set<string>();
-let globalMigrationRan = false;
 
 /**
  * Migra automaticamente receitas legadas salvas anteriormente na coleção `transactions`
  * para a tabela/coleção separada `incomes`, preservando `_id` e vínculos de recorrência.
- * Memoriza por processo/usuário para evitar varredura em toda requisição GET /api/incomes.
+ * Persiste `legacyIncomesMigrated` no usuário para evitar re-varredura em cold starts da Vercel.
  */
 export async function migrateLegacyIncomes(userId?: string): Promise<number> {
-  if (userId && migratedUsers.has(userId)) return 0;
-  if (!userId && globalMigrationRan) return 0;
+  if (!userId) return 0;
+  if (migratedUsers.has(userId)) return 0;
 
   try {
-    const filter: Record<string, unknown> = { type: 'income' };
-    if (userId) filter.userId = userId;
+    if (isStrictObjectId(userId)) {
+      const userFlag = await UserModel.findById(userId)
+        .select('+legacyIncomesMigrated')
+        .lean<{ legacyIncomesMigrated?: boolean }>();
+      if (userFlag?.legacyIncomesMigrated) {
+        migratedUsers.add(userId);
+        return 0;
+      }
+    }
 
-    const legacyIncomes = await TransactionModel.find(filter).lean();
+    const legacyIncomes = await TransactionModel.find({ userId, type: 'income' }).lean();
     if (!legacyIncomes || legacyIncomes.length === 0) {
-      if (userId) migratedUsers.add(userId);
-      else globalMigrationRan = true;
+      migratedUsers.add(userId);
+      if (isStrictObjectId(userId)) {
+        await UserModel.updateOne({ _id: userId }, { $set: { legacyIncomesMigrated: true } }).catch(() => {});
+      }
       return 0;
     }
 
@@ -49,11 +59,13 @@ export async function migrateLegacyIncomes(userId?: string): Promise<number> {
     if (ops.length > 0) {
       await IncomeModel.collection.bulkWrite(ops, { ordered: false });
       const migratedIds = legacyIncomes.map((d) => d._id);
-      await TransactionModel.deleteMany({ _id: { $in: migratedIds }, type: 'income' });
+      await TransactionModel.deleteMany({ _id: { $in: migratedIds }, userId, type: 'income' });
     }
 
-    if (userId) migratedUsers.add(userId);
-    else globalMigrationRan = true;
+    migratedUsers.add(userId);
+    if (isStrictObjectId(userId)) {
+      await UserModel.updateOne({ _id: userId }, { $set: { legacyIncomesMigrated: true } }).catch(() => {});
+    }
     return legacyIncomes.length;
   } catch (err) {
     console.error('[incomes] Failed to migrate legacy incomes:', err);

@@ -115,6 +115,7 @@ export function useTransactionPayoff({
               }
               const postRes = await api.createTransaction(settlementPayload, false);
               if (!postRes.response.ok) {
+                await refreshTransactionsAndIncomes({ expenses: true, incomes: false, silent: true });
                 if (!isAuthErrorStatus(postRes.response.status)) {
                   showToastRef.current('Falha ao registrar o lançamento de quitação.', 'error');
                 }
@@ -139,12 +140,27 @@ export function useTransactionPayoff({
             if (baseTx.isPaid) {
               // Desvincula e remove eventuais parcelas concretas não pagas sem acionar cascade no baseTx
               for (const uSib of unpaidSiblings) {
-                await api.updateTransaction(uSib.id, { recurrence: '' }, false);
-                await api.deleteTransaction(uSib.id, false);
+                const unlinkRes = await api.updateTransaction(uSib.id, { recurrence: '' }, false);
+                if (!unlinkRes.response.ok) {
+                  await refreshTransactionsAndIncomes({ expenses: true, incomes: false, silent: true });
+                  if (!isAuthErrorStatus(unlinkRes.response.status)) {
+                    showToastRef.current('Falha ao desvincular parcelas pendentes antes da exclusão.', 'error');
+                  }
+                  return false;
+                }
+                const delSibRes = await api.deleteTransaction(uSib.id, false);
+                if (!delSibRes.response.ok) {
+                  await refreshTransactionsAndIncomes({ expenses: true, incomes: false, silent: true });
+                  if (!isAuthErrorStatus(delSibRes.response.status)) {
+                    showToastRef.current('Falha ao remover parcela pendente no servidor.', 'error');
+                  }
+                  return false;
+                }
               }
 
               const baseRes = await api.updateTransaction(baseTx.id, { recurrence: 'quitado' }, false);
               if (!baseRes.response.ok) {
+                await refreshTransactionsAndIncomes({ expenses: true, incomes: false, silent: true });
                 if (!isAuthErrorStatus(baseRes.response.status)) {
                   showToastRef.current('Falha ao encerrar projeções futuras da compra parcelada.', 'error');
                 }
@@ -154,6 +170,7 @@ export function useTransactionPayoff({
               // baseTx não está paga: remove baseTx e quaisquer irmãs não pagas (as pagas já estão desvinculadas com 'quitado')
               const delRes = await api.deleteTransaction(baseTx.id, false);
               if (!delRes.response.ok) {
+                await refreshTransactionsAndIncomes({ expenses: true, incomes: false, silent: true });
                 if (!isAuthErrorStatus(delRes.response.status)) {
                   showToastRef.current('Falha ao encerrar parcelas pendentes no servidor.', 'error');
                 }
@@ -163,6 +180,7 @@ export function useTransactionPayoff({
 
             const postRes = await api.createTransaction(settlementPayload, false);
             if (!postRes.response.ok) {
+              await refreshTransactionsAndIncomes({ expenses: true, incomes: false, silent: true });
               if (!isAuthErrorStatus(postRes.response.status)) {
                 showToastRef.current('Falha ao registrar o pagamento de quitação.', 'error');
               }

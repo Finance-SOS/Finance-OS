@@ -17,7 +17,7 @@ export function useExpenseInlineEdit(tx: Transaction, customCats: CustomCategory
   const [editAttachment, setEditAttachment] = useState(tx.attachment || '');
   const [editGroup, setEditGroup] = useState(tx.group || '');
   const [editType] = useState<TransactionType>(tx.type || 'expense');
-  const [editIsPaid, setEditIsPaid] = useState(tx.isPaid !== false);
+  const [editIsPaid, setEditIsPaid] = useState(Boolean(tx.isPaid));
   const [editError, setEditError] = useState<string | null>(null);
 
   const buildPayload = (): Transaction | null => {
@@ -111,7 +111,7 @@ export function useIncomeInlineEdit(tx: Transaction, customCats: CustomCategory[
   const [editAccount, setEditAccount] = useState(tx.account || '');
   const [editAttachment, setEditAttachment] = useState(tx.attachment || '');
   const [editGroup, setEditGroup] = useState(tx.group || '');
-  const [editIsPaid, setEditIsPaid] = useState(tx.isPaid !== false);
+  const [editIsPaid, setEditIsPaid] = useState(Boolean(tx.isPaid));
   const [editError, setEditError] = useState<string | null>(null);
 
   const buildPayload = (): Transaction | null => {

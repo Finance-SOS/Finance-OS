@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import {
   AppPreferences,
@@ -9,6 +9,7 @@ import { formatCurrency, getCurrencySymbol } from '../../../lib/utils';
 import {
   ACCENT_PRESETS,
   ACCENT_PALETTE_SWATCHES,
+  applyAccentThemeToRoot,
   getAccentHex,
   isCustomHexAccent,
   normalizeAccentTheme,
@@ -81,10 +82,17 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
   const activeHex = getAccentHex(activeAccent);
   const [hexDraft, setHexDraft] = useState(activeHex.toUpperCase());
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => getStoredThemeMode());
+  const colorPickerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     setHexDraft(activeHex.toUpperCase());
   }, [activeHex]);
+
+  useEffect(() => {
+    return () => {
+      if (colorPickerTimerRef.current) clearTimeout(colorPickerTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const syncThemeMode = (e: Event) => {
@@ -113,7 +121,20 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
     }
   };
 
+  const handleColorPickerChange = (hex: string) => {
+    const normalized = hex.toLowerCase();
+    setHexDraft(normalized.toUpperCase());
+    // Preview instantâneo via variáveis CSS sem disparar transition global ou re-render em 60fps
+    applyAccentThemeToRoot(normalized);
+    if (colorPickerTimerRef.current) clearTimeout(colorPickerTimerRef.current);
+    colorPickerTimerRef.current = setTimeout(() => {
+      updatePreferences({ accentTheme: normalized });
+      colorPickerTimerRef.current = null;
+    }, 180);
+  };
+
   const hasCustomVisualSettings =
+    themeMode !== 'system' ||
     activeAccent !== DEFAULT_PREFERENCES.accentTheme ||
     preferences.currency !== DEFAULT_PREFERENCES.currency ||
     preferences.privacyMode !== DEFAULT_PREFERENCES.privacyMode ||
@@ -122,6 +143,7 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
 
   const handleResetVisualDefaults = () => {
     triggerThemeTransition();
+    handleSelectThemeMode('system');
     updatePreferences({
       accentTheme: DEFAULT_PREFERENCES.accentTheme,
       currency: DEFAULT_PREFERENCES.currency,
@@ -438,7 +460,7 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
                   type="color"
                   aria-label="Selecionar cor personalizada do sistema"
                   value={activeHex}
-                  onChange={(e) => applyAccent(e.target.value.toLowerCase())}
+                  onChange={(e) => handleColorPickerChange(e.target.value)}
                   className="sr-only"
                 />
                 <div className="text-left">

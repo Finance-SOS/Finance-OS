@@ -59,8 +59,16 @@ export function getPeriodRange(
   return { start, end };
 }
 
+function compareIsoDatesDesc(a: Transaction, b: Transaction): number {
+  const da = a.date || '';
+  const db = b.date || '';
+  if (db > da) return 1;
+  if (db < da) return -1;
+  return 0;
+}
+
 export function sortTransactionsByDateDesc(items: Transaction[]): Transaction[] {
-  return [...items].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  return [...items].sort(compareIsoDatesDesc);
 }
 
 export function buildFilteredOccurrences(
@@ -73,7 +81,7 @@ export function buildFilteredOccurrences(
 ): Transaction[] {
   const { start, end } = getPeriodRange(selectedMonth, selectedYear, viewMode, customStartDate, customEndDate);
   const result = expandAndDeduplicateOccurrences(items, start, end);
-  return result.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  return result.sort(compareIsoDatesDesc);
 }
 
 export function normalizeServerTransaction(
@@ -278,14 +286,15 @@ export function calculatePreviousMonthsAverageExpense(
   selectedYear: number,
   monthsToCheck = 3
 ): number {
-  let totalPrevious = 0;
+  if (monthsToCheck <= 0 || expenses.length === 0) return 0;
 
-  for (let i = 1; i <= monthsToCheck; i++) {
-    const mStart = new Date(selectedYear, selectedMonth - i, 1, 0, 0, 0, 0);
-    const mEnd = new Date(selectedYear, selectedMonth - i + 1, 0, 23, 59, 59, 999);
-    const monthOccurrences = expandAndDeduplicateOccurrences(expenses, mStart, mEnd);
-    const monthTotal = monthOccurrences.reduce((sum, tx) => sum + (tx.amount || 0), 0);
-    totalPrevious += monthTotal;
+  // Única passagem cobrindo todo o intervalo de N meses anteriores
+  const rangeStart = new Date(selectedYear, selectedMonth - monthsToCheck, 1, 0, 0, 0, 0);
+  const rangeEnd = new Date(selectedYear, selectedMonth, 0, 23, 59, 59, 999);
+  const occurrences = expandAndDeduplicateOccurrences(expenses, rangeStart, rangeEnd);
+  let totalPrevious = 0;
+  for (let i = 0; i < occurrences.length; i++) {
+    totalPrevious += occurrences[i].amount || 0;
   }
 
   return Number((totalPrevious / monthsToCheck).toFixed(2));

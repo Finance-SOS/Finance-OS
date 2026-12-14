@@ -1,5 +1,7 @@
-import { FolderModel, IncomeModel, TransactionModel } from '../models.js';
-import { sanitizeFolderName, sanitizeHexColor } from '../validators.js';
+import { FolderModel, IncomeModel, TransactionModel } from '../models/finance.js';
+import { sanitizeHexColor } from '../validators/primitives.js';
+import { sanitizeFolderName } from '../validators/finance.js';
+import { bumpSyncVersion } from '../syncBump.js';
 import type { ServiceResponse } from './helpers.js';
 
 // ============================================================
@@ -42,6 +44,7 @@ export async function createFolderService(
     { $set: { userId, name, color } },
     { upsert: true, returnDocument: 'after', runValidators: true }
   );
+  await bumpSyncVersion(userId, 'folders');
   return { status: 201, body: folder.toJSON() };
 }
 
@@ -68,11 +71,12 @@ export async function renameFolderService(
       { $set: { userId, name: oldName, color: resolvedColor } },
       { upsert: true, returnDocument: 'after', runValidators: true }
     );
+    await bumpSyncVersion(userId, 'folders');
     return { status: 200, body: { oldName, newName, folder: updated.toJSON(), message: 'Pasta atualizada com sucesso' } };
   }
 
   // Lê a cor atual antes de remover o registro antigo para preservá-la
-  const previousFolder = await FolderModel.findOne({ userId, name: oldName }).lean();
+  const previousFolder = await FolderModel.findOne({ userId, name: oldName }).select('color').lean();
   const preservedColor = incomingColor || previousFolder?.color || '#6366f1';
 
   await FolderModel.findOneAndUpdate(
@@ -82,9 +86,10 @@ export async function renameFolderService(
   );
 
   await Promise.all([
-    FolderModel.findOneAndDelete({ userId, name: oldName }),
+    FolderModel.deleteOne({ userId, name: oldName }),
     TransactionModel.updateMany({ userId, group: oldName }, { $set: { group: newName } }),
     IncomeModel.updateMany({ userId, group: oldName }, { $set: { group: newName } }),
+    bumpSyncVersion(userId, 'folders', 'transactions', 'incomes'),
   ]);
 
   return { status: 200, body: { oldName, newName, message: 'Pasta renomeada com sucesso' } };
@@ -98,6 +103,7 @@ export async function deleteFolderService(userId: string, rawName: string): Prom
     FolderModel.deleteMany({ userId, name }),
     TransactionModel.updateMany({ userId, group: name }, { $set: { group: '' } }),
     IncomeModel.updateMany({ userId, group: name }, { $set: { group: '' } }),
+    bumpSyncVersion(userId, 'folders', 'transactions', 'incomes'),
   ]);
   return { status: 200, body: { message: 'Pasta excluída e desvinculada com sucesso' } };
 }

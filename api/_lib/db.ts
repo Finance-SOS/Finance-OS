@@ -36,6 +36,7 @@ export function getMongoUri(): string {
 
 function buildConnectOptions(): mongoose.ConnectOptions {
   const isServerless = process.env.VERCEL === '1';
+  const isProd = process.env.NODE_ENV === 'production';
   return {
     maxPoolSize: isServerless ? 5 : 20,
     minPoolSize: isServerless ? 0 : 2,
@@ -45,6 +46,7 @@ function buildConnectOptions(): mongoose.ConnectOptions {
     maxIdleTimeMS: isServerless ? 25000 : 60000,
     family: 4,
     compressors: ['zlib'],
+    autoIndex: !isProd,
   };
 }
 

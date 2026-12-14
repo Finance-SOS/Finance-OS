@@ -1,10 +1,11 @@
-import { TransactionModel } from '../models.js';
+import { TransactionModel } from '../models/finance.js';
 import { createFinancialEntryServices } from './financialCrud.js';
 
 const transactionCrud = createFinancialEntryServices({
   model: TransactionModel,
   entryType: 'expense',
-  extraFilter: { type: { $ne: 'income' } },
+  syncDomain: 'transactions',
+  extraFilter: { type: 'expense' },
   invalidIdError: 'ID de transação inválido',
   notFoundError: 'Transaction not found or unauthorized',
   alreadyDeletedMessage: 'Transaction already deleted',
@@ -13,6 +14,7 @@ const transactionCrud = createFinancialEntryServices({
 });
 
 export const listTransactionsService = transactionCrud.list;
+export const getTransactionAttachmentService = transactionCrud.getAttachment;
 export const createTransactionService = transactionCrud.create;
 export const updateTransactionService = transactionCrud.update;
 export const deleteTransactionService = transactionCrud.remove;

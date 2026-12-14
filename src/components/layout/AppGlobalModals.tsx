@@ -8,12 +8,8 @@ import type { AppTab } from '../Header';
 import type { Transaction, UserProfile } from '../../types';
 import { lazyWithRetry } from '../../lib/chunkRecovery';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
-import { InactivityWarningModal } from '../InactivityWarningModal';
 import { CookieConsentBanner } from '../ui/CookieConsentBanner';
-import { FinanceBotWidget } from '../FinanceBotWidget';
-import { EditBalanceModal } from '../header/EditBalanceModal';
 import { AppToast } from './AppToast';
-import { CommandPalette } from './CommandPalette';
 
 const NewTransactionModal = lazyWithRetry(() =>
   import('../NewTransactionModal').then((m) => ({ default: m.NewTransactionModal }))
@@ -23,6 +19,18 @@ const CalculatorWidget = lazyWithRetry(() =>
 );
 const NotesWidget = lazyWithRetry(() =>
   import('../NotesWidget').then((m) => ({ default: m.NotesWidget }))
+);
+const FinanceBotWidget = lazyWithRetry(() =>
+  import('../FinanceBotWidget').then((m) => ({ default: m.FinanceBotWidget }))
+);
+const EditBalanceModal = lazyWithRetry(() =>
+  import('../header/EditBalanceModal').then((m) => ({ default: m.EditBalanceModal }))
+);
+const CommandPalette = lazyWithRetry(() =>
+  import('./CommandPalette').then((m) => ({ default: m.CommandPalette }))
+);
+const InactivityWarningModal = lazyWithRetry(() =>
+  import('../InactivityWarningModal').then((m) => ({ default: m.InactivityWarningModal }))
 );
 
 interface AppGlobalModalsProps {
@@ -146,13 +154,17 @@ export function AppGlobalModals({
         </ErrorBoundary>
       )}
 
-      <InactivityWarningModal
-        isOpen={showWarningModal}
-        countdownSeconds={countdownSeconds}
-        totalWarningSeconds={totalWarningSeconds}
-        onExtend={onExtendSession}
-        onLogout={onForceLogout}
-      />
+      {showWarningModal && (
+        <Suspense fallback={null}>
+          <InactivityWarningModal
+            isOpen={showWarningModal}
+            countdownSeconds={countdownSeconds}
+            totalWarningSeconds={totalWarningSeconds}
+            onExtend={onExtendSession}
+            onLogout={onForceLogout}
+          />
+        </Suspense>
+      )}
 
       <AppToast toast={toast} onDismiss={onDismissToast} />
 
@@ -186,53 +198,63 @@ export function AppGlobalModals({
 
       {isBotOpen && (
         <ErrorBoundary fallbackTitle="Erro no assistente financeiro">
-          <FinanceBotWidget
-            isOpen={isBotOpen}
-            onClose={onCloseBot}
-            userName={user?.name}
-            transactions={transactions}
-            expenses={expenses}
-            incomes={incomes}
-            filteredExpenses={filteredExpenses}
-            filteredIncomes={filteredIncomes}
-            currentMonthIncome={currentMonthIncome}
-            currentMonthExpense={currentMonthExpense}
-            currentCashBalance={currentCashBalance}
-            dashboardBalanceWithCarryover={dashboardBalanceWithCarryover}
-            selectedMonth={selectedMonth}
-            selectedYear={selectedYear}
-            upcomingBills={upcomingBills}
-            upcomingIncomes={upcomingIncomes}
-            onSaveTransaction={onSaveTransaction}
-          />
+          <Suspense fallback={null}>
+            <FinanceBotWidget
+              isOpen={isBotOpen}
+              onClose={onCloseBot}
+              userName={user?.name}
+              transactions={transactions}
+              expenses={expenses}
+              incomes={incomes}
+              filteredExpenses={filteredExpenses}
+              filteredIncomes={filteredIncomes}
+              currentMonthIncome={currentMonthIncome}
+              currentMonthExpense={currentMonthExpense}
+              currentCashBalance={currentCashBalance}
+              dashboardBalanceWithCarryover={dashboardBalanceWithCarryover}
+              selectedMonth={selectedMonth}
+              selectedYear={selectedYear}
+              upcomingBills={upcomingBills}
+              upcomingIncomes={upcomingIncomes}
+              onSaveTransaction={onSaveTransaction}
+            />
+          </Suspense>
         </ErrorBoundary>
       )}
 
-      <EditBalanceModal
-        isOpen={isBalanceModalOpen}
-        onClose={onCloseBalanceModal}
-        calculatedCashBalance={calculatedCashBalance}
-        currentCashBalance={currentCashBalance}
-        currentAdjustment={cashBalanceAdjustment}
-        onSaveAdjustment={onSaveBalanceAdjustment}
-      />
+      {isBalanceModalOpen && (
+        <Suspense fallback={null}>
+          <EditBalanceModal
+            isOpen={isBalanceModalOpen}
+            onClose={onCloseBalanceModal}
+            calculatedCashBalance={calculatedCashBalance}
+            currentCashBalance={currentCashBalance}
+            currentAdjustment={cashBalanceAdjustment}
+            onSaveAdjustment={onSaveBalanceAdjustment}
+          />
+        </Suspense>
+      )}
 
-      <CommandPalette
-        isOpen={isCommandPaletteOpen}
-        onClose={onCloseCommandPalette}
-        transactions={transactions}
-        isDark={isDark}
-        privacyMode={privacyMode}
-        onNavigateTab={onNavigateTab}
-        onOpenNewTransaction={onOpenNewTransaction}
-        onToggleDark={onToggleDark}
-        onTogglePrivacy={onTogglePrivacy}
-        onOpenCalculator={onOpenCalculator}
-        onOpenNotes={onOpenNotes}
-        onOpenBot={onToggleBot}
-        onEditCashBalance={onOpenBalanceModal}
-        onSelectTransaction={onSelectTransactionFromSearch}
-      />
+      {isCommandPaletteOpen && (
+        <Suspense fallback={null}>
+          <CommandPalette
+            isOpen={isCommandPaletteOpen}
+            onClose={onCloseCommandPalette}
+            transactions={transactions}
+            isDark={isDark}
+            privacyMode={privacyMode}
+            onNavigateTab={onNavigateTab}
+            onOpenNewTransaction={onOpenNewTransaction}
+            onToggleDark={onToggleDark}
+            onTogglePrivacy={onTogglePrivacy}
+            onOpenCalculator={onOpenCalculator}
+            onOpenNotes={onOpenNotes}
+            onOpenBot={onToggleBot}
+            onEditCashBalance={onOpenBalanceModal}
+            onSelectTransaction={onSelectTransactionFromSearch}
+          />
+        </Suspense>
+      )}
 
       <CookieConsentBanner onOpenPublicPage={onNavigatePublicPage} />
     </>

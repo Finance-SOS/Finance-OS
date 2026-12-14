@@ -29,6 +29,7 @@ interface UseNativeAndroidOptions {
   isNotesOpen: boolean;
   onCloseNotes: () => void;
   onShowToast: (message: string, type?: 'success' | 'error' | 'info') => void;
+  disabled?: boolean;
 }
 
 export function useNativeAndroid(options: UseNativeAndroidOptions): void {
@@ -38,7 +39,7 @@ export function useNativeAndroid(options: UseNativeAndroidOptions): void {
 
   // Esconde a SplashScreen nativa após o primeiro frame pintado pelo React
   useEffect(() => {
-    if (!isNativePlatform()) return;
+    if (options.disabled || !isNativePlatform()) return;
     document.body.classList.add('native-app');
 
     const rafId = window.requestAnimationFrame(() => {
@@ -54,17 +55,19 @@ export function useNativeAndroid(options: UseNativeAndroidOptions): void {
       cleanupResume();
       document.body.classList.remove('native-app');
     };
-  }, []);
+  }, [options.disabled]);
 
   // Sincroniza cor/estilo da StatusBar (Edge-to-Edge) com o tema e a tela atual
   useEffect(() => {
+    if (options.disabled) return;
     // Tanto Dashboard quanto Login usam hero escuro teal no topo; páginas públicas seguem tema claro/escuro
     const hasDarkTopBackdrop = options.publicPage ? options.isDark : true;
     syncNativeStatusBar(hasDarkTopBackdrop);
-  }, [options.isDark, options.isAuthenticated, options.publicPage]);
+  }, [options.disabled, options.isDark, options.isAuthenticated, options.publicPage]);
 
   // Gerencia o botão/gesto Voltar do Android de forma previsível (modais -> abas -> duplo toque para sair)
   useEffect(() => {
+    if (options.disabled) return;
     return registerAndroidBackButton(() => {
       const current = optionsRef.current;
 
@@ -90,10 +93,10 @@ export function useNativeAndroid(options: UseNativeAndroidOptions): void {
       }
 
       // Fecha modais/dialogs locais (ex.: confirmação, importação, edição de fatura) via Escape
+      // Disparar apenas em `document` com `bubbles: true` alcança listeners de `document` e `window` exatamente 1x
       const openDialog = document.querySelector('[role="dialog"], [aria-modal="true"]');
       if (openDialog) {
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         return true;
       }
 
@@ -118,5 +121,5 @@ export function useNativeAndroid(options: UseNativeAndroidOptions): void {
       current.onShowToast('Pressione voltar novamente para sair', 'info');
       return true;
     });
-  }, []);
+  }, [options.disabled]);
 }

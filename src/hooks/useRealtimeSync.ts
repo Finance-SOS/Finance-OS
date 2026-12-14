@@ -1,7 +1,9 @@
 import { useEffect, useRef, useCallback } from 'react';
 import {
+  consumeInitialSyncVersions,
   diffSyncVersions,
   fetchSyncVersions,
+  isSyncVersionsPayload,
   type SyncDomain,
   type SyncVersions,
 } from '../lib/sync';
@@ -20,10 +22,11 @@ import { fetchFuturePurchasesFromDatabase } from '../lib/futurePurchases';
 import { fetchSavingsGoalsFromDatabase } from '../lib/savingsGoals';
 import { flushOfflineQueue, getOfflineQueueCount } from '../lib/offlineQueue';
 
-const POLL_INTERVAL_MS = 10_000;
-const MIN_CHECK_GAP_MS = 2_500;
-const INITIAL_BASELINE_DELAY_MS = 2_000;
+const POLL_INTERVAL_MS = 25_000;
+const MIN_CHECK_GAP_MS = 3_500;
+const INITIAL_BASELINE_DELAY_MS = 4_000;
 const RATE_LIMIT_BACKOFF_MS = 60_000;
+const SYNC_BROADCAST_CHANNEL = 'finance-os-sync';
 
 interface UseRealtimeSyncOptions {
   token: string | null;
@@ -58,12 +61,151 @@ export function useRealtimeSync({
   const syncGenerationRef = useRef(0);
   const lastCheckAtRef = useRef(0);
   const backoffUntilRef = useRef(0);
+  const channelRef = useRef<BroadcastChannel | null>(null);
+
+  const applyServerVersions = useCallback(
+    async (
+      nextVersions: SyncVersions,
+      generation: number,
+      options: { pullAllOnFirstCheck?: boolean; broadcast?: boolean } = {}
+    ) => {
+      const isStaleSession = () =>
+        syncGenerationRef.current !== generation ||
+        (typeof window !== 'undefined' && localStorage.getItem('token') !== token);
+
+      const previousVersions = lastVersionsRef.current;
+
+      if (!previousVersions) {
+        lastVersionsRef.current = nextVersions;
+        if (options.broadcast) {
+          channelRef.current?.postMessage({ type: 'versions', versions: nextVersions, at: Date.now() });
+        }
+        if (!options.pullAllOnFirstCheck) {
+          return;
+        }
+      }
+
+      const changedDomains: SyncDomain[] = previousVersions
+        ? diffSyncVersions(previousVersions, nextVersions)
+        : [
+            'transactions',
+            'incomes',
+            'folders',
+            'categories',
+            'accounts',
+            'budgets',
+            'preferences',
+            'notes',
+            'futurePurchases',
+            'savingsGoals',
+            'profile',
+          ];
+
+      if (options.broadcast) {
+        channelRef.current?.postMessage({ type: 'versions', versions: nextVersions, at: Date.now() });
+      }
+
+      if (changedDomains.length === 0) {
+        return;
+      }
+
+      const changedSet = new Set<SyncDomain>(changedDomains);
+      const skippedDomains = new Set<SyncDomain>();
+      const tasks: Promise<unknown>[] = [];
+
+      const runDomainTask = (domain: SyncDomain, task: () => Promise<unknown>, checkNull = false) => {
+        tasks.push(
+          task()
+            .then((val) => {
+              if (checkNull && val === null) {
+                skippedDomains.add(domain);
+              }
+            })
+            .catch(() => {
+              skippedDomains.add(domain);
+            })
+        );
+      };
+
+      const txChanged = changedSet.has('transactions');
+      const incChanged = changedSet.has('incomes');
+      if (txChanged || incChanged) {
+        tasks.push(
+          refreshTxRef
+            .current({
+              expenses: txChanged,
+              incomes: incChanged,
+              silent: true,
+            })
+            .then((applied) => {
+              if (!applied) {
+                if (txChanged) skippedDomains.add('transactions');
+                if (incChanged) skippedDomains.add('incomes');
+              }
+            })
+            .catch(() => {
+              if (txChanged) skippedDomains.add('transactions');
+              if (incChanged) skippedDomains.add('incomes');
+            })
+        );
+      }
+
+      if (changedSet.has('folders')) {
+        runDomainTask('folders', () => syncFoldersFromDatabase(token || undefined, { throwOnError: true }));
+      }
+      if (changedSet.has('categories')) {
+        runDomainTask('categories', () => fetchCategoriesFromDatabase(token), true);
+      }
+      if (changedSet.has('accounts')) {
+        runDomainTask('accounts', () => fetchAccountsFromDatabase(token), true);
+      }
+      if (changedSet.has('budgets')) {
+        runDomainTask('budgets', () => fetchBudgetsFromDatabase(token), true);
+      }
+      if (changedSet.has('preferences')) {
+        runDomainTask('preferences', () => fetchPreferencesFromDatabase(token), true);
+      }
+      if (changedSet.has('notes')) {
+        runDomainTask('notes', () => fetchNotesFromDatabase({ throwOnError: true }));
+      }
+      if (changedSet.has('futurePurchases')) {
+        runDomainTask('futurePurchases', () => fetchFuturePurchasesFromDatabase({ throwOnError: true }));
+      }
+      if (changedSet.has('savingsGoals')) {
+        runDomainTask('savingsGoals', () => fetchSavingsGoalsFromDatabase({ throwOnError: true }));
+      }
+      if (changedSet.has('profile')) {
+        runDomainTask('profile', () => fetchUserProfileFromDatabase(token), true);
+      }
+
+      await Promise.allSettled(tasks);
+      if (isStaleSession()) return;
+
+      const mergedVersions: SyncVersions = { ...nextVersions };
+      for (const skipped of skippedDomains) {
+        mergedVersions[skipped] = previousVersions ? previousVersions[skipped] : '__retry__';
+      }
+      lastVersionsRef.current = mergedVersions;
+    },
+    [token]
+  );
 
   const checkAndSync = useCallback(
     async (options: { force?: boolean; pullAllOnFirstCheck?: boolean } = {}) => {
       if (!token || token === 'local-offline-mode') return;
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
       if (syncInFlightRef.current) return;
+
+      // Reaproveita baseline já recebido no bootstrap (?include=bootstrap) evitando GET /api/sync extra
+      if (!lastVersionsRef.current) {
+        const bootVersions = consumeInitialSyncVersions(token);
+        if (bootVersions) {
+          lastVersionsRef.current = bootVersions;
+          if (!options.pullAllOnFirstCheck) {
+            return;
+          }
+        }
+      }
 
       const now = Date.now();
       if (!options.force && now < backoffUntilRef.current) return;
@@ -80,7 +222,6 @@ export function useRealtimeSync({
       lastCheckAtRef.current = now;
 
       try {
-        // Garante que alterações locais pendentes sejam enviadas antes de comparar versões
         if (hasDirtySettings()) {
           await flushPendingSettingsSync(token);
           if (isStaleSession()) return;
@@ -111,120 +252,15 @@ export function useRealtimeSync({
         }
 
         localStorage.setItem('db_online', 'true');
-        const nextVersions = result.versions;
-        const previousVersions = lastVersionsRef.current;
-
-        if (!previousVersions) {
-          lastVersionsRef.current = nextVersions;
-          if (!options.pullAllOnFirstCheck) {
-            return;
-          }
-        }
-
-        const changedDomains: SyncDomain[] = previousVersions
-          ? diffSyncVersions(previousVersions, nextVersions)
-          : [
-              'transactions',
-              'incomes',
-              'folders',
-              'categories',
-              'accounts',
-              'budgets',
-              'preferences',
-              'notes',
-              'futurePurchases',
-              'savingsGoals',
-              'profile',
-            ];
-
-        if (changedDomains.length === 0) {
-          return;
-        }
-
-        const changedSet = new Set<SyncDomain>(changedDomains);
-        const skippedDomains = new Set<SyncDomain>();
-        const tasks: Promise<unknown>[] = [];
-
-        const runDomainTask = (domain: SyncDomain, task: () => Promise<unknown>, checkNull = false) => {
-          tasks.push(
-            task()
-              .then((val) => {
-                if (checkNull && val === null) {
-                  skippedDomains.add(domain);
-                }
-              })
-              .catch(() => {
-                skippedDomains.add(domain);
-              })
-          );
-        };
-
-        const txChanged = changedSet.has('transactions');
-        const incChanged = changedSet.has('incomes');
-        if (txChanged || incChanged) {
-          tasks.push(
-            refreshTxRef
-              .current({
-                expenses: txChanged,
-                incomes: incChanged,
-                silent: true,
-              })
-              .then((applied) => {
-                if (!applied) {
-                  if (txChanged) skippedDomains.add('transactions');
-                  if (incChanged) skippedDomains.add('incomes');
-                }
-              })
-              .catch(() => {
-                if (txChanged) skippedDomains.add('transactions');
-                if (incChanged) skippedDomains.add('incomes');
-              })
-          );
-        }
-
-        if (changedSet.has('folders')) {
-          runDomainTask('folders', () => syncFoldersFromDatabase(token, { throwOnError: true }));
-        }
-        if (changedSet.has('categories')) {
-          runDomainTask('categories', () => fetchCategoriesFromDatabase(token), true);
-        }
-        if (changedSet.has('accounts')) {
-          runDomainTask('accounts', () => fetchAccountsFromDatabase(token), true);
-        }
-        if (changedSet.has('budgets')) {
-          runDomainTask('budgets', () => fetchBudgetsFromDatabase(token), true);
-        }
-        if (changedSet.has('preferences')) {
-          runDomainTask('preferences', () => fetchPreferencesFromDatabase(token), true);
-        }
-        if (changedSet.has('notes')) {
-          runDomainTask('notes', () => fetchNotesFromDatabase({ throwOnError: true }));
-        }
-        if (changedSet.has('futurePurchases')) {
-          runDomainTask('futurePurchases', () => fetchFuturePurchasesFromDatabase({ throwOnError: true }));
-        }
-        if (changedSet.has('savingsGoals')) {
-          runDomainTask('savingsGoals', () => fetchSavingsGoalsFromDatabase({ throwOnError: true }));
-        }
-        if (changedSet.has('profile')) {
-          runDomainTask('profile', () => fetchUserProfileFromDatabase(token), true);
-        }
-
-        await Promise.allSettled(tasks);
-        if (isStaleSession()) return;
-
-        // Atualiza snapshot apenas para os domínios efetivamente sincronizados;
-        // domínios que falharam mantêm a versão anterior (ou sentinela '__retry__') para nova tentativa
-        const mergedVersions: SyncVersions = { ...nextVersions };
-        for (const skipped of skippedDomains) {
-          mergedVersions[skipped] = previousVersions ? previousVersions[skipped] : '__retry__';
-        }
-        lastVersionsRef.current = mergedVersions;
+        await applyServerVersions(result.versions, generation, {
+          pullAllOnFirstCheck: options.pullAllOnFirstCheck,
+          broadcast: true,
+        });
       } finally {
         syncInFlightRef.current = false;
       }
     },
-    [token]
+    [token, applyServerVersions]
   );
 
   useEffect(() => {
@@ -235,9 +271,27 @@ export function useRealtimeSync({
 
     if (!token || token === 'local-offline-mode') return;
 
-    // Captura baseline logo após o carregamento inicial assentar
+    // Coordena abas abertas no mesmo navegador via BroadcastChannel para evitar polling redundante
+    let channel: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== 'undefined') {
+      try {
+        channel = new BroadcastChannel(SYNC_BROADCAST_CHANNEL);
+        channelRef.current = channel;
+        channel.onmessage = (event: MessageEvent) => {
+          const data = event.data as { type?: string; versions?: unknown; at?: number } | null;
+          if (data?.type === 'versions' && isSyncVersionsPayload(data.versions)) {
+            lastCheckAtRef.current = Math.max(lastCheckAtRef.current, data.at || Date.now());
+            void applyServerVersions(data.versions, syncGenerationRef.current, { broadcast: false });
+          }
+        };
+      } catch {
+        channel = null;
+      }
+    }
+
+    // Captura baseline (caso o bootstrap ainda não tenha fornecido)
     const baselineTimer = setTimeout(() => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === 'visible' && !lastVersionsRef.current) {
         void checkAndSync({ force: true });
       }
     }, INITIAL_BASELINE_DELAY_MS);
@@ -286,10 +340,12 @@ export function useRealtimeSync({
       syncGenerationRef.current += 1;
       clearTimeout(baselineTimer);
       clearInterval(pollInterval);
+      channel?.close();
+      if (channelRef.current === channel) channelRef.current = null;
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('focus', handleFocus);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('pagehide', handlePageHide);
     };
-  }, [token, checkAndSync]);
+  }, [token, checkAndSync, applyServerVersions]);
 }

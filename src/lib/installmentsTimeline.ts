@@ -85,8 +85,12 @@ export interface InstallmentsTimelineReport {
   nextReliefMonth: NextReliefMonthSummary | null;
 }
 
-const FIXED_FREQUENCIES = new Set(['mensal', 'semanal', 'anual']);
+const NON_SERIES_RECURRENCES = new Set(['mensal', 'semanal', 'anual', 'quitado']);
 const MAX_INSTALLMENTS_SAFETY_CAP = 600;
+
+function isSettledRecurrence(recurrence?: string): boolean {
+  return typeof recurrence === 'string' && recurrence.toLowerCase() === 'quitado';
+}
 
 function roundCurrency(value: number): number {
   return Number((Number.isFinite(value) ? value : 0).toFixed(2));
@@ -119,7 +123,7 @@ function getCanonicalSeriesId(tx: Transaction): string {
   if (
     tx.recurrence &&
     tx.recurrence !== tx.id &&
-    !FIXED_FREQUENCIES.has(tx.recurrence)
+    !NON_SERIES_RECURRENCES.has(tx.recurrence.toLowerCase())
   ) {
     return tx.recurrence;
   }
@@ -127,11 +131,12 @@ function getCanonicalSeriesId(tx: Transaction): string {
 }
 
 function isFixedOccurrence(tx: Transaction, parentById: Map<string, Transaction>): boolean {
+  if (isSettledRecurrence(tx.recurrence)) return false;
   if (tx.isFixed) return true;
   if (
     tx.recurrence &&
     tx.recurrence !== tx.id &&
-    !FIXED_FREQUENCIES.has(tx.recurrence)
+    !NON_SERIES_RECURRENCES.has(tx.recurrence.toLowerCase())
   ) {
     const parent = parentById.get(tx.recurrence);
     if (parent?.isFixed) return true;
@@ -140,6 +145,7 @@ function isFixedOccurrence(tx: Transaction, parentById: Map<string, Transaction>
 }
 
 function isInstallmentOccurrence(tx: Transaction, parentById: Map<string, Transaction>): boolean {
+  if (isSettledRecurrence(tx.recurrence)) return false;
   if (isFixedOccurrence(tx, parentById)) return false;
   return Boolean(tx.totalInstallments && tx.totalInstallments > 1);
 }
@@ -240,10 +246,17 @@ export function buildInstallmentsTimeline(
 
   // 3. Expande somente séries parceladas até a última parcela existente (mesmo além do horizonte de 6/12m)
   const installmentSources = expenses.filter((tx) => {
+    if (isSettledRecurrence(tx.recurrence)) return false;
     if (isFixedOccurrence(tx, parentById)) return false;
     if (tx.totalInstallments && tx.totalInstallments > 1) return true;
     const parent = tx.recurrence ? parentById.get(tx.recurrence) : undefined;
-    return Boolean(parent && !parent.isFixed && parent.totalInstallments && parent.totalInstallments > 1);
+    return Boolean(
+      parent &&
+        !isSettledRecurrence(parent.recurrence) &&
+        !parent.isFixed &&
+        parent.totalInstallments &&
+        parent.totalInstallments > 1
+    );
   });
 
   let maxInstallmentEnd = horizonEnd;

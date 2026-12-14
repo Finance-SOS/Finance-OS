@@ -11,7 +11,7 @@ import {
   listBudgetsService,
   syncBudgetsService,
   upsertBudgetService,
-} from './_lib/services.js';
+} from './_lib/services/settings.js';
 
 export default async function handler(req: VercelLikeRequest, res: VercelLikeResponse) {
   try {

@@ -39,6 +39,7 @@ import {
   flushOfflineQueue,
   getOfflineQueueCount,
   isOfflineNetworkError,
+  removeOfflineMutationsByTargetIds,
 } from '../lib/offlineQueue';
 import type { AppToastAction, AppToastType } from './useAppToast';
 import { useTransactionPayoff } from './useTransactionPayoff';
@@ -222,9 +223,6 @@ export function useTransactions({
       if (!shouldFetchExpenses && !shouldFetchIncomes) return true;
       if (silent && (inFlightMutationsRef.current > 0 || getOfflineQueueCount() > 0)) return false;
 
-      const expKey = getUserScopedStorageKey('cached_transactions');
-      const incKey = getUserScopedStorageKey('cached_incomes');
-
       try {
         const result = await fetchTransactionsAndIncomes({
           token,
@@ -260,12 +258,10 @@ export function useTransactions({
 
           if (result.expenses !== undefined) {
             setExpenses(result.expenses);
-            localStorage.setItem(expKey, JSON.stringify(result.expenses));
           }
 
           if (result.incomes !== undefined) {
             setIncomes(result.incomes);
-            localStorage.setItem(incKey, JSON.stringify(result.incomes));
           }
           return true;
         }
@@ -506,6 +502,16 @@ export function useTransactions({
         );
         const plan = resolveTransactionUpdatePlan(updatedTx, existingList, isIncome);
 
+        // Se o usuário desmarcou manualmente uma receita como pendente, bloqueia re-execução do auto-pay hoje
+        if (isIncome && updatedTx.isPaid === false && updatedTx.date) {
+          const canonicalRoot = isSeriesLinkRecurrence(updatedTx.recurrence)
+            ? updatedTx.recurrence!
+            : updatedTx.id.split('__')[0];
+          autoPaidTodayKeysRef.current.add(`${getTransactionKey(updatedTx)}|${updatedTx.date}`);
+          autoPaidTodayKeysRef.current.add(`${updatedTx.id}|${updatedTx.date}`);
+          autoPaidTodayKeysRef.current.add(`${canonicalRoot}|${updatedTx.date}`);
+        }
+
         const showUpdateSuccessToast = (savedTx: Transaction) => {
           if (silent) return;
           if (onlyIsPaidChanged) {
@@ -675,15 +681,26 @@ export function useTransactions({
     if (!token || token === 'local-offline-mode' || isLoading || incomes.length === 0) return;
 
     const dueToday = getIncomesDueTodayToAutoPay(incomes);
+    const getCanonicalAutoPayKey = (occ: Transaction) => {
+      const root = isSeriesLinkRecurrence(occ.recurrence)
+        ? occ.recurrence!
+        : occ.id.split('__')[0];
+      return `${root}|${occ.date}`;
+    };
     const pendingToAutoPay = dueToday.filter((occ) => {
       const key = `${getTransactionKey(occ)}|${occ.date}`;
-      return !autoPaidTodayKeysRef.current.has(key);
+      const canonicalKey = getCanonicalAutoPayKey(occ);
+      return (
+        !autoPaidTodayKeysRef.current.has(key) &&
+        !autoPaidTodayKeysRef.current.has(canonicalKey)
+      );
     });
 
     if (pendingToAutoPay.length === 0) return;
 
     pendingToAutoPay.forEach((occ) => {
       autoPaidTodayKeysRef.current.add(`${getTransactionKey(occ)}|${occ.date}`);
+      autoPaidTodayKeysRef.current.add(getCanonicalAutoPayKey(occ));
     });
 
     const activeToken = token;
@@ -691,8 +708,10 @@ export function useTransactions({
       const succeeded: Transaction[] = [];
       for (const occ of pendingToAutoPay) {
         const key = `${getTransactionKey(occ)}|${occ.date}`;
+        const canonicalKey = getCanonicalAutoPayKey(occ);
         if (!isMountedRef.current || tokenRef.current !== activeToken) {
           autoPaidTodayKeysRef.current.delete(key);
+          autoPaidTodayKeysRef.current.delete(canonicalKey);
           continue;
         }
         const ok = await handleUpdateTransaction({ ...occ, isPaid: true }, { silent: true });
@@ -700,6 +719,7 @@ export function useTransactions({
           succeeded.push(occ);
         } else {
           autoPaidTodayKeysRef.current.delete(key);
+          autoPaidTodayKeysRef.current.delete(canonicalKey);
         }
       }
 
@@ -1024,13 +1044,17 @@ export function useTransactions({
         const incomeIds = uniqueRawIds.filter((id) => incomesRef.current.some((tx) => tx.id === id));
         const expenseIds = uniqueRawIds.filter((id) => !incomeIds.includes(id));
 
+        const OBJECT_ID_RE = /^[a-f\d]{24}$/i;
+        const remoteExpenseIds = expenseIds.filter((id) => OBJECT_ID_RE.test(id));
+        const remoteIncomeIds = incomeIds.filter((id) => OBJECT_ID_RE.test(id));
+
         try {
           const [expRes, incRes] = await Promise.all([
-            expenseIds.length > 0
-              ? api.bulkDeleteTransactions(expenseIds, false)
+            remoteExpenseIds.length > 0
+              ? api.bulkDeleteTransactions(remoteExpenseIds, false)
               : Promise.resolve(null),
-            incomeIds.length > 0
-              ? api.bulkDeleteTransactions(incomeIds, true)
+            remoteIncomeIds.length > 0
+              ? api.bulkDeleteTransactions(remoteIncomeIds, true)
               : Promise.resolve(null),
           ]);
 
@@ -1049,8 +1073,15 @@ export function useTransactions({
           return;
         }
 
-        if (expenseIds.length > 0) setExpenses((prev) => removeSeriesItemsByIds(prev, expenseIds));
-        if (incomeIds.length > 0) setIncomes((prev) => removeSeriesItemsByIds(prev, incomeIds));
+        // Purga da fila offline qualquer mutação pendente dos itens excluídos (impede "ressurreição" no sync)
+        if (expenseIds.length > 0) {
+          removeOfflineMutationsByTargetIds(expenseIds, 'expense');
+          setExpenses((prev) => removeSeriesItemsByIds(prev, expenseIds));
+        }
+        if (incomeIds.length > 0) {
+          removeOfflineMutationsByTargetIds(incomeIds, 'income');
+          setIncomes((prev) => removeSeriesItemsByIds(prev, incomeIds));
+        }
 
         const label = incomeIds.length > 0 && expenseIds.length === 0 ? 'receitas' : 'faturas';
         showToastRef.current(`${uniqueRawIds.length} ${label} excluídas com sucesso!`, 'success');

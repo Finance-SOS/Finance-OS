@@ -170,12 +170,13 @@ router.delete('/savings-goals/:id', async (req: AuthenticatedRequest, res: Respo
   }
 });
 
-// --- Cross-Device Sync State ---
+// --- Cross-Device Sync State (+ optional ?include=bootstrap) ---
 router.get('/sync', async (req: AuthenticatedRequest, res: Response) => {
   try {
     res.setHeader('Cache-Control', 'no-store');
     if (!(await ensureConnected(res)) || !req.user) return;
-    const result = await getSyncStateService(req.user);
+    const includeBootstrap = req.query?.include === 'bootstrap';
+    const result = await getSyncStateService(req.user, { includeBootstrap });
     res.status(result.status).json(result.body);
   } catch (error) {
     console.error('[GET /api/sync]', error);

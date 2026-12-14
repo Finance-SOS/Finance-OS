@@ -1,4 +1,4 @@
-import nodemailer, { type Transporter } from 'nodemailer';
+import type { Transporter } from 'nodemailer';
 import { maskEmail, safeLogError, safeLogInfo } from './logger.js';
 
 export interface SendEmailResult {
@@ -174,6 +174,9 @@ export async function sendPasswordResetEmail(toEmail: string, resetCode: string)
   const isGmail = host.toLowerCase().includes('gmail');
   const defaultFrom = `"Finanças Pro" <${user}>`;
   const from = process.env.SMTP_FROM?.trim() || defaultFrom;
+
+  // Carrega nodemailer sob demanda apenas quando o fallback SMTP é realmente acionado
+  const { default: nodemailer } = await import('nodemailer');
 
   const transporter: Transporter = isGmail
     ? nodemailer.createTransport({

@@ -1,4 +1,3 @@
-import { motion, AnimatePresence } from 'motion/react';
 import { XIcon, CheckCircleIcon, AlertCircleIcon, InfoIcon } from 'lucide-react';
 import type { AppToastState } from '../../hooks/useAppToast';
 
@@ -33,18 +32,14 @@ export function AppToast({ toast, onDismiss }: AppToastProps) {
         ? 'bg-rose-600 hover:bg-rose-700 text-white dark:bg-rose-500/20 dark:hover:bg-rose-500/30 dark:text-rose-200 border border-rose-600/20 dark:border-rose-400/30'
         : 'bg-sky-600 hover:bg-sky-700 text-white dark:bg-sky-500/20 dark:hover:bg-sky-500/30 dark:text-sky-200 border border-sky-600/20 dark:border-sky-400/30';
 
+  if (!toast) return null;
+
   return (
-    <AnimatePresence>
-      {toast && (
-        <motion.div
-          role={toast.type === 'error' ? 'alert' : 'status'}
-          aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
-          initial={{ opacity: 0, y: 20, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 12, scale: 0.96 }}
-          transition={{ duration: 0.18, ease: 'easeOut' }}
-          className={`fixed bottom-20 lg:bottom-6 left-3 right-3 sm:left-auto sm:right-6 sm:max-w-md z-50 flex flex-col overflow-hidden rounded-xl shadow-lg border bg-white dark:bg-[#13151a] ${containerToneClass}`}
-        >
+    <div
+      role={toast.type === 'error' ? 'alert' : 'status'}
+      aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
+      className={`fixed bottom-20 lg:bottom-6 left-3 right-3 sm:left-auto sm:right-6 sm:max-w-md z-50 flex flex-col overflow-hidden rounded-xl shadow-lg border bg-white dark:bg-[#13151a] animate-in fade-in slide-in-from-bottom-2 duration-150 ${containerToneClass}`}
+    >
           <div className="flex items-center gap-3 px-4 py-3">
             {toast.type === 'success' ? (
               <CheckCircleIcon className="w-4.5 h-4.5 text-emerald-500 shrink-0" />
@@ -84,9 +79,7 @@ export function AppToast({ toast, onDismiss }: AppToastProps) {
               className={`h-full ${progressToneClass}`}
               style={{ animation: `progress ${effectiveDuration}ms linear forwards` }}
             />
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+      </div>
+    </div>
   );
 }

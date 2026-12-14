@@ -6,9 +6,10 @@ import {
   bulkUpdateTransactionsService,
   createTransactionService,
   deleteTransactionService,
+  getTransactionAttachmentService,
   listTransactionsService,
   updateTransactionService,
-} from '../../api/_lib/services.js';
+} from '../../api/_lib/services/transactions.js';
 import { authenticateToken, type AuthenticatedRequest } from '../middleware/auth.js';
 
 const router = Router();
@@ -31,6 +32,17 @@ router.get('/', async (req: AuthenticatedRequest, res: Response) => {
   } catch (error) {
     console.error('[GET /api/transactions]', error);
     res.status(500).json({ error: 'Failed to fetch transactions' });
+  }
+});
+
+router.get('/:id', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    if (!(await ensureConnected(res)) || !req.user) return;
+    const result = await getTransactionAttachmentService(req.user.userId, String(req.params.id || ''));
+    res.status(result.status).json(result.body);
+  } catch (error) {
+    console.error('[GET /api/transactions/:id]', error);
+    res.status(500).json({ error: 'Failed to fetch transaction attachment' });
   }
 });
 

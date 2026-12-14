@@ -18,7 +18,7 @@ import {
   resetPasswordService,
   updateProfileService,
   verifyUserService,
-} from '../_lib/services.js';
+} from '../_lib/services/auth.js';
 
 export default async function handler(req: VercelLikeRequest, res: VercelLikeResponse) {
   try {

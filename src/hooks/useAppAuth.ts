@@ -19,6 +19,8 @@ export function useAppAuth({ onResetForLogin, onResetForLogout }: UseAppAuthOpti
   const onResetForLogoutRef = useRef(onResetForLogout);
   onResetForLogoutRef.current = onResetForLogout;
 
+  const freshLoginTokenRef = useRef<string | null>(null);
+
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
   const [user, setUser] = useState<UserProfile | null>(() => {
     try {
@@ -45,12 +47,13 @@ export function useAppAuth({ onResetForLogin, onResetForLogout }: UseAppAuthOpti
   }, [handleLogout]);
 
   const handleLogin = useCallback((newToken: string, userData: UserProfile, rememberMe = true) => {
+    freshLoginTokenRef.current = newToken;
     initSession(newToken, userData, rememberMe);
     setToken(newToken);
     setUser(userData);
     onResetForLoginRef.current();
     localStorage.setItem('db_online', 'true');
-    // syncAllFromDatabase será executado pelo useEffect de validação de token sem duplicar chamadas
+    // syncAllFromDatabase será executado imediatamente pelo useEffect sem /api/auth/verify redundante
   }, []);
 
   useEffect(() => {
@@ -70,6 +73,18 @@ export function useAppAuth({ onResetForLogin, onResetForLogout }: UseAppAuthOpti
     const controller = new AbortController();
 
     localStorage.setItem('token', token);
+
+    // Logo após login/registro, já temos { token, user } frescos do servidor: pula /api/auth/verify redundante
+    if (freshLoginTokenRef.current === token) {
+      freshLoginTokenRef.current = null;
+      localStorage.setItem('db_online', 'true');
+      syncAllFromDatabase(token).catch(() => {});
+      return () => {
+        cancelled = true;
+        controller.abort();
+      };
+    }
+
     const verifyAuth = async () => {
       let res = await fetch('/api/auth/verify', {
         headers: { Authorization: `Bearer ${token}` },

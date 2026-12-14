@@ -42,6 +42,18 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
     return () => window.removeEventListener(OPEN_CONSENT_MODAL_EVENT, handleOpen);
   }, [consent.preferences, consent.analytics, consent.ads]);
 
+  useEffect(() => {
+    if (!isModalOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setIsModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isModalOpen]);
+
   const handleSaveCustom = () => {
     updateConsent({
       preferences: draftPreferences,

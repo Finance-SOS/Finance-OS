@@ -347,7 +347,7 @@ export function IncomeDesktopRow({
                   </button>
                 )}
                 {tx.attachment && (
-                  <AttachmentBadge attachment={tx.attachment} variant="income-desktop" />
+                  <AttachmentBadge attachment={tx.attachment} variant="income-desktop" txId={tx.id} txType="income" />
                 )}
               </div>
             </div>

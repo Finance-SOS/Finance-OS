@@ -1,10 +1,10 @@
 import { Suspense } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import type { AppTab, ViewMode } from '../Header';
 import type { SettingsTab } from '../Settings';
 import type { PayoffInstallmentOptions } from '../../hooks/useTransactions';
 import type { AppToastType } from '../../hooks/useAppToast';
 import type { PublicPageSlug } from '../../lib/adsense';
+import type { DueAlertsResult } from '../../lib/dateUtils';
 import type { Transaction, UserProfile } from '../../types';
 import { ADSENSE_SLOTS } from '../../lib/adsense';
 import { lazyWithRetry } from '../../lib/chunkRecovery';
@@ -67,6 +67,7 @@ interface AppMainContentProps {
   onRenameFolder: (oldName: string, newName: string) => void;
   onDeleteFolder: (name: string) => void;
   showToast: (message: string, type: AppToastType) => void;
+  dueAlerts?: DueAlertsResult;
 }
 
 export function AppMainContent({
@@ -111,18 +112,14 @@ export function AppMainContent({
   onRenameFolder,
   onDeleteFolder,
   showToast,
+  dueAlerts,
 }: AppMainContentProps) {
   return (
     <main className="flex-1 w-full max-w-340 mx-auto px-4 sm:px-6 lg:px-8 pb-24 lg:pb-12 flex flex-col gap-5 sm:gap-6 relative z-10">
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={currentTab}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.16, ease: 'easeOut' }}
-          className="dashboard-element flex-1 flex flex-col pb-6"
-        >
+      <div
+        key={currentTab}
+        className="dashboard-element flex-1 flex flex-col pb-6 animate-in fade-in duration-150"
+      >
           {currentTab === 'overview' && (
             <ErrorBoundary fallbackTitle="Erro ao carregar o Painel Geral">
               <Suspense fallback={<AppLoadingFallback message="Carregando painel..." />}>
@@ -147,6 +144,7 @@ export function AppMainContent({
                   onNavigateToPlanning={onNavigateToPlanning}
                   onRenameFolder={onRenameFolder}
                   onDeleteFolder={onDeleteFolder}
+                  dueAlerts={dueAlerts}
                 />
               </Suspense>
             </ErrorBoundary>
@@ -228,8 +226,7 @@ export function AppMainContent({
               </Suspense>
             </ErrorBoundary>
           )}
-        </motion.div>
-      </AnimatePresence>
+      </div>
 
       <AdSlot slot={ADSENSE_SLOTS.footer} className="mt-6" />
     </main>

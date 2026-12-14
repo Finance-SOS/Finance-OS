@@ -102,12 +102,15 @@ function formatFullDateBR(dateStr: string): string {
   }
   const parsed = new Date(dateStr);
   if (Number.isNaN(parsed.getTime())) return dateStr;
-  return new Intl.DateTimeFormat('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  }).format(parsed);
+  return searchDateFormatter.format(parsed);
 }
+
+const searchDateFormatter = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+});
+const searchCurrencyFormatters = new Map<string, Intl.NumberFormat>();
 
 function formatUnmaskedAmountForSearch(amount: number, currency: string): string {
   const safeVal = Number.isFinite(amount) ? Math.abs(amount) : 0;
@@ -120,10 +123,13 @@ function formatUnmaskedAmountForSearch(amount: number, currency: string): string
           ? 'de-DE'
           : 'en-GB';
   try {
-    const formatted = new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency,
-    }).format(safeVal);
+    const cacheKey = `${locale}:${currency}`;
+    let fmt = searchCurrencyFormatters.get(cacheKey);
+    if (!fmt) {
+      fmt = new Intl.NumberFormat(locale, { style: 'currency', currency });
+      searchCurrencyFormatters.set(cacheKey, fmt);
+    }
+    const formatted = fmt.format(safeVal);
     return `${formatted} ${safeVal.toFixed(2)} ${safeVal.toFixed(2).replace('.', ',')} ${Math.round(safeVal)}`;
   } catch {
     return `${safeVal.toFixed(2)} ${safeVal.toFixed(2).replace('.', ',')}`;

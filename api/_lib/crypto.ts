@@ -13,20 +13,43 @@ const IV_BYTES = 12;
 const KEY_BYTES = 32;
 
 let warnedInvalidKey = false;
+let cachedEnvKeyRaw: string | undefined;
+let cachedEnvKeyBuf: Buffer | null = null;
 
 export function parseEncryptionKey(rawKey?: string): Buffer | null {
+  const isEnvLookup = rawKey === undefined;
   const trimmed = (rawKey ?? process.env.DATA_ENCRYPTION_KEY ?? '').trim();
-  if (!trimmed) return null;
+
+  if (isEnvLookup && trimmed === cachedEnvKeyRaw) {
+    return cachedEnvKeyBuf;
+  }
+
+  if (!trimmed) {
+    if (isEnvLookup) {
+      cachedEnvKeyRaw = '';
+      cachedEnvKeyBuf = null;
+    }
+    return null;
+  }
 
   // 64 hex chars = 32 bytes
   if (/^[0-9a-fA-F]{64}$/.test(trimmed)) {
-    return Buffer.from(trimmed, 'hex');
+    const buf = Buffer.from(trimmed, 'hex');
+    if (isEnvLookup) {
+      cachedEnvKeyRaw = trimmed;
+      cachedEnvKeyBuf = buf;
+    }
+    return buf;
   }
 
   // Base64 decoding to 32 bytes
   try {
     const buf = Buffer.from(trimmed, 'base64');
     if (buf.length === KEY_BYTES) {
+      if (isEnvLookup) {
+        cachedEnvKeyRaw = trimmed;
+        cachedEnvKeyBuf = buf;
+      }
       return buf;
     }
   } catch {
@@ -38,6 +61,10 @@ export function parseEncryptionKey(rawKey?: string): Buffer | null {
     console.warn(
       '⚠️ DATA_ENCRYPTION_KEY inválida (esperado 64 caracteres hex ou 32 bytes em base64). Criptografia em camada de aplicação desativada.'
     );
+  }
+  if (isEnvLookup) {
+    cachedEnvKeyRaw = trimmed;
+    cachedEnvKeyBuf = null;
   }
   return null;
 }

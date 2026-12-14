@@ -3,13 +3,15 @@ import {
   MAX_BULK_ITEMS,
   isRecurringSeriesId,
   isStrictObjectId,
-  sanitizeFinancialEntry,
-} from '../validators.js';
+} from '../validators/primitives.js';
+import { sanitizeFinancialEntry } from '../validators/finance.js';
+import { bumpSyncVersion, type SyncDomain } from '../syncBump.js';
 import { stripLeanMeta, type ServiceResponse } from './helpers.js';
 
 export interface FinancialEntryCrudConfig {
   model: Model<any>;
   entryType: 'expense' | 'income';
+  syncDomain: SyncDomain;
   extraFilter?: Record<string, unknown>;
   invalidIdError: string;
   notFoundError: string;
@@ -23,6 +25,7 @@ export function createFinancialEntryServices(config: FinancialEntryCrudConfig) {
   const {
     model,
     entryType,
+    syncDomain,
     extraFilter = {},
     invalidIdError,
     notFoundError,
@@ -36,16 +39,43 @@ export function createFinancialEntryServices(config: FinancialEntryCrudConfig) {
     if (beforeList) {
       await beforeList(userId);
     }
-    const docs = await model
-      .find({ userId, ...extraFilter })
-      .sort({ date: -1 })
-      .lean();
+    // Substitui comprovantes base64 (até 2MB cada) por sentinel '__deferred__' na listagem
+    // para evitar payloads gigantes e estouro do limite de 4,5MB da Vercel; URLs/textos curtos seguem intactos.
+    const docs = await model.aggregate([
+      { $match: { userId, ...extraFilter } },
+      { $sort: { date: -1 } },
+      {
+        $set: {
+          attachment: {
+            $cond: [
+              { $eq: [{ $substrCP: [{ $ifNull: ['$attachment', ''] }, 0, 11] }, 'data:image/'] },
+              '__deferred__',
+              '$attachment',
+            ],
+          },
+        },
+      },
+    ]);
 
     const mapped = docs.map((doc) => ({
       ...stripLeanMeta(doc as unknown as Record<string, unknown>),
       type: entryType,
     }));
     return { status: 200, body: mapped };
+  }
+
+  async function getAttachment(userId: string, id: string): Promise<ServiceResponse> {
+    if (!isStrictObjectId(id)) {
+      return { status: 400, body: { error: invalidIdError } };
+    }
+    const doc = await model
+      .findOne({ _id: id, userId, ...extraFilter })
+      .select('attachment')
+      .lean<{ attachment?: string }>();
+    if (!doc) {
+      return { status: 404, body: { error: notFoundError } };
+    }
+    return { status: 200, body: { id, attachment: doc.attachment || '' } };
   }
 
   async function create(
@@ -57,6 +87,7 @@ export function createFinancialEntryServices(config: FinancialEntryCrudConfig) {
 
     const newDoc = new model({ ...sanitized.data, userId });
     const savedDoc = await newDoc.save();
+    await bumpSyncVersion(userId, syncDomain);
     return { status: 201, body: savedDoc.toJSON() };
   }
 
@@ -80,6 +111,7 @@ export function createFinancialEntryServices(config: FinancialEntryCrudConfig) {
     if (!updatedDoc) {
       return { status: 404, body: { error: notFoundError } };
     }
+    await bumpSyncVersion(userId, syncDomain);
     return { status: 200, body: updatedDoc.toJSON() };
   }
 
@@ -88,23 +120,28 @@ export function createFinancialEntryServices(config: FinancialEntryCrudConfig) {
       return { status: 400, body: { error: invalidIdError } };
     }
 
-    const docToDelete = await model.findOne({ _id: id, userId, ...extraFilter });
+    const docToDelete = await model
+      .findOneAndDelete({ _id: id, userId, ...extraFilter })
+      .select('recurrence')
+      .lean<{ recurrence?: string }>();
     if (!docToDelete) {
       return { status: 200, body: { message: alreadyDeletedMessage } };
     }
 
-    await model.findOneAndDelete({ _id: id, userId, ...extraFilter });
-
     const rec = docToDelete.recurrence;
     if (isRecurringSeriesId(rec)) {
-      await model.deleteMany({ recurrence: rec, userId, ...extraFilter });
+      const cascadeTasks: Array<Promise<unknown>> = [
+        model.deleteMany({ recurrence: rec, userId, ...extraFilter }),
+      ];
       if (isStrictObjectId(rec)) {
-        await model.findOneAndDelete({ _id: rec, userId, ...extraFilter });
+        cascadeTasks.push(model.deleteOne({ _id: rec, userId, ...extraFilter }));
       }
+      await Promise.all(cascadeTasks);
     } else {
       await model.deleteMany({ recurrence: id, userId, ...extraFilter });
     }
 
+    await bumpSyncVersion(userId, syncDomain);
     return { status: 200, body: { message: deletedMessage } };
   }
 
@@ -135,6 +172,7 @@ export function createFinancialEntryServices(config: FinancialEntryCrudConfig) {
 
     if (validDocs.length > 0) {
       await model.insertMany(validDocs, { ordered: false });
+      await bumpSyncVersion(userId, syncDomain);
     }
     return { status: 201, body: { importedCount: validDocs.length } };
   }
@@ -163,6 +201,9 @@ export function createFinancialEntryServices(config: FinancialEntryCrudConfig) {
       { _id: { $in: validIds }, userId, ...extraFilter },
       { $set: sanitized.data }
     );
+    if (result.modifiedCount > 0) {
+      await bumpSyncVersion(userId, syncDomain);
+    }
     return { status: 200, body: { modifiedCount: result.modifiedCount } };
   }
 
@@ -186,6 +227,7 @@ export function createFinancialEntryServices(config: FinancialEntryCrudConfig) {
         userId,
         ...extraFilter,
       })
+      .select('_id recurrence')
       .lean<Array<{ _id: { toString(): string }; recurrence?: unknown }>>();
 
     const seriesIds = new Set<string>();
@@ -203,8 +245,11 @@ export function createFinancialEntryServices(config: FinancialEntryCrudConfig) {
         { recurrence: { $in: Array.from(seriesIds) } },
       ],
     });
+    if (resDel.deletedCount > 0) {
+      await bumpSyncVersion(userId, syncDomain);
+    }
     return { status: 200, body: { deletedCount: resDel.deletedCount } };
   }
 
-  return { list, create, update, remove, bulkImport, bulkUpdate, bulkDelete };
+  return { list, getAttachment, create, update, remove, bulkImport, bulkUpdate, bulkDelete };
 }

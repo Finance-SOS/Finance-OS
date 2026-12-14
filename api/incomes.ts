@@ -13,9 +13,10 @@ import {
   bulkUpdateIncomesService,
   createIncomeService,
   deleteIncomeService,
+  getIncomeAttachmentService,
   listIncomesService,
   updateIncomeService,
-} from './_lib/services.js';
+} from './_lib/services/incomes.js';
 
 export default async function handler(req: VercelLikeRequest, res: VercelLikeResponse) {
   try {
@@ -46,6 +47,10 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
     }
 
     if (method === 'GET') {
+      if (id && getQueryParam(req, 'includeAttachment') === '1') {
+        const result = await getIncomeAttachmentService(userPayload.userId, id);
+        return res.status(result.status).json(result.body);
+      }
       const result = await listIncomesService(userPayload.userId);
       return res.status(result.status).json(result.body);
     }

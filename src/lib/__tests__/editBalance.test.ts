@@ -5,6 +5,9 @@ import { sanitizePreferences } from '../settings/preferences';
 describe('Edit current cash balance helpers', () => {
   it('parses positive, zero, and negative PT-BR and EN-US currency inputs', () => {
     expect(parseSignedBalanceInput('1.500,75')).toBe(1500.75);
+    expect(parseSignedBalanceInput('1.500')).toBe(1500);
+    expect(parseSignedBalanceInput('12.000')).toBe(12000);
+    expect(parseSignedBalanceInput('0.500')).toBe(0.5);
     expect(parseSignedBalanceInput('R$ 2.340,00')).toBe(2340);
     expect(parseSignedBalanceInput('-350,50')).toBe(-350.5);
     expect(parseSignedBalanceInput('1,250.50')).toBe(1250.5);

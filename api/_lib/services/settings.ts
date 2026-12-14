@@ -3,15 +3,15 @@ import {
   BudgetModel,
   CategoryModel,
   PreferenceModel,
-} from '../models.js';
+} from '../models/settings.js';
 import { seedInitialUserData } from '../initialUserData.js';
+import { MAX_BULK_ITEMS, sanitizeAmount } from '../validators/primitives.js';
 import {
-  MAX_BULK_ITEMS,
   sanitizeAccountPayload,
-  sanitizeAmount,
   sanitizeCategoryPayload,
   sanitizePreferencesPayload,
-} from '../validators.js';
+} from '../validators/settings.js';
+import { bumpSyncVersion } from '../syncBump.js';
 import { stripLeanMeta, type ServiceResponse } from './helpers.js';
 
 // ============================================================
@@ -75,8 +75,11 @@ export async function syncCategoriesService(userId: string, body: unknown): Prom
   }
 
   const result = await CategoryModel.bulkWrite(bulkOps);
-  await CategoryModel.deleteMany({ userId, categoryId: { $nin: sentCategoryIds } });
-  const totalCount = await CategoryModel.countDocuments({ userId });
+  await Promise.all([
+    CategoryModel.deleteMany({ userId, categoryId: { $nin: sentCategoryIds } }),
+    bumpSyncVersion(userId, 'categories'),
+  ]);
+  const totalCount = new Set(sentCategoryIds).size;
 
   return {
     status: 200,
@@ -107,6 +110,7 @@ export async function upsertCategoryService(
     { $set: { userId, ...sanitized.data } },
     { upsert: true, returnDocument: 'after', runValidators: true }
   );
+  await bumpSyncVersion(userId, 'categories');
   return { status: 201, body: cat.toJSON() };
 }
 
@@ -114,7 +118,10 @@ export async function deleteCategoryService(userId: string, rawCategoryId: strin
   const categoryId = rawCategoryId.trim().toLowerCase();
   if (!categoryId) return { status: 400, body: { error: 'categoryId obrigatório' } };
 
-  await CategoryModel.findOneAndDelete({ userId, categoryId });
+  await Promise.all([
+    CategoryModel.deleteOne({ userId, categoryId }),
+    bumpSyncVersion(userId, 'categories'),
+  ]);
   return { status: 200, body: { message: 'Category deleted from database successfully' } };
 }
 
@@ -177,8 +184,11 @@ export async function syncAccountsService(userId: string, body: unknown): Promis
   }
 
   const result = await AccountModel.bulkWrite(bulkOps);
-  await AccountModel.deleteMany({ userId, accountId: { $nin: sentAccountIds } });
-  const totalCount = await AccountModel.countDocuments({ userId });
+  await Promise.all([
+    AccountModel.deleteMany({ userId, accountId: { $nin: sentAccountIds } }),
+    bumpSyncVersion(userId, 'accounts'),
+  ]);
+  const totalCount = new Set(sentAccountIds).size;
 
   return {
     status: 200,
@@ -208,6 +218,7 @@ export async function upsertAccountService(
     { $set: { userId, ...sanitized.data } },
     { upsert: true, returnDocument: 'after', runValidators: true }
   );
+  await bumpSyncVersion(userId, 'accounts');
   return { status: 201, body: account.toJSON() };
 }
 
@@ -215,7 +226,10 @@ export async function deleteAccountService(userId: string, rawAccountId: string)
   const accountId = rawAccountId.trim().toLowerCase();
   if (!accountId) return { status: 400, body: { error: 'accountId obrigatório' } };
 
-  await AccountModel.findOneAndDelete({ userId, accountId });
+  await Promise.all([
+    AccountModel.deleteOne({ userId, accountId }),
+    bumpSyncVersion(userId, 'accounts'),
+  ]);
   return { status: 200, body: { message: 'Conta bancária excluída com sucesso do banco de dados' } };
 }
 
@@ -280,8 +294,11 @@ export async function syncBudgetsService(userId: string, body: Record<string, un
   }
 
   const sentBudgetKeys = validEntries.map(([catKey]) => catKey);
-  await BudgetModel.deleteMany({ userId, categoryKey: { $nin: sentBudgetKeys } });
-  const totalCount = await BudgetModel.countDocuments({ userId });
+  await Promise.all([
+    BudgetModel.deleteMany({ userId, categoryKey: { $nin: sentBudgetKeys } }),
+    bumpSyncVersion(userId, 'budgets'),
+  ]);
+  const totalCount = new Set(sentBudgetKeys).size;
 
   return {
     status: 200,
@@ -307,7 +324,10 @@ export async function upsertBudgetService(
   }
 
   if (limitAmount === 0) {
-    await BudgetModel.findOneAndDelete({ userId, categoryKey: key, period: 'monthly' });
+    await Promise.all([
+      BudgetModel.deleteOne({ userId, categoryKey: key, period: 'monthly' }),
+      bumpSyncVersion(userId, 'budgets'),
+    ]);
     return { status: 200, body: { categoryKey: key, limitAmount: 0, deleted: true } };
   }
 
@@ -316,6 +336,7 @@ export async function upsertBudgetService(
     { $set: { userId, categoryKey: key, limitAmount, period: 'monthly' } },
     { upsert: true, returnDocument: 'after', runValidators: true }
   );
+  await bumpSyncVersion(userId, 'budgets');
   return { status: 200, body: updated.toJSON() };
 }
 
@@ -340,5 +361,6 @@ export async function updatePreferencesService(
     { $set: { userId, ...sanitizedPrefs } },
     { upsert: true, returnDocument: 'after', runValidators: true }
   );
+  await bumpSyncVersion(userId, 'preferences');
   return { status: 200, body: updated.toJSON() };
 }

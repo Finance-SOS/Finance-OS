@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, type SetStateAction } from 'react';
+import { useState, useEffect, useCallback, useRef, type SetStateAction } from 'react';
 import { applyPreferences, triggerThemeTransition } from '../lib/settings';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
@@ -32,18 +32,14 @@ export function useAppTheme() {
   const [systemIsDark, setSystemIsDark] = useState<boolean>(() => getSystemPrefersDark());
 
   const isDark = themeMode === 'system' ? systemIsDark : themeMode === 'dark';
+  const isDarkRef = useRef(isDark);
+  isDarkRef.current = isDark;
 
   const setIsDark = useCallback((value: SetStateAction<boolean>) => {
-    setThemeModeState((prevMode) => {
-      const currentDark = prevMode === 'system' ? getSystemPrefersDark() : prevMode === 'dark';
-      const nextDark = typeof value === 'function' ? value(currentDark) : value;
-      const nextMode: ThemeMode = nextDark ? 'dark' : 'light';
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('theme', nextMode);
-        window.dispatchEvent(new CustomEvent<ThemeMode>(THEME_MODE_EVENT, { detail: nextMode }));
-      }
-      return nextMode;
-    });
+    const nextDark = typeof value === 'function' ? value(isDarkRef.current) : value;
+    const nextMode: ThemeMode = nextDark ? 'dark' : 'light';
+    setThemeModeState(nextMode);
+    setAppThemeMode(nextMode);
   }, []);
 
   const handleToggleDark = useCallback(() => {

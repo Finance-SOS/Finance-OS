@@ -34,6 +34,24 @@ export type FetchSyncResult =
   | { status: 'rate_limited' }
   | { status: 'error' };
 
+let initialBootstrapSyncState: { token: string; versions: SyncVersions; capturedAt: number } | null =
+  null;
+
+export function setInitialSyncVersions(token: string, versions: SyncVersions): void {
+  initialBootstrapSyncState = { token, versions, capturedAt: Date.now() };
+}
+
+export function consumeInitialSyncVersions(token: string): SyncVersions | null {
+  if (!initialBootstrapSyncState) return null;
+  const isFresh = Date.now() - initialBootstrapSyncState.capturedAt < 60_000;
+  if (initialBootstrapSyncState.token === token && isFresh) {
+    const versions = initialBootstrapSyncState.versions;
+    initialBootstrapSyncState = null;
+    return versions;
+  }
+  return null;
+}
+
 export function isSyncVersionsPayload(raw: unknown): raw is SyncVersions {
   if (!raw || typeof raw !== 'object') return false;
   const obj = raw as Record<string, unknown>;

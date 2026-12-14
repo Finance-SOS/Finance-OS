@@ -12,7 +12,7 @@ import {
   deleteFolderService,
   listFoldersService,
   renameFolderService,
-} from './_lib/services.js';
+} from './_lib/services/folders.js';
 
 export default async function handler(req: VercelLikeRequest, res: VercelLikeResponse) {
   try {

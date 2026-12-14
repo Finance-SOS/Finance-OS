@@ -1,8 +1,8 @@
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import type { IncomingMessage } from 'http';
-import { UserModel } from './models.js';
-import { isStrictObjectId } from './validators.js';
+import { UserModel } from './models/user.js';
+import { isStrictObjectId } from './validators/primitives.js';
 
 export { UserModel };
 

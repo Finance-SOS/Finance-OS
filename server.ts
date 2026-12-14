@@ -3,10 +3,10 @@ import fs from 'fs';
 import path from 'path';
 import dotenv from 'dotenv';
 import cors from 'cors';
+import compression from 'compression';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { connectDB, stripMongoOperators } from './api/_lib/db.js';
-import { migrateLegacyIncomes } from './api/_lib/incomes.js';
 import { getJwtSecret, getOwnerEmail, isSingleOwnerMode } from './api/_lib/auth.js';
 import { safeLogError, safeLogSecurityEvent } from './api/_lib/logger.js';
 
@@ -34,6 +34,7 @@ if (isSingleOwnerMode() && !getOwnerEmail()) {
 
 const app = express();
 app.disable('x-powered-by');
+app.use(compression({ threshold: 1024 }));
 
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 const isDev = process.env.NODE_ENV !== 'production';
@@ -92,13 +93,41 @@ app.use(helmet({
 
 app.set('trust proxy', 1);
 
-// Enforce HTTPS in production behind TLS-terminating reverse proxies (Item 4)
+function parseHostSafe(raw?: string): string {
+  if (!raw) return '';
+  try {
+    const clean = raw.trim();
+    const withProto = /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
+    return new URL(withProto).host.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+const allowedRedirectHosts = new Set(
+  [
+    parseHostSafe(process.env.FRONTEND_URL),
+    parseHostSafe(process.env.VERCEL_URL),
+    ...(process.env.ALLOWED_ORIGINS || '').split(',').map((o) => parseHostSafe(o)),
+  ].filter(Boolean)
+);
+const canonicalRedirectHost = parseHostSafe(process.env.FRONTEND_URL) || parseHostSafe(process.env.VERCEL_URL);
+
+// Enforce HTTPS in production behind TLS-terminating reverse proxies (validando Host para evitar Open Redirect)
 if (!isDev) {
   app.use((req, res, next) => {
     const proto = req.headers['x-forwarded-proto'];
     const rawProto = Array.isArray(proto) ? proto[0] : proto;
-    if (rawProto && rawProto.toLowerCase() === 'http' && req.headers.host) {
-      return res.redirect(301, `https://${req.headers.host}${req.originalUrl}`);
+    if (rawProto && rawProto.toLowerCase() === 'http') {
+      const incomingHost = (req.headers.host || '').trim().toLowerCase();
+      const safeHost =
+        incomingHost && allowedRedirectHosts.has(incomingHost)
+          ? incomingHost
+          : canonicalRedirectHost;
+      if (safeHost) {
+        const safePath = req.originalUrl.startsWith('/') ? req.originalUrl : '/';
+        return res.redirect(301, `https://${safeHost}${safePath}`);
+      }
     }
     next();
   });
@@ -300,6 +329,9 @@ app.use('/api/auth/', rateLimit({
   message: { error: 'Muitas tentativas de autenticação a partir deste IP. Por favor, tente novamente em alguns minutos.' },
 }));
 
+const staticAssetLinksPath = path.resolve(process.cwd(), 'public', '.well-known', 'assetlinks.json');
+const hasStaticAssetLinks = fs.existsSync(staticAssetLinksPath);
+
 // Digital Asset Links para compartilhamento de senhas (Google Password Manager) e App Links no Android
 app.get('/.well-known/assetlinks.json', (_req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -328,9 +360,8 @@ app.get('/.well-known/assetlinks.json', (_req, res) => {
     ]);
   }
 
-  const staticAssetLinks = path.resolve(process.cwd(), 'public', '.well-known', 'assetlinks.json');
-  if (fs.existsSync(staticAssetLinks)) {
-    return res.sendFile(staticAssetLinks);
+  if (hasStaticAssetLinks) {
+    return res.sendFile(staticAssetLinksPath);
   }
   return res.json([]);
 });
@@ -368,12 +399,8 @@ app.use((err: { type?: string; message?: string }, req: express.Request, res: ex
   next(err);
 });
 
-// Pre-warm MongoDB connection & run automatic legacy income migration
-connectDB()
-  .then((ok) => {
-    if (ok) migrateLegacyIncomes().catch(() => {});
-  })
-  .catch(() => {});
+// Pre-warm MongoDB connection (sem COLLSCAN global no boot)
+connectDB().catch(() => {});
 
 const staticDistPath = fs.existsSync(path.resolve(process.cwd(), 'dist'))
   ? path.resolve(process.cwd(), 'dist')
@@ -393,7 +420,7 @@ async function startServer() {
         const base = path.basename(filePath);
         if (base === 'index.html' || base === 'sw.js' || base === 'registerSW.js' || base === 'manifest.webmanifest') {
           res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-        } else if (base.startsWith('favicon') || base === 'apple-touch-icon.png') {
+        } else if (base === 'theme-init.js' || base.startsWith('favicon') || base === 'apple-touch-icon.png') {
           res.setHeader('Cache-Control', 'public, max-age=86400, must-revalidate');
         } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
           res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');

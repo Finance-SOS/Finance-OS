@@ -433,7 +433,9 @@ export function TransactionMobileCard({
                   <span>{tx.group}</span>
                 </button>
               )}
-              {tx.attachment && <AttachmentBadge attachment={tx.attachment} variant="mobile" />}
+              {tx.attachment && (
+                <AttachmentBadge attachment={tx.attachment} variant="mobile" txId={tx.id} txType="expense" />
+              )}
             </div>
           )}
 

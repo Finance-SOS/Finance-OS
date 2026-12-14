@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { Bot, Calculator, LogOut, SettingsIcon, User } from 'lucide-react';
 import type { UserProfile } from '../../types';
 import type { SettingsTab } from '../Settings';
@@ -55,15 +54,10 @@ export function UserProfileMenu({
         )}
       </button>
 
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 6, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.97 }}
-            transition={{ duration: 0.14 }}
-            className="absolute right-0 top-full mt-2 w-60 rounded-2xl bg-white dark:bg-[#121e24] border border-zinc-200/90 dark:border-white/12 shadow-xl shadow-black/15 z-50 p-1.5"
-          >
+      {isOpen && (
+        <div
+          className="absolute right-0 top-full mt-2 w-60 rounded-2xl bg-white dark:bg-[#121e24] border border-zinc-200/90 dark:border-white/12 shadow-xl shadow-black/15 z-50 p-1.5 animate-in fade-in zoom-in-95 duration-150"
+        >
             <div className="px-3 py-2.5 mb-1 border-b border-zinc-100 dark:border-white/8">
               <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
                 {userDisplayName}
@@ -133,9 +127,8 @@ export function UserProfileMenu({
               <LogOut className="w-3.5 h-3.5" />
               <span>Sair da conta</span>
             </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
     </div>
   );
 }

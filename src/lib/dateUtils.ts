@@ -189,13 +189,14 @@ export function getOccurrences(tx: Transaction, start: Date, end: Date): Transac
       // Default: monthly ('mensal')
       const startM = Math.max(startYear * 12 + startMonth, txYear * 12 + txMonth);
       const endM = endYear * 12 + endMonth;
+      const startIso = `${startYear}-${String(startMonth + 1).padStart(2, '0')}-${String(startMidnight.getDate()).padStart(2, '0')}`;
+      const endIso = `${endYear}-${String(endMonth + 1).padStart(2, '0')}-${String(endMidnight.getDate()).padStart(2, '0')}`;
 
       for (let m = startM; m <= endM; m++) {
         const y = Math.floor(m / 12);
         const mo = m % 12;
         const dateStr = getSafeDate(y, mo, txDay);
-        const dateObj = new Date(dateStr + 'T00:00:00');
-        if (dateObj >= startMidnight && dateObj <= endMidnight) {
+        if (dateStr >= startIso && dateStr <= endIso) {
           const isFutureMonth = y > txYear || (y === txYear && mo > txMonth);
           if (dateStr === tx.date) {
             occurrences.push(tx);
@@ -215,6 +216,8 @@ export function getOccurrences(tx: Transaction, start: Date, end: Date): Transac
     const baseInst = tx.currentInstallment || 1;
     const startM = Math.max(startYear * 12 + startMonth, txYear * 12 + txMonth);
     const endM = endYear * 12 + endMonth;
+    const startIso = `${startYear}-${String(startMonth + 1).padStart(2, '0')}-${String(startMidnight.getDate()).padStart(2, '0')}`;
+    const endIso = `${endYear}-${String(endMonth + 1).padStart(2, '0')}-${String(endMidnight.getDate()).padStart(2, '0')}`;
 
     for (let m = startM; m <= endM; m++) {
       const y = Math.floor(m / 12);
@@ -224,8 +227,7 @@ export function getOccurrences(tx: Transaction, start: Date, end: Date): Transac
 
       if (inst >= 1 && inst <= tx.totalInstallments) {
         const dateStr = getSafeDate(y, mo, txDay);
-        const dateObj = new Date(dateStr + 'T00:00:00');
-        if (dateObj >= startMidnight && dateObj <= endMidnight) {
+        if (dateStr >= startIso && dateStr <= endIso) {
           const isFutureMonth = y > txYear || (y === txYear && mo > txMonth);
           if (dateStr === tx.date) {
             occurrences.push(tx);
@@ -425,6 +427,11 @@ export function calculateCurrentCashBalance(
 }
 
 export type DueAlertUrgency = 'overdue' | 'today' | 'soon';
+
+export interface DueAlertsResult {
+  upcomingBills: DueAlertItem[];
+  upcomingIncomes: DueAlertItem[];
+}
 
 export interface DueAlertItem extends Transaction {
   diffDays: number;
@@ -718,6 +725,21 @@ export function getTransactionEndMonthInfo(
   tx: Pick<Transaction, 'date' | 'isFixed' | 'recurrence' | 'currentInstallment' | 'totalInstallments'>,
 ): TransactionEndMonthInfo | null {
   if (!tx) return null;
+
+  if (tx.recurrence && tx.recurrence.toLowerCase() === 'quitado') {
+    const formatted = formatMonthYearFromIso(tx.date);
+    if (!formatted) return null;
+    return {
+      kind: 'single',
+      endDateIso: tx.date,
+      endMonthShort: formatted.short,
+      endMonthLong: formatted.long,
+      remainingAfterCurrent: 0,
+      headline: `Parcelamento quitado (${formatted.long})`,
+      detail: 'Dívida encerrada antecipadamente',
+      compactBadge: 'Quitado',
+    };
+  }
 
   if (tx.totalInstallments && tx.totalInstallments > 1) {
     const total = Math.max(1, Math.round(tx.totalInstallments));

@@ -12,7 +12,7 @@ import {
   deleteSavingsGoalService,
   listSavingsGoalsService,
   updateSavingsGoalService,
-} from './_lib/services.js';
+} from './_lib/services/workspace.js';
 
 export default async function handler(req: VercelLikeRequest, res: VercelLikeResponse) {
   try {

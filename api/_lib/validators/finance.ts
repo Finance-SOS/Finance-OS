@@ -76,11 +76,14 @@ export function sanitizeFinancialEntry(
     out.account = sanitizeString(raw.account, 80) || '';
   }
   if (raw.attachment !== undefined) {
-    const att = validateAttachment(raw.attachment);
-    if (att.invalid) {
-      return { error: att.invalid };
+    // Sentinel retornado pela projeção leve de listagem: preserva o anexo base64 existente no banco
+    if (!(partial && raw.attachment === '__deferred__')) {
+      const att = validateAttachment(raw.attachment);
+      if (att.invalid) {
+        return { error: att.invalid };
+      }
+      out.attachment = att.value;
     }
-    out.attachment = att.value;
   }
   if (raw.recurrence !== undefined) {
     // Permite limpar recurrence explicitamente enviando '' ou null

@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { execSync } from 'child_process';
 
 const ROOT_DIR = process.cwd();
@@ -540,4 +541,11 @@ function main(): void {
   console.log('🎉 Projeto Android pronto em ./android para compilação do APK via Gradle.');
 }
 
-main();
+const isDirectExecution =
+  typeof process !== 'undefined' &&
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+
+if (isDirectExecution) {
+  main();
+}

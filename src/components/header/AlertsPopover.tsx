@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { Bell, Check, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
 import { formatCurrency } from '../../lib/utils';
 import { formatFullDate } from '../../lib/categoryIcons';
@@ -69,15 +68,10 @@ export function AlertsPopover({
         )}
       </button>
 
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 6, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.97 }}
-            transition={{ duration: 0.14 }}
-            className="fixed sm:absolute right-3 sm:right-0 top-16 sm:top-full sm:mt-2 w-[calc(100vw-1.5rem)] sm:w-96 max-w-sm rounded-2xl bg-white dark:bg-[#121e24] border border-zinc-200/90 dark:border-white/12 shadow-2xl shadow-black/20 z-50 overflow-hidden"
-          >
+      {isOpen && (
+        <div
+          className="fixed sm:absolute right-3 sm:right-0 top-16 sm:top-full sm:mt-2 w-[calc(100vw-1.5rem)] sm:w-96 max-w-sm rounded-2xl bg-white dark:bg-[#121e24] border border-zinc-200/90 dark:border-white/12 shadow-2xl shadow-black/20 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        >
             <div className="px-4 py-3 border-b border-zinc-100 dark:border-white/8 flex items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
@@ -258,9 +252,8 @@ export function AlertsPopover({
                 </>
               )}
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
     </div>
   );
 }

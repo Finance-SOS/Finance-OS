@@ -211,4 +211,36 @@ describe('installmentsTimeline', () => {
       endingDescriptions: ['Sofá Retrátil'],
     });
   });
+
+  it('ignora parcelas quitadas antecipadamente (recurrence: "quitado") sem colidir chaves nem projetar dívida ativa', () => {
+    const settledExpenses: Transaction[] = [
+      makeExpense({
+        id: 'settled-1',
+        description: 'Celular Antigo',
+        amount: 300,
+        currentInstallment: 1,
+        totalInstallments: 10,
+        date: '2026-10-10',
+        isPaid: true,
+        recurrence: 'quitado',
+      }),
+      makeExpense({
+        id: 'settled-2',
+        description: 'Notebook Antigo',
+        amount: 500,
+        currentInstallment: 2,
+        totalInstallments: 6,
+        date: '2026-10-15',
+        isPaid: true,
+        recurrence: 'quitado',
+      }),
+    ];
+
+    const report = buildInstallmentsTimeline(settledExpenses, 2026, 9, 6);
+    expect(report.hasAnyActiveInstallments).toBe(false);
+    expect(report.activeInstallments).toEqual([]);
+    expect(report.totalRemainingDebt).toBe(0);
+    expect(report.nextReliefMonth).toBeNull();
+    expect(report.points.every((p) => p.installmentsTotal === 0)).toBe(true);
+  });
 });

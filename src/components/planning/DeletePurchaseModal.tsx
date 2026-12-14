@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { FuturePurchase } from '../../types';
 
 interface DeletePurchaseModalProps {
@@ -7,6 +8,17 @@ interface DeletePurchaseModalProps {
 }
 
 export function DeletePurchaseModal({ item, onCancel, onConfirm }: DeletePurchaseModalProps) {
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onCancel();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onCancel]);
+
   return (
     <div
       role="dialog"

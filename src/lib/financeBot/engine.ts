@@ -475,13 +475,20 @@ function handleGoalsIntent(): BotResponse {
   let totalTarget = 0;
   const bullets: string[] = [];
 
-  for (const goal of goals.slice(0, 5)) {
+  for (let i = 0; i < goals.length; i += 1) {
+    const goal = goals[i];
     const st = getGoalStats(goal);
     totalSaved += st.savedAmount;
     totalTarget += st.targetAmount;
-    bullets.push(
-      `${goal.title}: ${formatCurrency(st.savedAmount)} / ${formatCurrency(st.targetAmount)} (${Math.round(st.percentage)}% • faltam ${st.remainingBlocks} depósitos)`
-    );
+    if (i < 5) {
+      bullets.push(
+        `${goal.title}: ${formatCurrency(st.savedAmount)} / ${formatCurrency(st.targetAmount)} (${Math.round(st.percentage)}% • faltam ${st.remainingBlocks} depósitos)`
+      );
+    }
+  }
+  if (goals.length > 5) {
+    const extra = goals.length - 5;
+    bullets.push(`+ ${extra} ${extra === 1 ? 'outra meta' : 'outras metas'} na aba Metas.`);
   }
 
   const globalPct = totalTarget > 0 ? Math.round((totalSaved / totalTarget) * 100) : 0;
@@ -621,24 +628,31 @@ function handleSavingTipsIntent(ctx: BotContext): BotResponse {
   const tips: string[] = [];
   let potentialMonthlySaving = 0;
 
-  // 1. Categorias acima do orçamento
-  const overBudget = categoryTotals.filter((c) => c.budget > 0 && c.total > c.budget);
-  if (overBudget.length > 0) {
-    const worst = overBudget[0];
-    const excess = Number((worst.total - worst.budget).toFixed(2));
-    potentialMonthlySaving += excess;
+  // 1. Categorias acima do orçamento (ordena pelo maior estouro real)
+  const overBudget = categoryTotals
+    .filter((c) => c.budget > 0 && c.total > c.budget)
+    .sort((a, b) => (b.total - b.budget) - (a.total - a.budget));
+  const worstOverBudget = overBudget[0];
+  let worstExcess = 0;
+  if (worstOverBudget) {
+    worstExcess = Number((worstOverBudget.total - worstOverBudget.budget).toFixed(2));
+    potentialMonthlySaving += worstExcess;
     tips.push(
-      `Reduzir ${worst.label} de volta ao teto (${formatCurrency(worst.budget)}) já economiza ${formatCurrency(excess)} no mês.`
+      `Reduzir ${worstOverBudget.label} de volta ao teto (${formatCurrency(worstOverBudget.budget)}) já economiza ${formatCurrency(worstExcess)} no mês.`
     );
   }
 
-  // 2. Categoria dominante (>35% das despesas)
+  // 2. Categoria dominante (>=30% das despesas) — evita dupla contagem com o item 1
   const topCat = categoryTotals[0];
   if (topCat && ctx.currentMonthExpense > 0) {
     const share = Math.round((topCat.total / ctx.currentMonthExpense) * 100);
     if (share >= 30) {
       const cut15 = Number((topCat.total * 0.15).toFixed(2));
-      potentialMonthlySaving += cut15;
+      if (!worstOverBudget || worstOverBudget.id !== topCat.id) {
+        potentialMonthlySaving += cut15;
+      } else if (cut15 > worstExcess) {
+        potentialMonthlySaving += Number((cut15 - worstExcess).toFixed(2));
+      }
       tips.push(
         `${topCat.label} concentra ${share}% dos seus gastos (${formatCurrency(topCat.total)}). Um corte de 15% libera ${formatCurrency(cut15)}/mês.`
       );

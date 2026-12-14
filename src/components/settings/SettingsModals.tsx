@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { CustomCategory } from '../../lib/settings';
 import { ColorPickerModal } from './ColorPickerModal';
 import { IconPickerModal } from './IconPickerModal';
@@ -27,7 +27,20 @@ export const SettingsModals: React.FC<SettingsModalsProps> = ({
   selectedCategoryForColor,
   onCloseColorPicker,
   onUpdateCategory,
-}) => (
+}) => {
+  useEffect(() => {
+    if (!showLogoutConfirm) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onCloseLogoutConfirm();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showLogoutConfirm, onCloseLogoutConfirm]);
+
+  return (
   <>
     {/* Modal de confirmação de encerramento de sessão (substitui window.confirm) */}
     {showLogoutConfirm && (
@@ -91,4 +104,5 @@ export const SettingsModals: React.FC<SettingsModalsProps> = ({
       />
     )}
   </>
-);
+  );
+};

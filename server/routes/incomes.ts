@@ -6,9 +6,10 @@ import {
   bulkUpdateIncomesService,
   createIncomeService,
   deleteIncomeService,
+  getIncomeAttachmentService,
   listIncomesService,
   updateIncomeService,
-} from '../../api/_lib/services.js';
+} from '../../api/_lib/services/incomes.js';
 import { authenticateToken, type AuthenticatedRequest } from '../middleware/auth.js';
 
 const router = Router();
@@ -31,6 +32,17 @@ router.get('/', async (req: AuthenticatedRequest, res: Response) => {
   } catch (error) {
     console.error('[GET /api/incomes]', error);
     res.status(500).json({ error: 'Failed to fetch incomes' });
+  }
+});
+
+router.get('/:id', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    if (!(await ensureConnected(res)) || !req.user) return;
+    const result = await getIncomeAttachmentService(req.user.userId, String(req.params.id || ''));
+    res.status(result.status).json(result.body);
+  } catch (error) {
+    console.error('[GET /api/incomes/:id]', error);
+    res.status(500).json({ error: 'Failed to fetch income attachment' });
   }
 });
 

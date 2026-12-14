@@ -1,4 +1,4 @@
-import { CategoryModel, AccountModel, BudgetModel, PreferenceModel } from './models.js';
+import { CategoryModel, AccountModel, BudgetModel, PreferenceModel } from './models/settings.js';
 
 export { CategoryModel, AccountModel, BudgetModel, PreferenceModel };
 
@@ -72,12 +72,13 @@ export async function seedInitialUserData(userId: string, isNewUser = false) {
   const job = (async () => {
     try {
       const [catCount, accCount, pref] = await Promise.all([
-        CategoryModel.countDocuments({ userId }),
-        AccountModel.countDocuments({ userId }),
-        PreferenceModel.findOne({ userId }).lean(),
+        isNewUser ? Promise.resolve(0) : CategoryModel.countDocuments({ userId }),
+        isNewUser ? Promise.resolve(0) : AccountModel.countDocuments({ userId }),
+        isNewUser ? Promise.resolve(null) : PreferenceModel.findOne({ userId }).select('_id').lean(),
       ]);
 
       const isFirstTimeSetup = isNewUser || (catCount === 0 && accCount === 0 && !pref);
+      const tasks: Array<Promise<void>> = [];
 
       if (catCount === 0 && isFirstTimeSetup) {
         const catOps = DEFAULT_SYSTEM_CATEGORIES.map((c, index) => ({
@@ -87,7 +88,7 @@ export async function seedInitialUserData(userId: string, isNewUser = false) {
             upsert: true,
           },
         }));
-        await runSeedStep('categorias', userId, () => CategoryModel.bulkWrite(catOps, { ordered: false }));
+        tasks.push(runSeedStep('categorias', userId, () => CategoryModel.bulkWrite(catOps, { ordered: false })));
       }
 
       if (accCount === 0 && isFirstTimeSetup) {
@@ -98,45 +99,55 @@ export async function seedInitialUserData(userId: string, isNewUser = false) {
             upsert: true,
           },
         }));
-        await runSeedStep('contas', userId, () => AccountModel.bulkWrite(accOps, { ordered: false }));
+        tasks.push(runSeedStep('contas', userId, () => AccountModel.bulkWrite(accOps, { ordered: false })));
       }
 
       if (isFirstTimeSetup) {
-        const budgetCount = await BudgetModel.countDocuments({ userId });
-        if (budgetCount === 0) {
-          const budgetOps = Object.entries(DEFAULT_SYSTEM_BUDGETS).map(([categoryKey, limitAmount]) => ({
-            updateOne: {
-              filter: { userId, categoryKey, period: 'monthly' },
-              update: { $setOnInsert: { userId, categoryKey, limitAmount, period: 'monthly' } },
-              upsert: true,
-            },
-          }));
-          await runSeedStep('orçamentos', userId, () => BudgetModel.bulkWrite(budgetOps, { ordered: false }));
-        }
+        tasks.push(
+          runSeedStep('orçamentos', userId, async () => {
+            const budgetCount = isNewUser ? 0 : await BudgetModel.countDocuments({ userId });
+            if (budgetCount === 0) {
+              const budgetOps = Object.entries(DEFAULT_SYSTEM_BUDGETS).map(([categoryKey, limitAmount]) => ({
+                updateOne: {
+                  filter: { userId, categoryKey, period: 'monthly' },
+                  update: { $setOnInsert: { userId, categoryKey, limitAmount, period: 'monthly' } },
+                  upsert: true,
+                },
+              }));
+              await BudgetModel.bulkWrite(budgetOps, { ordered: false });
+            }
+          })
+        );
       }
 
       if (!pref) {
         // Upsert atômico + tolerância a E11000 em chamadas concorrentes no primeiro login
-        await runSeedStep('preferências', userId, () =>
-          PreferenceModel.findOneAndUpdate(
-            { userId },
-            {
-              $setOnInsert: {
-                userId,
-                currency: 'BRL',
-                privacyMode: false,
-                accentTheme: 'indigo',
-                animatedBg: true,
-                reminderDays: 3,
-                sessionTimeoutMinutes: 30,
-                sessionWarningSeconds: 60,
-                maxSessionHours: 168,
-                cashBalanceAdjustment: 0,
+        tasks.push(
+          runSeedStep('preferências', userId, () =>
+            PreferenceModel.findOneAndUpdate(
+              { userId },
+              {
+                $setOnInsert: {
+                  userId,
+                  currency: 'BRL',
+                  privacyMode: false,
+                  accentTheme: 'indigo',
+                  animatedBg: true,
+                  reminderDays: 3,
+                  sessionTimeoutMinutes: 30,
+                  sessionWarningSeconds: 60,
+                  maxSessionHours: 168,
+                  cashBalanceAdjustment: 0,
+                },
               },
-            },
-            { upsert: true }
+              { upsert: true }
+            )
           )
         );
+      }
+
+      if (tasks.length > 0) {
+        await Promise.all(tasks);
       }
     } catch (err) {
       console.error(`Erro ao criar dados iniciais para o usuário ${userId}:`, err);

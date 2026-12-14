@@ -258,15 +258,23 @@ export function useSettings() {
   const [accounts, setAccounts] = useState<CustomAccount[]>(() => getAccounts());
 
   useEffect(() => {
+    const updateIfChanged = () => {
+      const nextCats = getCategories();
+      const nextAccs = getAccounts();
+      setCategories((prev) =>
+        JSON.stringify(prev) === JSON.stringify(nextCats) ? prev : nextCats
+      );
+      setAccounts((prev) =>
+        JSON.stringify(prev) === JSON.stringify(nextAccs) ? prev : nextAccs
+      );
+    };
     const syncLocalSettings = () => {
       clearSettingsMemoryCache();
-      setCategories(getCategories());
-      setAccounts(getAccounts());
+      updateIfChanged();
     };
     const syncOnSessionChange = () => {
       invalidateSettingsCache();
-      setCategories(getCategories());
-      setAccounts(getAccounts());
+      updateIfChanged();
     };
     const handleStorage = (e: StorageEvent) => {
       if (e.key && !SETTINGS_STORAGE_PREFIXES.some((prefix) => e.key!.startsWith(prefix))) {

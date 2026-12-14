@@ -130,4 +130,46 @@ describe('offlineQueue', () => {
     clearSession('manual');
     expect(getOfflineQueueCount()).toBe(0);
   });
+
+  it('preserva edição concorrente que chega durante o flush e remapeia ID de série offline', async () => {
+    const parent = makeTx({ id: 'tx_offline_parent', amount: 100, isFixed: true, recurrence: 'mensal' });
+    const child = makeTx({ id: 'tx_offline_child', amount: 100, recurrence: 'tx_offline_parent', date: '2026-07-10' });
+
+    enqueueOfflineMutation({ kind: 'create', txType: 'expense', payload: parent, targetId: parent.id });
+    enqueueOfflineMutation({ kind: 'create', txType: 'expense', payload: child, targetId: child.id });
+
+    const seenBodies: Array<Record<string, unknown>> = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+      const body = JSON.parse(String(init?.body || '{}')) as Record<string, unknown>;
+      seenBodies.push(body);
+      if (seenBodies.length === 1) {
+        // Simula edição concorrente no pai enquanto o POST ainda está em voo
+        enqueueOfflineMutation({
+          kind: 'update',
+          txType: 'expense',
+          payload: { ...parent, amount: 250 },
+          targetId: parent.id,
+        });
+        return new Response(JSON.stringify({ ...body, id: '507f1f77bcf86cd799439011' }), {
+          status: 201,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify({ ...body, id: '507f1f77bcf86cd799439012' }), {
+        status: 201,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+
+    const res = await flushOfflineQueue('valid-jwt');
+    expect(res.synced).toBe(2);
+    // O filho deve ter recebido o _id real retornado pelo servidor para o pai
+    expect(seenBodies[1]?.recurrence).toBe('507f1f77bcf86cd799439011');
+    // A edição concorrente (amount: 250) deve permanecer na fila convertida em update com o _id real
+    const remaining = getOfflineQueue();
+    expect(remaining).toHaveLength(1);
+    expect(remaining[0].kind).toBe('update');
+    expect(remaining[0].targetId).toBe('507f1f77bcf86cd799439011');
+    expect(remaining[0].payload.amount).toBe(250);
+  });
 });
