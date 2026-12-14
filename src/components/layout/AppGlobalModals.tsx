@@ -11,6 +11,7 @@ import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { InactivityWarningModal } from '../InactivityWarningModal';
 import { CookieConsentBanner } from '../ui/CookieConsentBanner';
 import { FinanceBotWidget } from '../FinanceBotWidget';
+import { EditBalanceModal } from '../header/EditBalanceModal';
 import { AppToast } from './AppToast';
 import { CommandPalette } from './CommandPalette';
 
@@ -34,7 +35,9 @@ interface AppGlobalModalsProps {
   filteredIncomes: Transaction[];
   currentMonthIncome: number;
   currentMonthExpense: number;
+  calculatedCashBalance: number;
   currentCashBalance: number;
+  cashBalanceAdjustment: number;
   dashboardBalanceWithCarryover: number;
   selectedMonth: number;
   selectedYear: number;
@@ -57,6 +60,10 @@ interface AppGlobalModalsProps {
   isBotOpen: boolean;
   onToggleBot: () => void;
   onCloseBot: () => void;
+  isBalanceModalOpen: boolean;
+  onOpenBalanceModal: () => void;
+  onCloseBalanceModal: () => void;
+  onSaveBalanceAdjustment: (newAdjustment: number, targetBalance: number) => void;
   onNavigatePublicPage: (page: PublicPageSlug | null) => void;
   isCommandPaletteOpen: boolean;
   onCloseCommandPalette: () => void;
@@ -81,7 +88,9 @@ export function AppGlobalModals({
   filteredIncomes,
   currentMonthIncome,
   currentMonthExpense,
+  calculatedCashBalance,
   currentCashBalance,
+  cashBalanceAdjustment,
   dashboardBalanceWithCarryover,
   selectedMonth,
   selectedYear,
@@ -104,6 +113,10 @@ export function AppGlobalModals({
   isBotOpen,
   onToggleBot,
   onCloseBot,
+  isBalanceModalOpen,
+  onOpenBalanceModal,
+  onCloseBalanceModal,
+  onSaveBalanceAdjustment,
   onNavigatePublicPage,
   isCommandPaletteOpen,
   onCloseCommandPalette,
@@ -195,6 +208,15 @@ export function AppGlobalModals({
         </ErrorBoundary>
       )}
 
+      <EditBalanceModal
+        isOpen={isBalanceModalOpen}
+        onClose={onCloseBalanceModal}
+        calculatedCashBalance={calculatedCashBalance}
+        currentCashBalance={currentCashBalance}
+        currentAdjustment={cashBalanceAdjustment}
+        onSaveAdjustment={onSaveBalanceAdjustment}
+      />
+
       <CommandPalette
         isOpen={isCommandPaletteOpen}
         onClose={onCloseCommandPalette}
@@ -208,6 +230,7 @@ export function AppGlobalModals({
         onOpenCalculator={onOpenCalculator}
         onOpenNotes={onOpenNotes}
         onOpenBot={onToggleBot}
+        onEditCashBalance={onOpenBalanceModal}
         onSelectTransaction={onSelectTransactionFromSearch}
       />
 

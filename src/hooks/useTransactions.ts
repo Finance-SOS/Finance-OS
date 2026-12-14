@@ -55,6 +55,7 @@ interface UseTransactionsOptions {
   viewMode: ViewMode;
   customStartDate: string;
   customEndDate: string;
+  cashBalanceAdjustment?: number;
 }
 
 const OFFLINE_SAVED_TOAST_MESSAGE = 'Salvo offline — será sincronizado quando a conexão voltar.';
@@ -137,6 +138,7 @@ export function useTransactions({
   viewMode,
   customStartDate,
   customEndDate,
+  cashBalanceAdjustment = 0,
 }: UseTransactionsOptions) {
   const onSessionExpiredRef = useRef(onSessionExpired);
   onSessionExpiredRef.current = onSessionExpired;
@@ -1235,7 +1237,11 @@ export function useTransactions({
 
   const currentMonthBalance = Number((currentMonthIncome - currentMonthExpense).toFixed(2));
 
-  // Saldo restante acumulado dos meses anteriores ao período selecionado (receitas anteriores - faturas anteriores)
+  const safeCashAdjustment = Number.isFinite(cashBalanceAdjustment)
+    ? Number(cashBalanceAdjustment.toFixed(2))
+    : 0;
+
+  // Saldo restante acumulado dos meses anteriores + ajuste manual de saldo inicial/reconciliação
   const previousMonthsCarryover = useMemo(() => {
     const { start } = getPeriodRange(
       selectedMonth,
@@ -1244,8 +1250,9 @@ export function useTransactions({
       customStartDate,
       customEndDate
     );
-    return calculatePreviousMonthsCarryover(incomes, expenses, start).carryover;
-  }, [incomes, expenses, selectedMonth, selectedYear, viewMode, customStartDate, customEndDate]);
+    const rawCarryover = calculatePreviousMonthsCarryover(incomes, expenses, start).carryover;
+    return Number((rawCarryover + safeCashAdjustment).toFixed(2));
+  }, [incomes, expenses, selectedMonth, selectedYear, viewMode, customStartDate, customEndDate, safeCashAdjustment]);
 
   // Receitas do período somadas ao saldo restante dos meses passados (usado no Dashboard)
   const dashboardIncomeWithCarryover = Number(
@@ -1255,11 +1262,14 @@ export function useTransactions({
     (dashboardIncomeWithCarryover - currentMonthExpense).toFixed(2)
   );
 
-  // Caixa atual real: todas as receitas vencidas/recebidas até hoje menos faturas já pagas
-  const currentCashBalance = useMemo(
+  // Caixa calculado exclusivamente pelos lançamentos (receitas vencidas/recebidas - faturas pagas)
+  const calculatedCashBalance = useMemo(
     () => calculateCurrentCashBalance(incomes, expenses),
     [incomes, expenses]
   );
+
+  // Caixa atual efetivo exibido no app (calculado + ajuste manual definido pelo usuário)
+  const currentCashBalance = Number((calculatedCashBalance + safeCashAdjustment).toFixed(2));
 
   const previousMonthsAverageExpense = useMemo(
     () => calculatePreviousMonthsAverageExpense(expenses, selectedMonth, selectedYear),
@@ -1293,6 +1303,7 @@ export function useTransactions({
     previousMonthsCarryover,
     dashboardIncomeWithCarryover,
     dashboardBalanceWithCarryover,
+    calculatedCashBalance,
     currentCashBalance,
     previousMonthsAverageExpense,
   };

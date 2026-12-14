@@ -131,6 +131,7 @@ export async function seedInitialUserData(userId: string, isNewUser = false) {
                 sessionTimeoutMinutes: 30,
                 sessionWarningSeconds: 60,
                 maxSessionHours: 168,
+                cashBalanceAdjustment: 0,
               },
             },
             { upsert: true }

@@ -7,6 +7,7 @@ export function useAppModals() {
   const [isNotesOpen, setIsNotesOpen] = useState(false);
   const [isCalculatorOpen, setIsCalculatorOpen] = useState(false);
   const [isBotOpen, setIsBotOpen] = useState(false);
+  const [isBalanceModalOpen, setIsBalanceModalOpen] = useState(false);
   const [notesCount, setNotesCount] = useState<number>(() => getStoredNotes().length);
 
   const handleOpenNewTransaction = useCallback((type: 'expense' | 'income' = 'expense') => {
@@ -47,8 +48,17 @@ export function useAppModals() {
     setIsBotOpen(false);
   }, []);
 
+  const handleOpenBalanceModal = useCallback(() => {
+    setIsBalanceModalOpen(true);
+  }, []);
+
+  const handleCloseBalanceModal = useCallback(() => {
+    setIsBalanceModalOpen(false);
+  }, []);
+
   const resetModals = useCallback((options?: { includeWidgets?: boolean }) => {
     setIsModalOpen(false);
+    setIsBalanceModalOpen(false);
     if (options?.includeWidgets) {
       setIsNotesOpen(false);
       setIsCalculatorOpen(false);
@@ -80,6 +90,7 @@ export function useAppModals() {
     isNotesOpen,
     isCalculatorOpen,
     isBotOpen,
+    isBalanceModalOpen,
     notesCount,
     handleOpenNewTransaction,
     handleOpenNewIncome,
@@ -90,6 +101,8 @@ export function useAppModals() {
     handleCloseCalculator,
     handleToggleBot,
     handleCloseBot,
+    handleOpenBalanceModal,
+    handleCloseBalanceModal,
     resetModals,
   };
 }

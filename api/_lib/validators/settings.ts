@@ -82,6 +82,10 @@ export function sanitizePreferencesPayload(raw: Record<string, unknown>): Record
   if (raw.maxSessionHours !== undefined && Number.isFinite(Number(raw.maxSessionHours))) {
     out.maxSessionHours = Math.max(0, Math.min(8760, Math.round(Number(raw.maxSessionHours))));
   }
+  if (raw.cashBalanceAdjustment !== undefined && Number.isFinite(Number(raw.cashBalanceAdjustment))) {
+    const clamped = Math.max(-999_999_999.99, Math.min(999_999_999.99, Number(raw.cashBalanceAdjustment)));
+    out.cashBalanceAdjustment = Number(clamped.toFixed(2));
+  }
 
   return out;
 }

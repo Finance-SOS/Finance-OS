@@ -1,4 +1,4 @@
-import { ArrowUpRight, Landmark, PlusIcon } from 'lucide-react';
+import { ArrowUpRight, Landmark, Pencil, PlusIcon } from 'lucide-react';
 import { formatCurrency } from '../../lib/utils';
 import type { AppTab, ViewMode } from './headerUtils';
 import { SyncStatusIndicator } from './SyncStatusIndicator';
@@ -10,6 +10,7 @@ interface HeaderHeroProps {
   isDatabaseConnected: boolean;
   formattedDate: string;
   currentCashBalance: number;
+  onEditCashBalance?: () => void;
   title: string;
   subtitle: string;
   viewMode: ViewMode;
@@ -34,6 +35,7 @@ export function HeaderHero({
   isDatabaseConnected,
   formattedDate,
   currentCashBalance,
+  onEditCashBalance,
   title,
   subtitle,
   viewMode,
@@ -64,9 +66,9 @@ export function HeaderHero({
 
             <button
               type="button"
-              onClick={() => setCurrentTab('overview')}
-              title="Caixa atual: receitas no vencimento até hoje menos faturas já pagas"
-              className="inline-flex 2xl:hidden items-center gap-1.5 px-3 py-1 rounded-full bg-white/16 hover:bg-white/24 border border-white/25 backdrop-blur-md text-[11px] transition-colors cursor-pointer"
+              onClick={() => (onEditCashBalance ? onEditCashBalance() : setCurrentTab('overview'))}
+              title="Clique para editar o saldo atual (Caixa)"
+              className="inline-flex 2xl:hidden items-center gap-1.5 px-3 py-1 rounded-full bg-white/16 hover:bg-white/26 border border-white/25 backdrop-blur-md text-[11px] transition-colors cursor-pointer group"
             >
               <Landmark
                 className={`w-3 h-3 shrink-0 ${
@@ -81,6 +83,9 @@ export function HeaderHero({
               >
                 {formatCurrency(currentCashBalance)}
               </span>
+              {onEditCashBalance && (
+                <Pencil className="w-2.5 h-2.5 text-white/60 group-hover:text-white transition-colors shrink-0" />
+              )}
             </button>
           </div>
 

@@ -13,7 +13,7 @@ export interface AccentPaletteSwatch {
 }
 
 export const ACCENT_PRESETS: AccentPreset[] = [
-  { id: 'indigo', label: 'Verde Floresta', desc: 'Editorial & Private Banking', color: '#1f5c42' },
+  { id: 'indigo', label: 'Ocean Teal', desc: 'Padrão Velora · Clean', color: '#156773' },
   { id: 'emerald', label: 'Esmeralda', desc: 'Orgânico & Finanças', color: '#059669' },
   { id: 'cyan', label: 'Azul Petróleo', desc: 'Clássico & Sóbrio', color: '#1f5c7a' },
   { id: 'rose', label: 'Bordô', desc: 'Elegante & Quente', color: '#b82d43' },
@@ -44,7 +44,7 @@ export const ACCENT_PALETTE_SWATCHES: AccentPaletteSwatch[] = [
 ];
 
 const NAMED_ACCENT_COLORS: Record<NamedAccentTheme, string> = {
-  indigo: '#1f5c42',
+  indigo: '#156773',
   emerald: '#059669',
   cyan: '#1f5c7a',
   rose: '#b82d43',
@@ -117,12 +117,22 @@ export const ACCENT_SCALE_KEYS = [
   '--accent-950',
 ] as const;
 
+export const HERO_SCALE_KEYS = [
+  '--hero-stop-1',
+  '--hero-stop-2',
+  '--hero-stop-3',
+  '--hero-stop-4',
+  '--hero-dark-1',
+  '--hero-dark-2',
+  '--hero-dark-3',
+] as const;
+
 /**
  * Gera uma escala completa de 11 tons (`50` a `950`) a partir de qualquer cor hex `#rrggbb`.
  * A cor escolhida é aplicada no tom principal `600` (botões e destaques primários).
  */
 export function buildAccentScale(hex: string): Record<(typeof ACCENT_SCALE_KEYS)[number], string> {
-  const safeHex = isCustomHexAccent(hex) ? hex.trim().toLowerCase() : '#4c6ef5';
+  const safeHex = isCustomHexAccent(hex) ? hex.trim().toLowerCase() : '#156773';
   return {
     '--accent-50': mixHex(safeHex, '#ffffff', 0.93),
     '--accent-100': mixHex(safeHex, '#ffffff', 0.85),
@@ -138,6 +148,22 @@ export function buildAccentScale(hex: string): Record<(typeof ACCENT_SCALE_KEYS)
   };
 }
 
+/**
+ * Gera os stops do cabeçalho atmosférico (claro e escuro) harmonizados com qualquer cor hex personalizada.
+ */
+export function buildHeroScale(hex: string): Record<(typeof HERO_SCALE_KEYS)[number], string> {
+  const safeHex = isCustomHexAccent(hex) ? hex.trim().toLowerCase() : '#156773';
+  return {
+    '--hero-stop-1': mixHex(safeHex, '#0a161b', 0.34),
+    '--hero-stop-2': mixHex(safeHex, '#14242b', 0.12),
+    '--hero-stop-3': mixHex(safeHex, '#d6e3e5', 0.42),
+    '--hero-stop-4': mixHex(safeHex, '#eef3f4', 0.76),
+    '--hero-dark-1': mixHex(safeHex, '#070f13', 0.72),
+    '--hero-dark-2': mixHex(safeHex, '#0b181f', 0.56),
+    '--hero-dark-3': mixHex(safeHex, '#0b1317', 0.78),
+  };
+}
+
 export function applyAccentThemeToRoot(accent: string): string {
   const normalized = normalizeAccentTheme(accent);
   const hex = getAccentHex(normalized);
@@ -147,10 +173,13 @@ export function applyAccentThemeToRoot(accent: string): string {
     if (isNamedAccentTheme(normalized)) {
       root.setAttribute('data-accent-theme', normalized);
       ACCENT_SCALE_KEYS.forEach((key) => root.style.removeProperty(key));
+      HERO_SCALE_KEYS.forEach((key) => root.style.removeProperty(key));
     } else {
       root.setAttribute('data-accent-theme', 'custom');
       const scale = buildAccentScale(normalized);
+      const hero = buildHeroScale(normalized);
       ACCENT_SCALE_KEYS.forEach((key) => root.style.setProperty(key, scale[key]));
+      HERO_SCALE_KEYS.forEach((key) => root.style.setProperty(key, hero[key]));
     }
 
     const metaThemeColor = document.querySelector('meta[name="theme-color"]');

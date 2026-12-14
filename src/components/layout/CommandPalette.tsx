@@ -12,6 +12,7 @@ import {
   Calculator,
   StickyNote,
   Bot,
+  Landmark,
   LayoutDashboard,
   ListOrdered,
   ShoppingBag,
@@ -43,6 +44,7 @@ export interface CommandPaletteProps {
   onOpenCalculator: () => void;
   onOpenNotes: () => void;
   onOpenBot?: () => void;
+  onEditCashBalance?: () => void;
   onSelectTransaction: (tx: Transaction) => void;
 }
 
@@ -141,6 +143,7 @@ export function CommandPalette({
   onOpenCalculator,
   onOpenNotes,
   onOpenBot,
+  onEditCashBalance,
   onSelectTransaction,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
@@ -225,6 +228,24 @@ export function CommandPalette({
           onClose();
         },
       },
+      ...(onEditCashBalance
+        ? [
+            {
+              kind: 'action' as const,
+              id: 'action-edit-balance',
+              section: 'actions' as const,
+              label: 'Editar Saldo Atual (Caixa)',
+              description: 'Ajustar manualmente o saldo em caixa para bater com sua conta',
+              icon: Landmark,
+              iconTint: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 dark:bg-emerald-500/20',
+              keywords: 'editar saldo atual caixa ajustar reconciliar valor conta banco dinheiro',
+              run: () => {
+                onEditCashBalance();
+                onClose();
+              },
+            },
+          ]
+        : []),
       ...(onOpenBot
         ? [
             {
@@ -281,6 +302,7 @@ export function CommandPalette({
       onOpenCalculator,
       onOpenNotes,
       onOpenBot,
+      onEditCashBalance,
       onClose,
     ]
   );

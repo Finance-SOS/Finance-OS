@@ -37,7 +37,7 @@
         var accent = prefs.accentTheme.trim().toLowerCase();
         var meta = document.querySelector('meta[name="theme-color"]');
         var colors = {
-          indigo: '#1f5c42',
+          indigo: '#156773',
           emerald: '#059669',
           cyan: '#1f5c7a',
           rose: '#b82d43',
@@ -60,8 +60,18 @@
           rootStyle.setProperty('--accent-800', mixHex(accent, '#000000', 0.28));
           rootStyle.setProperty('--accent-900', mixHex(accent, '#000000', 0.44));
           rootStyle.setProperty('--accent-950', mixHex(accent, '#000000', 0.62));
+          rootStyle.setProperty('--hero-stop-1', mixHex(accent, '#0a161b', 0.34));
+          rootStyle.setProperty('--hero-stop-2', mixHex(accent, '#14242b', 0.12));
+          rootStyle.setProperty('--hero-stop-3', mixHex(accent, '#d6e3e5', 0.42));
+          rootStyle.setProperty('--hero-stop-4', mixHex(accent, '#eef3f4', 0.76));
+          rootStyle.setProperty('--hero-dark-1', mixHex(accent, '#070f13', 0.72));
+          rootStyle.setProperty('--hero-dark-2', mixHex(accent, '#0b181f', 0.56));
+          rootStyle.setProperty('--hero-dark-3', mixHex(accent, '#0b1317', 0.78));
           if (meta) meta.setAttribute('content', accent);
         }
+      }
+      if (prefs && prefs.animatedBg === false) {
+        document.documentElement.setAttribute('data-reduced-motion', 'true');
       }
     }
   } catch (e) {}

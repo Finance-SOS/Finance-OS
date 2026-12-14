@@ -3,7 +3,9 @@ import {
   normalizeAccentTheme,
   getAccentHex,
   buildAccentScale,
+  buildHeroScale,
   ACCENT_SCALE_KEYS,
+  HERO_SCALE_KEYS,
 } from '../accentPalette';
 
 describe('accentPalette', () => {
@@ -15,8 +17,8 @@ describe('accentPalette', () => {
     expect(normalizeAccentTheme(null)).toBe('indigo');
   });
 
-  it('resolve hex corretamente e gera escala completa de 11 tons válidos', () => {
-    expect(getAccentHex('indigo')).toBe('#1f5c42');
+  it('resolve hex corretamente e gera escalas completas de acento e hero', () => {
+    expect(getAccentHex('indigo')).toBe('#156773');
     expect(getAccentHex('#9333ea')).toBe('#9333ea');
 
     const scale = buildAccentScale('#9333ea');
@@ -25,5 +27,11 @@ describe('accentPalette', () => {
       expect(scale[key]).toMatch(/^#[0-9a-f]{6}$/);
     }
     expect(scale['--accent-50']).not.toBe(scale['--accent-950']);
+
+    const hero = buildHeroScale('#9333ea');
+    for (const key of HERO_SCALE_KEYS) {
+      expect(hero[key]).toMatch(/^#[0-9a-f]{6}$/);
+    }
+    expect(hero['--hero-stop-1']).not.toBe(hero['--hero-stop-4']);
   });
 });

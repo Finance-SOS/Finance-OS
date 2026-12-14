@@ -6,6 +6,7 @@ import {
   Calculator,
   Wallet,
   Landmark,
+  Pencil,
   Search,
 } from 'lucide-react';
 import { AppPreferences } from '../lib/settings';
@@ -63,6 +64,7 @@ export interface HeaderProps {
   onToggleBot?: () => void;
   notesCount?: number;
   currentCashBalance?: number;
+  onEditCashBalance?: () => void;
   upcomingBills?: DueAlertItem[];
   upcomingIncomes?: DueAlertItem[];
   onNavigateToTransactions?: (filters?: { status?: string; category?: string; folder?: string }) => void;
@@ -100,6 +102,7 @@ export function Header({
   onToggleBot,
   notesCount,
   currentCashBalance = 0,
+  onEditCashBalance,
   upcomingBills = [],
   upcomingIncomes = [],
   onNavigateToTransactions,
@@ -188,9 +191,9 @@ export function Header({
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={() => setCurrentTab('overview')}
-              title="Caixa atual: receitas no vencimento até hoje menos faturas já pagas"
-              className="hidden 2xl:inline-flex items-center gap-2 pl-2 pr-3.5 h-9 rounded-full bg-white/14 hover:bg-white/22 border border-white/25 backdrop-blur-md transition-all cursor-pointer shrink-0"
+              onClick={() => (onEditCashBalance ? onEditCashBalance() : setCurrentTab('overview'))}
+              title="Clique para editar o saldo atual (Caixa)"
+              className="hidden 2xl:inline-flex items-center gap-2 pl-2 pr-3 h-9 rounded-full bg-white/14 hover:bg-white/24 border border-white/25 backdrop-blur-md transition-all cursor-pointer shrink-0 group"
             >
               <span
                 className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 border ${
@@ -211,6 +214,9 @@ export function Header({
               >
                 {formatCurrency(currentCashBalance)}
               </span>
+              {onEditCashBalance && (
+                <Pencil className="w-3 h-3 text-white/55 group-hover:text-white transition-colors shrink-0" />
+              )}
             </button>
 
             <button
@@ -317,6 +323,7 @@ export function Header({
         isDatabaseConnected={isDatabaseConnected}
         formattedDate={formatHeaderDate(now)}
         currentCashBalance={currentCashBalance}
+        onEditCashBalance={onEditCashBalance}
         title={activeMeta.title}
         subtitle={activeMeta.subtitle}
         viewMode={viewMode}

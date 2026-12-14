@@ -303,6 +303,16 @@ html.theme-transitioning *:not(.no-theme-transition) {
   transition-timing-function: ease-out !important;
 }
 
+/* Modo de movimento reduzido (preferência animatedBg = false) */
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
 body {
   font-family: var(--font-app-sans);
   background-color: var(--surface-canvas);

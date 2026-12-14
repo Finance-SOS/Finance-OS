@@ -38,4 +38,5 @@ export interface AppPreferences {
   sessionTimeoutMinutes: number;
   sessionWarningSeconds: number;
   maxSessionHours: number;
+  cashBalanceAdjustment: number;
 }

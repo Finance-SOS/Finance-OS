@@ -3,6 +3,7 @@ import { Header } from './components/Header';
 import type { Transaction } from './types';
 import { lazyWithRetry } from './lib/chunkRecovery';
 import { getDueAlerts } from './lib/dateUtils';
+import { formatCurrency } from './lib/utils';
 import { usePreferences } from './lib/settings';
 import { useSessionManager } from './lib/useSessionManager';
 import { useTransactions } from './hooks/useTransactions';
@@ -88,7 +89,26 @@ export default function App() {
     viewMode: period.viewMode,
     customStartDate: period.customStartDate,
     customEndDate: period.customEndDate,
+    cashBalanceAdjustment: preferences.cashBalanceAdjustment ?? 0,
   });
+
+  const handleSaveBalanceAdjustment = useCallback(
+    (newAdjustment: number, targetBalance: number) => {
+      const previousAdjustment = preferences.cashBalanceAdjustment ?? 0;
+      updatePreferences({ cashBalanceAdjustment: newAdjustment });
+      showToast(
+        newAdjustment === 0
+          ? `Saldo atual restaurado para ${formatCurrency(targetBalance)}.`
+          : `Saldo atual atualizado para ${formatCurrency(targetBalance)}.`,
+        'success',
+        {
+          label: 'Desfazer',
+          onClick: () => updatePreferences({ cashBalanceAdjustment: previousAdjustment }),
+        }
+      );
+    },
+    [preferences.cashBalanceAdjustment, updatePreferences, showToast]
+  );
 
   const dueAlerts = useMemo(
     () => getDueAlerts(tx.incomes, tx.expenses, preferences.reminderDays ?? 3),
@@ -135,7 +155,7 @@ export default function App() {
       }
 
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (modals.isModalOpen || isCommandPaletteOpen || showWarningModal) return;
+      if (modals.isModalOpen || modals.isBalanceModalOpen || isCommandPaletteOpen || showWarningModal) return;
 
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
@@ -154,7 +174,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [token, publicPage, modals.isModalOpen, modals.handleOpenNewTransaction, isCommandPaletteOpen, showWarningModal]);
+  }, [token, publicPage, modals.isModalOpen, modals.isBalanceModalOpen, modals.handleOpenNewTransaction, isCommandPaletteOpen, showWarningModal]);
 
   const handleTogglePrivacy = useCallback(() => {
     updatePreferences({ ...preferences, privacyMode: !preferences.privacyMode });
@@ -251,6 +271,7 @@ export default function App() {
         onToggleBot={modals.handleToggleBot}
         notesCount={modals.notesCount}
         currentCashBalance={tx.currentCashBalance}
+        onEditCashBalance={modals.handleOpenBalanceModal}
         upcomingBills={dueAlerts.upcomingBills}
         upcomingIncomes={dueAlerts.upcomingIncomes}
         onNavigateToTransactions={navigation.handleNavigateToTransactions}
@@ -315,7 +336,9 @@ export default function App() {
         filteredIncomes={tx.filteredIncomes}
         currentMonthIncome={tx.currentMonthIncome}
         currentMonthExpense={tx.currentMonthExpense}
+        calculatedCashBalance={tx.calculatedCashBalance}
         currentCashBalance={tx.currentCashBalance}
+        cashBalanceAdjustment={preferences.cashBalanceAdjustment ?? 0}
         dashboardBalanceWithCarryover={tx.dashboardBalanceWithCarryover}
         selectedMonth={period.selectedMonth}
         selectedYear={period.selectedYear}
@@ -338,6 +361,10 @@ export default function App() {
         isBotOpen={modals.isBotOpen}
         onToggleBot={modals.handleToggleBot}
         onCloseBot={modals.handleCloseBot}
+        isBalanceModalOpen={modals.isBalanceModalOpen}
+        onOpenBalanceModal={modals.handleOpenBalanceModal}
+        onCloseBalanceModal={modals.handleCloseBalanceModal}
+        onSaveBalanceAdjustment={handleSaveBalanceAdjustment}
         onNavigatePublicPage={handleNavigatePublicPage}
         isCommandPaletteOpen={isCommandPaletteOpen}
         onCloseCommandPalette={() => setIsCommandPaletteOpen(false)}

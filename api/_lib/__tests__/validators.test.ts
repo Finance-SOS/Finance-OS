@@ -134,6 +134,10 @@ describe('API validators', () => {
     });
     expect(sanitizePreferencesPayload({ accentTheme: '#7C3AED' })).toEqual({ accentTheme: '#7c3aed' });
     expect(sanitizePreferencesPayload({ accentTheme: 'red; background:url(x)' })).toEqual({});
+    expect(sanitizePreferencesPayload({ cashBalanceAdjustment: -350.456 })).toEqual({
+      cashBalanceAdjustment: -350.46,
+    });
+    expect(sanitizePreferencesPayload({ cashBalanceAdjustment: 'Infinity' })).toEqual({});
 
     const oversizedAvatar = 'a'.repeat(2 * 1024 * 1024 + 10);
     expect(sanitizeProfilePayload({ avatar: oversizedAvatar }).error).toBeDefined();

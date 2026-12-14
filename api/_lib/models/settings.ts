@@ -128,6 +128,7 @@ export interface UserPreferencesDoc {
   sessionTimeoutMinutes: number;
   sessionWarningSeconds: number;
   maxSessionHours: number;
+  cashBalanceAdjustment: number;
 }
 
 const preferenceSchema = new mongoose.Schema<UserPreferencesDoc>(
@@ -141,6 +142,7 @@ const preferenceSchema = new mongoose.Schema<UserPreferencesDoc>(
     sessionTimeoutMinutes: { type: Number, default: 30 },
     sessionWarningSeconds: { type: Number, default: 60 },
     maxSessionHours: { type: Number, default: 168 },
+    cashBalanceAdjustment: { type: Number, default: 0 },
   },
   { timestamps: true }
 );

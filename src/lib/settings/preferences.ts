@@ -21,6 +21,7 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
   sessionTimeoutMinutes: 30,
   sessionWarningSeconds: 60,
   maxSessionHours: 168,
+  cashBalanceAdjustment: 0,
 };
 
 let cachedPreferences: AppPreferences | null = null;
@@ -58,6 +59,10 @@ export function sanitizePreferences(raw: any): AppPreferences {
       typeof raw?.maxSessionHours === 'number' && !Number.isNaN(raw.maxSessionHours)
         ? raw.maxSessionHours
         : DEFAULT_PREFERENCES.maxSessionHours,
+    cashBalanceAdjustment:
+      typeof raw?.cashBalanceAdjustment === 'number' && Number.isFinite(raw.cashBalanceAdjustment)
+        ? Number(Math.max(-999_999_999.99, Math.min(999_999_999.99, raw.cashBalanceAdjustment)).toFixed(2))
+        : DEFAULT_PREFERENCES.cashBalanceAdjustment,
   };
 }
 
@@ -122,6 +127,12 @@ export function applyPreferences(prefs = getPreferences()) {
     triggerThemeTransition();
   }
   applyAccentThemeToRoot(accent);
+
+  if (prefs.animatedBg === false) {
+    document.documentElement.setAttribute('data-reduced-motion', 'true');
+  } else {
+    document.documentElement.removeAttribute('data-reduced-motion');
+  }
 }
 
 // Apply preferences immediately on module load in the browser

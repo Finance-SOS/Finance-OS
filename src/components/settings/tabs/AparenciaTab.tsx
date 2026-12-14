@@ -1,7 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { AppPreferences, triggerThemeTransition } from '../../../lib/settings';
-import { getCurrencySymbol } from '../../../lib/utils';
+import {
+  AppPreferences,
+  DEFAULT_PREFERENCES,
+  triggerThemeTransition,
+} from '../../../lib/settings';
+import { formatCurrency, getCurrencySymbol } from '../../../lib/utils';
 import {
   ACCENT_PRESETS,
   ACCENT_PALETTE_SWATCHES,
@@ -9,12 +13,65 @@ import {
   isCustomHexAccent,
   normalizeAccentTheme,
 } from '../../../lib/accentPalette';
-import { Palette, Sparkles, Globe, Eye, EyeOff, Bell, Check, Pipette, RotateCcw } from 'lucide-react';
+import {
+  getStoredThemeMode,
+  setAppThemeMode,
+  type ThemeMode,
+} from '../../../hooks/useAppTheme';
+import {
+  Palette,
+  Sparkles,
+  Globe,
+  Eye,
+  EyeOff,
+  Bell,
+  Check,
+  Pipette,
+  RotateCcw,
+  Sun,
+  Moon,
+  Monitor,
+  Wand2,
+  Wallet,
+} from 'lucide-react';
 
 interface AparenciaTabProps {
   preferences: AppPreferences;
   updatePreferences: (prefs: Partial<AppPreferences>) => void;
 }
+
+const CURRENCY_OPTIONS: Array<{
+  id: AppPreferences['currency'];
+  label: string;
+  symbol: string;
+  example: string;
+}> = [
+  { id: 'BRL', label: 'Real Brasileiro', symbol: 'R$', example: 'R$ 1.500,00' },
+  { id: 'USD', label: 'Dólar Americano', symbol: '$', example: '$1,500.00' },
+  { id: 'EUR', label: 'Euro Europeu', symbol: '€', example: '1.500,00 €' },
+  { id: 'GBP', label: 'Libra Esterlina', symbol: '£', example: '£1,500.00' },
+];
+
+const REMINDER_OPTIONS: Array<{ days: number; label: string }> = [
+  { days: 0, label: 'Off' },
+  { days: 1, label: '1d' },
+  { days: 3, label: '3d' },
+  { days: 5, label: '5d' },
+  { days: 7, label: '7d' },
+  { days: 10, label: '10d' },
+  { days: 15, label: '15d' },
+];
+
+const THEME_MODES: Array<{
+  id: ThemeMode;
+  label: string;
+  desc: string;
+  icon: typeof Sun;
+}> = [
+  { id: 'light', label: 'Claro', desc: 'Superfície Ice-Mist', icon: Sun },
+  { id: 'dark', label: 'Escuro', desc: 'Deep Ocean Slate', icon: Moon },
+  { id: 'system', label: 'Sistema', desc: 'Segue o dispositivo', icon: Monitor },
+];
 
 export const AparenciaTab: React.FC<AparenciaTabProps> = ({
   preferences,
@@ -23,14 +80,29 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
   const activeAccent = normalizeAccentTheme(preferences.accentTheme);
   const activeHex = getAccentHex(activeAccent);
   const [hexDraft, setHexDraft] = useState(activeHex.toUpperCase());
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => getStoredThemeMode());
 
   useEffect(() => {
     setHexDraft(activeHex.toUpperCase());
   }, [activeHex]);
 
+  useEffect(() => {
+    const syncThemeMode = (e: Event) => {
+      const custom = e as CustomEvent<ThemeMode | undefined>;
+      setThemeMode(custom.detail || getStoredThemeMode());
+    };
+    window.addEventListener('app-theme-mode-change', syncThemeMode);
+    return () => window.removeEventListener('app-theme-mode-change', syncThemeMode);
+  }, []);
+
   const applyAccent = (nextAccent: string) => {
     triggerThemeTransition();
     updatePreferences({ accentTheme: nextAccent });
+  };
+
+  const handleSelectThemeMode = (mode: ThemeMode) => {
+    setThemeMode(mode);
+    setAppThemeMode(mode);
   };
 
   const handleHexInputChange = (raw: string) => {
@@ -41,42 +113,224 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
     }
   };
 
+  const hasCustomVisualSettings =
+    activeAccent !== DEFAULT_PREFERENCES.accentTheme ||
+    preferences.currency !== DEFAULT_PREFERENCES.currency ||
+    preferences.privacyMode !== DEFAULT_PREFERENCES.privacyMode ||
+    preferences.animatedBg !== DEFAULT_PREFERENCES.animatedBg ||
+    preferences.reminderDays !== DEFAULT_PREFERENCES.reminderDays;
+
+  const handleResetVisualDefaults = () => {
+    triggerThemeTransition();
+    updatePreferences({
+      accentTheme: DEFAULT_PREFERENCES.accentTheme,
+      currency: DEFAULT_PREFERENCES.currency,
+      privacyMode: DEFAULT_PREFERENCES.privacyMode,
+      animatedBg: DEFAULT_PREFERENCES.animatedBg,
+      reminderDays: DEFAULT_PREFERENCES.reminderDays,
+    });
+  };
+
+  const activePresetMeta = ACCENT_PRESETS.find((p) => p.id === activeAccent);
+  const previewBalance = formatCurrency(4850.9, preferences.currency);
+  const previewExpense = formatCurrency(1420.5, preferences.currency);
+
   return (
     <div className="space-y-6 animate-in fade-in">
-      
       {/* Header da Seção */}
-      <div className="flex items-center justify-between pb-2 border-b border-zinc-200/60 dark:border-[#242730]">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-zinc-200/70 dark:border-[#242730]">
         <div>
           <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-            <Palette className="w-5 h-5 text-indigo-500" />
+            <Palette className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
             Aparência & Preferências Visuais
           </h2>
-          <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400">
-            Ajuste o esquema de cores de destaque, moeda padrão e visibilidade de valores.
+          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mt-0.5">
+            Personalize tema, cor de destaque, moeda, privacidade, animações e alertas do aplicativo.
           </p>
+        </div>
+
+        {hasCustomVisualSettings && (
+          <button
+            type="button"
+            onClick={handleResetVisualDefaults}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1c2028] hover:bg-zinc-200/80 dark:hover:bg-[#262a35] text-zinc-700 dark:text-zinc-200 text-xs font-semibold transition-colors cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Restaurar padrões</span>
+          </button>
+        )}
+      </div>
+
+      {/* Live Mini-Preview Bento */}
+      <div className="rounded-2xl overflow-hidden border border-zinc-200/90 dark:border-[#242730] shadow-sm bg-(--surface-canvas)">
+        <div className="velora-hero-backdrop p-4 sm:p-5 text-white">
+          <div className="flex items-center justify-between gap-2 mb-3.5">
+            <div className="flex items-center gap-2">
+              <span className="w-7 h-7 rounded-full bg-white text-[#144350] flex items-center justify-center shadow-xs">
+                <Wallet className="w-3.5 h-3.5 stroke-[2.2]" />
+              </span>
+              <div className="leading-tight">
+                <span className="block text-xs font-semibold">Prévia em tempo real</span>
+                <span className="block text-[10px] text-white/75">
+                  {activePresetMeta ? activePresetMeta.label : `Personalizado (${activeHex.toUpperCase()})`} ·{' '}
+                  {themeMode === 'system' ? 'Tema Automático' : themeMode === 'dark' ? 'Modo Escuro' : 'Modo Claro'}
+                </span>
+              </div>
+            </div>
+
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 border border-white/25 backdrop-blur-md text-[10.5px] font-semibold">
+              <span className="w-2 h-2 rounded-full bg-emerald-300" />
+              {preferences.currency}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="rounded-xl p-3 bg-white/14 border border-white/20 backdrop-blur-md">
+              <span className="text-[10px] uppercase tracking-wider text-white/75 font-semibold block">
+                Saldo Livre
+              </span>
+              <span className="text-base font-bold font-mono-numbers mt-0.5 block">
+                {previewBalance}
+              </span>
+            </div>
+            <div className="rounded-xl p-3 bg-white/14 border border-white/20 backdrop-blur-md">
+              <span className="text-[10px] uppercase tracking-wider text-white/75 font-semibold block">
+                Faturas do Mês
+              </span>
+              <span className="text-base font-bold font-mono-numbers mt-0.5 block">
+                {previewExpense}
+              </span>
+            </div>
+            <div className="rounded-xl p-3 bg-white dark:bg-[#13151a] border border-zinc-200/80 dark:border-[#242730] flex items-center justify-between gap-2 text-zinc-900 dark:text-zinc-100">
+              <div className="min-w-0">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 block">
+                  Destaque
+                </span>
+                <span className="inline-flex items-center px-2 py-0.5 mt-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-[10.5px] font-semibold">
+                  {preferences.reminderDays > 0 ? `Aviso ${preferences.reminderDays}d` : 'Sem aviso'}
+                </span>
+              </div>
+              <span className="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-[11px] font-semibold shadow-xs shrink-0">
+                Ação
+              </span>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Card 1: Tema de Cor de Acento */}
-      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-6 shadow-sm space-y-5">
+      {/* Card 1: Modo de Tema (Claro / Escuro / Sistema) */}
+      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div className="flex items-center gap-3 pb-3 border-b border-zinc-200/50 dark:border-white/10">
+          <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-600 dark:text-indigo-400">
+            <Sun className="w-5 h-5 stroke-[2.2]" />
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+              Modo de Exibição
+            </h3>
+            <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+              Escolha entre tema claro, escuro ou acompanhar automaticamente o sistema operacional
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {THEME_MODES.map((m) => {
+            const Icon = m.icon;
+            const isSelected = themeMode === m.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => handleSelectThemeMode(m.id)}
+                aria-pressed={isSelected}
+                className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col gap-3 ${
+                  isSelected
+                    ? 'bg-indigo-50/70 dark:bg-indigo-950/35 border-indigo-500 ring-2 ring-indigo-500/20 shadow-sm'
+                    : 'bg-zinc-50/80 dark:bg-[#181b21] border-zinc-200 dark:border-[#242730] hover:border-zinc-300 dark:hover:border-zinc-700'
+                }`}
+              >
+                {/* Mini window wireframe */}
+                <div
+                  className={`h-12 rounded-xl border overflow-hidden flex flex-col ${
+                    m.id === 'light'
+                      ? 'bg-[#eef3f4] border-zinc-200'
+                      : m.id === 'dark'
+                        ? 'bg-[#0b1317] border-zinc-700'
+                        : 'bg-linear-to-r from-[#eef3f4] via-[#eef3f4] to-[#0b1317] border-zinc-300 dark:border-zinc-700'
+                  }`}
+                >
+                  <div
+                    className="h-4 w-full opacity-90"
+                    style={{ backgroundColor: activeHex }}
+                  />
+                  <div className="flex-1 p-1.5 flex items-center gap-1.5">
+                    <span
+                      className={`h-3 flex-1 rounded-sm ${
+                        m.id === 'dark' ? 'bg-[#16252c]' : 'bg-white/90'
+                      }`}
+                    />
+                    <span
+                      className={`h-3 w-8 rounded-sm ${
+                        m.id === 'dark' ? 'bg-[#1f3038]' : 'bg-white/80'
+                      }`}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${
+                        isSelected
+                          ? 'text-indigo-600 dark:text-indigo-400'
+                          : 'text-zinc-500 dark:text-zinc-400'
+                      }`}
+                    />
+                    <div className="min-w-0">
+                      <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 block leading-tight">
+                        {m.label}
+                      </span>
+                      <span className="text-[10.5px] text-zinc-500 dark:text-zinc-400 block truncate">
+                        {m.desc}
+                      </span>
+                    </div>
+                  </div>
+                  {isSelected && (
+                    <span className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                      <Check className="w-3 h-3 stroke-3" />
+                    </span>
+                  )}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Card 2: Tema de Cor de Acento */}
+      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-zinc-200/50 dark:border-white/10">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
-              <Sparkles className="w-5 h-5 stroke-[2.5]" />
+            <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-600 dark:text-indigo-400">
+              <Sparkles className="w-5 h-5 stroke-[2.2]" />
             </div>
             <div>
               <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                Cor de Acento do Sistema
+                Cor de Acento & Cabeçalho Atmosférico
               </h3>
-              <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
-                Define a tonalidade principal aplicada em botões, destaques e iluminações
+              <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                Aplica a paleta em botões, destaques e no degradê superior em tempo real
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#2a2d37] text-[11px] font-mono font-semibold text-zinc-700 dark:text-zinc-200">
-              <span className="w-2.5 h-2.5 rounded-full ring-1 ring-black/10 dark:ring-white/20" style={{ backgroundColor: activeHex }} />
+              <span
+                className="w-2.5 h-2.5 rounded-full ring-1 ring-black/10 dark:ring-white/20"
+                style={{ backgroundColor: activeHex }}
+              />
               {activeHex.toUpperCase()}
             </span>
             {activeAccent !== 'indigo' && (
@@ -84,7 +338,7 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
                 type="button"
                 onClick={() => applyAccent('indigo')}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-[#1c2028] hover:bg-zinc-200/80 dark:hover:bg-[#262a35] text-zinc-600 dark:text-zinc-300 text-[11px] font-semibold transition-colors cursor-pointer"
-                title="Restaurar Índigo Real padrão"
+                title="Restaurar Ocean Teal padrão"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>Padrão</span>
@@ -93,9 +347,9 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
           </div>
         </div>
 
-        {/* 5 Temas Destaque */}
+        {/* 5 Presets Curados */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-          {ACCENT_PRESETS.map(t => {
+          {ACCENT_PRESETS.map((t) => {
             const isSelected = activeAccent === t.id;
             return (
               <button
@@ -117,7 +371,7 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
                     style={{ background: `radial-gradient(circle at 50% 0%, ${t.color}, transparent 75%)` }}
                   />
                 )}
-                <div 
+                <div
                   className="relative z-10 w-8 h-8 rounded-full border-2 border-white/80 shadow-md flex items-center justify-center transition-transform duration-300 group-hover:scale-110"
                   style={{ backgroundColor: t.color }}
                 >
@@ -125,7 +379,7 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
                 </div>
                 <div className="relative z-10">
                   <span className="text-xs font-semibold block text-zinc-900 dark:text-zinc-100">{t.label}</span>
-                  <span className="text-[10px] font-bold text-zinc-500 dark:text-zinc-400 block mt-0.5">{t.desc}</span>
+                  <span className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400 block mt-0.5">{t.desc}</span>
                 </div>
               </button>
             );
@@ -137,14 +391,13 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
               <Palette className="w-3.5 h-3.5 text-indigo-500" />
-              Paleta de Cores
+              Paleta Expandida
             </span>
             <span className="text-[11px] text-zinc-400 dark:text-zinc-500 font-medium">
-              Escolha um tom ou personalize livremente
+              20 tons curados ou cor HEX livre
             </span>
           </div>
 
-          {/* Grade de 20 Swatches Curados */}
           <div className="grid grid-cols-5 sm:grid-cols-10 gap-2">
             {ACCENT_PALETTE_SWATCHES.map((swatch) => {
               const isSelected = activeHex.toLowerCase() === swatch.hex.toLowerCase();
@@ -172,7 +425,6 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
             })}
           </div>
 
-          {/* Seletor Livre (Color Picker + Input Hex + Preview ao Vivo) */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#242730]">
             <div className="flex items-center gap-3 flex-wrap">
               <label className="relative flex items-center gap-2.5 cursor-pointer group">
@@ -193,14 +445,17 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
                   <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 block leading-tight">
                     Cor personalizada
                   </span>
-                  <span className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
+                  <span className="text-[10.5px] font-medium text-zinc-500 dark:text-zinc-400">
                     Clique para abrir o seletor
                   </span>
                 </div>
               </label>
 
               <div className="flex items-center gap-1.5">
-                <label htmlFor="accent-hex-input" className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                <label
+                  htmlFor="accent-hex-input"
+                  className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400"
+                >
                   HEX
                 </label>
                 <input
@@ -211,13 +466,12 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
                   onBlur={() => setHexDraft(activeHex.toUpperCase())}
                   maxLength={7}
                   spellCheck={false}
-                  placeholder="#4C6EF5"
+                  placeholder="#156773"
                   className="w-24 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#2f333e] text-xs font-mono font-semibold text-zinc-800 dark:text-zinc-100 uppercase focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
                 />
               </div>
             </div>
 
-            {/* Mini Pré-visualização ao Vivo */}
             <div className="flex items-center gap-2 justify-end shrink-0">
               <span className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/80 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold">
                 Destaque
@@ -230,49 +484,51 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
         </div>
       </div>
 
-      {/* Card 2: Moeda Principal */}
-      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-6 shadow-sm space-y-4">
+      {/* Card 3: Moeda Principal */}
+      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
         <div className="flex items-center gap-3 pb-3 border-b border-zinc-200/50 dark:border-white/10">
-          <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
-            <Globe className="w-5 h-5 stroke-[2.5]" />
+          <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-600 dark:text-indigo-400">
+            <Globe className="w-5 h-5 stroke-[2.2]" />
           </div>
           <div>
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
               Moeda Principal do Sistema
             </h3>
-            <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
-              Formatação monetária exibida nos cards, faturas e relatórios
+            <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+              Formatação monetária aplicada no Caixa, Dashboard, faturas, assistente e relatórios
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {[
-            { id: 'BRL', label: 'Real Brasileiro', symbol: 'R$', example: 'R$ 1.500,00' },
-            { id: 'USD', label: 'Dólar Americano', symbol: '$', example: '$ 1,500.00' },
-            { id: 'EUR', label: 'Euro Europeu', symbol: '€', example: '€ 1.500,00' },
-            { id: 'GBP', label: 'Libra Esterlina', symbol: '£', example: '£ 1,500.00' },
-          ].map(c => {
+          {CURRENCY_OPTIONS.map((c) => {
             const isSelected = preferences.currency === c.id;
             return (
               <button
                 key={c.id}
                 type="button"
-                onClick={() => {
-                  updatePreferences({ currency: c.id as AppPreferences['currency'] });
-                }}
+                onClick={() => updatePreferences({ currency: c.id })}
+                aria-pressed={isSelected}
                 className={`p-4 text-center rounded-2xl transition-all cursor-pointer border ${
                   isSelected
-                    ? 'bg-indigo-600 text-white shadow-md ring-2 ring-indigo-500/20'
-                    : 'bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-[#2f333e] text-zinc-700 dark:text-zinc-300 hover:bg-white dark:hover:bg-[#262a35]'
+                    ? 'bg-indigo-600 border-indigo-600 text-white shadow-md ring-2 ring-indigo-500/20'
+                    : 'bg-zinc-50 dark:bg-zinc-800/80 border-zinc-200 dark:border-[#2f333e] text-zinc-700 dark:text-zinc-300 hover:bg-white dark:hover:bg-[#262a35]'
                 }`}
               >
-                <span className={`text-base font-semibold block font-mono-numbers ${isSelected ? 'text-white' : 'text-indigo-600 dark:text-indigo-400'}`}>
+                <span
+                  className={`text-base font-bold block font-mono-numbers ${
+                    isSelected ? 'text-white' : 'text-indigo-600 dark:text-indigo-400'
+                  }`}
+                >
                   {c.symbol}
                 </span>
                 <span className="text-xs font-semibold block mt-1">{c.label}</span>
-                <span className={`text-[10px] font-bold block mt-0.5 ${isSelected ? 'text-indigo-100' : 'text-zinc-400'}`}>
-                  Ex: {c.example}
+                <span
+                  className={`text-[10.5px] font-medium block mt-0.5 font-mono-numbers ${
+                    isSelected ? 'text-white/80' : 'text-zinc-400'
+                  }`}
+                >
+                  {c.example}
                 </span>
               </button>
             );
@@ -280,92 +536,149 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
         </div>
       </div>
 
-      {/* Card 3: Modo Privacidade & Alerta de Vencimento (2 Colunas) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        
+      {/* Card 4: Privacidade & Animações (2 Colunas) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* Modo Privacidade */}
-        <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-6 shadow-sm flex flex-col justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex items-center gap-3 pb-2 border-b border-zinc-200/50 dark:border-white/10">
+        <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-4">
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-3 pb-2.5 border-b border-zinc-200/50 dark:border-white/10">
               <div className="p-2 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
-                {preferences.privacyMode ? <EyeOff className="w-5 h-5 text-rose-500" /> : <Eye className="w-5 h-5 text-indigo-500" />}
+                {preferences.privacyMode ? (
+                  <EyeOff className="w-5 h-5 text-rose-500" />
+                ) : (
+                  <Eye className="w-5 h-5 text-indigo-500" />
+                )}
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                   Modo Privacidade
                 </h3>
-                <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
-                  Oculta valores na tela
+                <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                  Oculta todos os valores monetários na tela
                 </p>
               </div>
             </div>
-            <p className="text-xs text-zinc-600 dark:text-zinc-400 font-medium">
-              Substitui todos os saldos e lançamentos por <code className="text-indigo-600 dark:text-indigo-400 font-mono font-bold bg-indigo-500/10 px-1 py-0.5 rounded">{getCurrencySymbol(preferences.currency)} •••••</code>, ideal para usar em locais públicos.
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+              Substitui saldos, gráficos e lançamentos por{' '}
+              <code className="text-indigo-600 dark:text-indigo-400 font-mono font-bold bg-indigo-500/10 px-1.5 py-0.5 rounded">
+                {getCurrencySymbol(preferences.currency)} •••••
+              </code>
+              , ideal ao usar o app em público ou compartilhar tela.
             </p>
           </div>
 
-          <div className="pt-2 flex items-center justify-between">
+          <div className="pt-2 flex items-center justify-between gap-3">
             <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-              {preferences.privacyMode ? 'Modo Privacidade Ativado' : 'Modo Privacidade Desativado'}
+              {preferences.privacyMode ? 'Privacidade ativada' : 'Valores visíveis'}
             </span>
             <button
               type="button"
               role="switch"
               aria-checked={preferences.privacyMode}
               aria-label="Alternar Modo Privacidade"
-              onClick={() => {
-                updatePreferences({ privacyMode: !preferences.privacyMode });
-              }}
-              className={`w-14 h-7 rounded-full transition-all relative p-1 cursor-pointer shrink-0 ${
+              onClick={() => updatePreferences({ privacyMode: !preferences.privacyMode })}
+              className={`w-13 h-7 rounded-full transition-all relative p-1 cursor-pointer shrink-0 ${
                 preferences.privacyMode ? 'bg-indigo-600' : 'bg-zinc-300 dark:bg-zinc-700'
               }`}
             >
-              <div className={`w-5 h-5 rounded-full bg-white shadow-md transition-all ${preferences.privacyMode ? 'translate-x-7' : 'translate-x-0'}`} />
+              <div
+                className={`w-5 h-5 rounded-full bg-white shadow-md transition-transform ${
+                  preferences.privacyMode ? 'translate-x-6' : 'translate-x-0'
+                }`}
+              />
             </button>
           </div>
         </div>
 
-        {/* Alerta de Vencimento */}
-        <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-6 shadow-sm flex flex-col justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex items-center gap-3 pb-2 border-b border-zinc-200/50 dark:border-white/10">
-              <div className="p-2 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
-                <Bell className="w-5 h-5 stroke-[2.5]" />
+        {/* Animações e Transições Suaves */}
+        <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-4">
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-3 pb-2.5 border-b border-zinc-200/50 dark:border-white/10">
+              <div className="p-2 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
+                <Wand2 className="w-5 h-5" />
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                  Alerta de Vencimento
+                  Animações & Transições
                 </h3>
-                <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
-                  Aviso prévio para faturas pendentes
+                <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                  Movimento reduzido para conforto visual ou economia de bateria
                 </p>
               </div>
             </div>
-            <p className="text-xs text-zinc-600 dark:text-zinc-400 font-medium">
-              Quantidade de dias de antecedência para destacar faturas prestes a vencer em amarelo na lista.
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+              Desative para tornar trocas de aba, modais e gráficos instantâneos sem animações decorativas.
             </p>
           </div>
 
-          <div className="grid grid-cols-4 gap-1.5 bg-zinc-100 dark:bg-[#181b21] p-1.5 rounded-2xl border border-zinc-200 dark:border-[#242730]">
-            {[3, 5, 7, 10].map(days => (
+          <div className="pt-2 flex items-center justify-between gap-3">
+            <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+              {preferences.animatedBg ? 'Animações suaves ativadas' : 'Movimento reduzido ativado'}
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={preferences.animatedBg}
+              aria-label="Alternar animações e transições suaves"
+              onClick={() => updatePreferences({ animatedBg: !preferences.animatedBg })}
+              className={`w-13 h-7 rounded-full transition-all relative p-1 cursor-pointer shrink-0 ${
+                preferences.animatedBg ? 'bg-indigo-600' : 'bg-zinc-300 dark:bg-zinc-700'
+              }`}
+            >
+              <div
+                className={`w-5 h-5 rounded-full bg-white shadow-md transition-transform ${
+                  preferences.animatedBg ? 'translate-x-6' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Card 5: Alertas de Vencimento & Recebimento */}
+      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-zinc-200/50 dark:border-white/10">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-2xl bg-amber-500/15 border border-amber-500/25 text-amber-600 dark:text-amber-400">
+              <Bell className="w-5 h-5 stroke-[2.2]" />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                Antecedência dos Alertas de Vencimento
+              </h3>
+              <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                Controla o sininho de notificações, os alertas do Dashboard e o destaque de faturas e receitas próximas
+              </p>
+            </div>
+          </div>
+
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-amber-500/12 text-amber-700 dark:text-amber-300 text-[11px] font-semibold">
+            {preferences.reminderDays === 0
+              ? 'Alertas antecipados desativados'
+              : `Avisar com ${preferences.reminderDays} ${preferences.reminderDays === 1 ? 'dia' : 'dias'}`}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5 bg-zinc-100 dark:bg-[#181b21] p-1.5 rounded-2xl border border-zinc-200 dark:border-[#242730]">
+          {REMINDER_OPTIONS.map((opt) => {
+            const isSelected = preferences.reminderDays === opt.days;
+            return (
               <button
-                key={days}
+                key={opt.days}
                 type="button"
-                onClick={() => {
-                  updatePreferences({ reminderDays: days });
-                }}
+                onClick={() => updatePreferences({ reminderDays: opt.days })}
+                aria-pressed={isSelected}
                 className={`py-2 px-2 text-xs font-semibold rounded-xl transition-all cursor-pointer whitespace-nowrap text-center ${
-                  preferences.reminderDays === days
+                  isSelected
                     ? 'bg-indigo-600 text-white shadow-xs'
                     : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
                 }`}
               >
-                {days} dias
+                {opt.label}
               </button>
-            ))}
-          </div>
+            );
+          })}
         </div>
-
       </div>
     </div>
   );
