@@ -38,7 +38,8 @@ app.use(compression({ threshold: 1024 }));
 
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 const isDev = process.env.NODE_ENV !== 'production';
-const adsenseEnabled = /^ca-pub-\d{10,20}$/.test((process.env.VITE_ADSENSE_CLIENT || '').trim());
+const adsenseDisabled = String(process.env.DISABLE_ADSENSE || '').trim().toLowerCase() === 'true';
+const adsenseEnabled = !adsenseDisabled;
 const clarityEnabled = /^[a-zA-Z0-9_-]{6,32}$/.test(
   (process.env.VITE_CLARITY_PROJECT_ID || process.env.CLARITY_PROJECT_ID || '').trim()
 );

@@ -48,13 +48,24 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       {
-        name: 'inject-adsense-meta',
+        name: 'manage-adsense-head',
         transformIndexHtml(html) {
+          const isAndroidBuild = String(env.ANDROID_BUILD || process.env.ANDROID_BUILD || '').trim().toLowerCase() === 'true';
+          if (isAndroidBuild) {
+            // Política do Google: remove script e meta do AdSense no bundle embarcado do APK Android
+            return html
+              .replace(/\s*<meta\s+name="google-adsense-account"[^>]*>\s*/gi, '\n')
+              .replace(/\s*<script[^>]*pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js[^>]*><\/script>\s*/gi, '\n');
+          }
           if (!hasValidAdsenseClient) return html;
-          return html.replace(
-            '</head>',
-            `    <meta name="google-adsense-account" content="${adsenseClient}" />\n  </head>`
-          );
+          let out = html;
+          if (!/name="google-adsense-account"/i.test(out)) {
+            out = out.replace(
+              '</head>',
+              `    <meta name="google-adsense-account" content="${adsenseClient}" />\n  </head>`
+            );
+          }
+          return out;
         },
       },
       {

@@ -54,7 +54,12 @@ export function ensureAdSenseScript(): boolean {
   if (typeof document === 'undefined' || !ADSENSE_CLIENT) return false;
   if (isNativePlatform()) return false;
   if (!hasAdsConsent()) return false;
-  if (scriptRequested || document.querySelector('script[data-adsense-script="true"]')) {
+  if (
+    scriptRequested ||
+    document.querySelector('script[data-adsense-script="true"]') ||
+    document.querySelector('script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]')
+  ) {
+    scriptRequested = true;
     return true;
   }
 

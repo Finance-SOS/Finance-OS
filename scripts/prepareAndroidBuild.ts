@@ -39,6 +39,7 @@ function ensureDistExists(apiBaseUrl: string): void {
       cwd: ROOT_DIR,
       env: {
         ...process.env,
+        ANDROID_BUILD: 'true',
         VITE_API_BASE_URL: process.env.VITE_API_BASE_URL || apiBaseUrl,
       },
     });
