@@ -8,6 +8,7 @@ import {
   CreditCard,
   Folder,
   Calendar,
+  CalendarClock,
   BadgeCheck,
   AlertTriangle,
 } from 'lucide-react';
@@ -17,6 +18,9 @@ import {
   setDayInDateString,
   getDayFromDateString,
   InstallmentPayoffSummary,
+  parsePostponedRecurrence,
+  formatMonthShortYear,
+  shiftDateByMonths,
 } from '../../lib/dateUtils';
 import {
   CustomCategory,
@@ -271,6 +275,7 @@ interface TransactionMobileCardProps {
   onCancelEdit: () => void;
   onSaveEdit: (payload: Transaction) => void;
   onUpdate: (tx: Transaction) => void;
+  onPostpone?: (tx: Transaction) => void;
   onDuplicate: (tx: Transaction) => void;
   onRequestDelete: (tx: Transaction) => void;
   onRequestPayoff: (tx: Transaction) => void;
@@ -294,6 +299,7 @@ export function TransactionMobileCard({
   onCancelEdit,
   onSaveEdit,
   onUpdate,
+  onPostpone,
   onDuplicate,
   onRequestDelete,
   onRequestPayoff,
@@ -303,6 +309,8 @@ export function TransactionMobileCard({
     tx,
     isEditing || isQuickDueDayOpen,
   );
+  const postponedInfo = parsePostponedRecurrence(tx.recurrence);
+  const nextMonthLabel = formatMonthShortYear(shiftDateByMonths(tx.date, 1));
 
   const overdueDays = (() => {
     if (tx.isPaid || tx.type === 'income' || !tx.date) return 0;
@@ -427,9 +435,15 @@ export function TransactionMobileCard({
             </div>
           </div>
 
-          {/* Optional Tags Row (Account, Folder, Attachment) */}
-          {(tx.account || tx.group || tx.attachment) && (
+          {/* Optional Tags Row (Account, Folder, Postponed, Attachment) */}
+          {(tx.account || tx.group || tx.attachment || postponedInfo) && (
             <div className="flex flex-wrap items-center gap-1.5 mt-2 pl-7">
+              {postponedInfo && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/12 text-sky-700 dark:text-sky-300 border border-sky-500/25 text-[10px] font-semibold">
+                  <CalendarClock className="w-2.5 h-2.5" />
+                  <span>De {formatMonthShortYear(postponedInfo.originMonth)}</span>
+                </span>
+              )}
               {tx.account && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800/80 text-[10px] font-semibold text-zinc-600 dark:text-zinc-300">
                   <CreditCard className="w-2.5 h-2.5 text-zinc-400" />
@@ -487,6 +501,17 @@ export function TransactionMobileCard({
                   </>
                 )}
               </button>
+              {!tx.isPaid && onPostpone && (
+                <button
+                  type="button"
+                  onClick={() => onPostpone(tx)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-sky-500/30 bg-sky-500/12 text-sky-700 dark:text-sky-300 active:scale-95 transition-all cursor-pointer"
+                  title={`Adiar para ${nextMonthLabel}`}
+                >
+                  <CalendarClock className="w-3.5 h-3.5" />
+                  <span>Adiar</span>
+                </button>
+              )}
               {rowPayoff && (
                 <button
                   type="button"

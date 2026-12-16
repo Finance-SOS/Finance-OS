@@ -43,6 +43,7 @@ interface DashboardProps {
   onNavigateToTransactions?: (filters?: { status?: string; category?: string; folder?: string }) => void;
   onNavigateToIncomes?: () => void;
   onUpdateTransaction?: (tx: Transaction) => void;
+  onPostponeTransaction?: (tx: Transaction) => Promise<boolean> | void;
   onOpenNewTransaction?: (type?: 'expense' | 'income') => void;
   onNavigateToPlanning?: () => void;
   onRenameFolder?: (oldName: string, newName: string) => void;
@@ -73,6 +74,7 @@ export const Dashboard = React.memo(function Dashboard({
   onNavigateToTransactions,
   onNavigateToIncomes,
   onUpdateTransaction,
+  onPostponeTransaction,
   onOpenNewTransaction,
   onNavigateToPlanning,
   onRenameFolder,
@@ -349,6 +351,7 @@ export const Dashboard = React.memo(function Dashboard({
             reminderDays={reminderDays}
             onNavigateToPending={() => onNavigateToTransactions?.({ status: 'pending' })}
             onUpdateTransaction={onUpdateTransaction}
+            onPostponeTransaction={onPostponeTransaction}
           />
         </motion.div>
       )}

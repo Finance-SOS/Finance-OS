@@ -3,6 +3,7 @@ import {
   addMonthsToDateString,
   expandAndDeduplicateOccurrences,
   getTransactionEndMonthInfo,
+  parsePostponedRecurrence,
 } from './dateUtils';
 
 const PT_MONTHS_SHORT = [
@@ -120,6 +121,10 @@ function parseIsoYearMonth(isoDate: string): { year: number; monthIndex: number 
 }
 
 function getCanonicalSeriesId(tx: Transaction): string {
+  const postponed = parsePostponedRecurrence(tx.recurrence);
+  if (postponed) {
+    return postponed.parentId || tx.id;
+  }
   if (
     tx.recurrence &&
     tx.recurrence !== tx.id &&
@@ -132,6 +137,7 @@ function getCanonicalSeriesId(tx: Transaction): string {
 
 function isFixedOccurrence(tx: Transaction, parentById: Map<string, Transaction>): boolean {
   if (isSettledRecurrence(tx.recurrence)) return false;
+  if (parsePostponedRecurrence(tx.recurrence)) return false;
   if (tx.isFixed) return true;
   if (
     tx.recurrence &&

@@ -7,6 +7,9 @@ import {
   isIncomeDue,
   getTransactionKey,
   InstallmentPayoffSummary,
+  parsePostponedRecurrence,
+  buildPostponedRecurrence,
+  shiftDateByMonths,
 } from './dateUtils';
 import { generateClientId } from './session';
 import type { ViewMode } from '../components/Header';
@@ -107,19 +110,34 @@ export function removeSeriesItemsById(items: Transaction[], id: string): Transac
   if (!txToDelete) return items.filter((tx) => tx.id !== id);
   const rec = txToDelete.recurrence;
   const baseId = isSeriesId(rec) ? rec : txToDelete.id;
-  return items.filter((tx) => tx.id !== id && tx.id !== baseId && tx.recurrence !== baseId);
+  const isPostponedChild = Boolean(parsePostponedRecurrence(rec));
+  return items.filter((tx) => {
+    if (tx.id === id) return false;
+    if (isPostponedChild) return true;
+    if (tx.id === baseId || tx.recurrence === baseId) return false;
+    const postponed = parsePostponedRecurrence(tx.recurrence);
+    if (postponed?.parentId === baseId) return false;
+    return true;
+  });
 }
 
 export function removeSeriesItemsByIds(items: Transaction[], batchIds: string[]): Transaction[] {
   if (batchIds.length === 0) return items;
   const txsToDelete = items.filter((tx) => batchIds.includes(tx.id));
   const baseIds = new Set(
-    txsToDelete.map((tx) => (isSeriesId(tx.recurrence) ? tx.recurrence : tx.id))
+    txsToDelete
+      .filter((tx) => !parsePostponedRecurrence(tx.recurrence))
+      .map((tx) => (isSeriesId(tx.recurrence) ? tx.recurrence : tx.id))
   );
   const idsSet = new Set(batchIds);
-  return items.filter(
-    (tx) => !idsSet.has(tx.id) && !baseIds.has(tx.id) && !(tx.recurrence && baseIds.has(tx.recurrence))
-  );
+  return items.filter((tx) => {
+    if (idsSet.has(tx.id)) return false;
+    if (baseIds.has(tx.id)) return false;
+    if (tx.recurrence && baseIds.has(tx.recurrence)) return false;
+    const postponed = parsePostponedRecurrence(tx.recurrence);
+    if (postponed?.parentId && baseIds.has(postponed.parentId)) return false;
+    return true;
+  });
 }
 
 export function selectTransactionsByKeysOrIds(items: Transaction[], keysOrIds: string[]): Transaction[] {
@@ -195,6 +213,153 @@ export function resolveTransactionUpdatePlan(
   return {
     kind: 'update_existing',
     payload: { ...payloadTx, type: txType },
+  };
+}
+
+export interface PostponeTransactionPlan {
+  update?: Transaction;
+  create?: Transaction;
+  nextDate: string;
+  originMonth: string;
+}
+
+/**
+ * Monta o plano seguro para adiar uma fatura (ex.: Dezembro → Janeiro) sem perder
+ * o lançamento do mês destino nem deslocar séries fixas ou parceladas inteiras.
+ */
+export function buildPostponeTransactionPlan(
+  tx: Transaction,
+  monthsDelta = 1
+): PostponeTransactionPlan {
+  const cleanDate = (tx.date || '').split('T')[0];
+  const nextDate = shiftDateByMonths(cleanDate, monthsDelta);
+  const originMonth = cleanDate.slice(0, 7);
+  const txType: 'income' | 'expense' = tx.type === 'income' ? 'income' : 'expense';
+  const existingPostponed = parsePostponedRecurrence(tx.recurrence);
+
+  // 1. Já foi adiada anteriormente: move apenas a data preservando o marcador de origem
+  if (existingPostponed) {
+    const { originalDate: _od, originalCurrentInstallment: _oci, ...rest } = tx;
+    return {
+      update: {
+        ...rest,
+        type: txType,
+        date: nextDate,
+        isFixed: false,
+        isPaid: false,
+      },
+      nextDate,
+      originMonth: existingPostponed.originMonth,
+    };
+  }
+
+  // 2. Ocorrência virtual de uma série fixa ou parcelada: materializa no mês destino
+  //    e marca `postponed:<parentId>:<originMonth>` para suprimir só o mês de origem
+  if (tx.originalDate && tx.originalDate !== tx.date) {
+    const parentSeriesId = isSeriesId(tx.recurrence) ? tx.recurrence : tx.id;
+    const { originalDate: _od, originalCurrentInstallment: _oci, ...rest } = tx;
+    return {
+      create: {
+        ...rest,
+        id: generateClientId('tx'),
+        type: txType,
+        date: nextDate,
+        isFixed: false,
+        isPaid: false,
+        recurrence: buildPostponedRecurrence(parentSeriesId, originMonth),
+      },
+      nextDate,
+      originMonth,
+    };
+  }
+
+  // 3. Ocorrência concreta já materializada de uma série (ex.: editada anteriormente)
+  if (isSeriesId(tx.recurrence)) {
+    const { originalDate: _od, originalCurrentInstallment: _oci, ...rest } = tx;
+    return {
+      update: {
+        ...rest,
+        type: txType,
+        date: nextDate,
+        isFixed: false,
+        isPaid: false,
+        recurrence: buildPostponedRecurrence(tx.recurrence, originMonth),
+      },
+      nextDate,
+      originMonth,
+    };
+  }
+
+  // 4. Documento base de uma série fixa: avança o início da série para o próximo mês
+  //    e cria a cópia adiada da competência atual no próximo mês
+  if (tx.isFixed) {
+    const { originalDate: _od, originalCurrentInstallment: _oci, ...rest } = tx;
+    return {
+      update: {
+        ...rest,
+        type: txType,
+        date: nextDate,
+        isFixed: true,
+        isPaid: false,
+      },
+      create: {
+        ...rest,
+        id: generateClientId('tx'),
+        type: txType,
+        date: nextDate,
+        isFixed: false,
+        isPaid: false,
+        recurrence: buildPostponedRecurrence(tx.id, originMonth),
+      },
+      nextDate,
+      originMonth,
+    };
+  }
+
+  // 5. Documento base de uma série parcelada ainda com parcelas futuras
+  const totalInst = tx.totalInstallments || 1;
+  const currentInst = tx.currentInstallment || 1;
+  if (totalInst > 1 && currentInst < totalInst) {
+    const { originalDate: _od, originalCurrentInstallment: _oci, ...rest } = tx;
+    return {
+      update: {
+        ...rest,
+        type: txType,
+        date: nextDate,
+        currentInstallment: currentInst + 1,
+        totalInstallments: totalInst,
+        isFixed: false,
+        isPaid: false,
+      },
+      create: {
+        ...rest,
+        id: generateClientId('tx'),
+        type: txType,
+        date: nextDate,
+        currentInstallment: currentInst,
+        totalInstallments: totalInst,
+        isFixed: false,
+        isPaid: false,
+        recurrence: buildPostponedRecurrence(tx.id, originMonth),
+      },
+      nextDate,
+      originMonth,
+    };
+  }
+
+  // 6. Fatura avulsa ou última parcela: apenas move para o mês seguinte
+  const { originalDate: _od, originalCurrentInstallment: _oci, ...rest } = tx;
+  return {
+    update: {
+      ...rest,
+      type: txType,
+      date: nextDate,
+      isFixed: false,
+      isPaid: false,
+      recurrence: buildPostponedRecurrence(null, originMonth),
+    },
+    nextDate,
+    originMonth,
   };
 }
 

@@ -18,6 +18,8 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
   accentTheme: 'indigo',
   animatedBg: true,
   reminderDays: 3,
+  autoPostponeOverdue: 'off',
+  autoPostponeAfterDays: 5,
   sessionTimeoutMinutes: 30,
   sessionWarningSeconds: 60,
   maxSessionHours: 168,
@@ -37,6 +39,7 @@ export function clearPreferencesMemoryCache(): void {
 
 export function sanitizePreferences(raw: any): AppPreferences {
   const validCurrencies = ['BRL', 'USD', 'EUR', 'GBP'] as const;
+  const validAutoPostpone = ['off', 'month_turn', 'after_days'] as const;
 
   return {
     currency: validCurrencies.includes(raw?.currency) ? raw.currency : DEFAULT_PREFERENCES.currency,
@@ -47,6 +50,13 @@ export function sanitizePreferences(raw: any): AppPreferences {
       typeof raw?.reminderDays === 'number' && !Number.isNaN(raw.reminderDays)
         ? raw.reminderDays
         : DEFAULT_PREFERENCES.reminderDays,
+    autoPostponeOverdue: validAutoPostpone.includes(raw?.autoPostponeOverdue)
+      ? raw.autoPostponeOverdue
+      : DEFAULT_PREFERENCES.autoPostponeOverdue,
+    autoPostponeAfterDays:
+      typeof raw?.autoPostponeAfterDays === 'number' && Number.isFinite(raw.autoPostponeAfterDays)
+        ? Math.max(1, Math.min(30, Math.round(raw.autoPostponeAfterDays)))
+        : DEFAULT_PREFERENCES.autoPostponeAfterDays,
     sessionTimeoutMinutes:
       typeof raw?.sessionTimeoutMinutes === 'number' && !Number.isNaN(raw.sessionTimeoutMinutes)
         ? raw.sessionTimeoutMinutes

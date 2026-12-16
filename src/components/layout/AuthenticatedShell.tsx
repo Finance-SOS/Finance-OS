@@ -81,6 +81,8 @@ export function AuthenticatedShell({
     customStartDate: period.customStartDate,
     customEndDate: period.customEndDate,
     cashBalanceAdjustment: preferences.cashBalanceAdjustment ?? 0,
+    autoPostponeOverdue: preferences.autoPostponeOverdue ?? 'off',
+    autoPostponeAfterDays: preferences.autoPostponeAfterDays ?? 5,
   });
 
   const handleSaveBalanceAdjustment = useCallback(
@@ -291,6 +293,8 @@ export function AuthenticatedShell({
         onOpenNewIncome={modals.handleOpenNewIncome}
         onSaveTransaction={tx.handleSaveTransaction}
         onUpdateTransaction={tx.handleUpdateTransaction}
+        onPostponeTransaction={tx.handlePostponeToNextMonth}
+        onBulkPostpone={tx.handleBulkPostponeToNextMonth}
         onDeleteTransaction={tx.handleDeleteTransaction}
         onDuplicateTransaction={tx.handleDuplicateTransaction}
         onBulkDelete={tx.handleBulkDelete}

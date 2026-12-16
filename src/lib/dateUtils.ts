@@ -254,9 +254,59 @@ export function getOccurrences(tx: Transaction, start: Date, end: Date): Transac
   return occurrences;
 }
 
+const POSTPONED_RECURRENCE_RE = /^postponed:([^:]*):(\d{4}-\d{2})$/;
+const SHORT_MONTH_LABELS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+export interface PostponedRecurrenceInfo {
+  parentId: string | null;
+  originMonth: string; // YYYY-MM
+}
+
+export function parsePostponedRecurrence(recurrence?: string): PostponedRecurrenceInfo | null {
+  if (!recurrence || typeof recurrence !== 'string') return null;
+  const match = POSTPONED_RECURRENCE_RE.exec(recurrence.trim());
+  if (!match) return null;
+  return {
+    parentId: match[1] ? match[1] : null,
+    originMonth: match[2],
+  };
+}
+
+export function buildPostponedRecurrence(parentId: string | null, originMonth: string): string {
+  return `postponed:${parentId ?? ''}:${originMonth}`;
+}
+
+export function shiftDateByMonths(isoDate: string, monthsDelta: number): string {
+  if (!isoDate || typeof isoDate !== 'string') return isoDate;
+  const clean = isoDate.split('T')[0];
+  const parts = clean.split('-');
+  if (parts.length < 3) return isoDate;
+  const year = parseInt(parts[0], 10);
+  const monthIdx = parseInt(parts[1], 10) - 1;
+  const day = parseInt(parts[2], 10);
+  if (isNaN(year) || isNaN(monthIdx) || isNaN(day)) return isoDate;
+  const totalMonths = year * 12 + monthIdx + monthsDelta;
+  const targetYear = Math.floor(totalMonths / 12);
+  const targetMonthIdx = ((totalMonths % 12) + 12) % 12;
+  const maxDay = new Date(targetYear, targetMonthIdx + 1, 0).getDate();
+  const safeDay = Math.min(day, maxDay);
+  return `${targetYear}-${String(targetMonthIdx + 1).padStart(2, '0')}-${String(safeDay).padStart(2, '0')}`;
+}
+
+export function formatMonthShortYear(isoDateOrMonth: string): string {
+  if (!isoDateOrMonth || typeof isoDateOrMonth !== 'string') return '';
+  const parts = isoDateOrMonth.split('T')[0].split('-');
+  if (parts.length < 2) return isoDateOrMonth;
+  const year = parseInt(parts[0], 10);
+  const monthIdx = parseInt(parts[1], 10) - 1;
+  if (isNaN(year) || isNaN(monthIdx) || monthIdx < 0 || monthIdx > 11) return isoDateOrMonth;
+  return `${SHORT_MONTH_LABELS[monthIdx]}/${String(year).slice(-2)}`;
+}
+
 /**
  * Expande ocorrências no intervalo [start, end] em O(N) e remove projeções virtuais
- * caso já exista um lançamento concreto vinculado à mesma série (recurrence === tx.id).
+ * caso já exista um lançamento concreto vinculado à mesma série (recurrence === tx.id)
+ * ou um adiamento registrado para aquele mês de origem (`postponed:<parentId>:<YYYY-MM>`).
  */
 export function expandAndDeduplicateOccurrences(
   items: Transaction[],
@@ -264,21 +314,30 @@ export function expandAndDeduplicateOccurrences(
   end: Date
 ): Transaction[] {
   const result: Transaction[] = [];
-  for (const tx of items) {
-    result.push(...getOccurrences(tx, start, end));
-  }
-
   const concreteDayKeys = new Set<string>();
   const concreteMonthKeys = new Set<string>();
 
+  for (const tx of items) {
+    // Registra adiamentos de séries mesmo quando a nova data está fora da janela [start, end]
+    if (!tx.originalDate && tx.recurrence) {
+      const postponed = parsePostponedRecurrence(tx.recurrence);
+      if (postponed?.parentId) {
+        concreteMonthKeys.add(`${postponed.parentId}|${postponed.originMonth}`);
+      }
+    }
+    result.push(...getOccurrences(tx, start, end));
+  }
+
   for (const tx of result) {
     if (!tx.originalDate && tx.recurrence) {
+      // Itens adiados só suprimem o mês de origem (já registrado acima), nunca o mês destino
+      if (parsePostponedRecurrence(tx.recurrence)) continue;
       concreteDayKeys.add(`${tx.recurrence}|${tx.date}`);
       concreteMonthKeys.add(`${tx.recurrence}|${tx.date.substring(0, 7)}`);
     }
   }
 
-  if (concreteDayKeys.size === 0) return result;
+  if (concreteDayKeys.size === 0 && concreteMonthKeys.size === 0) return result;
 
   return result.filter((tx) => {
     if (!tx.originalDate) return true;
@@ -455,6 +514,93 @@ function computeDiffDays(isoDate: string, todayMidnight: Date): number | null {
 }
 
 /**
+ * Retorna faturas vencidas elegíveis para adiamento automático conforme a regra
+ * configurada pelo usuário (`month_turn` ou `after_days`), limitando a varredura
+ * aos últimos 90 dias para não resgatar lançamentos antigos esquecidos.
+ */
+export interface AutoPostponeCandidate {
+  tx: Transaction;
+  monthsDelta: number;
+  targetDate: string;
+}
+
+export function getExpensesToAutoPostpone(
+  expenses: Transaction[],
+  mode: 'off' | 'month_turn' | 'after_days' = 'off',
+  afterDays = 5,
+  referenceDate: Date = new Date()
+): AutoPostponeCandidate[] {
+  if (mode === 'off' || !expenses || expenses.length === 0) return [];
+
+  const todayMidnight = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate(),
+    0,
+    0,
+    0,
+    0
+  );
+  const todayEnd = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate(),
+    23,
+    59,
+    59,
+    999
+  );
+  const windowStart = new Date(todayMidnight);
+  windowStart.setDate(windowStart.getDate() - 90);
+
+  const todayYear = todayMidnight.getFullYear();
+  const todayMonthIdx = todayMidnight.getMonth();
+  const todayMonthSerial = todayYear * 12 + todayMonthIdx;
+  const safeDays = Math.max(1, Math.min(30, Math.round(Number(afterDays) || 5)));
+
+  const occurrences = expandAndDeduplicateOccurrences(expenses, windowStart, todayEnd);
+  const candidates: AutoPostponeCandidate[] = [];
+
+  for (const tx of occurrences) {
+    if (tx.type === 'income' || tx.isPaid || !tx.date) continue;
+    const cleanDate = tx.date.split('T')[0];
+    const parts = cleanDate.split('-');
+    if (parts.length < 3) continue;
+    const y = parseInt(parts[0], 10);
+    const mIdx = parseInt(parts[1], 10) - 1;
+    const d = parseInt(parts[2], 10);
+    if (isNaN(y) || isNaN(mIdx) || isNaN(d)) continue;
+
+    if (mode === 'month_turn') {
+      const txMonthSerial = y * 12 + mIdx;
+      if (txMonthSerial < todayMonthSerial) {
+        const monthsDelta = todayMonthSerial - txMonthSerial;
+        const targetDate = shiftDateByMonths(cleanDate, monthsDelta);
+        candidates.push({ tx, monthsDelta, targetDate });
+      }
+      continue;
+    }
+
+    // mode === 'after_days'
+    const diffDays = computeDiffDays(cleanDate, todayMidnight);
+    if (diffDays === null || diffDays > -safeDays) continue;
+
+    let monthsDelta = 1;
+    let targetDate = shiftDateByMonths(cleanDate, monthsDelta);
+    while (monthsDelta < 6) {
+      const targetDiff = computeDiffDays(targetDate, todayMidnight);
+      if (targetDiff === null || targetDiff > -safeDays) break;
+      monthsDelta += 1;
+      targetDate = shiftDateByMonths(cleanDate, monthsDelta);
+    }
+
+    candidates.push({ tx, monthsDelta, targetDate });
+  }
+
+  return candidates;
+}
+
+/**
  * Retorna as receitas que vencem exatamente hoje e ainda não estão marcadas como pagas/recebidas,
  * para que o sistema altere automaticamente seu status para paga (`isPaid: true`).
  */
@@ -604,14 +750,26 @@ export function getInstallmentPayoffSummary(
 ): InstallmentPayoffSummary | null {
   if (!targetTx || targetTx.type === 'income' || targetTx.isFixed) return null;
 
-  const seriesId = isInstallmentSeriesRef(targetTx.recurrence) ? targetTx.recurrence : targetTx.id;
+  const targetPostponed = parsePostponedRecurrence(targetTx.recurrence);
+  const seriesId = isInstallmentSeriesRef(targetTx.recurrence)
+    ? targetTx.recurrence
+    : targetPostponed?.parentId || targetTx.id;
   const seriesRecords = allExpenses.filter(
-    (item) => item.type !== 'income' && (item.id === seriesId || item.recurrence === seriesId)
+    (item) =>
+      item.type !== 'income' &&
+      (item.id === seriesId ||
+        item.recurrence === seriesId ||
+        parsePostponedRecurrence(item.recurrence)?.parentId === seriesId)
   );
 
   const baseTx =
     seriesRecords.find((item) => item.id === seriesId) ||
-    seriesRecords.find((item) => (item.totalInstallments || 1) > 1 && !isInstallmentSeriesRef(item.recurrence)) ||
+    seriesRecords.find(
+      (item) =>
+        (item.totalInstallments || 1) > 1 &&
+        !isInstallmentSeriesRef(item.recurrence) &&
+        !parsePostponedRecurrence(item.recurrence)
+    ) ||
     (targetTx.totalInstallments && targetTx.totalInstallments > 1 ? targetTx : null);
 
   if (!baseTx || !baseTx.totalInstallments || baseTx.totalInstallments <= 1 || !baseTx.date) {

@@ -10,6 +10,7 @@ import {
   CreditCard,
   Folder,
   Calendar,
+  CalendarClock,
   BadgeCheck,
   AlertTriangle,
 } from 'lucide-react';
@@ -19,6 +20,9 @@ import {
   setDayInDateString,
   getDayFromDateString,
   InstallmentPayoffSummary,
+  parsePostponedRecurrence,
+  formatMonthShortYear,
+  shiftDateByMonths,
 } from '../../lib/dateUtils';
 import {
   CustomCategory,
@@ -54,6 +58,7 @@ interface TransactionDesktopRowProps {
   onCancelEdit: () => void;
   onSaveEdit: (payload: Transaction) => void;
   onUpdate: (tx: Transaction) => void;
+  onPostpone?: (tx: Transaction) => void;
   onDuplicate: (tx: Transaction) => void;
   onRequestDelete: (tx: Transaction) => void;
   onRequestPayoff: (tx: Transaction) => void;
@@ -79,6 +84,7 @@ export function TransactionDesktopRow({
   onCancelEdit,
   onSaveEdit,
   onUpdate,
+  onPostpone,
   onDuplicate,
   onRequestDelete,
   onRequestPayoff,
@@ -88,6 +94,8 @@ export function TransactionDesktopRow({
     tx,
     isEditing || isQuickDueDayOpen,
   );
+  const postponedInfo = parsePostponedRecurrence(tx.recurrence);
+  const nextMonthLabel = formatMonthShortYear(shiftDateByMonths(tx.date, 1));
 
   const overdueDays = (() => {
     if (tx.isPaid || tx.type === 'income' || !tx.date) return 0;
@@ -207,6 +215,15 @@ export function TransactionDesktopRow({
                     title="Despesa Fixa Recorrente"
                   >
                     Fixo
+                  </span>
+                )}
+                {postponedInfo && (
+                  <span
+                    className="inline-flex items-center gap-1 text-sky-700 bg-sky-500/15 dark:text-sky-300 dark:bg-sky-500/20 px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide border border-sky-500/30 backdrop-blur-md"
+                    title={`Fatura originalmente de ${formatMonthShortYear(postponedInfo.originMonth)}, adiada para este mês`}
+                  >
+                    <CalendarClock className="w-2.5 h-2.5 shrink-0" />
+                    <span>De {formatMonthShortYear(postponedInfo.originMonth)}</span>
                   </span>
                 )}
                 {tx.group && (
@@ -386,6 +403,18 @@ export function TransactionDesktopRow({
                   {tx.isPaid ? 'Desmarcar' : tx.type === 'income' ? 'Receber' : 'Pagar'}
                 </span>
               </button>
+              {!tx.isPaid && onPostpone && (
+                <button
+                  type="button"
+                  onClick={() => onPostpone(tx)}
+                  className="p-2 rounded-xl text-sky-600 dark:text-sky-400 hover:bg-sky-500/15 transition-all cursor-pointer"
+                  title={`Adiar para ${nextMonthLabel} (próximo mês)`}
+                  aria-label={`Adiar fatura para ${nextMonthLabel}`}
+                >
+                  <CalendarClock className="w-4 h-4" />
+                  <span className="md:hidden text-xs font-bold ml-1.5">Adiar</span>
+                </button>
+              )}
               {rowPayoff && (
                 <button
                   type="button"

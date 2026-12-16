@@ -1,4 +1,4 @@
-import { Calendar, FolderPlus, CheckCircle2, Clock, Trash2, X, Tag, Wallet } from 'lucide-react';
+import { Calendar, CalendarClock, FolderPlus, CheckCircle2, Clock, Trash2, X, Tag, Wallet } from 'lucide-react';
 import { CustomCategory, CustomAccount } from '../../lib/settings';
 import { CustomSelect } from '../ui/CustomSelect';
 import { DAY_OPTIONS } from './tableHelpers';
@@ -8,6 +8,7 @@ interface ExpenseBulkActionsBarProps {
   customCats?: CustomCategory[];
   customAccs?: CustomAccount[];
   onBulkDueDayChange: (day: number) => void;
+  onBulkPostpone?: () => void;
   onBulkCategoryChange?: (category: string) => void;
   onBulkAccountChange?: (account: string) => void;
   onOpenFolderModal: () => void;
@@ -22,6 +23,7 @@ export function ExpenseBulkActionsBar({
   customCats = [],
   customAccs = [],
   onBulkDueDayChange,
+  onBulkPostpone,
   onBulkCategoryChange,
   onBulkAccountChange,
   onOpenFolderModal,
@@ -109,6 +111,17 @@ export function ExpenseBulkActionsBar({
               })),
             ]}
           />
+        )}
+
+        {onBulkPostpone && (
+          <button
+            type="button"
+            onClick={onBulkPostpone}
+            className="flex items-center gap-1.5 px-3 py-1.5 min-h-8.5 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer whitespace-nowrap"
+            title="Adiar faturas pendentes selecionadas para o próximo mês"
+          >
+            <CalendarClock className="w-3.5 h-3.5 shrink-0" /> Adiar (+1 mês)
+          </button>
         )}
 
         {/* Agrupar em Pasta Button */}

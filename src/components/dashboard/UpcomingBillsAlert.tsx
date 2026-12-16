@@ -2,9 +2,15 @@ import React, { useState } from 'react';
 import { Transaction } from '../../types';
 import { formatCurrency } from '../../lib/utils';
 import { formatFullDate } from '../../lib/categoryIcons';
-import { setDayInDateString, getDayFromDateString, getTransactionKey } from '../../lib/dateUtils';
+import {
+  setDayInDateString,
+  getDayFromDateString,
+  getTransactionKey,
+  shiftDateByMonths,
+  formatMonthShortYear,
+} from '../../lib/dateUtils';
 import { getCategoryLabel, getCategoryColor } from '../../lib/settings';
-import { AlertCircle, ChevronRight, ChevronDown, ChevronUp, Check, Calendar } from 'lucide-react';
+import { AlertCircle, ChevronRight, ChevronDown, ChevronUp, Check, Calendar, CalendarClock } from 'lucide-react';
 import { CustomSelect } from '../ui/CustomSelect';
 import {
   InvoiceEndMonthTooltip,
@@ -34,6 +40,7 @@ interface UpcomingBillsAlertProps {
   reminderDays?: number;
   onNavigateToPending?: () => void;
   onUpdateTransaction?: (tx: Transaction) => void;
+  onPostponeTransaction?: (tx: Transaction) => Promise<boolean> | void;
 }
 
 export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
@@ -44,6 +51,7 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
   reminderDays = 5,
   onNavigateToPending,
   onUpdateTransaction,
+  onPostponeTransaction,
 }) => {
   const { hoveredInfo, hoveredAnchor, handleEnter, handleLeave } = useListInvoiceEndMonthHover();
   const [showAll, setShowAll] = useState(false);
@@ -173,6 +181,17 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
                       title="Alterar dia de vencimento"
                       options={DAY_OPTIONS}
                     />
+                    {onPostponeTransaction && (
+                      <button
+                        type="button"
+                        onClick={() => onPostponeTransaction(stripAlertFields(tx))}
+                        className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-600 dark:text-sky-300 border border-sky-500/25 transition-colors cursor-pointer shrink-0"
+                        title={`Adiar para ${formatMonthShortYear(shiftDateByMonths(tx.date, 1))} (+1 mês)`}
+                        aria-label={`Adiar fatura ${tx.description} para o próximo mês`}
+                      >
+                        <CalendarClock className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => onUpdateTransaction({ ...stripAlertFields(tx), isPaid: true })}

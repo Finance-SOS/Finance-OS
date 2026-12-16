@@ -6,7 +6,10 @@ import {
   calculatePreviousMonthsCarryover,
   calculateCurrentCashBalance,
   getIncomesDueTodayToAutoPay,
+  getExpensesToAutoPostpone,
+  formatMonthShortYear,
 } from '../lib/dateUtils';
+import type { AutoPostponeOverdueMode } from '../lib/settings/types';
 import { renameFolderOnServer, deleteFolderOnServer } from '../lib/folders';
 import { getUserScopedStorageKey, generateClientId } from '../lib/session';
 import {
@@ -20,6 +23,7 @@ import {
   selectTransactionsByKeysOrIds,
   partitionBulkUpdateTargets,
   resolveTransactionUpdatePlan,
+  buildPostponeTransactionPlan,
   buildDuplicateTransaction,
   calculateCurrentMonthIncome,
   calculateCurrentMonthExpense,
@@ -57,6 +61,8 @@ interface UseTransactionsOptions {
   customStartDate: string;
   customEndDate: string;
   cashBalanceAdjustment?: number;
+  autoPostponeOverdue?: AutoPostponeOverdueMode;
+  autoPostponeAfterDays?: number;
 }
 
 const OFFLINE_SAVED_TOAST_MESSAGE = 'Salvo offline — será sincronizado quando a conexão voltar.';
@@ -140,6 +146,8 @@ export function useTransactions({
   customStartDate,
   customEndDate,
   cashBalanceAdjustment = 0,
+  autoPostponeOverdue = 'off',
+  autoPostponeAfterDays = 5,
 }: UseTransactionsOptions) {
   const onSessionExpiredRef = useRef(onSessionExpired);
   onSessionExpiredRef.current = onSessionExpired;
@@ -164,6 +172,7 @@ export function useTransactions({
   incomesRef.current = incomes;
   const inFlightMutationsRef = useRef(0);
   const autoPaidTodayKeysRef = useRef<Set<string>>(new Set());
+  const autoPostponedKeysRef = useRef<Set<string>>(new Set());
   const isMountedRef = useRef(true);
   const tokenRef = useRef(token);
   tokenRef.current = token;
@@ -177,6 +186,7 @@ export function useTransactions({
 
   useEffect(() => {
     autoPaidTodayKeysRef.current.clear();
+    autoPostponedKeysRef.current.clear();
   }, [token]);
 
   const withMutationLock = useCallback(async <T,>(fn: () => Promise<T>): Promise<T> => {
@@ -390,8 +400,9 @@ export function useTransactions({
   filteredTransactionsRef.current = filteredTransactions;
 
   const handleSaveTransaction = useCallback(
-    async (tx: Transaction): Promise<boolean> => {
+    async (tx: Transaction, options: { silent?: boolean } = {}): Promise<boolean> => {
       return withMutationLock(async () => {
+        const { silent = false } = options;
         const isIncome = tx.type === 'income';
         const txType: 'income' | 'expense' = isIncome ? 'income' : 'expense';
         const endpoint = getTransactionEndpoint(isIncome);
@@ -415,7 +426,9 @@ export function useTransactions({
             targetId: localTx.id,
           });
           setIsDatabaseConnected(false);
-          showToastRef.current(OFFLINE_SAVED_TOAST_MESSAGE, 'info');
+          if (!silent) {
+            showToastRef.current(OFFLINE_SAVED_TOAST_MESSAGE, 'info');
+          }
           return true;
         };
 
@@ -438,7 +451,9 @@ export function useTransactions({
             } else {
               setExpenses((prev) => sortTransactionsByDateDesc([savedTx, ...prev]));
             }
-            showToastRef.current(`${entityLabel} adicionada com sucesso!`, 'success');
+            if (!silent) {
+              showToastRef.current(`${entityLabel} adicionada com sucesso!`, 'success');
+            }
             return true;
           }
 
@@ -745,6 +760,214 @@ export function useTransactions({
     },
     [handleSaveTransaction]
   );
+
+  const executePostponeTransaction = useCallback(
+    async (tx: Transaction, monthsDelta = 1): Promise<{ ok: boolean; nextDate: string }> => {
+      const plan = buildPostponeTransactionPlan(tx, monthsDelta);
+      if (plan.update) {
+        const updatedOk = await handleUpdateTransaction(plan.update, { silent: true });
+        if (!updatedOk) return { ok: false, nextDate: plan.nextDate };
+      }
+      if (plan.create) {
+        const createdOk = await handleSaveTransaction(plan.create, { silent: true });
+        if (!createdOk) return { ok: false, nextDate: plan.nextDate };
+      }
+      return { ok: true, nextDate: plan.nextDate };
+    },
+    [handleUpdateTransaction, handleSaveTransaction]
+  );
+
+  const handlePostponeToNextMonth = useCallback(
+    async (tx: Transaction): Promise<boolean> => {
+      const { ok, nextDate } = await executePostponeTransaction(tx, 1);
+      if (ok) {
+        const targetLabel = formatMonthShortYear(nextDate);
+        showToastRef.current(
+          `"${tx.description}" adiada para ${targetLabel}!`,
+          'success'
+        );
+      } else {
+        showToastRef.current('Não foi possível adiar a fatura. Tente novamente.', 'error');
+      }
+      return ok;
+    },
+    [executePostponeTransaction]
+  );
+
+  // Adia automaticamente faturas vencidas conforme a preferência configurada pelo usuário
+  useEffect(() => {
+    if (
+      !token ||
+      token === 'local-offline-mode' ||
+      isLoading ||
+      autoPostponeOverdue === 'off' ||
+      expenses.length === 0
+    ) {
+      return;
+    }
+
+    const candidates = getExpensesToAutoPostpone(
+      expenses,
+      autoPostponeOverdue,
+      autoPostponeAfterDays
+    );
+    const pendingCandidates = candidates.filter(({ tx }) => {
+      const attemptKey = `${getTransactionKey(tx)}|${tx.date}|${autoPostponeOverdue}|${autoPostponeAfterDays}`;
+      return !autoPostponedKeysRef.current.has(attemptKey);
+    });
+
+    if (pendingCandidates.length === 0) return;
+
+    pendingCandidates.forEach(({ tx }) => {
+      const attemptKey = `${getTransactionKey(tx)}|${tx.date}|${autoPostponeOverdue}|${autoPostponeAfterDays}`;
+      autoPostponedKeysRef.current.add(attemptKey);
+    });
+
+    const activeToken = token;
+    void (async () => {
+      let movedCount = 0;
+      let lastTx: Transaction | null = null;
+      let lastNextDate = '';
+
+      for (const { tx, monthsDelta } of pendingCandidates) {
+        const attemptKey = `${getTransactionKey(tx)}|${tx.date}|${autoPostponeOverdue}|${autoPostponeAfterDays}`;
+        if (!isMountedRef.current || tokenRef.current !== activeToken) {
+          autoPostponedKeysRef.current.delete(attemptKey);
+          continue;
+        }
+        const { ok, nextDate } = await executePostponeTransaction(tx, monthsDelta);
+        if (ok) {
+          movedCount += 1;
+          lastTx = tx;
+          lastNextDate = nextDate;
+        } else {
+          autoPostponedKeysRef.current.delete(attemptKey);
+        }
+      }
+
+      if (isMountedRef.current && tokenRef.current === activeToken && movedCount > 0) {
+        const targetLabel = formatMonthShortYear(lastNextDate);
+        if (movedCount === 1 && lastTx) {
+          showToastRef.current(
+            `Fatura "${lastTx.description}" adiada automaticamente para ${targetLabel}!`,
+            'info'
+          );
+        } else {
+          showToastRef.current(
+            `${movedCount} faturas vencidas adiadas automaticamente para ${targetLabel}!`,
+            'info'
+          );
+        }
+      }
+    })();
+  }, [expenses, isLoading, token, autoPostponeOverdue, autoPostponeAfterDays, executePostponeTransaction]);
+
+  const handleBulkPostponeToNextMonth = useCallback(
+    async (keysOrIds: string[]): Promise<void> => {
+      const targets = selectTransactionsByKeysOrIds(
+        filteredTransactionsRef.current,
+        keysOrIds
+      ).filter((item) => item.type !== 'income' && !item.isPaid);
+
+      if (targets.length === 0) {
+        showToastRef.current('Nenhuma fatura pendente selecionada para adiar.', 'info');
+        return;
+      }
+
+      let movedCount = 0;
+      let lastNextDate = '';
+      for (const item of targets) {
+        const { ok, nextDate } = await executePostponeTransaction(item, 1);
+        if (ok) {
+          movedCount += 1;
+          lastNextDate = nextDate;
+        }
+      }
+
+      if (movedCount === 0) {
+        showToastRef.current('Não foi possível adiar as faturas selecionadas.', 'error');
+      } else if (movedCount === 1) {
+        showToastRef.current(
+          `1 fatura adiada para ${formatMonthShortYear(lastNextDate)}!`,
+          'success'
+        );
+      } else {
+        showToastRef.current(
+          `${movedCount} faturas adiadas para ${formatMonthShortYear(lastNextDate)}!`,
+          'success'
+        );
+      }
+    },
+    [executePostponeTransaction]
+  );
+
+  // Adia automaticamente faturas vencidas conforme a preferência configurada pelo usuário
+  useEffect(() => {
+    if (
+      !token ||
+      token === 'local-offline-mode' ||
+      isLoading ||
+      autoPostponeOverdue === 'off' ||
+      expenses.length === 0
+    ) {
+      return;
+    }
+
+    const candidates = getExpensesToAutoPostpone(
+      expenses,
+      autoPostponeOverdue,
+      autoPostponeAfterDays
+    );
+    const pendingCandidates = candidates.filter(({ tx }) => {
+      const attemptKey = `${getTransactionKey(tx)}|${tx.date}|${autoPostponeOverdue}|${autoPostponeAfterDays}`;
+      return !autoPostponedKeysRef.current.has(attemptKey);
+    });
+
+    if (pendingCandidates.length === 0) return;
+
+    pendingCandidates.forEach(({ tx }) => {
+      const attemptKey = `${getTransactionKey(tx)}|${tx.date}|${autoPostponeOverdue}|${autoPostponeAfterDays}`;
+      autoPostponedKeysRef.current.add(attemptKey);
+    });
+
+    const activeToken = token;
+    void (async () => {
+      let movedCount = 0;
+      let lastTx: Transaction | null = null;
+      let lastNextDate = '';
+
+      for (const { tx, monthsDelta } of pendingCandidates) {
+        const attemptKey = `${getTransactionKey(tx)}|${tx.date}|${autoPostponeOverdue}|${autoPostponeAfterDays}`;
+        if (!isMountedRef.current || tokenRef.current !== activeToken) {
+          autoPostponedKeysRef.current.delete(attemptKey);
+          continue;
+        }
+        const { ok, nextDate } = await executePostponeTransaction(tx, monthsDelta);
+        if (ok) {
+          movedCount += 1;
+          lastTx = tx;
+          lastNextDate = nextDate;
+        } else {
+          autoPostponedKeysRef.current.delete(attemptKey);
+        }
+      }
+
+      if (isMountedRef.current && tokenRef.current === activeToken && movedCount > 0) {
+        const targetLabel = formatMonthShortYear(lastNextDate);
+        if (movedCount === 1 && lastTx) {
+          showToastRef.current(
+            `Fatura "${lastTx.description}" adiada automaticamente para ${targetLabel}!`,
+            'info'
+          );
+        } else {
+          showToastRef.current(
+            `${movedCount} faturas vencidas adiadas automaticamente para ${targetLabel}!`,
+            'info'
+          );
+        }
+      }
+    })();
+  }, [expenses, isLoading, token, autoPostponeOverdue, autoPostponeAfterDays, executePostponeTransaction]);
 
   const handleDeleteTransaction = useCallback(
     async (id: string) => {
@@ -1316,6 +1539,8 @@ export function useTransactions({
     refreshTransactionsAndIncomes,
     handleSaveTransaction,
     handleUpdateTransaction,
+    handlePostponeToNextMonth,
+    handleBulkPostponeToNextMonth,
     handleDuplicateTransaction,
     handleDeleteTransaction,
     handleBulkImportTransactions,

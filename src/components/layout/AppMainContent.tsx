@@ -57,6 +57,8 @@ interface AppMainContentProps {
   onOpenNewIncome: () => void;
   onSaveTransaction: (tx: Transaction) => Promise<boolean>;
   onUpdateTransaction: (tx: Transaction) => void;
+  onPostponeTransaction?: (tx: Transaction) => Promise<boolean> | void;
+  onBulkPostpone?: (ids: string[]) => Promise<void> | void;
   onDeleteTransaction: (id: string) => void;
   onDuplicateTransaction: (tx: Transaction) => void;
   onBulkDelete: (ids: string[]) => void;
@@ -102,6 +104,8 @@ export function AppMainContent({
   onOpenNewIncome,
   onSaveTransaction,
   onUpdateTransaction,
+  onPostponeTransaction,
+  onBulkPostpone,
   onDeleteTransaction,
   onDuplicateTransaction,
   onBulkDelete,
@@ -140,6 +144,7 @@ export function AppMainContent({
                   onNavigateToTransactions={onNavigateToTransactions}
                   onNavigateToIncomes={onNavigateToIncomes}
                   onUpdateTransaction={onUpdateTransaction}
+                  onPostponeTransaction={onPostponeTransaction}
                   onOpenNewTransaction={onOpenNewTransaction}
                   onNavigateToPlanning={onNavigateToPlanning}
                   onRenameFolder={onRenameFolder}
@@ -157,6 +162,8 @@ export function AppMainContent({
                   transactions={filteredExpenses}
                   allExpenses={expenses}
                   onUpdate={onUpdateTransaction}
+                  onPostpone={onPostponeTransaction}
+                  onBulkPostpone={onBulkPostpone}
                   onDelete={onDeleteTransaction}
                   onDuplicate={onDuplicateTransaction}
                   onBulkDelete={onBulkDelete}

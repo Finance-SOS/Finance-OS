@@ -29,12 +29,16 @@ export const ALL_DIRTY_TABLES: DirtyTable[] = ['categories', 'accounts', 'budget
 
 export const SETTINGS_STORAGE_PREFIXES = ['customCategories', 'customAccounts', 'user_budgets', 'user_data'] as const;
 
+export type AutoPostponeOverdueMode = 'off' | 'month_turn' | 'after_days';
+
 export interface AppPreferences {
   currency: 'BRL' | 'USD' | 'EUR' | 'GBP';
   privacyMode: boolean;
   accentTheme: string;
   animatedBg: boolean;
   reminderDays: number;
+  autoPostponeOverdue: AutoPostponeOverdueMode;
+  autoPostponeAfterDays: number;
   sessionTimeoutMinutes: number;
   sessionWarningSeconds: number;
   maxSessionHours: number;

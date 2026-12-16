@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { Transaction } from '../types';
+import { buildPostponedRecurrence, parsePostponedRecurrence } from './dateUtils';
 import { getUserStorageKey } from './settings/storage';
 import { createTransactionsApiClient, isAuthErrorStatus } from './transactionsApi';
 
@@ -275,10 +276,21 @@ function remapMutationIds(
   if (idMap.size === 0) return mutation;
   const mappedTarget = mutation.targetId ? idMap.get(mutation.targetId) ?? mutation.targetId : mutation.targetId;
   const mappedPayloadId = mutation.payload.id ? idMap.get(mutation.payload.id) ?? mutation.payload.id : mutation.payload.id;
-  const mappedRecurrence =
-    mutation.payload.recurrence && idMap.has(mutation.payload.recurrence)
-      ? idMap.get(mutation.payload.recurrence)
-      : mutation.payload.recurrence;
+  const rawRecurrence = mutation.payload.recurrence;
+  let mappedRecurrence = rawRecurrence;
+  if (rawRecurrence) {
+    if (idMap.has(rawRecurrence)) {
+      mappedRecurrence = idMap.get(rawRecurrence);
+    } else {
+      const postponed = parsePostponedRecurrence(rawRecurrence);
+      if (postponed?.parentId && idMap.has(postponed.parentId)) {
+        mappedRecurrence = buildPostponedRecurrence(
+          idMap.get(postponed.parentId)!,
+          postponed.originMonth
+        );
+      }
+    }
+  }
 
   if (
     mappedTarget === mutation.targetId &&

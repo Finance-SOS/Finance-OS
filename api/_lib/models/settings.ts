@@ -125,6 +125,8 @@ export interface UserPreferencesDoc {
   accentTheme: string;
   animatedBg: boolean;
   reminderDays: number;
+  autoPostponeOverdue?: 'off' | 'month_turn' | 'after_days';
+  autoPostponeAfterDays?: number;
   sessionTimeoutMinutes: number;
   sessionWarningSeconds: number;
   maxSessionHours: number;
@@ -139,6 +141,8 @@ const preferenceSchema = new mongoose.Schema<UserPreferencesDoc>(
     accentTheme: { type: String, default: 'indigo' },
     animatedBg: { type: Boolean, default: true },
     reminderDays: { type: Number, default: 3 },
+    autoPostponeOverdue: { type: String, default: 'off' },
+    autoPostponeAfterDays: { type: Number, default: 5 },
     sessionTimeoutMinutes: { type: Number, default: 30 },
     sessionWarningSeconds: { type: Number, default: 60 },
     maxSessionHours: { type: Number, default: 168 },

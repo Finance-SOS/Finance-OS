@@ -7,6 +7,7 @@ import {
 
 const VALID_CURRENCIES = new Set(['BRL', 'USD', 'EUR', 'GBP']);
 const VALID_ACCENT_THEMES = new Set(['indigo', 'emerald', 'cyan', 'rose', 'amber']);
+const VALID_AUTO_POSTPONE_MODES = new Set(['off', 'month_turn', 'after_days']);
 
 export function sanitizeCategoryPayload(raw: Record<string, unknown>, order?: number): SanitizedEntryResult {
   const categoryId = sanitizeString(raw.categoryId ?? raw.id, 80)?.toLowerCase();
@@ -72,6 +73,13 @@ export function sanitizePreferencesPayload(raw: Record<string, unknown>): Record
   }
   if (raw.reminderDays !== undefined && Number.isFinite(Number(raw.reminderDays))) {
     out.reminderDays = Math.max(0, Math.min(60, Math.round(Number(raw.reminderDays))));
+  }
+  if (raw.autoPostponeOverdue !== undefined) {
+    const mode = String(raw.autoPostponeOverdue).trim().toLowerCase();
+    if (VALID_AUTO_POSTPONE_MODES.has(mode)) out.autoPostponeOverdue = mode;
+  }
+  if (raw.autoPostponeAfterDays !== undefined && Number.isFinite(Number(raw.autoPostponeAfterDays))) {
+    out.autoPostponeAfterDays = Math.max(1, Math.min(30, Math.round(Number(raw.autoPostponeAfterDays))));
   }
   if (raw.sessionTimeoutMinutes !== undefined && Number.isFinite(Number(raw.sessionTimeoutMinutes))) {
     out.sessionTimeoutMinutes = Math.max(0, Math.min(10080, Math.round(Number(raw.sessionTimeoutMinutes))));

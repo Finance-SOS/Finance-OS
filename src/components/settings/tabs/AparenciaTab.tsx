@@ -34,7 +34,9 @@ import {
   Monitor,
   Wand2,
   Wallet,
+  CalendarClock,
 } from 'lucide-react';
+import type { AutoPostponeOverdueMode } from '../../../lib/settings/types';
 
 interface AparenciaTabProps {
   preferences: AppPreferences;
@@ -61,6 +63,37 @@ const REMINDER_OPTIONS: Array<{ days: number; label: string }> = [
   { days: 7, label: '7d' },
   { days: 10, label: '10d' },
   { days: 15, label: '15d' },
+];
+
+const AUTO_POSTPONE_DAYS_OPTIONS: Array<{ days: number; label: string }> = [
+  { days: 1, label: '1 dia' },
+  { days: 3, label: '3 dias' },
+  { days: 5, label: '5 dias' },
+  { days: 7, label: '7 dias' },
+  { days: 10, label: '10 dias' },
+  { days: 15, label: '15 dias' },
+];
+
+const AUTO_POSTPONE_MODES: Array<{
+  id: AutoPostponeOverdueMode;
+  label: string;
+  desc: string;
+}> = [
+  {
+    id: 'off',
+    label: 'Desativado',
+    desc: 'Você adia manualmente quando quiser',
+  },
+  {
+    id: 'month_turn',
+    label: 'Ao virar o mês',
+    desc: 'Move contas abertas do mês anterior no dia 1º',
+  },
+  {
+    id: 'after_days',
+    label: 'Após dias de atraso',
+    desc: 'Move para o próximo mês após X dias vencida',
+  },
 ];
 
 const THEME_MODES: Array<{
@@ -139,7 +172,9 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
     preferences.currency !== DEFAULT_PREFERENCES.currency ||
     preferences.privacyMode !== DEFAULT_PREFERENCES.privacyMode ||
     preferences.animatedBg !== DEFAULT_PREFERENCES.animatedBg ||
-    preferences.reminderDays !== DEFAULT_PREFERENCES.reminderDays;
+    preferences.reminderDays !== DEFAULT_PREFERENCES.reminderDays ||
+    preferences.autoPostponeOverdue !== DEFAULT_PREFERENCES.autoPostponeOverdue ||
+    preferences.autoPostponeAfterDays !== DEFAULT_PREFERENCES.autoPostponeAfterDays;
 
   const handleResetVisualDefaults = () => {
     triggerThemeTransition();
@@ -150,6 +185,8 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
       privacyMode: DEFAULT_PREFERENCES.privacyMode,
       animatedBg: DEFAULT_PREFERENCES.animatedBg,
       reminderDays: DEFAULT_PREFERENCES.reminderDays,
+      autoPostponeOverdue: DEFAULT_PREFERENCES.autoPostponeOverdue,
+      autoPostponeAfterDays: DEFAULT_PREFERENCES.autoPostponeAfterDays,
     });
   };
 
@@ -704,6 +741,105 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
             );
           })}
         </div>
+      </div>
+      {/* Card 6: Adiamento Automático de Faturas Vencidas */}
+      <div className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-zinc-200/50 dark:border-white/10">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-2xl bg-sky-500/15 border border-sky-500/25 text-sky-600 dark:text-sky-400">
+              <CalendarClock className="w-5 h-5 stroke-[2.2]" />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                Adiamento Automático de Faturas Vencidas
+              </h3>
+              <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                Transfere automaticamente faturas pendentes vencidas para o próximo mês sem apagar a cobrança regular do mês seguinte
+              </p>
+            </div>
+          </div>
+
+          <span
+            className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+              preferences.autoPostponeOverdue === 'off'
+                ? 'bg-zinc-500/12 text-zinc-600 dark:text-zinc-300'
+                : 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+            }`}
+          >
+            {preferences.autoPostponeOverdue === 'off'
+              ? 'Desativado'
+              : preferences.autoPostponeOverdue === 'month_turn'
+                ? 'Ativo · Ao virar o mês'
+                : `Ativo · Após ${preferences.autoPostponeAfterDays} ${preferences.autoPostponeAfterDays === 1 ? 'dia' : 'dias'}`}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {AUTO_POSTPONE_MODES.map((modeOption) => {
+            const isSelected = preferences.autoPostponeOverdue === modeOption.id;
+            return (
+              <button
+                key={modeOption.id}
+                type="button"
+                onClick={() => updatePreferences({ autoPostponeOverdue: modeOption.id })}
+                aria-pressed={isSelected}
+                className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex items-start justify-between gap-2 ${
+                  isSelected
+                    ? 'bg-indigo-50/70 dark:bg-indigo-950/35 border-indigo-500 ring-2 ring-indigo-500/20 shadow-xs'
+                    : 'bg-(--surface-subtle) border-(--border-hairline) hover:border-(--border-strong)'
+                }`}
+              >
+                <div className="min-w-0">
+                  <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 block leading-tight">
+                    {modeOption.label}
+                  </span>
+                  <span className="text-[10.5px] text-zinc-500 dark:text-zinc-400 block mt-1 leading-snug">
+                    {modeOption.desc}
+                  </span>
+                </div>
+                {isSelected && (
+                  <span className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                    <Check className="w-3 h-3 stroke-3" />
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {preferences.autoPostponeOverdue === 'after_days' && (
+          <div className="space-y-2 pt-1">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 block">
+              Aguardar quantos dias de atraso antes de mover?
+            </span>
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 bg-(--surface-subtle) p-1.5 rounded-2xl border border-(--border-hairline)">
+              {AUTO_POSTPONE_DAYS_OPTIONS.map((opt) => {
+                const isSelected = preferences.autoPostponeAfterDays === opt.days;
+                return (
+                  <button
+                    key={opt.days}
+                    type="button"
+                    onClick={() => updatePreferences({ autoPostponeAfterDays: opt.days })}
+                    aria-pressed={isSelected}
+                    className={`py-2 px-2 text-xs font-semibold rounded-xl transition-all cursor-pointer whitespace-nowrap text-center ${
+                      isSelected
+                        ? 'bg-indigo-600 text-white shadow-xs'
+                        : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {preferences.autoPostponeOverdue !== 'off' && (
+          <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
+            Faturas adiadas recebem a etiqueta <span className="font-semibold text-sky-600 dark:text-sky-400">De Mês/Ano</span> para você identificar facilmente o mês original (considera atrasos dos últimos 90 dias).
+          </p>
+        )}
       </div>
     </div>
   );

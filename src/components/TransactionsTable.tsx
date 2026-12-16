@@ -7,6 +7,7 @@ import {
   setDayInDateString,
   getTransactionKey,
   getInstallmentPayoffSummary,
+  parsePostponedRecurrence,
 } from '../lib/dateUtils';
 import type { PayoffInstallmentOptions } from '../hooks/useTransactions';
 import { useSettings } from '../lib/settings';
@@ -36,6 +37,8 @@ interface TransactionsTableProps {
   transactions: Transaction[];
   allExpenses?: Transaction[];
   onUpdate: (tx: Transaction) => void;
+  onPostpone?: (tx: Transaction) => Promise<boolean> | void;
+  onBulkPostpone?: (ids: string[]) => Promise<void> | void;
   onDelete: (id: string) => void;
   onDuplicate: (tx: Transaction) => void;
   onBulkDelete?: (ids: string[]) => void;
@@ -51,6 +54,8 @@ export function TransactionsTable({
   transactions,
   allExpenses,
   onUpdate,
+  onPostpone,
+  onBulkPostpone,
   onDelete,
   onDuplicate,
   onBulkDelete,
@@ -195,8 +200,10 @@ export function TransactionsTable({
       ) {
         continue;
       }
-      const seriesKey =
-        tx.recurrence && !['mensal', 'semanal', 'anual', 'quitado'].includes(tx.recurrence)
+      const postponed = parsePostponedRecurrence(tx.recurrence);
+      const seriesKey = postponed
+        ? postponed.parentId || tx.id.split('__')[0]
+        : tx.recurrence && !['mensal', 'semanal', 'anual', 'quitado'].includes(tx.recurrence)
           ? tx.recurrence
           : tx.id.split('__')[0];
       if (map.has(seriesKey)) continue;
@@ -318,6 +325,7 @@ export function TransactionsTable({
         onCancelEdit={() => setEditingId(null)}
         onSaveEdit={handleSaveEdit}
         onUpdate={onUpdate}
+        onPostpone={onPostpone}
         onDuplicate={onDuplicate}
         onRequestDelete={setDeleteTx}
         onRequestPayoff={setPayoffTx}
@@ -347,6 +355,7 @@ export function TransactionsTable({
         onCancelEdit={() => setEditingId(null)}
         onSaveEdit={handleSaveEdit}
         onUpdate={onUpdate}
+        onPostpone={onPostpone}
         onDuplicate={onDuplicate}
         onRequestDelete={setDeleteTx}
         onRequestPayoff={setPayoffTx}
@@ -425,6 +434,14 @@ export function TransactionsTable({
             customCats={customCats}
             customAccs={customAccs}
             onBulkDueDayChange={handleBulkDueDayChange}
+            onBulkPostpone={
+              onBulkPostpone
+                ? () => {
+                    void onBulkPostpone(selectedKeys);
+                    clearSelection();
+                  }
+                : undefined
+            }
             onBulkCategoryChange={(category) => {
               onBulkUpdate?.(selectedKeys, { category });
               clearSelection();
