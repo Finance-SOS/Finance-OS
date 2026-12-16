@@ -227,7 +227,7 @@
   --hero-dark-3: #21190f;
 }
 
-/* Tema Claro: Superfície Ice-Mist Clean (estilo Velora) */
+/* Tema Claro: Superfície Clean adaptada dinamicamente à cor de acento */
 :root {
   --font-app-sans:
     "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -235,61 +235,61 @@
     "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-app-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
   --font-app-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --surface-canvas: #eef3f4;
-  --surface-sidebar: #f6f9fa;
+  --surface-canvas: color-mix(in srgb, var(--accent-50) 46%, #f4f5f7);
+  --surface-sidebar: color-mix(in srgb, var(--accent-50) 32%, #f8f9fa);
   --surface-card: #ffffff;
-  --surface-subtle: #f3f7f8;
+  --surface-subtle: color-mix(in srgb, var(--accent-50) 58%, #f3f5f7);
   --surface-elevated: #ffffff;
-  --border-hairline: #e2eaec;
-  --border-strong: #cbd8dc;
-  --chart-grid: rgba(203, 216, 220, 0.65);
+  --border-hairline: color-mix(in srgb, var(--accent-200) 40%, #e4e7eb);
+  --border-strong: color-mix(in srgb, var(--accent-300) 44%, #cfd5dc);
+  --chart-grid: color-mix(in srgb, var(--accent-300) 32%, rgba(203, 213, 225, 0.55));
   --chart-text: #64748b;
-  --tooltip-bg: #13313b;
-  --tooltip-border: #1e4754;
+  --tooltip-bg: var(--accent-950);
+  --tooltip-border: var(--accent-800);
   --tooltip-text: #f8fafc;
   color-scheme: light;
 }
 
-/* Escala zinc neutra fria para combinar com o layout Ice-Mist / Teal */
+/* Escala zinc neutra harmonizada com o tema claro */
 :root:not(.dark) {
-  --color-zinc-50: #f6f9fa;
-  --color-zinc-100: #ecf2f4;
-  --color-zinc-200: #dce6e9;
-  --color-zinc-300: #c4d3d8;
-  --color-zinc-400: #8799a2;
-  --color-zinc-500: #5f727c;
-  --color-zinc-600: #43555f;
-  --color-zinc-700: #2f3f48;
-  --color-zinc-800: #1e2c34;
-  --color-zinc-900: #132028;
-  --color-zinc-950: #0a141a;
+  --color-zinc-50: color-mix(in srgb, var(--accent-50) 35%, #f8f9fa);
+  --color-zinc-100: color-mix(in srgb, var(--accent-50) 45%, #eff1f4);
+  --color-zinc-200: color-mix(in srgb, var(--accent-100) 42%, #e2e6ea);
+  --color-zinc-300: color-mix(in srgb, var(--accent-200) 32%, #cbd2d9);
+  --color-zinc-400: #8795a1;
+  --color-zinc-500: #606f7b;
+  --color-zinc-600: #45535e;
+  --color-zinc-700: #313d46;
+  --color-zinc-800: #1f2933;
+  --color-zinc-900: #141c24;
+  --color-zinc-950: #0b1116;
 }
 
-/* Tema Escuro: Deep Ocean Slate */
+/* Tema Escuro: Superfícies profundas harmonizadas com a cor de acento ativa */
 .dark {
-  --surface-canvas: #0b1317;
-  --surface-sidebar: #0e181d;
-  --surface-card: #121e24;
-  --surface-subtle: #16252c;
-  --surface-elevated: #1b2d36;
-  --border-hairline: #1f323b;
-  --border-strong: #2c4552;
-  --chart-grid: rgba(44, 69, 82, 0.55);
-  --chart-text: #94adb8;
-  --tooltip-bg: #0f1b21;
-  --tooltip-border: #253d48;
-  --tooltip-text: #f1f7f9;
-  --color-zinc-50: #f4f8f9;
-  --color-zinc-100: #e7f0f2;
-  --color-zinc-200: #cfe0e5;
-  --color-zinc-300: #adc4cc;
-  --color-zinc-400: #859fa9;
-  --color-zinc-500: #637d88;
-  --color-zinc-600: #465e69;
-  --color-zinc-700: #2f434d;
-  --color-zinc-800: #1f3038;
-  --color-zinc-900: #142127;
-  --color-zinc-950: #0b1317;
+  --surface-canvas: color-mix(in srgb, var(--accent-950) 46%, #090b0e);
+  --surface-sidebar: color-mix(in srgb, var(--accent-950) 54%, #0d1014);
+  --surface-card: color-mix(in srgb, var(--accent-950) 50%, #111419);
+  --surface-subtle: color-mix(in srgb, var(--accent-900) 36%, #151920);
+  --surface-elevated: color-mix(in srgb, var(--accent-900) 46%, #1b2029);
+  --border-hairline: color-mix(in srgb, var(--accent-700) 26%, #222731);
+  --border-strong: color-mix(in srgb, var(--accent-600) 36%, #2e3542);
+  --chart-grid: color-mix(in srgb, var(--accent-600) 22%, rgba(148, 163, 184, 0.2));
+  --chart-text: #94a3b8;
+  --tooltip-bg: color-mix(in srgb, var(--accent-950) 68%, #090c10);
+  --tooltip-border: color-mix(in srgb, var(--accent-700) 45%, #252c38);
+  --tooltip-text: #f3f7f9;
+  --color-zinc-50: #f4f7f9;
+  --color-zinc-100: #e7eef2;
+  --color-zinc-200: #cfdbe2;
+  --color-zinc-300: #aebfc9;
+  --color-zinc-400: #879aa5;
+  --color-zinc-500: #667985;
+  --color-zinc-600: #495b66;
+  --color-zinc-700: #32404a;
+  --color-zinc-800: color-mix(in srgb, var(--accent-900) 32%, #1d232b);
+  --color-zinc-900: color-mix(in srgb, var(--accent-950) 45%, #13171d);
+  --color-zinc-950: color-mix(in srgb, var(--accent-950) 46%, #090b0e);
   color-scheme: dark;
 }
 
@@ -391,17 +391,17 @@ h6 {
   border-color: var(--border-strong);
 }
 
-/* Velora Atmospheric Teal Hero Backdrop */
+/* Velora Atmospheric Hero Backdrop (100% dinâmico pela cor de acento ativa) */
 .velora-hero-backdrop {
   background:
     radial-gradient(
       1100px 420px at 82% 8%,
-      rgba(16, 48, 59, 0.55),
+      color-mix(in srgb, var(--accent-700) 48%, transparent),
       transparent 62%
     ),
     radial-gradient(
       900px 360px at 14% 0%,
-      rgba(14, 72, 82, 0.45),
+      color-mix(in srgb, var(--accent-500) 42%, transparent),
       transparent 58%
     ),
     linear-gradient(
@@ -418,12 +418,12 @@ h6 {
   background:
     radial-gradient(
       950px 380px at 82% 10%,
-      rgba(33, 128, 142, 0.24),
+      color-mix(in srgb, var(--accent-500) 24%, transparent),
       transparent 62%
     ),
     radial-gradient(
       850px 340px at 15% 0%,
-      rgba(20, 88, 102, 0.3),
+      color-mix(in srgb, var(--accent-600) 30%, transparent),
       transparent 58%
     ),
     linear-gradient(
@@ -438,16 +438,16 @@ h6 {
 /* Velora Bento Card Surface */
 .velora-card {
   background-color: var(--surface-card);
-  border: 1px solid rgba(203, 218, 222, 0.72);
+  border: 1px solid var(--border-hairline);
   border-radius: 1.5rem;
   box-shadow:
-    0 8px 30px -12px rgba(15, 48, 58, 0.08),
-    0 1px 2px rgba(15, 48, 58, 0.03);
+    0 8px 30px -12px color-mix(in srgb, var(--accent-950) 10%, transparent),
+    0 1px 2px color-mix(in srgb, var(--accent-950) 4%, transparent);
 }
 
 .dark .velora-card {
   background-color: var(--surface-card);
-  border-color: rgba(255, 255, 255, 0.08);
+  border-color: color-mix(in srgb, var(--accent-300) 11%, rgba(255, 255, 255, 0.08));
   box-shadow: 0 12px 34px -14px rgba(0, 0, 0, 0.55);
 }
 
@@ -464,23 +464,28 @@ h6 {
   border-color: rgba(255, 255, 255, 0.12);
 }
 
-/* Velora Dark Feature Card (estilo "Critical Care") */
+/* Velora Dark Feature Card (dinâmico conforme cor de acento) */
 .velora-dark-feature {
   background:
     radial-gradient(
       circle at 86% 18%,
-      rgba(167, 139, 250, 0.24),
-      transparent 48%
+      color-mix(in srgb, var(--accent-400) 26%, transparent),
+      transparent 50%
     ),
     radial-gradient(
       circle at 12% 90%,
-      rgba(20, 184, 166, 0.22),
-      transparent 50%
+      color-mix(in srgb, var(--accent-500) 24%, transparent),
+      transparent 52%
     ),
-    linear-gradient(155deg, #133540 0%, #1c3148 52%, #112d37 100%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--accent-900) 84%, #0f1318) 0%,
+      color-mix(in srgb, var(--accent-800) 76%, #131820) 52%,
+      color-mix(in srgb, var(--accent-950) 90%, #0b0e12) 100%
+    );
+  border: 1px solid color-mix(in srgb, var(--accent-300) 18%, rgba(255, 255, 255, 0.1));
   border-radius: 1.5rem;
-  box-shadow: 0 18px 40px -16px rgba(8, 28, 36, 0.45);
+  box-shadow: 0 18px 40px -16px color-mix(in srgb, var(--accent-950) 65%, rgba(0, 0, 0, 0.55));
 }
 
 input[type="number"]::-webkit-outer-spin-button,

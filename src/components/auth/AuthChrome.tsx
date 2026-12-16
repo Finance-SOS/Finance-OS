@@ -26,14 +26,14 @@ export function AuthTopBar({
   return (
     <div className="flex items-center justify-between gap-2">
       <div className="flex items-center gap-2.5">
-        <span className="w-9 h-9 rounded-full bg-[#144350] dark:bg-white text-white dark:text-[#144350] flex items-center justify-center shadow-sm shrink-0">
+        <span className="w-9 h-9 rounded-full bg-indigo-800 dark:bg-white text-white dark:text-indigo-800 flex items-center justify-center shadow-sm shrink-0">
           <Wallet className="w-4.5 h-4.5 stroke-[2.2]" />
         </span>
         <div className="leading-tight">
           <span className="block text-[15px] font-semibold tracking-tight text-zinc-900 dark:text-white">
             Finanças
           </span>
-          <span className="block text-[9px] font-semibold uppercase tracking-[0.2em] text-[#156773] dark:text-teal-300/80">
+          <span className="block text-[9px] font-semibold uppercase tracking-[0.2em] text-indigo-600 dark:text-indigo-300/80">
             FINANCE OS
           </span>
         </div>
@@ -41,13 +41,13 @@ export function AuthTopBar({
 
       <div className="flex items-center gap-1.5">
         {(mode === 'login' || mode === 'register') && (
-          <div className="hidden sm:inline-flex items-center p-0.5 rounded-full bg-[#eef4f6] dark:bg-white/6 border border-zinc-200/70 dark:border-white/10">
+          <div className="hidden sm:inline-flex items-center p-0.5 rounded-full bg-(--surface-subtle) border border-(--border-hairline)">
             <button
               type="button"
               onClick={() => onSwitchMode('login')}
               className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
                 mode === 'login'
-                  ? 'bg-white dark:bg-[#156773] text-[#123842] dark:text-white shadow-xs'
+                  ? 'bg-white dark:bg-indigo-600 text-indigo-900 dark:text-white shadow-xs'
                   : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-white'
               }`}
             >
@@ -58,7 +58,7 @@ export function AuthTopBar({
               onClick={() => onSwitchMode('register')}
               className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
                 mode === 'register'
-                  ? 'bg-white dark:bg-[#156773] text-[#123842] dark:text-white shadow-xs'
+                  ? 'bg-white dark:bg-indigo-600 text-indigo-900 dark:text-white shadow-xs'
                   : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-white'
               }`}
             >
@@ -71,7 +71,7 @@ export function AuthTopBar({
           <button
             type="button"
             onClick={onToggleDark}
-            className="w-9 h-9 rounded-full flex items-center justify-center bg-[#f3f7f8] dark:bg-white/6 border border-zinc-200/80 dark:border-white/10 text-zinc-500 dark:text-zinc-300 hover:text-[#156773] dark:hover:text-teal-300 transition-colors cursor-pointer"
+            className="w-9 h-9 rounded-full flex items-center justify-center bg-(--surface-subtle) border border-(--border-hairline) text-zinc-500 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors cursor-pointer"
             aria-label={isDark ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
             title={isDark ? 'Tema claro' : 'Tema escuro'}
           >
@@ -155,7 +155,7 @@ export function AuthFooter({
           <button
             type="button"
             onClick={() => onSwitchMode('register')}
-            className="font-semibold text-[#156773] dark:text-teal-300 hover:underline cursor-pointer"
+            className="font-semibold text-indigo-600 dark:text-indigo-300 hover:underline cursor-pointer"
           >
             Criar conta gratuita
           </button>
@@ -168,7 +168,7 @@ export function AuthFooter({
           <button
             type="button"
             onClick={() => onSwitchMode('login')}
-            className="font-semibold text-[#156773] dark:text-teal-300 hover:underline cursor-pointer"
+            className="font-semibold text-indigo-600 dark:text-indigo-300 hover:underline cursor-pointer"
           >
             Entrar
           </button>
@@ -179,28 +179,28 @@ export function AuthFooter({
         <button
           type="button"
           onClick={() => onOpenPublicPage?.('sobre')}
-          className="hover:text-[#156773] dark:hover:text-teal-300 transition-colors cursor-pointer"
+          className="hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors cursor-pointer"
         >
           Sobre
         </button>
         <button
           type="button"
           onClick={() => onOpenPublicPage?.('privacidade')}
-          className="hover:text-[#156773] dark:hover:text-teal-300 transition-colors cursor-pointer"
+          className="hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors cursor-pointer"
         >
           Privacidade
         </button>
         <button
           type="button"
           onClick={() => onOpenPublicPage?.('cookies')}
-          className="hover:text-[#156773] dark:hover:text-teal-300 transition-colors cursor-pointer"
+          className="hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors cursor-pointer"
         >
           Cookies
         </button>
         <button
           type="button"
           onClick={() => onOpenPublicPage?.('termos')}
-          className="hover:text-[#156773] dark:hover:text-teal-300 transition-colors cursor-pointer"
+          className="hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors cursor-pointer"
         >
           Termos
         </button>

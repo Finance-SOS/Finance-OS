@@ -271,14 +271,14 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
               <button
                 type="button"
                 onClick={() => switchMode('login')}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-[#156773] dark:hover:text-teal-300 mb-4 cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-indigo-600 dark:hover:text-indigo-300 mb-4 cursor-pointer transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Voltar ao login</span>
               </button>
             )}
 
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#eef6f7] dark:bg-teal-950/60 border border-teal-500/20 text-[10.5px] font-semibold uppercase tracking-wider text-[#156773] dark:text-teal-300">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-500/20 text-[10.5px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
               {AUTH_HEADING_BY_MODE[mode].eyebrow}
             </span>

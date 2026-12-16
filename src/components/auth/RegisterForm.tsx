@@ -128,14 +128,14 @@ export function RegisterForm({
           type="checkbox"
           checked={acceptedTerms}
           onChange={(e) => onAcceptedTermsChange(e.target.checked)}
-          className="mt-0.5 w-4 h-4 rounded border-zinc-300 dark:border-zinc-700 accent-[#156773] cursor-pointer shrink-0"
+          className="mt-0.5 w-4 h-4 rounded border-zinc-300 dark:border-zinc-700 accent-indigo-600 cursor-pointer shrink-0"
         />
         <span>
           Concordo com os{' '}
           <button
             type="button"
             onClick={() => onOpenPublicPage?.('termos')}
-            className="font-semibold text-[#156773] dark:text-teal-300 hover:underline cursor-pointer"
+            className="font-semibold text-indigo-600 dark:text-indigo-300 hover:underline cursor-pointer"
           >
             Termos de Uso
           </button>{' '}
@@ -143,7 +143,7 @@ export function RegisterForm({
           <button
             type="button"
             onClick={() => onOpenPublicPage?.('privacidade')}
-            className="font-semibold text-[#156773] dark:text-teal-300 hover:underline cursor-pointer"
+            className="font-semibold text-indigo-600 dark:text-indigo-300 hover:underline cursor-pointer"
           >
             Política de Privacidade
           </button>

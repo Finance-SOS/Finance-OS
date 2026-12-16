@@ -57,14 +57,14 @@ export const AccountsBalanceCard: React.FC<AccountsBalanceCardProps> = ({ filter
         </span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-4">
         {accountStats.map((acc) => {
           const net = acc.income - acc.expense;
           const isPositive = net >= 0;
           return (
             <div
               key={acc.id}
-              className="p-4 rounded-2xl bg-[#f6f9fa] dark:bg-white/4 border border-zinc-200/70 dark:border-white/8 flex flex-col justify-between gap-3"
+              className="min-h-29 p-3.5 rounded-2xl bg-(--surface-subtle) border border-(--border-hairline) flex flex-col justify-between gap-2.5"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
@@ -92,7 +92,7 @@ export const AccountsBalanceCard: React.FC<AccountsBalanceCardProps> = ({ filter
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-zinc-200/70 dark:border-[#1e212b] text-[11px] font-bold">
+              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-(--border-hairline) text-[11px] font-bold">
                 <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-mono-numbers">
                   <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
                   <span className="truncate">{formatCurrency(acc.income)}</span>

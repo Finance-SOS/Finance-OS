@@ -52,7 +52,7 @@ export const VeloraTopBento: React.FC<VeloraTopBentoProps> = ({
   onNavigateToAll,
 }) => {
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
       {/* CARD 1 (Left, 5 cols): Despesas por Categoria — Estilo "Patient Admissions" */}
       <CategoryExpensesCard
         pieData={pieData}

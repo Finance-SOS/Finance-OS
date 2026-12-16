@@ -43,7 +43,7 @@ export const TopExpensesCard: React.FC<TopExpensesCardProps> = ({
       {/* Header */}
       <div className="flex items-start justify-between gap-2 mb-4">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="w-9 h-9 rounded-2xl bg-[#eef6f7] dark:bg-teal-950/50 text-[#156773] dark:text-teal-300 flex items-center justify-center shrink-0">
+          <span className="w-9 h-9 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
             <Layers className="w-4.5 h-4.5" />
           </span>
           <div className="min-w-0">
@@ -59,7 +59,7 @@ export const TopExpensesCard: React.FC<TopExpensesCardProps> = ({
         <button
           type="button"
           onClick={onNavigateToAll}
-          className="text-xs font-medium text-[#156773] dark:text-teal-300 hover:underline inline-flex items-center gap-0.5 transition-colors cursor-pointer shrink-0"
+          className="text-xs font-medium text-indigo-600 dark:text-indigo-300 hover:underline inline-flex items-center gap-0.5 transition-colors cursor-pointer shrink-0"
         >
           Ver todas <ChevronRight className="w-3.5 h-3.5" />
         </button>
@@ -77,8 +77,8 @@ export const TopExpensesCard: React.FC<TopExpensesCardProps> = ({
           </p>
         </div>
 
-        <div className="rounded-2xl bg-[#e4f6f2] dark:bg-teal-500/12 p-3">
-          <div className="flex items-center justify-between gap-1 text-teal-700 dark:text-teal-300">
+        <div className="rounded-2xl bg-indigo-50/90 dark:bg-indigo-500/12 p-3">
+          <div className="flex items-center justify-between gap-1 text-indigo-700 dark:text-indigo-300">
             <span className="text-[10.5px] font-medium truncate">Parceladas</span>
             <CreditCard className="w-3.5 h-3.5 shrink-0 opacity-80" />
           </div>
@@ -119,7 +119,7 @@ export const TopExpensesCard: React.FC<TopExpensesCardProps> = ({
                 }}
                 onMouseEnter={(e) => handleEnter(tx, e)}
                 onMouseLeave={handleLeave}
-                className="flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-[#f6f9fa] dark:bg-white/4 hover:bg-[#edf3f5] dark:hover:bg-white/[0.07] transition-colors cursor-pointer"
+                className="flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-(--surface-subtle) hover:bg-indigo-50/60 dark:hover:bg-white/[0.07] transition-colors cursor-pointer"
                 title="Filtrar esta categoria"
               >
                 <div className="flex items-center gap-2.5 min-w-0">

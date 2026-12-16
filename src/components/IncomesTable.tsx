@@ -1,8 +1,8 @@
-import { useState, useMemo, useCallback } from 'react';
-import { Check } from 'lucide-react';
+import { Fragment, useState, useMemo, useCallback } from 'react';
+import { Check, Upload, ChevronDown, ChevronRight, Folder, Wallet } from 'lucide-react';
 import { Transaction } from '../types';
-import { formatCurrency, getCurrencySymbol } from '../lib/utils';
-import { isIncomeDue, getTransactionKey } from '../lib/dateUtils';
+import { formatCurrency, getCurrencySymbol, getLocalISODate } from '../lib/utils';
+import { isIncomeDue, getTransactionKey, setDayInDateString } from '../lib/dateUtils';
 import { useSettings } from '../lib/settings';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useTransactionTableState } from '../hooks/useTransactionTableState';
@@ -10,11 +10,13 @@ import { exportIncomesToCsv } from '../lib/tableExport';
 import { TablePagination } from './tables/TablePagination';
 import { DeleteConfirmModal } from './tables/DeleteConfirmModal';
 import { FolderAssignModal } from './tables/FolderAssignModal';
+import { ImportStatementModal } from './tables/ImportStatementModal';
 import { IncomeSummaryMetrics, IncomeSummaryMetricsData } from './tables/TableSummaryMetrics';
 import { TableFilterBar } from './tables/TableFilterBar';
 import { IncomeBulkActionsBar } from './tables/TableBulkActionsBar';
 import { IncomeDesktopRow } from './tables/IncomeDesktopRow';
 import { IncomeMobileCard } from './tables/IncomeMobileCard';
+import { buildTransactionGroups } from './tables/tableGrouping';
 import {
   TablePrintHeader,
   IncomeEmptyState,
@@ -24,11 +26,14 @@ import {
 
 interface IncomesTableProps {
   incomes: Transaction[];
+  allTransactions?: Transaction[];
   onUpdate: (tx: Transaction) => void;
   onDelete: (id: string) => void;
   onDuplicate: (tx: Transaction) => void;
   onBulkDelete?: (ids: string[]) => void;
   onBulkUpdate?: (ids: string[], updates: Partial<Transaction>) => void;
+  onBulkChangeDueDay?: (ids: string[], targetDay: number) => void;
+  onBulkImport?: (transactions: Transaction[]) => Promise<boolean | void> | boolean | void;
   onOpenNewIncome?: () => void;
 }
 
@@ -36,11 +41,14 @@ type IncomeStatusFilter = 'all' | 'due' | 'upcoming';
 
 export function IncomesTable({
   incomes,
+  allTransactions,
   onUpdate,
   onDelete,
   onDuplicate,
   onBulkDelete,
   onBulkUpdate,
+  onBulkChangeDueDay,
+  onBulkImport,
   onOpenNewIncome,
 }: IncomesTableProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -49,12 +57,15 @@ export function IncomesTable({
   const [bulkDeleteIds, setBulkDeleteIds] = useState<string[] | null>(null);
   const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
   const [groupInput, setGroupInput] = useState('');
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
 
   const { categories: customCats, accounts: customAccs } = useSettings();
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const isPrint = useMediaQuery('print');
   const renderDesktopTable = isDesktop || isPrint;
   const currencySymbol = getCurrencySymbol();
+  const todayIso = getLocalISODate();
 
   const matchesStatus = useCallback((tx: Transaction, status: IncomeStatusFilter) => {
     const due = isIncomeDue(tx);
@@ -73,6 +84,12 @@ export function IncomesTable({
     setStatusFilter,
     folderFilter,
     setFolderFilter,
+    accountFilter,
+    setAccountFilter,
+    kindFilter,
+    setKindFilter,
+    groupBy,
+    setGroupBy,
     showMobileFilters,
     setShowMobileFilters,
     existingGroups,
@@ -98,21 +115,56 @@ export function IncomesTable({
   } = useTransactionTableState<IncomeStatusFilter>({
     items: incomes,
     customCats,
+    customAccs,
     initialStatus: 'all',
     matchesStatus,
   });
 
-  // Summary metrics calculated across matching search/category/folder filters
+  const groupedBuckets = useMemo(
+    () => buildTransactionGroups(sortedIncomes, groupBy, 'income', customAccs, todayIso),
+    [sortedIncomes, groupBy, customAccs, todayIso]
+  );
+
+  const toggleGroupCollapsed = (groupKey: string) => {
+    setCollapsedGroups((prev) => ({ ...prev, [groupKey]: !prev[groupKey] }));
+  };
+
+  const knownTransactions = useMemo(() => {
+    const byId = new Map<string, Transaction>();
+    (allTransactions || []).forEach((tx) => byId.set(tx.id, tx));
+    incomes.forEach((tx) => byId.set(tx.id, tx));
+    return Array.from(byId.values());
+  }, [allTransactions, incomes]);
+
+  const handleImportTransactions = useCallback(
+    async (items: Transaction[]) => {
+      if (items.length === 0) return;
+      if (onBulkImport) {
+        await onBulkImport(items);
+      } else {
+        for (const item of items) {
+          onDuplicate(item);
+        }
+      }
+    },
+    [onBulkImport, onDuplicate]
+  );
+
+  // Summary metrics calculated across matching search/category/account/folder filters
   const summaryMetrics = useMemo<IncomeSummaryMetricsData>(() => {
     let dueTotal = 0;
     let dueCount = 0;
     let upcomingTotal = 0;
     let upcomingCount = 0;
     let fixedCount = 0;
+    let fixedTotal = 0;
 
     for (const tx of baseFilteredItems) {
       const amt = tx.amount || 0;
-      if (tx.isFixed) fixedCount++;
+      if (tx.isFixed) {
+        fixedCount++;
+        fixedTotal += amt;
+      }
       if (isIncomeDue(tx)) {
         dueTotal += amt;
         dueCount++;
@@ -132,6 +184,7 @@ export function IncomesTable({
       expectedTotal,
       totalCount,
       fixedCount,
+      fixedTotal,
       duePercentage: expectedTotal > 0 ? (dueTotal / expectedTotal) * 100 : 0,
       upcomingPercentage: expectedTotal > 0 ? (upcomingTotal / expectedTotal) * 100 : 0,
     };
@@ -156,12 +209,99 @@ export function IncomesTable({
     setEditingId(null);
   };
 
+  const handleBulkDueDayChange = (chosenDay: number) => {
+    if (onBulkChangeDueDay) {
+      onBulkChangeDueDay(selectedKeys, chosenDay);
+    } else {
+      selectedIncomes.forEach((t) => {
+        onUpdate({ ...t, date: setDayInDateString(t.date, chosenDay) });
+      });
+    }
+    clearSelection();
+  };
+
   const handleToggleFolderFilter = (group: string) => {
     setFolderFilter(folderFilter === group ? '' : group);
   };
 
+  const renderDesktopIncomeRow = (tx: Transaction) => {
+    const txKey = getTransactionKey(tx);
+    return (
+      <IncomeDesktopRow
+        key={txKey}
+        tx={tx}
+        txKey={txKey}
+        isEditing={editingId === txKey}
+        isSelected={selectedIds.has(txKey)}
+        isQuickDueDayOpen={quickDueDayTxId === txKey}
+        customCats={customCats}
+        customAccs={customAccs}
+        currencySymbol={currencySymbol}
+        onToggleSelect={() => handleToggleSelection(txKey)}
+        onOpenQuickDueDay={() => setQuickDueDayTxId(txKey)}
+        onCloseQuickDueDay={() => setQuickDueDayTxId(null)}
+        onStartEdit={() => setEditingId(txKey)}
+        onCancelEdit={() => setEditingId(null)}
+        onSaveEdit={handleSaveEdit}
+        onUpdate={onUpdate}
+        onDuplicate={onDuplicate}
+        onRequestDelete={setDeleteTx}
+        onToggleFolderFilter={handleToggleFolderFilter}
+      />
+    );
+  };
+
+  const renderMobileIncomeCard = (tx: Transaction) => {
+    const txKey = getTransactionKey(tx);
+    return (
+      <IncomeMobileCard
+        key={txKey}
+        tx={tx}
+        txKey={txKey}
+        isEditing={editingId === txKey}
+        isSelected={selectedIds.has(txKey)}
+        isQuickDueDayOpen={quickDueDayTxId === txKey}
+        customCats={customCats}
+        customAccs={customAccs}
+        currencySymbol={currencySymbol}
+        onToggleSelect={() => handleToggleSelection(txKey)}
+        onOpenQuickDueDay={() => setQuickDueDayTxId(txKey)}
+        onCloseQuickDueDay={() => setQuickDueDayTxId(null)}
+        onStartEdit={() => setEditingId(txKey)}
+        onCancelEdit={() => setEditingId(null)}
+        onSaveEdit={handleSaveEdit}
+        onUpdate={onUpdate}
+        onDuplicate={onDuplicate}
+        onRequestDelete={setDeleteTx}
+        onToggleFolderFilter={handleToggleFolderFilter}
+      />
+    );
+  };
+
   if (incomes.length === 0) {
-    return <IncomeEmptyState onOpenNewIncome={onOpenNewIncome} />;
+    return (
+      <div className="flex flex-col gap-3">
+        <IncomeEmptyState onOpenNewIncome={onOpenNewIncome} />
+        <div className="flex justify-center print:hidden">
+          <button
+            type="button"
+            onClick={() => setIsImportModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600/10 dark:bg-indigo-500/15 border border-indigo-600/25 dark:border-indigo-400/25 hover:bg-indigo-600/20 dark:hover:bg-indigo-500/25 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition-all cursor-pointer shadow-xs"
+          >
+            <Upload className="w-4 h-4" />
+            <span>Importar extrato bancário (CSV / OFX)</span>
+          </button>
+        </div>
+
+        <ImportStatementModal
+          isOpen={isImportModalOpen}
+          onClose={() => setIsImportModalOpen(false)}
+          existingTransactions={knownTransactions}
+          existingGroups={existingGroups}
+          onImport={handleImportTransactions}
+        />
+      </div>
+    );
   }
 
   return (
@@ -171,7 +311,12 @@ export function IncomesTable({
       <IncomeSummaryMetrics
         metrics={summaryMetrics}
         statusFilter={statusFilter}
-        onStatusFilterChange={setStatusFilter}
+        onStatusFilterChange={(next) => {
+          setStatusFilter(next);
+          if (next === 'all') setKindFilter('all');
+        }}
+        isFixedFilterActive={kindFilter === 'fixed'}
+        onToggleFixedFilter={() => setKindFilter((prev) => (prev === 'fixed' ? 'all' : 'fixed'))}
       />
 
       <TableFilterBar
@@ -184,20 +329,39 @@ export function IncomesTable({
         onStatusFilterChange={(val) => setStatusFilter(val as IncomeStatusFilter)}
         folderFilter={folderFilter}
         onFolderFilterChange={setFolderFilter}
+        accountFilter={accountFilter}
+        onAccountFilterChange={setAccountFilter}
+        kindFilter={kindFilter}
+        onKindFilterChange={setKindFilter}
+        groupBy={groupBy}
+        onGroupByChange={setGroupBy}
         sortConfig={sortConfig}
         onSortConfigChange={setSortConfig}
         showMobileFilters={showMobileFilters}
         onToggleMobileFilters={() => setShowMobileFilters((prev) => !prev)}
         customCats={customCats}
+        customAccs={customAccs}
         existingGroups={existingGroups}
         hasActiveFilters={hasActiveFilters}
         onClearAllFilters={clearAllFilters}
         onExportCsv={() => exportIncomesToCsv(sortedIncomes)}
         onPrint={() => window.print()}
+        onImportStatement={() => setIsImportModalOpen(true)}
         onOpenNewIncome={onOpenNewIncome}
         bulkActions={
           <IncomeBulkActionsBar
             selectedCount={selectedIncomes.length}
+            customCats={customCats}
+            customAccs={customAccs}
+            onBulkDueDayChange={handleBulkDueDayChange}
+            onBulkCategoryChange={(category) => {
+              onBulkUpdate?.(selectedKeys, { category });
+              clearSelection();
+            }}
+            onBulkAccountChange={(account) => {
+              onBulkUpdate?.(selectedKeys, { account });
+              clearSelection();
+            }}
             onBulkMarkReceived={() => {
               onBulkUpdate?.(selectedKeys, { isPaid: true });
               clearSelection();
@@ -206,7 +370,10 @@ export function IncomesTable({
               onBulkUpdate?.(selectedKeys, { isPaid: false });
               clearSelection();
             }}
-            onOpenFolderModal={() => setIsGroupModalOpen(true)}
+            onOpenFolderModal={() => {
+              setGroupInput('');
+              setIsGroupModalOpen(true);
+            }}
             onBulkDelete={() => setBulkDeleteIds(selectedKeys)}
             onClearSelection={clearSelection}
           />
@@ -237,7 +404,7 @@ export function IncomesTable({
           )}
 
           {paginatedIncomes.length === 0 ? (
-            <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl py-12 px-5 text-center">
+            <div className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl py-12 px-5 text-center">
               <p className="text-sm font-bold text-zinc-500 dark:text-zinc-400">
                 Nenhuma receita encontrada com os filtros atuais.
               </p>
@@ -251,40 +418,56 @@ export function IncomesTable({
                 </button>
               )}
             </div>
+          ) : groupBy !== 'none' ? (
+            <div className="flex flex-col gap-3">
+              {groupedBuckets.map((bucket) => {
+                const isCollapsed = Boolean(collapsedGroups[bucket.key]);
+                return (
+                  <div key={bucket.key} className="flex flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleGroupCollapsed(bucket.key)}
+                      className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-(--surface-card) border border-(--border-hairline) text-left cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        {isCollapsed ? (
+                          <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4 text-zinc-400 shrink-0" />
+                        )}
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: bucket.dotColor || '#10b981' }}
+                        />
+                        <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate">
+                          {bucket.label}
+                        </span>
+                        <span className="text-[10.5px] font-mono text-zinc-500 dark:text-zinc-400 shrink-0">
+                          ({bucket.items.length})
+                        </span>
+                      </div>
+                      <span className="text-xs font-bold font-mono-numbers text-emerald-600 dark:text-emerald-400 shrink-0">
+                        +{formatCurrency(bucket.totalAmount)}
+                      </span>
+                    </button>
+                    {!isCollapsed && (
+                      <div className="flex flex-col gap-2 pl-2">
+                        {bucket.items.map(renderMobileIncomeCard)}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           ) : (
-            paginatedIncomes.map((tx) => {
-              const txKey = getTransactionKey(tx);
-              return (
-                <IncomeMobileCard
-                  key={txKey}
-                  tx={tx}
-                  txKey={txKey}
-                  isEditing={editingId === txKey}
-                  isSelected={selectedIds.has(txKey)}
-                  isQuickDueDayOpen={quickDueDayTxId === txKey}
-                  customCats={customCats}
-                  customAccs={customAccs}
-                  currencySymbol={currencySymbol}
-                  onToggleSelect={() => handleToggleSelection(txKey)}
-                  onOpenQuickDueDay={() => setQuickDueDayTxId(txKey)}
-                  onCloseQuickDueDay={() => setQuickDueDayTxId(null)}
-                  onStartEdit={() => setEditingId(txKey)}
-                  onCancelEdit={() => setEditingId(null)}
-                  onSaveEdit={handleSaveEdit}
-                  onUpdate={onUpdate}
-                  onDuplicate={onDuplicate}
-                  onRequestDelete={setDeleteTx}
-                  onToggleFolderFilter={handleToggleFolderFilter}
-                />
-              );
-            })
+            paginatedIncomes.map(renderMobileIncomeCard)
           )}
         </div>
       )}
 
       {/* Main Desktop Table (md+ & print) */}
       {renderDesktopTable && (
-        <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl overflow-hidden shadow-xs print:border-none print:shadow-none">
+        <div className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl overflow-hidden shadow-xs print:border-none print:shadow-none">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <IncomeTableHead
@@ -312,37 +495,64 @@ export function IncomesTable({
                       )}
                     </td>
                   </tr>
-                ) : (
-                  paginatedIncomes.map((tx) => {
-                    const txKey = getTransactionKey(tx);
+                ) : groupBy !== 'none' ? (
+                  groupedBuckets.map((bucket) => {
+                    const isCollapsed = Boolean(collapsedGroups[bucket.key]);
                     return (
-                      <IncomeDesktopRow
-                        key={txKey}
-                        tx={tx}
-                        txKey={txKey}
-                        isEditing={editingId === txKey}
-                        isSelected={selectedIds.has(txKey)}
-                        isQuickDueDayOpen={quickDueDayTxId === txKey}
-                        customCats={customCats}
-                        customAccs={customAccs}
-                        currencySymbol={currencySymbol}
-                        onToggleSelect={() => handleToggleSelection(txKey)}
-                        onOpenQuickDueDay={() => setQuickDueDayTxId(txKey)}
-                        onCloseQuickDueDay={() => setQuickDueDayTxId(null)}
-                        onStartEdit={() => setEditingId(txKey)}
-                        onCancelEdit={() => setEditingId(null)}
-                        onSaveEdit={handleSaveEdit}
-                        onUpdate={onUpdate}
-                        onDuplicate={onDuplicate}
-                        onRequestDelete={setDeleteTx}
-                        onToggleFolderFilter={handleToggleFolderFilter}
-                      />
+                      <Fragment key={bucket.key}>
+                        <tr
+                          onClick={() => toggleGroupCollapsed(bucket.key)}
+                          className="bg-(--surface-subtle) hover:bg-(--surface-elevated) cursor-pointer select-none transition-colors"
+                        >
+                          <td colSpan={8} className="px-5 py-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                {isCollapsed ? (
+                                  <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
+                                ) : (
+                                  <ChevronDown className="w-4 h-4 text-zinc-400 shrink-0" />
+                                )}
+                                {groupBy === 'folder' ? (
+                                  <Folder className="w-3.5 h-3.5 text-violet-500 shrink-0" />
+                                ) : (
+                                  <Wallet
+                                    className="w-3.5 h-3.5 shrink-0"
+                                    style={{ color: bucket.dotColor || '#10b981' }}
+                                  />
+                                )}
+                                <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate">
+                                  {bucket.label}
+                                </span>
+                                <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold font-mono-numbers bg-black/5 dark:bg-white/8 text-zinc-600 dark:text-zinc-300">
+                                  {bucket.items.length} {bucket.items.length === 1 ? 'receita' : 'receitas'}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-3 text-[11.5px] font-mono-numbers">
+                                <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                                  Recebido: +{formatCurrency(bucket.settledAmount)}
+                                </span>
+                                {bucket.pendingAmount > 0 && (
+                                  <span className="text-sky-600 dark:text-sky-400 font-semibold">
+                                    A vencer: +{formatCurrency(bucket.pendingAmount)}
+                                  </span>
+                                )}
+                                <span className="text-zinc-900 dark:text-white font-bold">
+                                  Total: +{formatCurrency(bucket.totalAmount)}
+                                </span>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                        {!isCollapsed && bucket.items.map(renderDesktopIncomeRow)}
+                      </Fragment>
                     );
                   })
+                ) : (
+                  paginatedIncomes.map(renderDesktopIncomeRow)
                 )}
               </tbody>
 
-              <tfoot className="bg-zinc-100/90 dark:bg-[#181b21]/90 border-t border-zinc-200/80 dark:border-white/10 print:bg-transparent print:border-t-2 print:border-zinc-900">
+              <tfoot className="bg-(--surface-subtle) border-t border-(--border-hairline) print:bg-transparent print:border-t-2 print:border-zinc-900">
                 <tr className="bg-emerald-500/5">
                   <td
                     colSpan={5}
@@ -358,7 +568,7 @@ export function IncomesTable({
                   <td colSpan={2}></td>
                 </tr>
                 {displayUpcomingTotal > 0 && (
-                  <tr className="border-t border-zinc-200/60 dark:border-white/5 bg-sky-500/5">
+                  <tr className="border-t border-(--border-hairline) bg-sky-500/5">
                     <td
                       colSpan={5}
                       className="px-6 py-3 font-semibold text-sky-700 dark:text-sky-400 text-right uppercase tracking-wider text-xs"
@@ -377,14 +587,16 @@ export function IncomesTable({
         </div>
       )}
 
-      <TablePagination
-        totalItems={sortedIncomes.length}
-        pageSize={pageSize}
-        currentPage={currentPage}
-        totalPages={totalPages}
-        onPageSizeChange={setPageSize}
-        onPageChange={setCurrentPage}
-      />
+      {groupBy === 'none' && (
+        <TablePagination
+          totalItems={sortedIncomes.length}
+          pageSize={pageSize}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageSizeChange={setPageSize}
+          onPageChange={setCurrentPage}
+        />
+      )}
 
       {!renderDesktopTable && (
         <IncomeMobileFooterCard
@@ -436,6 +648,14 @@ export function IncomesTable({
           clearSelection();
           setGroupInput('');
         }}
+      />
+
+      <ImportStatementModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        existingTransactions={knownTransactions}
+        existingGroups={existingGroups}
+        onImport={handleImportTransactions}
       />
     </div>
   );

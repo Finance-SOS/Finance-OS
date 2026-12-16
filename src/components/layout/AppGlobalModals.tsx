@@ -188,7 +188,7 @@ export function AppGlobalModals({
             onClick={onToggleBot}
             aria-label="Abrir Assistente Financeiro"
             title="Assistente Financeiro (Bot)"
-            className="fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-60 h-12 px-3.5 sm:px-4 rounded-full bg-[#156773] bg-linear-to-br from-[#144350] to-[#156773] hover:from-[#103843] hover:to-[#11555f] text-white shadow-xl shadow-[#144350]/40 border border-white/25 flex items-center justify-center gap-2 transition-transform hover:scale-105 active:scale-95 cursor-pointer print:hidden"
+            className="fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-60 h-12 px-3.5 sm:px-4 rounded-full bg-indigo-600 bg-linear-to-br from-indigo-800 to-indigo-600 hover:from-indigo-900 hover:to-indigo-700 text-white shadow-xl shadow-indigo-950/40 border border-white/25 flex items-center justify-center gap-2 transition-transform hover:scale-105 active:scale-95 cursor-pointer print:hidden"
           >
             <Bot className="w-5 h-5 shrink-0" />
             <span className="hidden sm:inline text-xs font-semibold tracking-tight">Assistente</span>

@@ -22,7 +22,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
   if (totalItems === 0) return null;
 
   return (
-    <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-row flex-wrap items-center justify-between gap-2.5 text-xs font-bold text-zinc-600 dark:text-zinc-400 print:hidden shadow-xs">
+    <div className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-row flex-wrap items-center justify-between gap-2.5 text-xs font-bold text-zinc-600 dark:text-zinc-400 print:hidden shadow-xs">
       <div className="flex items-center gap-1.5 sm:gap-2">
         <span className="text-[11px] sm:text-xs">Mostrar:</span>
         <CustomSelect
@@ -52,7 +52,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
             type="button"
             disabled={currentPage === 1}
             onClick={() => onPageChange(1)}
-            className="p-1.5 rounded-lg bg-zinc-50 dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-zinc-700 dark:text-zinc-300 shadow-xs hover:bg-zinc-100 dark:hover:bg-[#262a35]"
+            className="p-1.5 rounded-lg bg-(--surface-subtle) border border-(--border-hairline) disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-zinc-700 dark:text-zinc-300 shadow-xs hover:bg-(--surface-elevated)"
             title="Primeira Página"
           >
             <ChevronsLeft className="w-4 h-4" />
@@ -61,7 +61,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
             type="button"
             disabled={currentPage === 1}
             onClick={() => onPageChange(Math.max(1, currentPage - 1))}
-            className="p-1.5 rounded-lg bg-zinc-50 dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-zinc-700 dark:text-zinc-300 shadow-xs hover:bg-zinc-100 dark:hover:bg-[#262a35]"
+            className="p-1.5 rounded-lg bg-(--surface-subtle) border border-(--border-hairline) disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-zinc-700 dark:text-zinc-300 shadow-xs hover:bg-(--surface-elevated)"
             title="Página Anterior"
           >
             <ChevronLeft className="w-4 h-4" />
@@ -73,7 +73,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
             type="button"
             disabled={currentPage >= totalPages}
             onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
-            className="p-1.5 rounded-lg bg-zinc-50 dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-zinc-700 dark:text-zinc-300 shadow-xs hover:bg-zinc-100 dark:hover:bg-[#262a35]"
+            className="p-1.5 rounded-lg bg-(--surface-subtle) border border-(--border-hairline) disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-zinc-700 dark:text-zinc-300 shadow-xs hover:bg-(--surface-elevated)"
             title="Próxima Página"
           >
             <ChevronRight className="w-4 h-4" />
@@ -82,7 +82,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
             type="button"
             disabled={currentPage >= totalPages}
             onClick={() => onPageChange(totalPages)}
-            className="p-1.5 rounded-lg bg-zinc-50 dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-zinc-700 dark:text-zinc-300 shadow-xs hover:bg-zinc-100 dark:hover:bg-[#262a35]"
+            className="p-1.5 rounded-lg bg-(--surface-subtle) border border-(--border-hairline) disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-zinc-700 dark:text-zinc-300 shadow-xs hover:bg-(--surface-elevated)"
             title="Última Página"
           >
             <ChevronsRight className="w-4 h-4" />

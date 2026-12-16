@@ -171,7 +171,7 @@ export function Header({
             onClick={() => setCurrentTab('overview')}
             className="flex items-center gap-2 sm:gap-2.5 cursor-pointer text-left shrink-0 group"
           >
-            <span className="w-8 h-8 sm:w-9.5 sm:h-9.5 rounded-full bg-white text-[#144350] flex items-center justify-center shadow-md shadow-black/10 group-hover:scale-105 transition-transform shrink-0">
+            <span className="w-8 h-8 sm:w-9.5 sm:h-9.5 rounded-full bg-white text-indigo-800 flex items-center justify-center shadow-md shadow-black/10 group-hover:scale-105 transition-transform shrink-0">
               <Wallet className="w-4 h-4 sm:w-4.5 sm:h-4.5 stroke-[2.2]" />
             </span>
             <div className="leading-tight">
@@ -238,7 +238,7 @@ export function Header({
             >
               <StickyNote className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               {notesCount !== undefined && notesCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-emerald-400 text-[#0b272e] text-[9px] font-bold flex items-center justify-center shadow-xs">
+                <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-emerald-400 text-indigo-950 text-[9px] font-bold flex items-center justify-center shadow-xs">
                   {notesCount > 9 ? '9+' : notesCount}
                 </span>
               )}

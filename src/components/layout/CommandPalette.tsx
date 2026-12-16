@@ -184,7 +184,7 @@ export function CommandPalette({
         label: 'Nova Fatura',
         description: 'Registrar uma nova despesa ou conta',
         icon: Plus,
-        iconTint: 'text-[#156773] dark:text-[#5cc4d0] bg-[#156773]/10 dark:bg-[#156773]/25',
+        iconTint: 'text-indigo-600 dark:text-indigo-300 bg-indigo-500/10 dark:bg-indigo-500/20',
         shortcut: 'N',
         keywords: 'nova fatura despesa gasto conta lancar criar adicionar pagar',
         run: () => {
@@ -261,7 +261,7 @@ export function CommandPalette({
               label: 'Abrir Assistente Financeiro',
               description: 'Chat local para dúvidas, simulações e lançamentos rápidos',
               icon: Bot,
-              iconTint: 'text-teal-600 dark:text-teal-400 bg-teal-500/10 dark:bg-teal-500/20',
+              iconTint: 'text-indigo-600 dark:text-indigo-300 bg-indigo-500/10 dark:bg-indigo-500/20',
               keywords: 'abrir assistente bot chat ia perguntas simular lancar gasto dicas',
               run: () => {
                 onOpenBot();
@@ -622,11 +622,11 @@ export function CommandPalette({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: -10 }}
             transition={{ type: 'spring', damping: 28, stiffness: 380 }}
-            className="relative z-10 w-full max-w-2xl bg-white dark:bg-[#13151a] border border-zinc-200/90 dark:border-[#242730] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[78vh]"
+            className="relative z-10 w-full max-w-2xl bg-(--surface-card) border border-(--border-hairline) rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[78vh]"
           >
             {/* Search Input Header */}
-            <div className="flex items-center gap-3 px-4 sm:px-5 py-3.5 border-b border-zinc-200/80 dark:border-[#242730]">
-              <div className="w-8 h-8 rounded-xl bg-[#156773]/10 dark:bg-[#156773]/25 text-[#156773] dark:text-[#6fd3de] flex items-center justify-center shrink-0">
+            <div className="flex items-center gap-3 px-4 sm:px-5 py-3.5 border-b border-(--border-hairline)">
+              <div className="w-8 h-8 rounded-xl bg-indigo-500/12 dark:bg-indigo-500/22 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
                 <Search className="w-4 h-4 stroke-[2.2]" />
               </div>
               <input
@@ -682,7 +682,7 @@ export function CommandPalette({
                       setQuery('');
                       inputRef.current?.focus();
                     }}
-                    className="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#156773] dark:text-[#6fd3de] bg-[#156773]/10 dark:bg-[#156773]/20 hover:bg-[#156773]/15 dark:hover:bg-[#156773]/30 transition-colors cursor-pointer"
+                    className="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-600 dark:text-indigo-300 bg-indigo-500/10 dark:bg-indigo-500/20 hover:bg-indigo-500/15 dark:hover:bg-indigo-500/30 transition-colors cursor-pointer"
                   >
                     Limpar filtro
                   </button>
@@ -720,7 +720,7 @@ export function CommandPalette({
                               onClick={item.run}
                               className={`w-full flex items-center gap-3 px-2.5 sm:px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer ${
                                 isActive
-                                  ? 'bg-[#156773]/10 dark:bg-[#156773]/25 text-[#0f4a53] dark:text-white'
+                                  ? 'bg-indigo-500/12 dark:bg-indigo-500/22 text-indigo-800 dark:text-white'
                                   : 'text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100/80 dark:hover:bg-white/[0.04]'
                               }`}
                             >
@@ -728,7 +728,7 @@ export function CommandPalette({
                                 className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                                   item.iconTint ||
                                   (isActive
-                                    ? 'bg-[#156773] text-white'
+                                    ? 'bg-indigo-600 text-white'
                                     : 'bg-zinc-100 dark:bg-[#1c1f28] text-zinc-500 dark:text-zinc-400')
                                 }`}
                               >
@@ -751,7 +751,7 @@ export function CommandPalette({
                                   </kbd>
                                 )}
                                 {isActive && (
-                                  <CornerDownLeft className="w-3.5 h-3.5 text-[#156773] dark:text-[#6fd3de]" />
+                                  <CornerDownLeft className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-300" />
                                 )}
                               </div>
                             </button>
@@ -772,7 +772,7 @@ export function CommandPalette({
                             onClick={item.run}
                             className={`w-full flex items-center gap-3 px-2.5 sm:px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer ${
                               isActive
-                                ? 'bg-[#156773]/10 dark:bg-[#156773]/25'
+                                ? 'bg-indigo-500/12 dark:bg-indigo-500/22'
                                 : 'hover:bg-zinc-100/80 dark:hover:bg-white/[0.04]'
                             }`}
                           >

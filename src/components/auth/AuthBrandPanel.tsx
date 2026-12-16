@@ -16,7 +16,7 @@ export function AuthBrandPanel() {
       {/* Subtle Ambient Glows */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-teal-300/20 blur-3xl"
+        className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-indigo-300/20 blur-3xl"
       />
       <div
         aria-hidden="true"
@@ -29,7 +29,7 @@ export function AuthBrandPanel() {
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
           <span>Ao vivo</span>
           <span className="text-white/40">•</span>
-          <span>Painel Ocean Teal</span>
+          <span>Painel Finance OS</span>
         </div>
 
         <div>
@@ -91,10 +91,10 @@ export function AuthBrandPanel() {
           <div className="rounded-2xl bg-white/8 border border-white/15 backdrop-blur-md p-3.5 space-y-2.5">
             <div className="flex items-center justify-between text-[11px]">
               <span className="text-white/80 font-medium">Quitação do mês</span>
-              <span className="font-mono-numbers font-semibold text-teal-200">86%</span>
+              <span className="font-mono-numbers font-semibold text-indigo-200">86%</span>
             </div>
             <div className="h-1.5 w-full rounded-full bg-white/12 overflow-hidden">
-              <div className="h-full w-[86%] rounded-full bg-linear-to-r from-teal-400 to-emerald-300" />
+              <div className="h-full w-[86%] rounded-full bg-linear-to-r from-indigo-400 to-emerald-300" />
             </div>
             <p className="text-[10.5px] text-white/60 flex items-center gap-1.5">
               <CheckCircle2 className="w-3 h-3 text-emerald-300 shrink-0" />
@@ -111,7 +111,7 @@ export function AuthBrandPanel() {
             </div>
             <div className="flex items-center gap-2 text-[10.5px] text-white/75">
               <span className="w-6 h-6 rounded-lg bg-white/12 flex items-center justify-center shrink-0">
-                <Bell className="w-3 h-3 text-teal-200" />
+                <Bell className="w-3 h-3 text-indigo-200" />
               </span>
               <span className="leading-snug">Vencimentos & baixa automática</span>
             </div>
@@ -122,7 +122,7 @@ export function AuthBrandPanel() {
       {/* Bottom 3 Feature Pills */}
       <div className="relative z-10 pt-4 border-t border-white/12 grid grid-cols-3 gap-2 text-[11px] text-white/80">
         <div className="flex items-center gap-1.5 min-w-0">
-          <Smartphone className="w-3.5 h-3.5 text-teal-200 shrink-0" />
+          <Smartphone className="w-3.5 h-3.5 text-indigo-200 shrink-0" />
           <span className="truncate">Desktop ↔ Mobile</span>
         </div>
         <div className="flex items-center gap-1.5 min-w-0">
@@ -130,7 +130,7 @@ export function AuthBrandPanel() {
           <span className="truncate">Quitação rápida</span>
         </div>
         <div className="flex items-center gap-1.5 min-w-0">
-          <ShieldCheck className="w-3.5 h-3.5 text-teal-200 shrink-0" />
+          <ShieldCheck className="w-3.5 h-3.5 text-indigo-200 shrink-0" />
           <span className="truncate">Seguro & LGPD</span>
         </div>
       </div>

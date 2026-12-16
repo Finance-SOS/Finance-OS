@@ -43,7 +43,7 @@ export function AlertsPopover({
         onClick={onToggle}
         className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center border backdrop-blur-md transition-colors cursor-pointer relative shrink-0 ${
           isOpen
-            ? 'bg-white text-[#144350] border-white'
+            ? 'bg-white text-indigo-900 border-white'
             : 'bg-white/12 hover:bg-white/22 border-white/20 text-white/90 hover:text-white'
         }`}
         aria-label="Avisos de vencimentos e recebimentos"
@@ -70,7 +70,7 @@ export function AlertsPopover({
 
       {isOpen && (
         <div
-          className="fixed sm:absolute right-3 sm:right-0 top-16 sm:top-full sm:mt-2 w-[calc(100vw-1.5rem)] sm:w-96 max-w-sm rounded-2xl bg-white dark:bg-[#121e24] border border-zinc-200/90 dark:border-white/12 shadow-2xl shadow-black/20 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+          className="fixed sm:absolute right-3 sm:right-0 top-16 sm:top-full sm:mt-2 w-[calc(100vw-1.5rem)] sm:w-96 max-w-sm rounded-2xl bg-(--surface-card) border border-(--border-hairline) shadow-2xl shadow-black/20 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150"
         >
             <div className="px-4 py-3 border-b border-zinc-100 dark:border-white/8 flex items-center justify-between gap-2">
               <div>
@@ -82,7 +82,7 @@ export function AlertsPopover({
                 </p>
               </div>
               {totalAlertsCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/60 text-[#156773] dark:text-teal-300 text-[10.5px] font-semibold font-mono-numbers">
+                <span className="px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 text-[10.5px] font-semibold font-mono-numbers">
                   {totalAlertsCount}
                 </span>
               )}
@@ -114,7 +114,7 @@ export function AlertsPopover({
                             if (onNavigateToIncomes) onNavigateToIncomes();
                             else setCurrentTab('incomes');
                           }}
-                          className="text-[10.5px] font-medium text-[#156773] dark:text-teal-300 hover:underline cursor-pointer"
+                          className="text-[10.5px] font-medium text-indigo-600 dark:text-indigo-300 hover:underline cursor-pointer"
                         >
                           Ver receitas
                         </button>
@@ -185,7 +185,7 @@ export function AlertsPopover({
                             if (onNavigateToTransactions) onNavigateToTransactions({ status: 'pending' });
                             else setCurrentTab('transactions');
                           }}
-                          className="text-[10.5px] font-medium text-[#156773] dark:text-teal-300 hover:underline cursor-pointer"
+                          className="text-[10.5px] font-medium text-indigo-600 dark:text-indigo-300 hover:underline cursor-pointer"
                         >
                           Ver pendentes
                         </button>

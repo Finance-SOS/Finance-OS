@@ -399,7 +399,7 @@ export function FinanceBotWidget({
 
       <div className="pointer-events-auto relative w-full sm:w-105 h-[84dvh] sm:h-150 max-h-[88dvh] bg-white dark:bg-[#13151a] border-t sm:border border-zinc-200/90 dark:border-[#242730] shadow-2xl rounded-t-2xl sm:rounded-2xl overflow-hidden flex flex-col z-10 pb-safe">
         {/* Header */}
-        <div className="px-4 py-3.5 bg-[#156773] bg-linear-to-r from-[#144350] to-[#156773] text-white flex items-center justify-between shrink-0">
+        <div className="px-4 py-3.5 bg-indigo-600 bg-linear-to-r from-indigo-800 to-indigo-600 text-white flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
                   <Bot className="w-5 h-5 text-white" />
@@ -453,7 +453,7 @@ export function FinanceBotWidget({
                     <div
                       className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-[13px] leading-relaxed shadow-xs ${
                         isUser
-                          ? 'bg-[#156773] text-white rounded-br-sm'
+                          ? 'bg-indigo-600 text-white rounded-br-sm'
                           : 'bg-white dark:bg-[#181b22] text-zinc-800 dark:text-zinc-100 border border-zinc-200/80 dark:border-[#262a35] rounded-bl-sm'
                       }`}
                     >
@@ -526,7 +526,7 @@ export function FinanceBotWidget({
                         <ul className="mt-2 space-y-1.5 text-[12px] text-zinc-700 dark:text-zinc-300">
                           {msg.bullets.map((line, idx) => (
                             <li key={`${msg.id}-b-${idx}`} className="flex items-start gap-1.5">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#156773] dark:bg-teal-400 mt-1.5 shrink-0" />
+                              <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400 mt-1.5 shrink-0" />
                               <span>{line}</span>
                             </li>
                           ))}
@@ -592,7 +592,7 @@ export function FinanceBotWidget({
 
                           <div className="flex flex-wrap gap-1.5 text-[10.5px] text-zinc-600 dark:text-zinc-300">
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-[#1a1e28] border border-zinc-200/80 dark:border-[#2a2f3b]">
-                              <Tag className="w-2.5 h-2.5 text-[#156773] dark:text-teal-400" />
+                              <Tag className="w-2.5 h-2.5 text-indigo-600 dark:text-indigo-400" />
                               {getCategoryLabel(msg.draft.category)}
                             </span>
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-[#1a1e28] border border-zinc-200/80 dark:border-[#2a2f3b]">
@@ -611,7 +611,7 @@ export function FinanceBotWidget({
                               </span>
                             )}
                             {msg.draft.isFixed && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-teal-500/10 text-teal-700 dark:text-teal-300 border border-teal-500/20">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20">
                                 <Repeat className="w-2.5 h-2.5" />
                                 Fixa ({msg.draft.recurrence || 'mensal'})
                               </span>
@@ -624,7 +624,7 @@ export function FinanceBotWidget({
                                 type="button"
                                 disabled={savingDraftId === msg.id}
                                 onClick={() => handleConfirmDraft(msg.id, msg.draft!)}
-                                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#156773] hover:bg-[#11555f] text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60"
+                                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60"
                               >
                                 <Check className="w-3.5 h-3.5" />
                                 Confirmar lançamento
@@ -663,7 +663,7 @@ export function FinanceBotWidget({
                             key={`${msg.id}-qr-${idx}`}
                             type="button"
                             onClick={() => sendMessage(qr.prompt)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-[#181b22] hover:bg-[#156773]/10 dark:hover:bg-[#156773]/25 border border-zinc-200/90 dark:border-[#2a2e3a] text-[11px] font-medium text-[#156773] dark:text-teal-300 transition-colors cursor-pointer shadow-2xs"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-[#181b22] hover:bg-indigo-600/10 dark:hover:bg-indigo-600/25 border border-zinc-200/90 dark:border-[#2a2e3a] text-[11px] font-medium text-indigo-600 dark:text-indigo-300 transition-colors cursor-pointer shadow-2xs"
                           >
                             <Sparkles className="w-2.5 h-2.5 shrink-0" />
                             <span>{qr.label}</span>
@@ -688,13 +688,13 @@ export function FinanceBotWidget({
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder='Ex: "Resumo do mês" ou "Gastei 45 no iFood"'
-                className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-zinc-100/90 dark:bg-[#1a1d25] border border-zinc-200/80 dark:border-[#2a2f3b] text-xs sm:text-[13px] text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#156773]/30 focus:border-[#156773]"
+                className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-zinc-100/90 dark:bg-[#1a1d25] border border-zinc-200/80 dark:border-[#2a2f3b] text-xs sm:text-[13px] text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
                 autoComplete="off"
               />
               <button
                 type="submit"
                 disabled={!input.trim()}
-                className="w-10 h-10 rounded-xl bg-[#156773] hover:bg-[#11555f] disabled:opacity-45 disabled:hover:bg-[#156773] text-white flex items-center justify-center transition-colors shrink-0 cursor-pointer disabled:cursor-not-allowed shadow-sm"
+                className="w-10 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-45 disabled:hover:bg-indigo-600 text-white flex items-center justify-center transition-colors shrink-0 cursor-pointer disabled:cursor-not-allowed shadow-sm"
                 aria-label="Enviar mensagem"
                 title="Enviar"
               >

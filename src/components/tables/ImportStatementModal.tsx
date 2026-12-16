@@ -314,7 +314,7 @@ export function ImportStatementModal({
       ...customAccs.map((acc) => ({
         value: acc.id,
         label: acc.label,
-        dotColor: acc.color || '#156773',
+        dotColor: acc.color || 'var(--accent-600)',
       })),
     ],
     [customAccs],
@@ -370,13 +370,13 @@ export function ImportStatementModal({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.97, y: 18 }}
         transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-        className="relative w-full max-w-5xl bg-white dark:bg-[#13151a] border-t sm:border border-zinc-200/90 dark:border-[#242730] rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden sm:my-auto flex flex-col max-h-[94dvh] sm:max-h-[90vh]"
+        className="relative w-full max-w-5xl bg-(--surface-card) border-t sm:border border-(--border-hairline) rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden sm:my-auto flex flex-col max-h-[94dvh] sm:max-h-[90vh]"
       >
-        {/* Ocean Teal Header */}
-        <div className="px-5 sm:px-6 py-4 bg-linear-to-r from-[#123c47] via-[#156773] to-[#1d858c] text-white flex items-center justify-between gap-3 shrink-0">
+        {/* Accent Header */}
+        <div className="px-5 sm:px-6 py-4 bg-linear-to-r from-indigo-800 via-indigo-600 to-indigo-500 text-white flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <span className="w-10 h-10 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 shadow-xs">
-              <FileSpreadsheet className="w-5 h-5 text-teal-100" />
+              <FileSpreadsheet className="w-5 h-5 text-indigo-100" />
             </span>
             <div className="min-w-0">
               <h2
@@ -432,11 +432,11 @@ export function ImportStatementModal({
               onClick={() => fileInputRef.current?.click()}
               className={`group rounded-2xl border-2 border-dashed p-8 sm:p-10 text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-3 ${
                 isDragging
-                  ? 'border-[#156773] bg-[#156773]/10 dark:border-teal-400 dark:bg-teal-500/10 scale-[0.995]'
-                  : 'border-zinc-300 dark:border-[#2e3340] bg-zinc-50/70 dark:bg-[#181b21]/70 hover:border-[#156773]/70 dark:hover:border-teal-500/60 hover:bg-zinc-50 dark:hover:bg-[#1a1e26]'
+                  ? 'border-indigo-600 bg-indigo-600/10 dark:border-indigo-400 dark:bg-indigo-500/10 scale-[0.995]'
+                  : 'border-(--border-strong) bg-(--surface-subtle) hover:border-indigo-600/70 dark:hover:border-indigo-400/60 hover:bg-(--surface-elevated)'
               }`}
             >
-              <div className="w-14 h-14 rounded-2xl bg-[#156773]/12 dark:bg-teal-500/15 border border-[#156773]/25 dark:border-teal-400/25 flex items-center justify-center text-[#156773] dark:text-teal-300 group-hover:scale-105 transition-transform">
+              <div className="w-14 h-14 rounded-2xl bg-indigo-600/12 dark:bg-indigo-500/15 border border-indigo-600/25 dark:border-indigo-400/25 flex items-center justify-center text-indigo-600 dark:text-indigo-300 group-hover:scale-105 transition-transform">
                 <Upload className="w-6 h-6" />
               </div>
 
@@ -474,13 +474,13 @@ export function ImportStatementModal({
                 onDrop={handleDrop}
                 className={`rounded-2xl border p-3.5 sm:p-4 transition-colors space-y-3.5 ${
                   isDragging
-                    ? 'border-[#156773] bg-[#156773]/10 dark:border-teal-400 dark:bg-teal-500/10'
-                    : 'bg-zinc-50/80 dark:bg-[#181b21]/90 border-zinc-200/80 dark:border-[#262a35]'
+                    ? 'border-indigo-600 bg-indigo-600/10 dark:border-indigo-400 dark:bg-indigo-500/10'
+                    : 'bg-(--surface-subtle) border-(--border-hairline)'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2.5">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="px-2 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider bg-[#156773]/15 dark:bg-teal-500/20 text-[#125560] dark:text-teal-300 border border-[#156773]/25 dark:border-teal-400/25 shrink-0">
+                    <span className="px-2 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider bg-indigo-600/15 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-600/25 dark:border-indigo-400/25 shrink-0">
                       {parseResult?.format.toUpperCase()}
                     </span>
                     <span
@@ -509,7 +509,7 @@ export function ImportStatementModal({
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#2e3340] hover:border-[#156773] dark:hover:border-teal-500 text-xs font-semibold text-zinc-700 dark:text-zinc-200 transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-(--surface-card) border border-(--border-hairline) hover:border-indigo-600 dark:hover:border-indigo-400 text-xs font-semibold text-zinc-700 dark:text-zinc-200 transition-colors cursor-pointer"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
                       <span>Trocar arquivo</span>
@@ -524,14 +524,14 @@ export function ImportStatementModal({
                     onClick={() => handleModeChange('card_invoice')}
                     className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                       mode === 'card_invoice'
-                        ? 'bg-[#156773]/12 dark:bg-teal-500/15 border-[#156773] dark:border-teal-400/70 shadow-xs'
-                        : 'bg-white dark:bg-[#13151a] border-zinc-200 dark:border-[#2a2e38] hover:border-zinc-300 dark:hover:border-zinc-600'
+                        ? 'bg-indigo-600/12 dark:bg-indigo-500/15 border-indigo-600 dark:border-indigo-400/70 shadow-xs'
+                        : 'bg-(--surface-card) border-(--border-hairline) hover:border-(--border-strong)'
                     }`}
                   >
                     <span
                       className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
                         mode === 'card_invoice'
-                          ? 'bg-[#156773] text-white'
+                          ? 'bg-indigo-600 text-white'
                           : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400'
                       }`}
                     >
@@ -552,14 +552,14 @@ export function ImportStatementModal({
                     onClick={() => handleModeChange('bank_statement')}
                     className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                       mode === 'bank_statement'
-                        ? 'bg-[#156773]/12 dark:bg-teal-500/15 border-[#156773] dark:border-teal-400/70 shadow-xs'
-                        : 'bg-white dark:bg-[#13151a] border-zinc-200 dark:border-[#2a2e38] hover:border-zinc-300 dark:hover:border-zinc-600'
+                        ? 'bg-indigo-600/12 dark:bg-indigo-500/15 border-indigo-600 dark:border-indigo-400/70 shadow-xs'
+                        : 'bg-(--surface-card) border-(--border-hairline) hover:border-(--border-strong)'
                     }`}
                   >
                     <span
                       className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
                         mode === 'bank_statement'
-                          ? 'bg-[#156773] text-white'
+                          ? 'bg-indigo-600 text-white'
                           : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400'
                       }`}
                     >
@@ -585,7 +585,7 @@ export function ImportStatementModal({
                     <CustomSelect
                       value={defaultAccount}
                       onChange={setDefaultAccount}
-                      icon={<Wallet className="w-3.5 h-3.5 text-[#156773] dark:text-teal-400" />}
+                      icon={<Wallet className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />}
                       size="sm"
                       className="w-full"
                       menuMinWidth={210}
@@ -609,7 +609,7 @@ export function ImportStatementModal({
                         value={defaultGroup}
                         onChange={(e) => setDefaultGroup(e.target.value)}
                         placeholder="Ex: Fatura Nubank"
-                        className="w-full bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#2f333e] rounded-xl pl-8 pr-7 py-2 text-xs font-semibold text-zinc-800 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 outline-none focus:border-[#156773] dark:focus:border-teal-400 transition-colors"
+                        className="w-full bg-(--surface-card) border border-(--border-hairline) rounded-xl pl-8 pr-7 py-2 text-xs font-semibold text-zinc-800 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 outline-none focus:border-indigo-600 dark:focus:border-indigo-400 transition-colors"
                       />
                       {defaultGroup && (
                         <button
@@ -656,7 +656,7 @@ export function ImportStatementModal({
                   <button
                     type="button"
                     onClick={handleSelectNewOnly}
-                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-[#156773]/10 dark:bg-teal-500/15 text-[#125560] dark:text-teal-300 border border-[#156773]/25 dark:border-teal-400/25 hover:bg-[#156773]/20 transition-colors cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-600/10 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-600/25 dark:border-indigo-400/25 hover:bg-indigo-600/20 transition-colors cursor-pointer"
                   >
                     Selecionar novos ({summary.newCount})
                   </button>
@@ -682,7 +682,7 @@ export function ImportStatementModal({
                       type="checkbox"
                       checked={hideDuplicates}
                       onChange={(e) => setHideDuplicates(e.target.checked)}
-                      className="rounded border-amber-400 text-[#156773] focus:ring-[#156773]"
+                      className="rounded border-amber-400 text-indigo-600 focus:ring-indigo-600"
                     />
                     <span>Ocultar duplicadas ({summary.duplicateCount})</span>
                   </label>
@@ -703,7 +703,7 @@ export function ImportStatementModal({
                               checked={allVisibleSelected}
                               onChange={handleToggleAllVisible}
                             />
-                            <div className="w-4 h-4 bg-white dark:bg-zinc-900 border-2 border-zinc-300 dark:border-zinc-600 rounded peer-checked:bg-[#156773] peer-checked:border-[#156773] flex items-center justify-center transition-colors">
+                            <div className="w-4 h-4 bg-white dark:bg-zinc-900 border-2 border-zinc-300 dark:border-zinc-600 rounded peer-checked:bg-indigo-600 peer-checked:border-indigo-600 flex items-center justify-center transition-colors">
                               {allVisibleSelected && <Check className="w-2.5 h-2.5 text-white stroke-3" />}
                             </div>
                           </label>
@@ -746,7 +746,7 @@ export function ImportStatementModal({
                                 checked={row.selected}
                                 onChange={() => handleToggleRow(row.rowId)}
                               />
-                              <div className="w-4 h-4 bg-white dark:bg-zinc-900 border-2 border-zinc-300 dark:border-zinc-600 rounded peer-checked:bg-[#156773] peer-checked:border-[#156773] flex items-center justify-center transition-colors">
+                              <div className="w-4 h-4 bg-white dark:bg-zinc-900 border-2 border-zinc-300 dark:border-zinc-600 rounded peer-checked:bg-indigo-600 peer-checked:border-indigo-600 flex items-center justify-center transition-colors">
                                 {row.selected && <Check className="w-2.5 h-2.5 text-white stroke-3" />}
                               </div>
                             </label>
@@ -764,7 +764,7 @@ export function ImportStatementModal({
                                 onChange={(e) =>
                                   handleDescriptionChange(row.rowId, e.target.value)
                                 }
-                                className="w-full min-w-0 bg-transparent hover:bg-zinc-100/80 dark:hover:bg-white/5 focus:bg-white dark:focus:bg-[#181b21] border border-transparent focus:border-[#156773] dark:focus:border-teal-400 rounded-lg px-2 py-1 text-xs font-semibold text-zinc-800 dark:text-zinc-100 outline-none transition-colors"
+                                className="w-full min-w-0 bg-transparent hover:bg-zinc-100/80 dark:hover:bg-white/5 focus:bg-(--surface-card) border border-transparent focus:border-indigo-600 dark:focus:border-indigo-400 rounded-lg px-2 py-1 text-xs font-semibold text-zinc-800 dark:text-zinc-100 outline-none transition-colors"
                               />
                               {row.isDuplicate && (
                                 <span
@@ -791,7 +791,7 @@ export function ImportStatementModal({
                               {row.categoryAutoDetected && (
                                 <span
                                   title="Categoria detectada automaticamente"
-                                  className="text-teal-600 dark:text-teal-400 shrink-0"
+                                  className="text-indigo-600 dark:text-indigo-400 shrink-0"
                                 >
                                   <Sparkles className="w-3 h-3" />
                                 </span>
@@ -862,7 +862,7 @@ export function ImportStatementModal({
                           checked={row.selected}
                           onChange={() => handleToggleRow(row.rowId)}
                         />
-                        <div className="w-4 h-4 bg-white dark:bg-zinc-900 border-2 border-zinc-300 dark:border-zinc-600 rounded peer-checked:bg-[#156773] peer-checked:border-[#156773] flex items-center justify-center shrink-0">
+                        <div className="w-4 h-4 bg-white dark:bg-zinc-900 border-2 border-zinc-300 dark:border-zinc-600 rounded peer-checked:bg-indigo-600 peer-checked:border-indigo-600 flex items-center justify-center shrink-0">
                           {row.selected && <Check className="w-2.5 h-2.5 text-white stroke-3" />}
                         </div>
                         <span className="text-[11px] font-mono-numbers text-zinc-500 dark:text-zinc-400 shrink-0">
@@ -892,7 +892,7 @@ export function ImportStatementModal({
                       type="text"
                       value={row.description}
                       onChange={(e) => handleDescriptionChange(row.rowId, e.target.value)}
-                      className="w-full bg-zinc-50 dark:bg-[#13151a] border border-zinc-200 dark:border-[#2a2e38] rounded-lg px-2.5 py-1.5 text-xs font-semibold text-zinc-800 dark:text-zinc-100 outline-none focus:border-[#156773]"
+                      className="w-full bg-(--surface-subtle) border border-(--border-hairline) rounded-lg px-2.5 py-1.5 text-xs font-semibold text-zinc-800 dark:text-zinc-100 outline-none focus:border-indigo-600"
                     />
 
                     <div className="flex items-center gap-2">
@@ -926,7 +926,7 @@ export function ImportStatementModal({
         </div>
 
         {/* Footer Summary & Primary Action */}
-        <div className="px-5 sm:px-6 py-3.5 bg-zinc-50/90 dark:bg-[#161920] border-t border-zinc-200 dark:border-[#242730] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shrink-0">
+        <div className="px-5 sm:px-6 py-3.5 bg-(--surface-subtle) border-t border-(--border-hairline) flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shrink-0">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
             {hasParsedRows ? (
               <>
@@ -974,7 +974,7 @@ export function ImportStatementModal({
               type="button"
               disabled={isSubmitting || summary.selectedCount === 0}
               onClick={handleConfirmImport}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl bg-linear-to-r from-[#125560] to-[#1a7a82] hover:from-[#0f4852] hover:to-[#156773] text-white text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl bg-linear-to-r from-indigo-700 to-indigo-500 hover:from-indigo-800 hover:to-indigo-600 text-white text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             >
               {isSubmitting ? (
                 <>

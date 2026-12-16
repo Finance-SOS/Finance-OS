@@ -35,7 +35,7 @@ export const ExecutionBudgetGaugeCard: React.FC<ExecutionBudgetGaugeCardProps> =
     <div className="lg:col-span-4 velora-card p-5 sm:p-6 flex flex-col justify-between">
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="w-9 h-9 rounded-2xl bg-[#eef6f7] dark:bg-teal-950/50 text-[#156773] dark:text-teal-300 flex items-center justify-center shrink-0">
+          <span className="w-9 h-9 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
             <Gauge className="w-4.5 h-4.5" />
           </span>
           <div className="min-w-0">
@@ -57,7 +57,7 @@ export const ExecutionBudgetGaugeCard: React.FC<ExecutionBudgetGaugeCardProps> =
               onClick={() => setGaugeMode('paid')}
               className={`px-2 py-1 rounded-full text-[10.5px] font-semibold transition-colors cursor-pointer ${
                 gaugeMode === 'paid'
-                  ? 'bg-[#143d48] text-white'
+                  ? 'bg-indigo-700 text-white'
                   : 'text-zinc-500 dark:text-zinc-400'
               }`}
             >
@@ -68,7 +68,7 @@ export const ExecutionBudgetGaugeCard: React.FC<ExecutionBudgetGaugeCardProps> =
               onClick={() => setGaugeMode('budget')}
               className={`px-2 py-1 rounded-full text-[10.5px] font-semibold transition-colors cursor-pointer ${
                 gaugeMode === 'budget'
-                  ? 'bg-[#143d48] text-white'
+                  ? 'bg-indigo-700 text-white'
                   : 'text-zinc-500 dark:text-zinc-400'
               }`}
             >
@@ -84,10 +84,10 @@ export const ExecutionBudgetGaugeCard: React.FC<ExecutionBudgetGaugeCardProps> =
       </div>
 
       {/* Bottom 3-Column Soft Tinted Tray */}
-      <div className="bg-[#f4f8f9] dark:bg-white/4 rounded-2xl p-3.5 grid grid-cols-3 gap-2 divide-x divide-zinc-200/70 dark:divide-white/8">
+      <div className="bg-(--surface-subtle) rounded-2xl p-3.5 grid grid-cols-3 gap-2 divide-x divide-zinc-200/70 dark:divide-white/8">
         <div className="min-w-0 pr-1">
           <div className="flex items-center gap-1.5 text-[10.5px] text-zinc-500 dark:text-zinc-400">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#158391] shrink-0" />
+            <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0" />
             <span className="truncate">{isBudgetActive ? 'Gasto' : 'Pago'}</span>
           </div>
           <p className="text-xs sm:text-[13px] font-semibold font-mono-numbers text-zinc-900 dark:text-zinc-100 mt-1 truncate">

@@ -38,7 +38,7 @@ export const AttentionCenterCard: React.FC<AttentionCenterCardProps> = ({
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="w-8 h-8 rounded-xl bg-white/12 border border-white/15 flex items-center justify-center shrink-0">
-            <AlertTriangle className="w-4 h-4 text-teal-200" />
+            <AlertTriangle className="w-4 h-4 text-indigo-200" />
           </span>
           <div className="min-w-0">
             <h3 className="text-[14px] font-semibold text-white leading-tight truncate">
@@ -101,7 +101,7 @@ export const AttentionCenterCard: React.FC<AttentionCenterCardProps> = ({
           </div>
           <div className="h-1.5 w-full rounded-full bg-white/12 overflow-hidden">
             <div
-              className="h-full rounded-full bg-linear-to-r from-teal-400 to-emerald-300 transition-all duration-500"
+              className="h-full rounded-full bg-linear-to-r from-indigo-400 to-indigo-200 transition-all duration-500"
               style={{ width: `${Math.min(100, paidPercentage)}%` }}
             />
           </div>
@@ -143,7 +143,7 @@ export const AttentionCenterCard: React.FC<AttentionCenterCardProps> = ({
         <button
           type="button"
           onClick={upcomingInvoices.length > 0 ? onNavigateToPending : onNavigateToAll}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#133842] hover:bg-[#194a57] text-white text-[10.5px] font-semibold transition-colors cursor-pointer shrink-0"
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-indigo-700 hover:bg-indigo-800 text-white text-[10.5px] font-semibold transition-colors cursor-pointer shrink-0"
         >
           <span>Ver</span>
           <ArrowRight className="w-3 h-3" />

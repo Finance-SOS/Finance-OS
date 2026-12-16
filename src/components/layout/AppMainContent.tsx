@@ -164,6 +164,7 @@ export function AppMainContent({
                   onBulkChangeDueDay={onBulkChangeDueDay}
                   onBulkImport={onBulkImport}
                   onPayoffDebt={onPayoffInstallmentDebt}
+                  onOpenNewExpense={() => onOpenNewTransaction('expense')}
                   initialFilter={tableFilter}
                 />
               </Suspense>
@@ -175,11 +176,14 @@ export function AppMainContent({
               <Suspense fallback={<AppLoadingFallback message="Carregando receitas..." />}>
                 <IncomesTable
                   incomes={filteredIncomes}
+                  allTransactions={transactions}
                   onUpdate={onUpdateTransaction}
                   onDelete={onDeleteTransaction}
                   onDuplicate={onDuplicateTransaction}
                   onBulkDelete={onBulkDelete}
                   onBulkUpdate={onBulkUpdate}
+                  onBulkChangeDueDay={onBulkChangeDueDay}
+                  onBulkImport={onBulkImport}
                   onOpenNewIncome={onOpenNewIncome}
                 />
               </Suspense>

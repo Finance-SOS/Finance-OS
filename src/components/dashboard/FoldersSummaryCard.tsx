@@ -69,7 +69,7 @@ export const FoldersSummaryCard: React.FC<FoldersSummaryCardProps> = ({
         </span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-4">
         {folderStats.map((folder) => {
           const isRenaming = renamingFolder === folder.name;
           const totalItems = folder.expenseCount + folder.incomeCount;
@@ -77,7 +77,7 @@ export const FoldersSummaryCard: React.FC<FoldersSummaryCardProps> = ({
           return (
             <div
               key={folder.name}
-              className="p-4 rounded-2xl bg-[#f6f9fa] dark:bg-white/4 border border-zinc-200/70 dark:border-white/8 flex flex-col justify-between gap-3"
+              className="min-h-29 p-3.5 rounded-2xl bg-(--surface-subtle) border border-(--border-hairline) flex flex-col justify-between gap-2.5"
             >
               <div className="flex items-center justify-between gap-2">
                 {isRenaming ? (
@@ -171,7 +171,7 @@ export const FoldersSummaryCard: React.FC<FoldersSummaryCardProps> = ({
                 )}
               </div>
 
-              <div className="pt-2.5 border-t border-zinc-200/70 dark:border-[#1e212b] flex items-center justify-between text-[11px]">
+              <div className="pt-2 border-t border-(--border-hairline) flex items-center justify-between text-[11px]">
                 <span className="font-bold text-zinc-400 dark:text-zinc-500">
                   {totalItems} {totalItems === 1 ? 'lançamento' : 'lançamentos'}
                 </span>
@@ -201,7 +201,7 @@ export const FoldersSummaryCard: React.FC<FoldersSummaryCardProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4"
+            className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4"
           >
             <h4 id="folder-delete-title" className="text-sm font-semibold text-zinc-900 dark:text-white">
               Excluir pasta "{confirmDeleteFolder}"?

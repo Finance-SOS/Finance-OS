@@ -11,10 +11,22 @@ import {
   RotateCcw,
   Plus,
   Upload,
+  Wallet,
+  Layers,
+  Tag,
 } from 'lucide-react';
 import { Transaction } from '../../types';
-import { CustomCategory, getCategoryLabel } from '../../lib/settings';
-import { SortConfig } from '../../hooks/useTransactionTableState';
+import {
+  CustomCategory,
+  CustomAccount,
+  getCategoryLabel,
+  getAccountLabel,
+} from '../../lib/settings';
+import {
+  SortConfig,
+  TransactionKindFilter,
+  TableGroupBy,
+} from '../../hooks/useTransactionTableState';
 import { CustomSelect } from '../ui/CustomSelect';
 
 interface TableFilterBarProps {
@@ -27,11 +39,18 @@ interface TableFilterBarProps {
   onStatusFilterChange: (val: string) => void;
   folderFilter: string;
   onFolderFilterChange: (val: string) => void;
+  accountFilter?: string;
+  onAccountFilterChange?: (val: string) => void;
+  kindFilter?: TransactionKindFilter;
+  onKindFilterChange?: (val: TransactionKindFilter) => void;
+  groupBy?: TableGroupBy;
+  onGroupByChange?: (val: TableGroupBy) => void;
   sortConfig: SortConfig | null;
   onSortConfigChange: (config: SortConfig) => void;
   showMobileFilters: boolean;
   onToggleMobileFilters: () => void;
   customCats: CustomCategory[];
+  customAccs?: CustomAccount[];
   existingGroups: string[];
   hasActiveFilters: boolean;
   onClearAllFilters: () => void;
@@ -41,6 +60,13 @@ interface TableFilterBarProps {
   onOpenNewIncome?: () => void;
   bulkActions?: React.ReactNode;
 }
+
+const KIND_LABELS: Record<TransactionKindFilter, string> = {
+  all: 'Todos',
+  fixed: 'Fixas',
+  installment: 'Parceladas',
+  single: 'À vista',
+};
 
 export function TableFilterBar({
   variant,
@@ -52,11 +78,18 @@ export function TableFilterBar({
   onStatusFilterChange,
   folderFilter,
   onFolderFilterChange,
+  accountFilter = '',
+  onAccountFilterChange,
+  kindFilter = 'all',
+  onKindFilterChange,
+  groupBy = 'none',
+  onGroupByChange,
   sortConfig,
   onSortConfigChange,
   showMobileFilters,
   onToggleMobileFilters,
   customCats,
+  customAccs = [],
   existingGroups,
   hasActiveFilters,
   onClearAllFilters,
@@ -67,19 +100,40 @@ export function TableFilterBar({
   bulkActions,
 }: TableFilterBarProps) {
   const isIncome = variant === 'income';
+  const hasFilterBadges = Boolean(
+    categoryFilter ||
+      statusFilter !== 'all' ||
+      folderFilter ||
+      accountFilter ||
+      kindFilter !== 'all'
+  );
+
+  const statusChipLabel = isIncome
+    ? statusFilter === 'due'
+      ? 'Recebidas'
+      : 'A Vencer'
+    : statusFilter === 'paid'
+      ? 'Pagas'
+      : statusFilter === 'overdue'
+        ? 'Atrasadas'
+        : 'Pendentes';
 
   return (
-    <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3 sm:p-4 flex flex-col gap-2.5 sm:gap-3 print:hidden shadow-xs">
+    <div className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl p-3 sm:p-4 flex flex-col gap-2.5 sm:gap-3 print:hidden shadow-xs">
       <div className="flex flex-col lg:flex-row gap-2.5 sm:gap-3 justify-between items-stretch lg:items-center">
         {/* Top Search Row on Mobile + Inline Filters on Desktop */}
-        <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 flex-1">
+        <div className="flex flex-col sm:flex-row flex-wrap gap-2 flex-1">
           <div className="flex items-center gap-2 flex-1 sm:max-w-72">
             <div className="relative flex-1 min-w-0">
               <Search className="absolute left-3 top-2.5 w-4 h-4 text-zinc-400 dark:text-zinc-500 pointer-events-none" />
               <input
                 type="text"
-                placeholder={isIncome ? 'Buscar receita, pasta...' : 'Buscar fatura, pasta...'}
-                className={`w-full bg-zinc-50 dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl pl-9 pr-8 py-2 text-xs font-bold text-zinc-800 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 outline-none transition-all shadow-xs ${
+                placeholder={
+                  isIncome
+                    ? 'Buscar receita, conta, valor...'
+                    : 'Buscar fatura, conta, valor...'
+                }
+                className={`w-full bg-(--surface-subtle) border border-(--border-hairline) rounded-xl pl-9 pr-8 py-2 text-xs font-bold text-zinc-800 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 outline-none transition-all shadow-xs ${
                   isIncome
                     ? 'focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 dark:focus:border-emerald-500'
                     : 'focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500'
@@ -89,6 +143,7 @@ export function TableFilterBar({
               />
               {searchTerm && (
                 <button
+                  type="button"
                   onClick={() => onSearchTermChange('')}
                   className="absolute right-2.5 top-2.5 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 p-0.5 cursor-pointer"
                   title="Limpar busca"
@@ -103,11 +158,11 @@ export function TableFilterBar({
               type="button"
               onClick={onToggleMobileFilters}
               className={`sm:hidden flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer shrink-0 ${
-                showMobileFilters || categoryFilter || statusFilter !== 'all' || folderFilter
+                showMobileFilters || hasFilterBadges
                   ? isIncome
                     ? 'bg-emerald-600 text-white border-emerald-500 shadow-xs'
                     : 'bg-indigo-600 text-white border-indigo-500 shadow-xs'
-                  : 'bg-zinc-50 dark:bg-[#1c2028] border-zinc-200 dark:border-[#2f333e] text-zinc-700 dark:text-zinc-200'
+                  : 'bg-(--surface-subtle) border-(--border-hairline) text-zinc-700 dark:text-zinc-200'
               }`}
               aria-label="Filtros e ordenação"
             >
@@ -120,7 +175,7 @@ export function TableFilterBar({
               <button
                 type="button"
                 onClick={onImportStatement}
-                className="sm:hidden p-2 rounded-xl bg-[#156773]/10 dark:bg-teal-500/15 border border-[#156773]/25 dark:border-teal-400/25 text-[#125560] dark:text-teal-300 cursor-pointer shrink-0"
+                className="sm:hidden p-2 rounded-xl bg-indigo-600/10 dark:bg-indigo-500/15 border border-indigo-600/25 dark:border-indigo-400/25 text-indigo-700 dark:text-indigo-300 cursor-pointer shrink-0"
                 title="Importar extrato CSV ou OFX"
               >
                 <Upload className="w-4 h-4" />
@@ -131,11 +186,7 @@ export function TableFilterBar({
             <button
               type="button"
               onClick={onExportCsv}
-              className={
-                isIncome
-                  ? 'sm:hidden p-2 rounded-xl bg-zinc-50 dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-zinc-600 dark:text-zinc-300 cursor-pointer shrink-0'
-                  : 'sm:hidden p-2 bg-zinc-50 dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-zinc-700 dark:text-zinc-200 rounded-xl cursor-pointer shrink-0'
-              }
+              className="sm:hidden p-2 rounded-xl bg-(--surface-subtle) border border-(--border-hairline) text-zinc-700 dark:text-zinc-200 cursor-pointer shrink-0"
               title="Exportar CSV"
             >
               <Download className="w-4 h-4" />
@@ -146,9 +197,9 @@ export function TableFilterBar({
           <div
             className={`${
               showMobileFilters ? 'grid grid-cols-2 gap-2' : 'hidden'
-            } sm:flex sm:flex-wrap sm:items-center sm:gap-2.5`}
+            } sm:flex sm:flex-wrap sm:items-center sm:gap-2`}
           >
-            <div className="col-span-2 sm:col-span-1 sm:w-52">
+            <div className="col-span-2 sm:col-span-1 sm:w-46">
               <CustomSelect
                 value={categoryFilter}
                 onChange={(val) => onCategoryFilterChange(val)}
@@ -159,7 +210,7 @@ export function TableFilterBar({
                 }
                 size="sm"
                 className="w-full"
-                menuMinWidth={210}
+                menuMinWidth={205}
                 options={[
                   { value: '', label: 'Todas as categorias', dotColor: '#94a3b8' },
                   ...customCats.map((cat) => ({
@@ -171,28 +222,72 @@ export function TableFilterBar({
               />
             </div>
 
-            <div className={isIncome ? 'sm:w-44' : 'sm:w-42'}>
+            <div className="sm:w-40">
               <CustomSelect
                 value={statusFilter}
                 onChange={(val) => onStatusFilterChange(val)}
                 size="sm"
                 className="w-full"
-                menuMinWidth={isIncome ? 185 : 175}
+                menuMinWidth={185}
                 options={
                   isIncome
                     ? [
-                        { value: 'all', label: 'Status: Todos', dotColor: '#14b8a6' },
+                        { value: 'all', label: 'Status: Todos', dotColor: '#94a3b8' },
                         { value: 'due', label: 'Status: Recebidas', dotColor: '#10b981' },
                         { value: 'upcoming', label: 'Status: A Vencer', dotColor: '#0ea5e9' },
                       ]
                     : [
                         { value: 'all', label: 'Status: Todos', dotColor: '#94a3b8' },
-                        { value: 'paid', label: 'Status: Pagos', dotColor: '#10b981' },
+                        { value: 'paid', label: 'Status: Pagas', dotColor: '#10b981' },
                         { value: 'pending', label: 'Status: Pendentes', dotColor: '#f59e0b' },
+                        { value: 'overdue', label: 'Status: Atrasadas', dotColor: '#f43f5e' },
                       ]
                 }
               />
             </div>
+
+            {/* Account Filter */}
+            {onAccountFilterChange && customAccs.length > 0 && (
+              <div className="sm:w-42">
+                <CustomSelect
+                  value={accountFilter}
+                  onChange={(val) => onAccountFilterChange(val)}
+                  icon={<Wallet className="w-3.5 h-3.5 text-indigo-500" />}
+                  size="sm"
+                  className="w-full"
+                  menuMinWidth={195}
+                  options={[
+                    { value: '', label: 'Todas as contas', dotColor: '#94a3b8' },
+                    { value: '__none__', label: 'Sem conta', dotColor: '#64748b' },
+                    ...customAccs.map((acc) => ({
+                      value: acc.id,
+                      label: acc.label,
+                      dotColor: acc.color,
+                    })),
+                  ]}
+                />
+              </div>
+            )}
+
+            {/* Kind Filter (Expenses: Fixa / Parcelada / À vista) */}
+            {!isIncome && onKindFilterChange && (
+              <div className="sm:w-36">
+                <CustomSelect
+                  value={kindFilter}
+                  onChange={(val) => onKindFilterChange(val as TransactionKindFilter)}
+                  icon={<Tag className="w-3.5 h-3.5 text-indigo-500" />}
+                  size="sm"
+                  className="w-full"
+                  menuMinWidth={165}
+                  options={[
+                    { value: 'all', label: 'Tipo: Todos', dotColor: '#94a3b8' },
+                    { value: 'fixed', label: 'Fixas', dotColor: '#a855f7' },
+                    { value: 'installment', label: 'Parceladas', dotColor: '#3b82f6' },
+                    { value: 'single', label: 'À vista', dotColor: '#10b981' },
+                  ]}
+                />
+              </div>
+            )}
 
             {/* Mobile Sort Control (since table headers are hidden on mobile) */}
             <div className="md:hidden sm:w-44">
@@ -217,49 +312,45 @@ export function TableFilterBar({
             </div>
 
             {existingGroups.length > 0 && (
-              <div className={isIncome ? 'col-span-2 sm:col-span-1 sm:w-48' : 'col-span-2 sm:col-span-1 sm:w-46'}>
+              <div className="col-span-2 sm:col-span-1 sm:w-42">
                 <CustomSelect
                   value={folderFilter}
                   onChange={(val) => onFolderFilterChange(val)}
                   icon={<Folder className="w-3.5 h-3.5 text-violet-500" />}
                   size="sm"
                   className="w-full"
-                  menuMinWidth={isIncome ? 195 : 200}
-                  options={
-                    isIncome
-                      ? [
-                          { value: '', label: 'Todas as pastas', dotColor: '#94a3b8' },
-                          { value: '__none__', label: 'Sem pasta', dotColor: '#64748b' },
-                          ...existingGroups.map((grp) => ({
-                            value: grp,
-                            label: grp,
-                            dotColor: '#8b5cf6',
-                          })),
-                        ]
-                      : [
-                          { value: '', label: 'Todas as pastas', dotColor: '#8b5cf6' },
-                          { value: '__none__', label: 'Sem pasta (avulsas)', dotColor: '#94a3b8' },
-                          ...existingGroups.map((grp) => ({
-                            value: grp,
-                            label: `📁 ${grp}`,
-                            dotColor: '#a855f7',
-                          })),
-                        ]
-                  }
+                  menuMinWidth={195}
+                  options={[
+                    { value: '', label: 'Todas as pastas', dotColor: '#94a3b8' },
+                    { value: '__none__', label: 'Sem pasta', dotColor: '#64748b' },
+                    ...existingGroups.map((grp) => ({
+                      value: grp,
+                      label: grp,
+                      dotColor: '#8b5cf6',
+                    })),
+                  ]}
                 />
               </div>
             )}
 
-            {isIncome && hasActiveFilters && (
-              <button
-                type="button"
-                onClick={onClearAllFilters}
-                className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap"
-                title="Limpar todos os filtros"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Limpar</span>
-              </button>
+            {/* Group By Selector */}
+            {onGroupByChange && (
+              <div className="col-span-2 sm:col-span-1 sm:w-38">
+                <CustomSelect
+                  value={groupBy}
+                  onChange={(val) => onGroupByChange(val as TableGroupBy)}
+                  icon={<Layers className="w-3.5 h-3.5 text-indigo-500" />}
+                  size="sm"
+                  className="w-full"
+                  menuMinWidth={170}
+                  title="Alternar entre lista normal e visualização agrupada"
+                  options={[
+                    { value: 'none', label: 'Visão: Lista' },
+                    { value: 'account', label: 'Agrupar: Conta' },
+                    { value: 'folder', label: 'Agrupar: Pasta' },
+                  ]}
+                />
+              </div>
             )}
           </div>
         </div>
@@ -281,7 +372,7 @@ export function TableFilterBar({
               <button
                 type="button"
                 onClick={onImportStatement}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#156773]/10 dark:bg-teal-500/15 border border-[#156773]/25 dark:border-teal-400/25 hover:bg-[#156773]/20 dark:hover:bg-teal-500/25 text-[#125560] dark:text-teal-300 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600/10 dark:bg-indigo-500/15 border border-indigo-600/25 dark:border-indigo-400/25 hover:bg-indigo-600/20 dark:hover:bg-indigo-500/25 text-indigo-700 dark:text-indigo-300 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap"
                 title="Importar extrato bancário ou fatura (CSV / OFX)"
               >
                 <Upload className="w-3.5 h-3.5" />
@@ -291,7 +382,7 @@ export function TableFilterBar({
             <button
               type="button"
               onClick={onExportCsv}
-              className="p-2 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-[#2f333e] text-zinc-600 dark:text-zinc-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-(--surface-subtle) border border-(--border-hairline) text-zinc-600 dark:text-zinc-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
               title="Exportar CSV"
             >
               <Download className="w-4 h-4" />
@@ -299,34 +390,36 @@ export function TableFilterBar({
             <button
               type="button"
               onClick={onPrint}
-              className="p-2 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-[#2f333e] text-zinc-600 dark:text-zinc-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-(--surface-subtle) border border-(--border-hairline) text-zinc-600 dark:text-zinc-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
               title="Imprimir"
             >
               <Printer className="w-4 h-4" />
             </button>
           </div>
         ) : (
-          <div className="hidden sm:flex items-center gap-2 flex-wrap justify-end">
+          <div className="hidden sm:flex items-center gap-2 flex-wrap justify-end shrink-0">
             {onImportStatement && (
               <button
                 type="button"
                 onClick={onImportStatement}
-                className="flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#156773]/10 dark:bg-teal-500/15 border border-[#156773]/25 dark:border-teal-400/25 hover:bg-[#156773]/20 dark:hover:bg-teal-500/25 text-[#125560] dark:text-teal-300 rounded-xl text-xs font-semibold cursor-pointer shadow-xs transition-all"
+                className="flex items-center justify-center gap-1.5 px-3.5 py-2 bg-indigo-600/10 dark:bg-indigo-500/15 border border-indigo-600/25 dark:border-indigo-400/25 hover:bg-indigo-600/20 dark:hover:bg-indigo-500/25 text-indigo-700 dark:text-indigo-300 rounded-xl text-xs font-semibold cursor-pointer shadow-xs transition-all"
                 title="Importar extrato bancário ou fatura (CSV / OFX)"
               >
                 <Upload className="w-3.5 h-3.5" /> Importar
               </button>
             )}
             <button
+              type="button"
               onClick={onExportCsv}
-              className="flex items-center justify-center gap-1.5 px-3.5 py-2 bg-zinc-50 dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] hover:bg-zinc-100 dark:hover:bg-[#262a35]/80 text-zinc-700 dark:text-zinc-200 rounded-xl text-xs font-semibold cursor-pointer shadow-xs transition-all"
+              className="flex items-center justify-center gap-1.5 px-3.5 py-2 bg-(--surface-subtle) border border-(--border-hairline) hover:bg-(--surface-elevated) text-zinc-700 dark:text-zinc-200 rounded-xl text-xs font-semibold cursor-pointer shadow-xs transition-all"
               title="Exportar dados filtrados para arquivo CSV"
             >
               <Download className="w-3.5 h-3.5" /> CSV
             </button>
             <button
+              type="button"
               onClick={onPrint}
-              className="flex items-center justify-center gap-1.5 px-3.5 py-2 bg-zinc-50 dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] hover:bg-zinc-100 dark:hover:bg-[#262a35]/80 text-zinc-700 dark:text-zinc-200 rounded-xl text-xs font-semibold cursor-pointer shadow-xs transition-all"
+              className="flex items-center justify-center gap-1.5 px-3.5 py-2 bg-(--surface-subtle) border border-(--border-hairline) hover:bg-(--surface-elevated) text-zinc-700 dark:text-zinc-200 rounded-xl text-xs font-semibold cursor-pointer shadow-xs transition-all"
               title="Imprimir ou salvar como PDF"
             >
               <Printer className="w-3.5 h-3.5" /> PDF
@@ -335,16 +428,17 @@ export function TableFilterBar({
         )}
       </div>
 
-      {/* Active Filters Bar (Expense table) */}
-      {!isIncome && hasActiveFilters && (
-        <div className="flex items-center flex-wrap gap-2 pt-2.5 border-t border-zinc-100 dark:border-white/5 text-xs">
+      {/* Active Filters Bar (Both Expenses & Incomes) */}
+      {hasActiveFilters && (
+        <div className="flex items-center flex-wrap gap-2 pt-2.5 border-t border-(--border-hairline) text-xs">
           <span className="text-zinc-400 dark:text-zinc-500 font-bold text-[11px] uppercase tracking-wider">
             Filtros:
           </span>
           {searchTerm.trim() && (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-500/20 text-xs">
-              Termo: "{searchTerm}"
+              Busca: "{searchTerm}"
               <button
+                type="button"
                 onClick={() => onSearchTermChange('')}
                 className="hover:text-rose-500 cursor-pointer p-0.5"
               >
@@ -356,6 +450,7 @@ export function TableFilterBar({
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-500/20 text-xs">
               Categoria: {getCategoryLabel(categoryFilter)}
               <button
+                type="button"
                 onClick={() => onCategoryFilterChange('')}
                 className="hover:text-rose-500 cursor-pointer p-0.5"
               >
@@ -364,10 +459,41 @@ export function TableFilterBar({
             </span>
           )}
           {statusFilter !== 'all' && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-500/20 text-xs">
-              Status: {statusFilter === 'paid' ? 'Pagos' : 'Pendentes'}
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-bold border text-xs ${
+                statusFilter === 'overdue'
+                  ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/25'
+                  : 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/20'
+              }`}
+            >
+              Status: {statusChipLabel}
               <button
+                type="button"
                 onClick={() => onStatusFilterChange('all')}
+                className="hover:text-rose-500 cursor-pointer p-0.5"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </span>
+          )}
+          {accountFilter && onAccountFilterChange && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-500/10 text-sky-700 dark:text-sky-300 font-bold border border-sky-500/20 text-xs">
+              Conta: {accountFilter === '__none__' ? 'Sem conta' : getAccountLabel(accountFilter)}
+              <button
+                type="button"
+                onClick={() => onAccountFilterChange('')}
+                className="hover:text-rose-500 cursor-pointer p-0.5"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </span>
+          )}
+          {kindFilter !== 'all' && onKindFilterChange && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-500/10 text-purple-700 dark:text-purple-300 font-bold border border-purple-500/20 text-xs">
+              Tipo: {KIND_LABELS[kindFilter]}
+              <button
+                type="button"
+                onClick={() => onKindFilterChange('all')}
                 className="hover:text-rose-500 cursor-pointer p-0.5"
               >
                 <X className="w-3 h-3" />
@@ -378,6 +504,7 @@ export function TableFilterBar({
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-violet-500/10 text-violet-700 dark:text-violet-300 font-bold border border-violet-500/20 text-xs">
               Pasta: {folderFilter === '__none__' ? 'Sem pasta' : folderFilter}
               <button
+                type="button"
                 onClick={() => onFolderFilterChange('')}
                 className="hover:text-rose-500 cursor-pointer p-0.5"
               >
@@ -386,6 +513,7 @@ export function TableFilterBar({
             </span>
           )}
           <button
+            type="button"
             onClick={onClearAllFilters}
             className="inline-flex items-center gap-1 text-[11px] text-zinc-500 dark:text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 font-bold cursor-pointer ml-auto transition-colors"
           >

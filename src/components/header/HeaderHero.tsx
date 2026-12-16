@@ -132,11 +132,11 @@ export function HeaderHero({
             <button
               type="button"
               onClick={() => onOpenNewTransaction('expense')}
-              className="flex items-center justify-between sm:justify-center gap-2.5 bg-white hover:bg-slate-50 text-[#123842] pl-4 pr-1.5 h-10 rounded-full font-semibold text-xs shadow-lg shadow-black/10 transition-all cursor-pointer whitespace-nowrap active:scale-[0.98]"
+              className="flex items-center justify-between sm:justify-center gap-2.5 bg-white hover:bg-slate-50 text-indigo-900 pl-4 pr-1.5 h-10 rounded-full font-semibold text-xs shadow-lg shadow-black/10 transition-all cursor-pointer whitespace-nowrap active:scale-[0.98]"
               title="Registrar nova fatura"
             >
               <span>Nova Fatura</span>
-              <span className="w-7 h-7 rounded-full bg-[#156773] text-white flex items-center justify-center shrink-0">
+              <span className="w-7 h-7 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0">
                 <PlusIcon className="w-3.5 h-3.5 stroke-[2.5]" />
               </span>
             </button>

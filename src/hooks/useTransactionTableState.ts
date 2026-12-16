@@ -1,31 +1,157 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Transaction } from '../types';
 import { getTransactionKey } from '../lib/dateUtils';
-import { CustomCategory, resolveCategoryKey } from '../lib/settings';
+import {
+  CustomCategory,
+  CustomAccount,
+  resolveCategoryKey,
+  getCategoryLabel,
+  getAccountLabel,
+} from '../lib/settings';
 
 export interface SortConfig {
   key: keyof Transaction;
   direction: 'asc' | 'desc';
 }
 
+export type TransactionKindFilter = 'all' | 'fixed' | 'installment' | 'single';
+export type TableGroupBy = 'none' | 'folder' | 'account';
+
 export interface ExternalTableFilter<TStatus extends string = string> {
   status?: TStatus;
   category?: string;
   folder?: string;
+  account?: string;
+  kind?: TransactionKindFilter;
 }
 
 export interface UseTransactionTableStateOptions<TStatus extends string = string> {
   items: Transaction[];
   customCats: CustomCategory[];
+  customAccs?: CustomAccount[];
   initialStatus?: TStatus;
   externalFilter?: ExternalTableFilter<TStatus>;
   matchesStatus: (tx: Transaction, statusFilter: TStatus) => boolean;
   defaultPageSize?: number;
 }
 
+function normalizeSearchText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+export function matchesTransactionKind(
+  tx: Transaction,
+  kindFilter: TransactionKindFilter
+): boolean {
+  if (kindFilter === 'all') return true;
+  if (kindFilter === 'fixed') return Boolean(tx.isFixed);
+  if (kindFilter === 'installment') {
+    return !tx.isFixed && Boolean(tx.totalInstallments && tx.totalInstallments > 1);
+  }
+  return !tx.isFixed && (!tx.totalInstallments || tx.totalInstallments <= 1);
+}
+
+export function matchesTransactionSearch(
+  tx: Transaction,
+  rawQuery: string,
+  customCats: CustomCategory[],
+  customAccs: CustomAccount[] = []
+): boolean {
+  const normalized = normalizeSearchText(rawQuery || '');
+  if (!normalized) return true;
+
+  const tokens = normalized.split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) return true;
+
+  const catObj = customCats.find(
+    (c) => c.id === tx.category || c.id === resolveCategoryKey(tx.category, customCats)
+  );
+  const categoryLabel = catObj?.label || getCategoryLabel(tx.category || 'outros');
+
+  const accObj = tx.account ? customAccs.find((a) => a.id === tx.account) : undefined;
+  const accountLabel = tx.account ? accObj?.label || getAccountLabel(tx.account) : '';
+
+  const amountVal = Number.isFinite(tx.amount) ? Math.abs(tx.amount) : 0;
+  const totalVal =
+    tx.totalAmount && Number.isFinite(tx.totalAmount) ? Math.abs(tx.totalAmount) : amountVal;
+
+  const amountStrings = [
+    amountVal.toFixed(2),
+    amountVal.toFixed(2).replace('.', ','),
+    String(Math.round(amountVal)),
+    totalVal !== amountVal ? totalVal.toFixed(2) : '',
+    totalVal !== amountVal ? totalVal.toFixed(2).replace('.', ',') : '',
+  ];
+
+  const haystack = normalizeSearchText(
+    [
+      tx.description || '',
+      tx.attachment || '',
+      tx.group || '',
+      tx.category || '',
+      categoryLabel,
+      tx.account || '',
+      accountLabel,
+      ...amountStrings,
+    ].join(' ')
+  );
+
+  return tokens.every((token) => haystack.includes(token));
+}
+
+export function compareTransactions(
+  a: Transaction,
+  b: Transaction,
+  sortConfig: SortConfig | null
+): number {
+  if (sortConfig === null) {
+    const aFixed = Boolean(a.isFixed);
+    const bFixed = Boolean(b.isFixed);
+    if (aFixed && !bFixed) return -1;
+    if (!aFixed && bFixed) return 1;
+    if (a.date < b.date) return 1;
+    if (a.date > b.date) return -1;
+    return 0;
+  }
+
+  let aValue: unknown = a[sortConfig.key];
+  let bValue: unknown = b[sortConfig.key];
+
+  if (aValue == null) aValue = '';
+  if (bValue == null) bValue = '';
+
+  let cmp = 0;
+  if (typeof aValue === 'boolean' && typeof bValue === 'boolean') {
+    cmp = aValue === bValue ? 0 : aValue ? -1 : 1;
+  } else if (typeof aValue === 'number' && typeof bValue === 'number') {
+    cmp = aValue - bValue;
+  } else if (typeof aValue === 'string' && typeof bValue === 'string') {
+    const aLower = aValue.toLowerCase();
+    const bLower = bValue.toLowerCase();
+    cmp = aLower < bLower ? -1 : aLower > bLower ? 1 : 0;
+  } else {
+    const aStr = String(aValue);
+    const bStr = String(bValue);
+    cmp = aStr < bStr ? -1 : aStr > bStr ? 1 : 0;
+  }
+
+  if (cmp !== 0) {
+    return sortConfig.direction === 'asc' ? cmp : -cmp;
+  }
+
+  if (a.date < b.date) return 1;
+  if (a.date > b.date) return -1;
+  return 0;
+}
+
 export function useTransactionTableState<TStatus extends string = string>({
   items,
   customCats,
+  customAccs = [],
   initialStatus = 'all' as TStatus,
   externalFilter,
   matchesStatus,
@@ -38,6 +164,11 @@ export function useTransactionTableState<TStatus extends string = string>({
     (externalFilter?.status as TStatus | undefined) || initialStatus
   );
   const [folderFilter, setFolderFilter] = useState(externalFilter?.folder || '');
+  const [accountFilter, setAccountFilter] = useState(externalFilter?.account || '');
+  const [kindFilter, setKindFilter] = useState<TransactionKindFilter>(
+    externalFilter?.kind || 'all'
+  );
+  const [groupBy, setGroupBy] = useState<TableGroupBy>('none');
   const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -49,6 +180,8 @@ export function useTransactionTableState<TStatus extends string = string>({
       if (externalFilter.category !== undefined) setCategoryFilter(externalFilter.category);
       if (externalFilter.status !== undefined) setStatusFilter(externalFilter.status);
       if (externalFilter.folder !== undefined) setFolderFilter(externalFilter.folder);
+      if (externalFilter.account !== undefined) setAccountFilter(externalFilter.account);
+      if (externalFilter.kind !== undefined) setKindFilter(externalFilter.kind);
     }
   }, [externalFilter]);
 
@@ -63,12 +196,8 @@ export function useTransactionTableState<TStatus extends string = string>({
   }, [items]);
 
   const baseFilteredItems = useMemo(() => {
-    const normalizedSearch = (searchTerm || '').toLowerCase();
     return items.filter((tx) => {
-      const matchesSearch =
-        (tx.description || '').toLowerCase().includes(normalizedSearch) ||
-        (tx.attachment || '').toLowerCase().includes(normalizedSearch) ||
-        (tx.group || '').toLowerCase().includes(normalizedSearch);
+      const matchesSearch = matchesTransactionSearch(tx, searchTerm, customCats, customAccs);
       const matchesCategory =
         categoryFilter === '' ||
         tx.category === categoryFilter ||
@@ -79,71 +208,25 @@ export function useTransactionTableState<TStatus extends string = string>({
           : folderFilter === '__none__'
             ? !tx.group
             : tx.group === folderFilter;
-      return matchesSearch && matchesCategory && matchesFolder;
+      const matchesAccount =
+        accountFilter === ''
+          ? true
+          : accountFilter === '__none__'
+            ? !tx.account
+            : tx.account === accountFilter;
+      const matchesKind = matchesTransactionKind(tx, kindFilter);
+      return matchesSearch && matchesCategory && matchesFolder && matchesAccount && matchesKind;
     });
-  }, [items, searchTerm, categoryFilter, folderFilter, customCats]);
+  }, [items, searchTerm, categoryFilter, folderFilter, accountFilter, kindFilter, customCats, customAccs]);
 
   const sortedItems = useMemo(() => {
     const filterableItems = baseFilteredItems.filter((tx) => matchesStatus(tx, statusFilter));
-    const sortableItems = [...filterableItems];
-
-    sortableItems.sort((a, b) => {
-      const aFixed = Boolean(a.isFixed);
-      const bFixed = Boolean(b.isFixed);
-
-      if (aFixed && !bFixed) return -1;
-      if (!aFixed && bFixed) return 1;
-
-      if (sortConfig !== null) {
-        let aValue: unknown = a[sortConfig.key];
-        let bValue: unknown = b[sortConfig.key];
-
-        if (aValue == null) aValue = '';
-        if (bValue == null) bValue = '';
-
-        if (typeof aValue === 'boolean' && typeof bValue === 'boolean') {
-          return sortConfig.direction === 'asc'
-            ? aValue === bValue
-              ? 0
-              : aValue
-                ? -1
-                : 1
-            : aValue === bValue
-              ? 0
-              : aValue
-                ? 1
-                : -1;
-        }
-
-        if (typeof aValue === 'number' && typeof bValue === 'number') {
-          return sortConfig.direction === 'asc' ? aValue - bValue : bValue - aValue;
-        }
-
-        if (typeof aValue === 'string' && typeof bValue === 'string') {
-          const aLower = aValue.toLowerCase();
-          const bLower = bValue.toLowerCase();
-          if (aLower < bLower) return sortConfig.direction === 'asc' ? -1 : 1;
-          if (aLower > bLower) return sortConfig.direction === 'asc' ? 1 : -1;
-          return 0;
-        }
-
-        const aStr = String(aValue);
-        const bStr = String(bValue);
-        if (aStr < bStr) return sortConfig.direction === 'asc' ? -1 : 1;
-        if (aStr > bStr) return sortConfig.direction === 'asc' ? 1 : -1;
-      } else {
-        if (a.date < b.date) return 1;
-        if (a.date > b.date) return -1;
-      }
-      return 0;
-    });
-
-    return sortableItems;
+    return [...filterableItems].sort((a, b) => compareTransactions(a, b, sortConfig));
   }, [baseFilteredItems, statusFilter, sortConfig, matchesStatus]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, categoryFilter, statusFilter, folderFilter, sortConfig]);
+  }, [searchTerm, categoryFilter, statusFilter, folderFilter, accountFilter, kindFilter, sortConfig]);
 
   const totalPages = Math.max(1, Math.ceil(sortedItems.length / (pageSize > 0 ? pageSize : 1)));
 
@@ -168,10 +251,10 @@ export function useTransactionTableState<TStatus extends string = string>({
   }, [sortedItems]);
 
   const paginatedItems = useMemo(() => {
-    if (pageSize <= 0) return sortedItems;
+    if (pageSize <= 0 || groupBy !== 'none') return sortedItems;
     const start = (currentPage - 1) * pageSize;
     return sortedItems.slice(start, start + pageSize);
-  }, [sortedItems, currentPage, pageSize]);
+  }, [sortedItems, currentPage, pageSize, groupBy]);
 
   const selectedItems = useMemo(() => {
     return sortedItems.filter((tx) => selectedIds.has(getTransactionKey(tx)));
@@ -188,7 +271,12 @@ export function useTransactionTableState<TStatus extends string = string>({
   const targetRows = hasSelection ? selectedItems : sortedItems;
 
   const hasActiveFilters = Boolean(
-    searchTerm.trim() || categoryFilter || statusFilter !== 'all' || folderFilter
+    searchTerm.trim() ||
+      categoryFilter ||
+      statusFilter !== 'all' ||
+      folderFilter ||
+      accountFilter ||
+      kindFilter !== 'all'
   );
 
   const requestSort = useCallback((key: keyof Transaction) => {
@@ -230,6 +318,8 @@ export function useTransactionTableState<TStatus extends string = string>({
     setCategoryFilter('');
     setStatusFilter('all' as TStatus);
     setFolderFilter('');
+    setAccountFilter('');
+    setKindFilter('all');
   }, []);
 
   return {
@@ -244,6 +334,12 @@ export function useTransactionTableState<TStatus extends string = string>({
     setStatusFilter,
     folderFilter,
     setFolderFilter,
+    accountFilter,
+    setAccountFilter,
+    kindFilter,
+    setKindFilter,
+    groupBy,
+    setGroupBy,
     showMobileFilters,
     setShowMobileFilters,
     existingGroups,

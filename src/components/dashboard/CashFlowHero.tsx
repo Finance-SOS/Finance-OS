@@ -45,7 +45,7 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="w-9 h-9 rounded-2xl bg-[#eef6f7] dark:bg-teal-950/50 text-[#156773] dark:text-teal-300 flex items-center justify-center shrink-0">
+          <span className="w-9 h-9 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
             <Wallet className="w-4.5 h-4.5" />
           </span>
           <div className="min-w-0">
@@ -74,7 +74,7 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
             <button
               type="button"
               onClick={onOpenNewIncome}
-              className="inline-flex items-center gap-1 px-2.5 h-8 rounded-full bg-[#eef6f7] hover:bg-[#dfeff1] dark:bg-teal-950/60 dark:hover:bg-teal-900/60 text-[#156773] dark:text-teal-300 text-[11px] font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 h-8 rounded-full bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300 text-[11px] font-semibold transition-colors cursor-pointer"
               title="Adicionar receita"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -102,7 +102,7 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
         </div>
 
         {previousMonthsCarryover !== 0 && (
-          <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#eef6f7] dark:bg-teal-950/45 text-[11px] font-medium text-[#156773] dark:text-teal-300 font-mono-numbers">
+          <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/45 text-[11px] font-medium text-indigo-600 dark:text-indigo-300 font-mono-numbers">
             <span>Saldo anterior:</span>
             <strong className="font-semibold">
               {previousMonthsCarryover >= 0 ? '+' : ''}
@@ -119,7 +119,7 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
         <div className="mt-4 flex items-center gap-1.5 h-3 w-full">
           {paidPct > 0 && (
             <div
-              className="h-full rounded-full bg-linear-to-r from-[#0e7482] to-[#26a69a] transition-all duration-500"
+              className="h-full rounded-full bg-linear-to-r from-indigo-700 to-indigo-400 transition-all duration-500"
               style={{ width: `${Math.max(6, paidPct)}%` }}
               title={`Pago: ${formatCurrency(paidTotal)}`}
             />
@@ -147,7 +147,7 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
         <div className="grid grid-cols-3 gap-2 mt-4">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-              <span className="w-2 h-2 rounded-full bg-[#158391] shrink-0" />
+              <span className="w-2 h-2 rounded-full bg-indigo-500 shrink-0" />
               <span className="truncate">Pago</span>
             </div>
             <p className="text-sm font-semibold font-mono-numbers text-zinc-900 dark:text-zinc-100 mt-1 truncate">
@@ -180,7 +180,7 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
       {/* Bottom 3 Micro-Metric Chips */}
       <div className="pt-3.5 border-t border-zinc-100 dark:border-white/8 grid grid-cols-3 gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="w-7 h-7 rounded-full bg-[#13424e] text-white flex items-center justify-center shrink-0">
+          <span className="w-7 h-7 rounded-full bg-indigo-700 text-white flex items-center justify-center shrink-0">
             <ArrowDownLeft className="w-3.5 h-3.5" />
           </span>
           <div className="min-w-0">

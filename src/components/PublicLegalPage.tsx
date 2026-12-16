@@ -36,14 +36,14 @@ export const PublicLegalPage: React.FC<PublicLegalPageProps> = ({
             onClick={() => onNavigate(null)}
             className="flex items-center gap-2.5 cursor-pointer group text-left"
           >
-            <span className="w-9 h-9 rounded-full bg-[#144350] dark:bg-white text-white dark:text-[#144350] flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform shrink-0">
+            <span className="w-9 h-9 rounded-full bg-indigo-800 dark:bg-white text-white dark:text-indigo-800 flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform shrink-0">
               <Wallet className="w-4.5 h-4.5 stroke-[2.2]" />
             </span>
             <div className="leading-tight">
               <span className="block text-sm font-semibold tracking-tight text-zinc-900 dark:text-white">
                 {APP_INFO.name}
               </span>
-              <span className="hidden sm:block text-[9px] font-semibold uppercase tracking-[0.2em] text-[#156773] dark:text-teal-300/80">
+              <span className="hidden sm:block text-[9px] font-semibold uppercase tracking-[0.2em] text-indigo-600 dark:text-indigo-300/80">
                 FINANCE OS
               </span>
             </div>
@@ -113,7 +113,7 @@ export const PublicLegalPage: React.FC<PublicLegalPageProps> = ({
           ))}
         </div>
 
-        <article className="bg-white dark:bg-[#181715] border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 sm:p-10 space-y-6 leading-relaxed">
+        <article className="bg-(--surface-card) border border-(--border-hairline) rounded-xl p-6 sm:p-10 space-y-6 leading-relaxed">
           {/* ==================== POLÍTICA DE PRIVACIDADE (LGPD) ==================== */}
           {page === 'privacidade' && (
             <>

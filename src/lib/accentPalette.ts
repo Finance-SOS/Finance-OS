@@ -154,13 +154,13 @@ export function buildAccentScale(hex: string): Record<(typeof ACCENT_SCALE_KEYS)
 export function buildHeroScale(hex: string): Record<(typeof HERO_SCALE_KEYS)[number], string> {
   const safeHex = isCustomHexAccent(hex) ? hex.trim().toLowerCase() : '#156773';
   return {
-    '--hero-stop-1': mixHex(safeHex, '#0a161b', 0.34),
-    '--hero-stop-2': mixHex(safeHex, '#14242b', 0.12),
-    '--hero-stop-3': mixHex(safeHex, '#d6e3e5', 0.42),
-    '--hero-stop-4': mixHex(safeHex, '#eef3f4', 0.76),
-    '--hero-dark-1': mixHex(safeHex, '#070f13', 0.72),
-    '--hero-dark-2': mixHex(safeHex, '#0b181f', 0.56),
-    '--hero-dark-3': mixHex(safeHex, '#0b1317', 0.78),
+    '--hero-stop-1': mixHex(safeHex, '#0d1014', 0.34),
+    '--hero-stop-2': mixHex(safeHex, '#171b21', 0.12),
+    '--hero-stop-3': mixHex(safeHex, '#dfe4e8', 0.44),
+    '--hero-stop-4': mixHex(safeHex, '#f2f4f7', 0.78),
+    '--hero-dark-1': mixHex(safeHex, '#090b0e', 0.7),
+    '--hero-dark-2': mixHex(safeHex, '#0f1318', 0.54),
+    '--hero-dark-3': mixHex(safeHex, '#0b0e12', 0.78),
   };
 }
 

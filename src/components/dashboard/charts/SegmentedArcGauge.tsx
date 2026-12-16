@@ -23,9 +23,9 @@ export const SegmentedArcGauge: React.FC<SegmentedArcGaugeProps> = ({
     if (idx >= filledCount) return 'currentColor';
     if (tone === 'rose') return '#e11d48';
     if (tone === 'amber') return '#f59e0b';
-    // Ocean teal gradient from deep teal to vibrant cyan-teal
+    // Gradiente dinâmico usando a paleta de acento ativa
     const t = idx / Math.max(1, segments - 1);
-    return t < 0.5 ? '#0e7482' : '#1fa3ad';
+    return t < 0.5 ? 'var(--accent-600)' : 'var(--accent-400)';
   };
 
   return (

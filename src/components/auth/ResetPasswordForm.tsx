@@ -121,7 +121,7 @@ export function ResetPasswordForm({
           type="button"
           onClick={onResendCode}
           disabled={isLoading}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-[#156773] dark:hover:text-teal-300 cursor-pointer transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-indigo-600 dark:hover:text-indigo-300 cursor-pointer transition-colors"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>Reenviar código</span>

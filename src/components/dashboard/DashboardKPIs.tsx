@@ -88,7 +88,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
             onNavigateToIncomes?.();
           }
         }}
-        className="velora-glass rounded-2xl p-4 sm:p-4.5 text-white hover:bg-white/20 dark:hover:bg-white/12 transition-all cursor-pointer group flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+        className="velora-glass rounded-2xl p-4 sm:p-4.5 min-h-29 text-white hover:bg-white/20 dark:hover:bg-white/12 transition-all cursor-pointer group flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -139,7 +139,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
             onNavigateToAll?.();
           }
         }}
-        className="velora-glass rounded-2xl p-4 sm:p-4.5 text-white hover:bg-white/20 dark:hover:bg-white/12 transition-all cursor-pointer group flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+        className="velora-glass rounded-2xl p-4 sm:p-4.5 min-h-29 text-white hover:bg-white/20 dark:hover:bg-white/12 transition-all cursor-pointer group flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -193,7 +193,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
             onNavigateToPaid?.();
           }
         }}
-        className="velora-glass rounded-2xl p-4 sm:p-4.5 text-white hover:bg-white/20 dark:hover:bg-white/12 transition-all cursor-pointer group flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+        className="velora-glass rounded-2xl p-4 sm:p-4.5 min-h-29 text-white hover:bg-white/20 dark:hover:bg-white/12 transition-all cursor-pointer group flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -220,7 +220,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
             </div>
             <p className="text-[11px] text-white/65 mt-0.5 truncate">do total do período</p>
           </div>
-          <SparkBars heights={[30, 38, 44, 52, 58, 66, 70, 76, 84, 88, Math.max(25, paidPercentage)]} accentClass="bg-teal-200" />
+          <SparkBars heights={[30, 38, 44, 52, 58, 66, 70, 76, 84, 88, Math.max(25, paidPercentage)]} accentClass="bg-indigo-200" />
         </div>
       </div>
 
@@ -235,7 +235,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
             onNavigateToPending?.();
           }
         }}
-        className="velora-glass rounded-2xl p-4 sm:p-4.5 text-white hover:bg-white/20 dark:hover:bg-white/12 transition-all cursor-pointer group flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+        className="velora-glass rounded-2xl p-4 sm:p-4.5 min-h-29 text-white hover:bg-white/20 dark:hover:bg-white/12 transition-all cursor-pointer group flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">

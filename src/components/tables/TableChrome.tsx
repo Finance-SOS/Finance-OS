@@ -16,27 +16,36 @@ export function TablePrintHeader({ title }: { title: string }) {
   );
 }
 
-export function ExpenseEmptyState() {
+export function ExpenseEmptyState({ onOpenNewExpense }: { onOpenNewExpense?: () => void }) {
   return (
-    <div className="bg-white dark:bg-[#13151a] border border-dashed border-zinc-300 dark:border-[#2a2e38] rounded-2xl p-12 text-center transition-colors flex flex-col items-center justify-center min-h-80 mt-4">
-      <div className="w-14 h-14 bg-indigo-500/10 rounded-xl flex items-center justify-center mb-5 border border-indigo-500/20">
+    <div className="bg-(--surface-card) border border-dashed border-(--border-strong) rounded-2xl p-10 sm:p-12 text-center transition-colors flex flex-col items-center justify-center min-h-80 mt-4">
+      <div className="w-14 h-14 bg-indigo-500/12 rounded-2xl flex items-center justify-center mb-5 border border-indigo-500/20">
         <Receipt className="w-7 h-7 text-indigo-600 dark:text-indigo-400 stroke-[1.8]" />
       </div>
       <h3 className="text-zinc-900 dark:text-zinc-100 text-xl font-bold tracking-tight mb-2">
         Nenhuma fatura cadastrada
       </h3>
-      <p className="text-zinc-500 dark:text-zinc-400 text-xs sm:text-sm max-w-sm mx-auto font-medium leading-relaxed">
-        Adicione seu primeiro lançamento usando o botão azul no canto da tela para iniciar o
-        controle financeiro.
+      <p className="text-zinc-500 dark:text-zinc-400 text-xs sm:text-sm max-w-md mx-auto font-medium leading-relaxed mb-6">
+        Cadastre suas contas fixas, parcelas ou despesas avulsas — ou importe um extrato CSV/OFX para começar.
       </p>
+      {onOpenNewExpense && (
+        <button
+          type="button"
+          onClick={onOpenNewExpense}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-all cursor-pointer"
+        >
+          <Plus className="w-4 h-4 stroke-[2.5]" />
+          <span>Cadastrar primeira fatura</span>
+        </button>
+      )}
     </div>
   );
 }
 
 export function IncomeEmptyState({ onOpenNewIncome }: { onOpenNewIncome?: () => void }) {
   return (
-    <div className="bg-white dark:bg-[#13151a] border border-dashed border-zinc-300 dark:border-[#2a2e38] rounded-2xl p-12 text-center transition-colors flex flex-col items-center justify-center min-h-80 mt-4">
-      <div className="w-14 h-14 bg-emerald-500/10 rounded-xl flex items-center justify-center mb-5 border border-emerald-500/20">
+    <div className="bg-(--surface-card) border border-dashed border-(--border-strong) rounded-2xl p-10 sm:p-12 text-center transition-colors flex flex-col items-center justify-center min-h-80 mt-4">
+      <div className="w-14 h-14 bg-emerald-500/12 rounded-2xl flex items-center justify-center mb-5 border border-emerald-500/20">
         <TrendingUp className="w-7 h-7 text-emerald-600 dark:text-emerald-400 stroke-[1.8]" />
       </div>
       <h3 className="text-zinc-900 dark:text-zinc-100 text-xl font-bold tracking-tight mb-2">
@@ -72,7 +81,7 @@ export function ExpenseTableHead({
   onRequestSort: (key: keyof Transaction) => void;
 }) {
   return (
-    <thead className="bg-zinc-100/90 dark:bg-[#181b21]/90 border-b border-zinc-200/80 dark:border-white/10 print:bg-transparent print:border-b-2 print:border-zinc-900 print:text-zinc-900 backdrop-blur-md sticky top-0 z-20">
+    <thead className="bg-(--surface-subtle) border-b border-(--border-hairline) print:bg-transparent print:border-b-2 print:border-zinc-900 print:text-zinc-900 backdrop-blur-md sticky top-0 z-20">
       <tr>
         <th className="px-4 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 select-none w-12 print:hidden text-center">
           <label className="relative inline-flex items-center cursor-pointer justify-center">
@@ -163,16 +172,21 @@ export function IncomeTableHead({
   onRequestSort: (key: keyof Transaction) => void;
 }) {
   return (
-    <thead className="bg-zinc-50/90 dark:bg-[#181b21]/90 border-b border-zinc-200/80 dark:border-white/10">
+    <thead className="bg-(--surface-subtle) border-b border-(--border-hairline) backdrop-blur-md sticky top-0 z-20">
       <tr>
-        <th className="pl-5 pr-2 py-3.5 w-10 print:hidden">
-          <input
-            type="checkbox"
-            checked={allVisibleSelected}
-            onChange={onSelectAll}
-            aria-label="Selecionar todas as receitas"
-            className="w-4 h-4 rounded border-zinc-300 dark:border-[#2f333e] text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-          />
+        <th className="px-4 py-3.5 w-12 print:hidden text-center select-none">
+          <label className="relative inline-flex items-center cursor-pointer justify-center">
+            <input
+              type="checkbox"
+              className="sr-only peer"
+              checked={allVisibleSelected}
+              onChange={onSelectAll}
+              aria-label="Selecionar todas as receitas"
+            />
+            <div className="w-4.5 h-4.5 bg-white/80 dark:bg-zinc-900 border-2 border-zinc-300 dark:border-zinc-700 rounded-md peer-checked:bg-emerald-600 peer-checked:border-emerald-600 flex items-center justify-center transition-colors shadow-xs">
+              {allVisibleSelected && <Check className="w-3 h-3 text-white stroke-3" />}
+            </div>
+          </label>
         </th>
         <th
           className="px-4 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 select-none cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
@@ -234,7 +248,7 @@ export function ExpenseFilteredEmpty({
 }) {
   if (mode === 'mobile') {
     return (
-      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl py-12 px-5 text-center">
+      <div className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl py-12 px-5 text-center">
         <div className="w-12 h-12 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 flex items-center justify-center text-zinc-400 dark:text-zinc-500 mx-auto mb-3 border border-zinc-200 dark:border-[#2f333e]">
           <Search className="w-5 h-5 stroke-2" />
         </div>
@@ -291,7 +305,7 @@ export function ExpenseMobileFooterCard({
   displayTotalFull: number;
 }) {
   return (
-    <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 mt-2 flex flex-col gap-3 shadow-xs">
+    <div className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl p-5 mt-2 flex flex-col gap-3 shadow-xs">
       <h4 className="font-semibold text-xs uppercase tracking-widest text-zinc-400 dark:text-zinc-400 mb-1">
         {hasSelection ? `${selectedCount} SELECIONADA(S)` : 'RESUMO DE FATURAS'}
       </h4>
@@ -327,7 +341,7 @@ export function IncomeMobileFooterCard({
   displayUpcomingTotal: number;
 }) {
   return (
-    <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 mt-2 flex flex-col gap-3 shadow-xs">
+    <div className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl p-5 mt-2 flex flex-col gap-3 shadow-xs">
       <h4 className="font-semibold text-xs uppercase tracking-widest text-zinc-400 dark:text-zinc-400 flex items-center gap-1.5">
         <Wallet className="w-3.5 h-3.5 text-emerald-500" />
         <span>{hasSelection ? `${selectedCount} SELECIONADA(S)` : 'RESUMO DE RECEITAS'}</span>

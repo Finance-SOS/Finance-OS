@@ -9,9 +9,10 @@ import {
   Folder,
   Calendar,
   BadgeCheck,
+  AlertTriangle,
 } from 'lucide-react';
 import { Transaction } from '../../types';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, getLocalISODate } from '../../lib/utils';
 import {
   setDayInDateString,
   getDayFromDateString,
@@ -303,6 +304,18 @@ export function TransactionMobileCard({
     isEditing || isQuickDueDayOpen,
   );
 
+  const overdueDays = (() => {
+    if (tx.isPaid || tx.type === 'income' || !tx.date) return 0;
+    const todayIso = getLocalISODate();
+    const cleanDate = tx.date.split('T')[0];
+    if (cleanDate >= todayIso) return 0;
+    const [ty, tm, td] = todayIso.split('-').map(Number);
+    const [dy, dm, dd] = cleanDate.split('-').map(Number);
+    if (!dy || !dm || !dd) return 0;
+    const diffMs = Date.UTC(ty, tm - 1, td) - Date.UTC(dy, dm - 1, dd);
+    return Math.max(1, Math.round(diffMs / 86_400_000));
+  })();
+
   return (
     <>
     <div
@@ -310,13 +323,17 @@ export function TransactionMobileCard({
       className={`rounded-2xl border transition-all overflow-hidden ${
         isSelected
           ? 'bg-indigo-50/70 dark:bg-indigo-950/25 border-indigo-400 dark:border-indigo-500/50'
-          : 'bg-white dark:bg-[#13151a] border-zinc-200 dark:border-[#242730]'
+          : overdueDays > 0
+            ? 'bg-(--surface-card) border-rose-500/40'
+            : 'bg-(--surface-card) border-(--border-hairline)'
       } ${
-        tx.isFixed
-          ? 'border-l-4 border-l-purple-500'
-          : tx.totalInstallments && tx.totalInstallments > 1
-            ? 'border-l-4 border-l-blue-500'
-            : ''
+        overdueDays > 0
+          ? 'border-l-4 border-l-rose-500'
+          : tx.isFixed
+            ? 'border-l-4 border-l-purple-500'
+            : tx.totalInstallments && tx.totalInstallments > 1
+              ? 'border-l-4 border-l-blue-500'
+              : ''
       }`}
     >
       {isEditing ? (
@@ -448,13 +465,20 @@ export function TransactionMobileCard({
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border active:scale-95 transition-all cursor-pointer ${
                   tx.isPaid
                     ? 'text-emerald-700 bg-emerald-500/12 dark:text-emerald-300 dark:bg-emerald-500/20 border-emerald-500/25'
-                    : 'text-amber-700 bg-amber-500/12 dark:text-amber-300 dark:bg-amber-500/20 border-amber-500/25'
+                    : overdueDays > 0
+                      ? 'text-rose-700 bg-rose-500/12 dark:text-rose-300 dark:bg-rose-500/22 border-rose-500/35'
+                      : 'text-amber-700 bg-amber-500/12 dark:text-amber-300 dark:bg-amber-500/20 border-amber-500/25'
                 }`}
               >
                 {tx.isPaid ? (
                   <>
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                     <span>Pago</span>
+                  </>
+                ) : overdueDays > 0 ? (
+                  <>
+                    <AlertTriangle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+                    <span>Atrasada {overdueDays}d • Pagar</span>
                   </>
                 ) : (
                   <>
@@ -467,7 +491,7 @@ export function TransactionMobileCard({
                 <button
                   type="button"
                   onClick={() => onRequestPayoff(tx)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-teal-500/30 bg-teal-500/12 text-[#156773] dark:text-teal-300 active:scale-95 transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-indigo-500/30 bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 active:scale-95 transition-all cursor-pointer"
                   title={`Quitar dívida (${rowPayoff.unpaidCount} parcelas restantes)`}
                 >
                   <BadgeCheck className="w-3.5 h-3.5" />

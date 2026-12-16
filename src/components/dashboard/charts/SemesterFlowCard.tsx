@@ -26,7 +26,7 @@ export const SemesterFlowCard: React.FC<SemesterFlowCardProps> = ({
     <div className="velora-card p-5 sm:p-6 flex flex-col justify-between h-full">
       <div className="flex items-start justify-between gap-2 mb-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="w-9 h-9 rounded-2xl bg-[#eef6f7] dark:bg-teal-950/50 text-[#156773] dark:text-teal-300 flex items-center justify-center shrink-0">
+          <span className="w-9 h-9 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
             <BarChart3 className="w-4.5 h-4.5" />
           </span>
           <div className="min-w-0">
@@ -43,7 +43,7 @@ export const SemesterFlowCard: React.FC<SemesterFlowCardProps> = ({
       {/* Teal & Lavender Legend */}
       <div className="flex items-center gap-4 text-[11px] font-medium text-zinc-600 dark:text-zinc-400 mb-2">
         <span className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-[#158391]" />
+          <span className="w-2 h-2 rounded-full bg-indigo-500" />
           Receitas
         </span>
         <span className="flex items-center gap-1.5">
@@ -69,11 +69,11 @@ export const SemesterFlowCard: React.FC<SemesterFlowCardProps> = ({
               tick={{ fontSize: 10.5, fill: 'var(--chart-text)', fontWeight: 500 }}
               tickFormatter={(val) => formatCompactCurrency(Number(val))}
             />
-            <Tooltip cursor={{ fill: 'rgba(21, 131, 145, 0.06)' }} content={<CustomTooltip />} />
+            <Tooltip cursor={{ fill: 'color-mix(in srgb, var(--accent-500) 8%, transparent)' }} content={<CustomTooltip />} />
             <Bar
               dataKey="Receitas"
               name="Receitas"
-              fill="#158391"
+              fill="var(--accent-500)"
               radius={[7, 7, 7, 7]}
               maxBarSize={14}
             />

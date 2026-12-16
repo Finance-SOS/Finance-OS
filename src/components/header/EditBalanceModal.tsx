@@ -152,7 +152,7 @@ export function EditBalanceModal({
         {/* Header */}
         <div className="px-5 py-4 border-b border-zinc-100 dark:border-[#242730] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#156773]/12 dark:bg-teal-500/15 text-[#156773] dark:text-teal-300 border border-[#156773]/20 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 flex items-center justify-center shrink-0">
               <Landmark className="w-4.5 h-4.5" />
             </div>
             <div className="min-w-0">
@@ -226,7 +226,7 @@ export function EditBalanceModal({
                   if (errorMsg) setErrorMsg(null);
                 }}
                 placeholder="0,00"
-                className="w-full pl-11 pr-4 py-3 rounded-xl bg-zinc-50 dark:bg-[#181b22] border border-zinc-200 dark:border-[#2f333e] text-lg font-bold font-mono-numbers text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#156773]/30 focus:border-[#156773]"
+                className="w-full pl-11 pr-4 py-3 rounded-xl bg-zinc-50 dark:bg-[#181b22] border border-zinc-200 dark:border-[#2f333e] text-lg font-bold font-mono-numbers text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
                 autoComplete="off"
               />
             </div>
@@ -236,8 +236,8 @@ export function EditBalanceModal({
           </div>
 
           {/* Live adjustment explanation */}
-          <div className="rounded-xl p-3 bg-[#156773]/8 dark:bg-teal-950/35 border border-[#156773]/20 text-[11.5px] text-zinc-600 dark:text-zinc-300 flex items-start gap-2 leading-relaxed">
-            <Info className="w-4 h-4 text-[#156773] dark:text-teal-400 shrink-0 mt-0.5" />
+          <div className="rounded-xl p-3 bg-indigo-500/8 dark:bg-indigo-950/35 border border-indigo-500/20 text-[11.5px] text-zinc-600 dark:text-zinc-300 flex items-start gap-2 leading-relaxed">
+            <Info className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
             <div>
               {previewAdjustment !== null ? (
                 previewAdjustment === 0 ? (
@@ -289,7 +289,7 @@ export function EditBalanceModal({
               </button>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#156773] hover:bg-[#11555f] text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
               >
                 <Check className="w-3.5 h-3.5" />
                 <span>Salvar saldo</span>

@@ -69,8 +69,8 @@ const THEME_MODES: Array<{
   desc: string;
   icon: typeof Sun;
 }> = [
-  { id: 'light', label: 'Claro', desc: 'Superfície Ice-Mist', icon: Sun },
-  { id: 'dark', label: 'Escuro', desc: 'Deep Ocean Slate', icon: Moon },
+  { id: 'light', label: 'Claro', desc: 'Superfície clara suave', icon: Sun },
+  { id: 'dark', label: 'Escuro', desc: 'Escuro adaptativo', icon: Moon },
   { id: 'system', label: 'Sistema', desc: 'Segue o dispositivo', icon: Monitor },
 ];
 
@@ -184,11 +184,11 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
       </div>
 
       {/* Live Mini-Preview Bento */}
-      <div className="rounded-2xl overflow-hidden border border-zinc-200/90 dark:border-[#242730] shadow-sm bg-(--surface-canvas)">
+      <div className="rounded-2xl overflow-hidden border border-(--border-hairline) shadow-sm bg-(--surface-canvas)">
         <div className="velora-hero-backdrop p-4 sm:p-5 text-white">
           <div className="flex items-center justify-between gap-2 mb-3.5">
             <div className="flex items-center gap-2">
-              <span className="w-7 h-7 rounded-full bg-white text-[#144350] flex items-center justify-center shadow-xs">
+              <span className="w-7 h-7 rounded-full bg-white text-indigo-800 flex items-center justify-center shadow-xs">
                 <Wallet className="w-3.5 h-3.5 stroke-[2.2]" />
               </span>
               <div className="leading-tight">
@@ -223,7 +223,7 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
                 {previewExpense}
               </span>
             </div>
-            <div className="rounded-xl p-3 bg-white dark:bg-[#13151a] border border-zinc-200/80 dark:border-[#242730] flex items-center justify-between gap-2 text-zinc-900 dark:text-zinc-100">
+            <div className="rounded-xl p-3 bg-(--surface-card) border border-(--border-hairline) flex items-center justify-between gap-2 text-zinc-900 dark:text-zinc-100">
               <div className="min-w-0">
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 block">
                   Destaque
@@ -241,7 +241,7 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
       </div>
 
       {/* Card 1: Modo de Tema (Claro / Escuro / Sistema) */}
-      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+      <div className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
         <div className="flex items-center gap-3 pb-3 border-b border-zinc-200/50 dark:border-white/10">
           <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-600 dark:text-indigo-400">
             <Sun className="w-5 h-5 stroke-[2.2]" />
@@ -274,13 +274,16 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
               >
                 {/* Mini window wireframe */}
                 <div
-                  className={`h-12 rounded-xl border overflow-hidden flex flex-col ${
+                  className="h-12 rounded-xl border overflow-hidden flex flex-col border-zinc-300/70 dark:border-white/12"
+                  style={
                     m.id === 'light'
-                      ? 'bg-[#eef3f4] border-zinc-200'
+                      ? { backgroundColor: `color-mix(in srgb, #f4f6f7 94%, ${activeHex} 6%)` }
                       : m.id === 'dark'
-                        ? 'bg-[#0b1317] border-zinc-700'
-                        : 'bg-linear-to-r from-[#eef3f4] via-[#eef3f4] to-[#0b1317] border-zinc-300 dark:border-zinc-700'
-                  }`}
+                        ? { backgroundColor: `color-mix(in srgb, #0b0e11 90%, ${activeHex} 10%)` }
+                        : {
+                            background: `linear-gradient(90deg, color-mix(in srgb, #f4f6f7 94%, ${activeHex} 6%) 0%, color-mix(in srgb, #f4f6f7 94%, ${activeHex} 6%) 50%, color-mix(in srgb, #0b0e11 90%, ${activeHex} 10%) 50%, color-mix(in srgb, #0b0e11 90%, ${activeHex} 10%) 100%)`,
+                          }
+                  }
                 >
                   <div
                     className="h-4 w-full opacity-90"
@@ -289,12 +292,12 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
                   <div className="flex-1 p-1.5 flex items-center gap-1.5">
                     <span
                       className={`h-3 flex-1 rounded-sm ${
-                        m.id === 'dark' ? 'bg-[#16252c]' : 'bg-white/90'
+                        m.id === 'dark' ? 'bg-white/10' : 'bg-white/90'
                       }`}
                     />
                     <span
                       className={`h-3 w-8 rounded-sm ${
-                        m.id === 'dark' ? 'bg-[#1f3038]' : 'bg-white/80'
+                        m.id === 'dark' ? 'bg-white/15' : 'bg-white/80'
                       }`}
                     />
                   </div>
@@ -331,7 +334,7 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
       </div>
 
       {/* Card 2: Tema de Cor de Acento */}
-      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+      <div className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-zinc-200/50 dark:border-white/10">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-600 dark:text-indigo-400">
@@ -507,7 +510,7 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
       </div>
 
       {/* Card 3: Moeda Principal */}
-      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+      <div className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
         <div className="flex items-center gap-3 pb-3 border-b border-zinc-200/50 dark:border-white/10">
           <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-600 dark:text-indigo-400">
             <Globe className="w-5 h-5 stroke-[2.2]" />
@@ -561,7 +564,7 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
       {/* Card 4: Privacidade & Animações (2 Colunas) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* Modo Privacidade */}
-        <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-4">
+        <div className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-4">
           <div className="space-y-2.5">
             <div className="flex items-center gap-3 pb-2.5 border-b border-zinc-200/50 dark:border-white/10">
               <div className="p-2 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
@@ -613,7 +616,7 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
         </div>
 
         {/* Animações e Transições Suaves */}
-        <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-4">
+        <div className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-4">
           <div className="space-y-2.5">
             <div className="flex items-center gap-3 pb-2.5 border-b border-zinc-200/50 dark:border-white/10">
               <div className="p-2 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
@@ -658,7 +661,7 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
       </div>
 
       {/* Card 5: Alertas de Vencimento & Recebimento */}
-      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+      <div className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-zinc-200/50 dark:border-white/10">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-2xl bg-amber-500/15 border border-amber-500/25 text-amber-600 dark:text-amber-400">

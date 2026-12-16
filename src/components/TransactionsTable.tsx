@@ -1,8 +1,8 @@
-import { useState, useMemo, useCallback } from 'react';
+import { Fragment, useState, useMemo, useCallback } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { Check, Upload } from 'lucide-react';
+import { Check, Upload, ChevronDown, ChevronRight, Folder, Wallet } from 'lucide-react';
 import { Transaction } from '../types';
-import { formatCurrency, getCurrencySymbol } from '../lib/utils';
+import { formatCurrency, getCurrencySymbol, getLocalISODate } from '../lib/utils';
 import {
   setDayInDateString,
   getTransactionKey,
@@ -23,6 +23,7 @@ import { TableFilterBar } from './tables/TableFilterBar';
 import { ExpenseBulkActionsBar } from './tables/TableBulkActionsBar';
 import { TransactionDesktopRow } from './tables/TransactionDesktopRow';
 import { TransactionMobileCard } from './tables/TransactionMobileCard';
+import { buildTransactionGroups } from './tables/tableGrouping';
 import {
   TablePrintHeader,
   ExpenseEmptyState,
@@ -42,6 +43,7 @@ interface TransactionsTableProps {
   onBulkChangeDueDay?: (ids: string[], targetDay: number) => void;
   onBulkImport?: (transactions: Transaction[]) => Promise<boolean | void> | boolean | void;
   onPayoffDebt?: (tx: Transaction, options: PayoffInstallmentOptions) => Promise<boolean>;
+  onOpenNewExpense?: () => void;
   initialFilter?: { status?: string; category?: string; folder?: string };
 }
 
@@ -56,6 +58,7 @@ export function TransactionsTable({
   onBulkChangeDueDay,
   onBulkImport,
   onPayoffDebt,
+  onOpenNewExpense,
   initialFilter,
 }: TransactionsTableProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -66,12 +69,14 @@ export function TransactionsTable({
   const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
   const [groupInput, setGroupInput] = useState('');
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
 
   const { categories: customCats, accounts: customAccs } = useSettings();
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const isPrint = useMediaQuery('print');
   const renderDesktopTable = isDesktop || isPrint;
   const currencySymbol = getCurrencySymbol();
+  const todayIso = getLocalISODate();
 
   // Garante que apenas faturas/despesas apareçam nesta tela (receitas ficam na tela dedicada de Receitas)
   const expenseTransactions = useMemo(
@@ -80,9 +85,15 @@ export function TransactionsTable({
   );
 
   const matchesStatus = useCallback(
-    (tx: Transaction, status: string) =>
-      status === 'all' ? true : status === 'paid' ? Boolean(tx.isPaid) : !tx.isPaid,
-    []
+    (tx: Transaction, status: string) => {
+      if (status === 'all') return true;
+      if (status === 'paid') return Boolean(tx.isPaid);
+      if (status === 'overdue') {
+        return !tx.isPaid && Boolean(tx.date) && tx.date.split('T')[0] < todayIso;
+      }
+      return !tx.isPaid;
+    },
+    [todayIso]
   );
 
   const {
@@ -97,6 +108,12 @@ export function TransactionsTable({
     setStatusFilter,
     folderFilter,
     setFolderFilter,
+    accountFilter,
+    setAccountFilter,
+    kindFilter,
+    setKindFilter,
+    groupBy,
+    setGroupBy,
     showMobileFilters,
     setShowMobileFilters,
     existingGroups,
@@ -122,10 +139,20 @@ export function TransactionsTable({
   } = useTransactionTableState<string>({
     items: expenseTransactions,
     customCats,
+    customAccs,
     initialStatus: 'all',
     externalFilter: initialFilter,
     matchesStatus,
   });
+
+  const groupedBuckets = useMemo(
+    () => buildTransactionGroups(sortedTransactions, groupBy, 'expense', customAccs, todayIso),
+    [sortedTransactions, groupBy, customAccs, todayIso]
+  );
+
+  const toggleGroupCollapsed = (groupKey: string) => {
+    setCollapsedGroups((prev) => ({ ...prev, [groupKey]: !prev[groupKey] }));
+  };
 
   const payoffSourceExpenses = allExpenses || expenseTransactions;
 
@@ -196,13 +223,15 @@ export function TransactionsTable({
     return rowPayoffBySeries.get(seriesKey) ?? null;
   };
 
-  // Base metrics calculated across matching search/category/folder filters (apenas faturas/despesas)
+  // Base metrics calculated across matching search/category/account/kind/folder filters
   const summaryMetrics = useMemo<ExpenseSummaryMetricsData>(() => {
     let total = 0;
     let paid = 0;
     let pending = 0;
+    let overdue = 0;
     let paidCount = 0;
     let pendingCount = 0;
+    let overdueCount = 0;
 
     for (let i = 0; i < baseFilteredItems.length; i++) {
       const tx = baseFilteredItems[i];
@@ -214,6 +243,10 @@ export function TransactionsTable({
       } else {
         pending += amt;
         pendingCount++;
+        if (tx.date && tx.date.split('T')[0] < todayIso) {
+          overdue += amt;
+          overdueCount++;
+        }
       }
     }
 
@@ -222,13 +255,16 @@ export function TransactionsTable({
       total,
       paid,
       pending,
+      overdue,
       totalCount,
       paidCount,
       pendingCount,
+      overdueCount,
       paidPercentage: total > 0 ? (paid / total) * 100 : 0,
       pendingPercentage: total > 0 ? (pending / total) * 100 : 0,
+      overduePercentage: total > 0 ? (overdue / total) * 100 : 0,
     };
-  }, [baseFilteredItems]);
+  }, [baseFilteredItems, todayIso]);
 
   const singleBulkDescription = useMemo(() => {
     if (!bulkDeleteIds || bulkDeleteIds.length !== 1) return '';
@@ -259,15 +295,75 @@ export function TransactionsTable({
     setFolderFilter(group === folderFilter ? '' : group);
   };
 
+  const renderDesktopExpenseRow = (tx: Transaction) => {
+    const txKey = getTransactionKey(tx);
+    return (
+      <TransactionDesktopRow
+        key={txKey}
+        tx={tx}
+        txKey={txKey}
+        isEditing={editingId === txKey}
+        isSelected={selectedIds.has(txKey)}
+        isQuickDueDayOpen={quickDueDayTxId === txKey}
+        folderFilter={folderFilter}
+        customCats={customCats}
+        customAccs={customAccs}
+        existingGroups={existingGroups}
+        currencySymbol={currencySymbol}
+        rowPayoff={getRowPayoffInfo(tx)}
+        onToggleSelect={() => handleToggleSelection(txKey)}
+        onOpenQuickDueDay={() => setQuickDueDayTxId(txKey)}
+        onCloseQuickDueDay={() => setQuickDueDayTxId(null)}
+        onStartEdit={() => setEditingId(txKey)}
+        onCancelEdit={() => setEditingId(null)}
+        onSaveEdit={handleSaveEdit}
+        onUpdate={onUpdate}
+        onDuplicate={onDuplicate}
+        onRequestDelete={setDeleteTx}
+        onRequestPayoff={setPayoffTx}
+        onToggleFolderFilter={handleToggleFolderFilter}
+      />
+    );
+  };
+
+  const renderMobileExpenseCard = (tx: Transaction) => {
+    const txKey = getTransactionKey(tx);
+    return (
+      <TransactionMobileCard
+        key={txKey}
+        tx={tx}
+        txKey={txKey}
+        isEditing={editingId === txKey}
+        isSelected={selectedIds.has(txKey)}
+        isQuickDueDayOpen={quickDueDayTxId === txKey}
+        folderFilter={folderFilter}
+        customCats={customCats}
+        customAccs={customAccs}
+        rowPayoff={getRowPayoffInfo(tx)}
+        onToggleSelect={() => handleToggleSelection(txKey)}
+        onOpenQuickDueDay={() => setQuickDueDayTxId(txKey)}
+        onCloseQuickDueDay={() => setQuickDueDayTxId(null)}
+        onStartEdit={() => setEditingId(txKey)}
+        onCancelEdit={() => setEditingId(null)}
+        onSaveEdit={handleSaveEdit}
+        onUpdate={onUpdate}
+        onDuplicate={onDuplicate}
+        onRequestDelete={setDeleteTx}
+        onRequestPayoff={setPayoffTx}
+        onToggleFolderFilter={handleToggleFolderFilter}
+      />
+    );
+  };
+
   if (expenseTransactions.length === 0) {
     return (
       <div className="flex flex-col gap-3">
-        <ExpenseEmptyState />
+        <ExpenseEmptyState onOpenNewExpense={onOpenNewExpense} />
         <div className="flex justify-center print:hidden">
           <button
             type="button"
             onClick={() => setIsImportModalOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#156773]/10 dark:bg-teal-500/15 border border-[#156773]/25 dark:border-teal-400/25 hover:bg-[#156773]/20 dark:hover:bg-teal-500/25 text-[#125560] dark:text-teal-300 text-xs font-bold transition-all cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600/10 dark:bg-indigo-500/15 border border-indigo-600/25 dark:border-indigo-400/25 hover:bg-indigo-600/20 dark:hover:bg-indigo-500/25 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition-all cursor-pointer shadow-xs"
           >
             <Upload className="w-4 h-4" />
             <span>Importar extrato ou fatura (CSV / OFX)</span>
@@ -305,11 +401,18 @@ export function TransactionsTable({
         onStatusFilterChange={setStatusFilter}
         folderFilter={folderFilter}
         onFolderFilterChange={setFolderFilter}
+        accountFilter={accountFilter}
+        onAccountFilterChange={setAccountFilter}
+        kindFilter={kindFilter}
+        onKindFilterChange={setKindFilter}
+        groupBy={groupBy}
+        onGroupByChange={setGroupBy}
         sortConfig={sortConfig}
         onSortConfigChange={setSortConfig}
         showMobileFilters={showMobileFilters}
         onToggleMobileFilters={() => setShowMobileFilters((prev) => !prev)}
         customCats={customCats}
+        customAccs={customAccs}
         existingGroups={existingGroups}
         hasActiveFilters={hasActiveFilters}
         onClearAllFilters={clearAllFilters}
@@ -319,7 +422,17 @@ export function TransactionsTable({
         bulkActions={
           <ExpenseBulkActionsBar
             selectedCount={selectedTransactions.length}
+            customCats={customCats}
+            customAccs={customAccs}
             onBulkDueDayChange={handleBulkDueDayChange}
+            onBulkCategoryChange={(category) => {
+              onBulkUpdate?.(selectedKeys, { category });
+              clearSelection();
+            }}
+            onBulkAccountChange={(account) => {
+              onBulkUpdate?.(selectedKeys, { account });
+              clearSelection();
+            }}
             onOpenFolderModal={() => {
               setGroupInput('');
               setIsGroupModalOpen(true);
@@ -363,42 +476,61 @@ export function TransactionsTable({
 
           {sortedTransactions.length === 0 ? (
             <ExpenseFilteredEmpty mode="mobile" onClearAllFilters={clearAllFilters} />
+          ) : groupBy !== 'none' ? (
+            <div className="flex flex-col gap-3">
+              {groupedBuckets.map((bucket) => {
+                const isCollapsed = Boolean(collapsedGroups[bucket.key]);
+                return (
+                  <div key={bucket.key} className="flex flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleGroupCollapsed(bucket.key)}
+                      className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-(--surface-card) border border-(--border-hairline) text-left cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        {isCollapsed ? (
+                          <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4 text-zinc-400 shrink-0" />
+                        )}
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: bucket.dotColor || 'var(--accent-500)' }}
+                        />
+                        <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate">
+                          {bucket.label}
+                        </span>
+                        <span className="text-[10.5px] font-mono text-zinc-500 dark:text-zinc-400 shrink-0">
+                          ({bucket.items.length})
+                        </span>
+                        {bucket.overdueCount > 0 && (
+                          <span className="px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[10px] font-semibold shrink-0">
+                            {bucket.overdueCount} atras.
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-xs font-bold font-mono-numbers text-zinc-900 dark:text-zinc-100 shrink-0">
+                        {formatCurrency(bucket.totalAmount)}
+                      </span>
+                    </button>
+                    {!isCollapsed && (
+                      <div className="flex flex-col gap-2 pl-2">
+                        {bucket.items.map(renderMobileExpenseCard)}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           ) : (
-            paginatedTransactions.map((tx) => {
-              const txKey = getTransactionKey(tx);
-              return (
-                <TransactionMobileCard
-                  key={txKey}
-                  tx={tx}
-                  txKey={txKey}
-                  isEditing={editingId === txKey}
-                  isSelected={selectedIds.has(txKey)}
-                  isQuickDueDayOpen={quickDueDayTxId === txKey}
-                  folderFilter={folderFilter}
-                  customCats={customCats}
-                  customAccs={customAccs}
-                  rowPayoff={getRowPayoffInfo(tx)}
-                  onToggleSelect={() => handleToggleSelection(txKey)}
-                  onOpenQuickDueDay={() => setQuickDueDayTxId(txKey)}
-                  onCloseQuickDueDay={() => setQuickDueDayTxId(null)}
-                  onStartEdit={() => setEditingId(txKey)}
-                  onCancelEdit={() => setEditingId(null)}
-                  onSaveEdit={handleSaveEdit}
-                  onUpdate={onUpdate}
-                  onDuplicate={onDuplicate}
-                  onRequestDelete={setDeleteTx}
-                  onRequestPayoff={setPayoffTx}
-                  onToggleFolderFilter={handleToggleFolderFilter}
-                />
-              );
-            })
+            paginatedTransactions.map(renderMobileExpenseCard)
           )}
         </div>
       )}
 
       {/* Main Desktop Table Container (md+ & print) */}
       {renderDesktopTable && (
-        <div className="w-full bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl shadow-xs overflow-hidden print:shadow-none print:border-none print:rounded-none">
+        <div className="w-full bg-(--surface-card) border border-(--border-hairline) rounded-2xl shadow-xs overflow-hidden print:shadow-none print:border-none print:rounded-none">
           <div className="w-full overflow-x-auto print:overflow-visible">
             <table className="w-full text-left text-sm md:text-base border-collapse">
               <ExpenseTableHead
@@ -409,45 +541,71 @@ export function TransactionsTable({
               />
 
               <tbody className="block md:table-row-group text-sm md:text-sm lg:text-base divide-y divide-zinc-100 dark:divide-white/5">
-                <AnimatePresence initial={false}>
-                  {sortedTransactions.length === 0 ? (
-                    <ExpenseFilteredEmpty mode="desktop" onClearAllFilters={clearAllFilters} />
-                  ) : (
-                    paginatedTransactions.map((tx) => {
-                      const txKey = getTransactionKey(tx);
-                      return (
-                        <TransactionDesktopRow
-                          key={txKey}
-                          tx={tx}
-                          txKey={txKey}
-                          isEditing={editingId === txKey}
-                          isSelected={selectedIds.has(txKey)}
-                          isQuickDueDayOpen={quickDueDayTxId === txKey}
-                          folderFilter={folderFilter}
-                          customCats={customCats}
-                          customAccs={customAccs}
-                          existingGroups={existingGroups}
-                          currencySymbol={currencySymbol}
-                          rowPayoff={getRowPayoffInfo(tx)}
-                          onToggleSelect={() => handleToggleSelection(txKey)}
-                          onOpenQuickDueDay={() => setQuickDueDayTxId(txKey)}
-                          onCloseQuickDueDay={() => setQuickDueDayTxId(null)}
-                          onStartEdit={() => setEditingId(txKey)}
-                          onCancelEdit={() => setEditingId(null)}
-                          onSaveEdit={handleSaveEdit}
-                          onUpdate={onUpdate}
-                          onDuplicate={onDuplicate}
-                          onRequestDelete={setDeleteTx}
-                          onRequestPayoff={setPayoffTx}
-                          onToggleFolderFilter={handleToggleFolderFilter}
-                        />
-                      );
-                    })
-                  )}
-                </AnimatePresence>
+                {sortedTransactions.length === 0 ? (
+                  <ExpenseFilteredEmpty mode="desktop" onClearAllFilters={clearAllFilters} />
+                ) : groupBy !== 'none' ? (
+                  groupedBuckets.map((bucket) => {
+                    const isCollapsed = Boolean(collapsedGroups[bucket.key]);
+                    return (
+                      <Fragment key={bucket.key}>
+                        <tr
+                          onClick={() => toggleGroupCollapsed(bucket.key)}
+                          className="bg-(--surface-subtle) hover:bg-(--surface-elevated) cursor-pointer select-none transition-colors"
+                        >
+                          <td colSpan={9} className="px-5 py-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                {isCollapsed ? (
+                                  <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
+                                ) : (
+                                  <ChevronDown className="w-4 h-4 text-zinc-400 shrink-0" />
+                                )}
+                                {groupBy === 'folder' ? (
+                                  <Folder className="w-3.5 h-3.5 text-violet-500 shrink-0" />
+                                ) : (
+                                  <Wallet
+                                    className="w-3.5 h-3.5 shrink-0"
+                                    style={{ color: bucket.dotColor || 'var(--accent-500)' }}
+                                  />
+                                )}
+                                <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate">
+                                  {bucket.label}
+                                </span>
+                                <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold font-mono-numbers bg-black/5 dark:bg-white/8 text-zinc-600 dark:text-zinc-300">
+                                  {bucket.items.length} {bucket.items.length === 1 ? 'fatura' : 'faturas'}
+                                </span>
+                                {bucket.overdueCount > 0 && (
+                                  <span className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400">
+                                    {bucket.overdueCount} atrasada{bucket.overdueCount > 1 ? 's' : ''}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-3 text-[11.5px] font-mono-numbers">
+                                <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                                  Pago: {formatCurrency(bucket.settledAmount)}
+                                </span>
+                                <span className="text-amber-600 dark:text-amber-400 font-semibold">
+                                  Aberto: {formatCurrency(bucket.pendingAmount)}
+                                </span>
+                                <span className="text-zinc-900 dark:text-white font-bold">
+                                  Total: {formatCurrency(bucket.totalAmount)}
+                                </span>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                        {!isCollapsed && bucket.items.map(renderDesktopExpenseRow)}
+                      </Fragment>
+                    );
+                  })
+                ) : (
+                  <AnimatePresence initial={false}>
+                    {paginatedTransactions.map(renderDesktopExpenseRow)}
+                  </AnimatePresence>
+                )}
               </tbody>
 
-              <tfoot className="bg-zinc-100/90 dark:bg-[#181b21]/90 border-t border-zinc-200/80 dark:border-white/10 print:bg-transparent print:border-t-2 print:border-zinc-900">
+              <tfoot className="bg-(--surface-subtle) border-t border-(--border-hairline) print:bg-transparent print:border-t-2 print:border-zinc-900">
                 <tr className="print:text-zinc-900">
                   <td
                     colSpan={5}
@@ -471,14 +629,16 @@ export function TransactionsTable({
         </div>
       )}
 
-      <TablePagination
-        totalItems={sortedTransactions.length}
-        pageSize={pageSize}
-        currentPage={currentPage}
-        totalPages={totalPages}
-        onPageSizeChange={setPageSize}
-        onPageChange={setCurrentPage}
-      />
+      {groupBy === 'none' && (
+        <TablePagination
+          totalItems={sortedTransactions.length}
+          pageSize={pageSize}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageSizeChange={setPageSize}
+          onPageChange={setCurrentPage}
+        />
+      )}
 
       {!renderDesktopTable && (
         <ExpenseMobileFooterCard

@@ -56,7 +56,7 @@ export function UserProfileMenu({
 
       {isOpen && (
         <div
-          className="absolute right-0 top-full mt-2 w-60 rounded-2xl bg-white dark:bg-[#121e24] border border-zinc-200/90 dark:border-white/12 shadow-xl shadow-black/15 z-50 p-1.5 animate-in fade-in zoom-in-95 duration-150"
+          className="absolute right-0 top-full mt-2 w-60 rounded-2xl bg-(--surface-card) border border-(--border-hairline) shadow-xl shadow-black/15 z-50 p-1.5 animate-in fade-in zoom-in-95 duration-150"
         >
             <div className="px-3 py-2.5 mb-1 border-b border-zinc-100 dark:border-white/8">
               <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
@@ -87,7 +87,7 @@ export function UserProfileMenu({
                 }}
                 className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/8 cursor-pointer transition-colors"
               >
-                <Bot className="w-3.5 h-3.5 text-[#156773] dark:text-teal-400" />
+                <Bot className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                 <span>Assistente Financeiro</span>
               </button>
             )}

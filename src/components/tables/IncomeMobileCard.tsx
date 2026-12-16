@@ -275,7 +275,7 @@ export function IncomeMobileCard({
       className={`rounded-2xl border transition-all overflow-hidden ${
         isSelected
           ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-400 dark:border-emerald-500/50'
-          : 'bg-white dark:bg-[#13151a] border-zinc-200 dark:border-[#242730]'
+          : 'bg-(--surface-card) border-(--border-hairline)'
       } ${tx.isFixed ? 'border-l-4 border-l-purple-500' : ''}`}
     >
       {isEditing ? (

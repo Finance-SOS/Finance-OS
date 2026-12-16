@@ -22,13 +22,13 @@ export function HeaderNavigation({ currentTab, setCurrentTab }: HeaderNavigation
             onClick={() => setCurrentTab(tab.id)}
             className={`relative flex items-center gap-1.5 px-2.5 xl:px-3 2xl:px-3.5 py-1.5 xl:py-2 rounded-full text-xs xl:text-[13px] transition-all cursor-pointer whitespace-nowrap ${
               isActive
-                ? 'bg-white text-[#123842] font-semibold shadow-sm'
+                ? 'bg-white text-indigo-900 font-semibold shadow-sm'
                 : 'text-white/80 hover:text-white hover:bg-white/10 font-medium'
             }`}
           >
             <Icon
               className={`w-3.5 h-3.5 shrink-0 ${
-                isActive ? 'text-[#156773] stroke-[2.3]' : 'text-white/75 stroke-[1.9]'
+                isActive ? 'text-indigo-600 stroke-[2.3]' : 'text-white/75 stroke-[1.9]'
               }`}
             />
             <span>{tab.label}</span>

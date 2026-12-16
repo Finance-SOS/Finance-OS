@@ -57,7 +57,7 @@ const TimelineTooltip: React.FC<TimelineTooltipProps> = ({ active, payload }) =>
   const extraEndings = Math.max(0, point.endingDescriptions.length - visibleEndings.length);
 
   return (
-    <div className="bg-[#12303a] text-white px-3.5 py-3 rounded-2xl shadow-xl border border-white/15 text-xs min-w-56 max-w-72 z-50">
+    <div className="bg-(--tooltip-bg) text-white px-3.5 py-3 rounded-2xl shadow-xl border border-(--tooltip-border) text-xs min-w-56 max-w-72 z-50">
       <div className="flex items-center justify-between gap-3 mb-2">
         <p className="font-semibold text-white/70 uppercase tracking-wider text-[10px]">
           {point.fullLabel}
@@ -70,7 +70,7 @@ const TimelineTooltip: React.FC<TimelineTooltipProps> = ({ active, payload }) =>
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-2 text-white/90 font-medium">
-            <span className="w-2 h-2 rounded-full bg-[#158391] shrink-0" />
+            <span className="w-2 h-2 rounded-full bg-indigo-500 shrink-0" />
             Parcelas
           </span>
           <span className="font-semibold font-mono-numbers text-white">
@@ -169,7 +169,7 @@ export const InstallmentsTimelineCard: React.FC<InstallmentsTimelineCardProps> =
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-          <span className="w-9 h-9 rounded-2xl bg-[#eef6f7] dark:bg-teal-950/50 text-[#156773] dark:text-teal-300 flex items-center justify-center shrink-0">
+          <span className="w-9 h-9 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
             <CalendarRange className="w-4.5 h-4.5" />
           </span>
           <div className="min-w-0">
@@ -203,7 +203,7 @@ export const InstallmentsTimelineCard: React.FC<InstallmentsTimelineCardProps> =
           <div
             role="group"
             aria-label="Horizonte da projeção"
-            className="inline-flex items-center p-1 rounded-xl bg-[#f1f5f7] dark:bg-white/6 border border-zinc-200/60 dark:border-white/8 shrink-0"
+            className="inline-flex items-center p-1 rounded-xl bg-(--surface-subtle) border border-(--border-hairline) shrink-0"
           >
             {([6, 12] as const).map((monthsOption) => {
               const isActive = horizonMonths === monthsOption;
@@ -215,7 +215,7 @@ export const InstallmentsTimelineCard: React.FC<InstallmentsTimelineCardProps> =
                   aria-pressed={isActive}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
                     isActive
-                      ? 'bg-white dark:bg-[#16343e] text-[#156773] dark:text-teal-300 shadow-2xs'
+                      ? 'bg-(--surface-card) text-indigo-600 dark:text-indigo-300 shadow-2xs'
                       : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
                   }`}
                 >
@@ -229,8 +229,8 @@ export const InstallmentsTimelineCard: React.FC<InstallmentsTimelineCardProps> =
 
       {/* Compact Summary Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        <div className="rounded-2xl bg-[#e4f6f2] dark:bg-teal-500/12 px-3.5 py-3">
-          <div className="flex items-center justify-between gap-1 text-teal-700 dark:text-teal-300">
+        <div className="rounded-2xl bg-indigo-50/90 dark:bg-indigo-500/12 px-3.5 py-3">
+          <div className="flex items-center justify-between gap-1 text-indigo-700 dark:text-indigo-300">
             <span className="text-[11px] font-medium truncate">Comprometido no mês</span>
             <CreditCard className="w-3.5 h-3.5 shrink-0 opacity-80" />
           </div>
@@ -289,7 +289,7 @@ export const InstallmentsTimelineCard: React.FC<InstallmentsTimelineCardProps> =
           <div className="flex items-center justify-between gap-2 mb-2.5">
             <div className="flex items-center gap-4 text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#158391]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" />
                 Parcelas
               </span>
               <span className="flex items-center gap-1.5">
@@ -328,14 +328,14 @@ export const InstallmentsTimelineCard: React.FC<InstallmentsTimelineCardProps> =
                   tickFormatter={(val) => formatCompactCurrency(Number(val))}
                 />
                 <Tooltip
-                  cursor={{ fill: 'rgba(21, 131, 145, 0.06)' }}
+                  cursor={{ fill: 'color-mix(in srgb, var(--accent-500) 8%, transparent)' }}
                   content={<TimelineTooltip />}
                 />
                 <Bar
                   dataKey="installmentsTotal"
                   name="Parcelas"
                   stackId="commitments"
-                  fill="#158391"
+                  fill="var(--accent-500)"
                   radius={hasBothSeries ? [0, 0, 4, 4] : [6, 6, 4, 4]}
                   maxBarSize={horizonMonths === 6 ? 38 : 26}
                 />
@@ -382,7 +382,7 @@ export const InstallmentsTimelineCard: React.FC<InstallmentsTimelineCardProps> =
             <h4 className="text-xs font-semibold text-zinc-800 dark:text-zinc-100">
               Parcelamentos ativos
               {report.activeInstallments.length > 0 && (
-                <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-mono-numbers bg-[#eef6f7] dark:bg-teal-950/60 text-[#156773] dark:text-teal-300">
+                <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-mono-numbers bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300">
                   {report.activeInstallments.length}
                 </span>
               )}
@@ -421,7 +421,7 @@ export const InstallmentsTimelineCard: React.FC<InstallmentsTimelineCardProps> =
                         ? `Ver faturas de ${catLabel} (${item.endMonthLong})`
                         : `Vai até ${item.endMonthLong}`
                     }
-                    className={`group p-3 rounded-2xl bg-[#f6f9fa] dark:bg-white/4 border border-transparent hover:border-teal-500/20 hover:bg-[#edf3f5] dark:hover:bg-white/[0.07] transition-all ${
+                    className={`group p-3 rounded-2xl bg-(--surface-subtle) border border-transparent hover:border-indigo-500/25 hover:bg-(--surface-elevated) transition-all ${
                       onNavigateToTransactions ? 'cursor-pointer' : ''
                     }`}
                   >
@@ -452,7 +452,7 @@ export const InstallmentsTimelineCard: React.FC<InstallmentsTimelineCardProps> =
                         className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 whitespace-nowrap ${
                           isFinalMonth
                             ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
-                            : 'bg-[#e6f3f5] text-[#156773] dark:bg-teal-500/15 dark:text-teal-300'
+                            : 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300'
                         }`}
                       >
                         {isFinalMonth
@@ -470,7 +470,7 @@ export const InstallmentsTimelineCard: React.FC<InstallmentsTimelineCardProps> =
                       <div className="flex-1 h-1.5 rounded-full bg-zinc-200/80 dark:bg-white/10 overflow-hidden">
                         <div
                           className={`h-full rounded-full transition-all duration-300 ${
-                            isFinalMonth ? 'bg-emerald-500' : 'bg-[#158391] dark:bg-teal-400'
+                            isFinalMonth ? 'bg-emerald-500' : 'bg-indigo-500 dark:bg-indigo-400'
                           }`}
                           style={{ width: `${item.progressPercent}%` }}
                         />
@@ -490,7 +490,7 @@ export const InstallmentsTimelineCard: React.FC<InstallmentsTimelineCardProps> =
                 <button
                   type="button"
                   onClick={() => setShowAllInstallments((prev) => !prev)}
-                  className="w-full py-2 rounded-xl text-xs font-semibold text-[#156773] dark:text-teal-300 bg-[#eef6f7] dark:bg-teal-950/40 hover:bg-[#e1f0f2] dark:hover:bg-teal-950/70 inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                  className="w-full py-2 rounded-xl text-xs font-semibold text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-950/70 inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
                 >
                   {showAllInstallments ? (
                     <>
@@ -506,7 +506,7 @@ export const InstallmentsTimelineCard: React.FC<InstallmentsTimelineCardProps> =
               )}
             </div>
           ) : (
-            <div className="rounded-2xl bg-[#f6f9fa] dark:bg-white/4 p-4 text-center">
+            <div className="rounded-2xl bg-(--surface-subtle) p-4 text-center">
               <p className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
                 Nenhum parcelamento ativo no momento
               </p>

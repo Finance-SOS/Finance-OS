@@ -64,7 +64,7 @@ export function LoginForm({
           <button
             type="button"
             onClick={onForgotPassword}
-            className="text-[11.5px] font-medium text-[#156773] dark:text-teal-300 hover:underline transition-colors cursor-pointer"
+            className="text-[11.5px] font-medium text-indigo-600 dark:text-indigo-300 hover:underline transition-colors cursor-pointer"
           >
             Esqueceu a senha?
           </button>
@@ -99,7 +99,7 @@ export function LoginForm({
             type="checkbox"
             checked={rememberMe}
             onChange={(e) => onRememberMeChange(e.target.checked)}
-            className="w-4 h-4 rounded border-zinc-300 dark:border-zinc-700 accent-[#156773] cursor-pointer"
+            className="w-4 h-4 rounded border-zinc-300 dark:border-zinc-700 accent-indigo-600 cursor-pointer"
           />
           <span className="text-xs text-zinc-500 dark:text-zinc-400">Manter conectado</span>
         </label>
@@ -121,9 +121,9 @@ export function LoginForm({
           type="button"
           onClick={onUseGooglePasswordManager}
           disabled={isLoading}
-          className="w-full h-11 rounded-xl border border-zinc-200 dark:border-zinc-700/80 bg-white dark:bg-[#131d22] hover:bg-zinc-50 dark:hover:bg-[#18262c] text-zinc-700 dark:text-zinc-200 text-[13px] font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+          className="w-full h-11 rounded-xl border border-(--border-hairline) bg-(--surface-subtle) hover:bg-(--surface-elevated) text-zinc-700 dark:text-zinc-200 text-[13px] font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
         >
-          <KeyRound className="w-4 h-4 text-[#156773] dark:text-teal-300" />
+          <KeyRound className="w-4 h-4 text-indigo-600 dark:text-indigo-300" />
           <span>Usar senha salva no Google</span>
         </button>
       )}

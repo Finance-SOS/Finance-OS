@@ -389,8 +389,8 @@ export const Dashboard = React.memo(function Dashboard({
       </motion.div>
 
       {/* 3. BENTO ROW 2: Fluxo de Caixa (4) + Maiores Faturas & Composição (4) + Evolução Semestral (4) */}
-      <motion.div variants={sectionVariants} className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
-        <div className="lg:col-span-4">
+      <motion.div variants={sectionVariants} className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+        <div className="lg:col-span-4 h-full">
           <CashFlowHero
             hasIncome={hasIncome || previousMonthsCarryover !== 0}
             income={income}
@@ -408,7 +408,7 @@ export const Dashboard = React.memo(function Dashboard({
           />
         </div>
 
-        <div className="lg:col-span-4">
+        <div className="lg:col-span-4 h-full">
           <TopExpensesCard
             topExpenses={topExpenses}
             allExpenses={expenseTransactions}
@@ -418,7 +418,7 @@ export const Dashboard = React.memo(function Dashboard({
           />
         </div>
 
-        <div className="lg:col-span-4">
+        <div className="lg:col-span-4 h-full">
           <SemesterFlowCard
             barData={barData}
             previousMonthsAverageExpense={previousMonthsAverageExpense}

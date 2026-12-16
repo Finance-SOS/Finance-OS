@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import {
   Check,
   Pencil,
@@ -258,12 +259,20 @@ export function IncomeDesktopRow({
 }: IncomeDesktopRowProps) {
   const due = isIncomeDue(tx);
 
+  const handleRowDoubleClick = (e: MouseEvent<HTMLTableRowElement>) => {
+    if (isEditing) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('button, input, a, label, select')) return;
+    onStartEdit();
+  };
+
   return (
     <tr
+      onDoubleClick={handleRowDoubleClick}
       className={`table-row transition-colors ${
         isSelected
           ? 'bg-emerald-50/70 dark:bg-emerald-950/25'
-          : 'hover:bg-zinc-50/80 dark:hover:bg-white/2'
+          : 'hover:bg-zinc-50/80 dark:hover:bg-white/[0.03]'
       }`}
     >
       {isEditing ? (
@@ -279,14 +288,21 @@ export function IncomeDesktopRow({
       ) : (
         <>
           {/* Checkbox */}
-          <td className="table-cell pl-5 pr-2 py-4 print:hidden">
-            <input
-              type="checkbox"
-              checked={isSelected}
-              onChange={onToggleSelect}
-              aria-label={`Selecionar receita ${tx.description}`}
-              className="w-4 h-4 rounded border-zinc-300 dark:border-[#2f333e] text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-            />
+          <td className="table-cell px-4 py-4 print:hidden text-center w-12">
+            <div className="flex items-center justify-center">
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="sr-only peer"
+                  checked={isSelected}
+                  onChange={onToggleSelect}
+                  aria-label={`Selecionar receita ${tx.description}`}
+                />
+                <div className="w-4.5 h-4.5 bg-white/80 dark:bg-zinc-900 border-2 border-zinc-300 dark:border-zinc-700 rounded-md peer-checked:bg-emerald-600 peer-checked:border-emerald-600 flex items-center justify-center transition-colors shadow-xs">
+                  {isSelected && <Check className="w-3 h-3 text-white stroke-3" />}
+                </div>
+              </label>
+            </div>
           </td>
 
           {/* Data + Quick Day Picker */}

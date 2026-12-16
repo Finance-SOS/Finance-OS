@@ -42,7 +42,7 @@ export const CategoryExpensesCard: React.FC<CategoryExpensesCardProps> = ({
     <div className="lg:col-span-5 velora-card p-5 sm:p-6 flex flex-col justify-between">
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="w-9 h-9 rounded-2xl bg-[#eef6f7] dark:bg-teal-950/50 text-[#156773] dark:text-teal-300 flex items-center justify-center shrink-0">
+          <span className="w-9 h-9 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
             <Activity className="w-4.5 h-4.5" />
           </span>
           <div className="min-w-0">
@@ -61,7 +61,7 @@ export const CategoryExpensesCard: React.FC<CategoryExpensesCardProps> = ({
             onClick={() => setCatChartMode('lollipop')}
             className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
               catChartMode === 'lollipop'
-                ? 'bg-[#143d48] text-white shadow-xs'
+                ? 'bg-indigo-700 text-white shadow-xs'
                 : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
@@ -72,7 +72,7 @@ export const CategoryExpensesCard: React.FC<CategoryExpensesCardProps> = ({
             onClick={() => setCatChartMode('donut')}
             className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
               catChartMode === 'donut'
-                ? 'bg-[#143d48] text-white shadow-xs'
+                ? 'bg-indigo-700 text-white shadow-xs'
                 : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
@@ -129,7 +129,7 @@ export const CategoryExpensesCard: React.FC<CategoryExpensesCardProps> = ({
                   >
                     {/* Floating Dark Pill Callout on Hover or Peak */}
                     {isHighlighted && (
-                      <div className="absolute -top-1 z-20 px-2 py-0.5 rounded-full bg-[#13313b] text-white text-[10px] font-semibold font-mono-numbers whitespace-nowrap shadow-md pointer-events-none">
+                      <div className="absolute -top-1 z-20 px-2 py-0.5 rounded-full bg-indigo-900 text-white text-[10px] font-semibold font-mono-numbers whitespace-nowrap shadow-md pointer-events-none">
                         {formatCompactCurrency(cat.value)} · {pctOfTotal}%
                       </div>
                     )}
@@ -140,7 +140,7 @@ export const CategoryExpensesCard: React.FC<CategoryExpensesCardProps> = ({
                       style={{ height: `${pctHeight}%` }}
                     >
                       <span
-                        className="w-3 h-3 rounded-full shrink-0 shadow-xs ring-3 ring-white dark:ring-[#121e24] group-hover:scale-125 transition-transform z-10"
+                        className="w-3 h-3 rounded-full shrink-0 shadow-xs ring-3 ring-white dark:ring-(--surface-card) group-hover:scale-125 transition-transform z-10"
                         style={{ backgroundColor: cat.color }}
                       />
                       <span
@@ -220,7 +220,7 @@ export const CategoryExpensesCard: React.FC<CategoryExpensesCardProps> = ({
                 key={entry.id}
                 type="button"
                 onClick={() => onNavigateToCategory?.(entry.id || entry.name)}
-                className="shrink-0 bg-[#f4f8f9] dark:bg-white/5 hover:bg-[#e8f1f3] dark:hover:bg-white/10 px-2.5 py-1 rounded-full flex items-center gap-1.5 text-[11px] transition-colors cursor-pointer"
+                className="shrink-0 bg-(--surface-subtle) hover:bg-indigo-50 dark:hover:bg-white/10 px-2.5 py-1 rounded-full flex items-center gap-1.5 text-[11px] transition-colors cursor-pointer"
               >
                 <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: entry.color }} />
                 <span className="font-medium text-zinc-700 dark:text-zinc-200 max-w-24 truncate">{entry.name}</span>

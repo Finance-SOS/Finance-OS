@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import { motion } from 'motion/react';
 import {
   Check,
@@ -10,9 +11,10 @@ import {
   Folder,
   Calendar,
   BadgeCheck,
+  AlertTriangle,
 } from 'lucide-react';
 import { Transaction } from '../../types';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, getLocalISODate } from '../../lib/utils';
 import {
   setDayInDateString,
   getDayFromDateString,
@@ -87,6 +89,25 @@ export function TransactionDesktopRow({
     isEditing || isQuickDueDayOpen,
   );
 
+  const overdueDays = (() => {
+    if (tx.isPaid || tx.type === 'income' || !tx.date) return 0;
+    const todayIso = getLocalISODate();
+    const cleanDate = tx.date.split('T')[0];
+    if (cleanDate >= todayIso) return 0;
+    const [ty, tm, td] = todayIso.split('-').map(Number);
+    const [dy, dm, dd] = cleanDate.split('-').map(Number);
+    if (!dy || !dm || !dd) return 0;
+    const diffMs = Date.UTC(ty, tm - 1, td) - Date.UTC(dy, dm - 1, dd);
+    return Math.max(1, Math.round(diffMs / 86_400_000));
+  })();
+
+  const handleRowDoubleClick = (e: MouseEvent<HTMLTableRowElement>) => {
+    if (isEditing) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('button, input, a, label, select')) return;
+    onStartEdit();
+  };
+
   return (
     <>
     <motion.tr
@@ -94,11 +115,14 @@ export function TransactionDesktopRow({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.15 }}
+      onDoubleClick={handleRowDoubleClick}
       {...hoverProps}
       className={`group table-row transition-colors print:border-b print:border-zinc-300 print:bg-transparent print:text-zinc-900 ${
         isSelected
           ? 'bg-indigo-50/60 dark:bg-indigo-950/25'
-          : 'bg-transparent hover:bg-zinc-50 dark:hover:bg-[#1f232c]/30'
+          : overdueDays > 0
+            ? 'bg-rose-50/35 dark:bg-rose-950/12 hover:bg-rose-50/65 dark:hover:bg-rose-950/22'
+            : 'bg-transparent hover:bg-zinc-50 dark:hover:bg-white/[0.03]'
       }`}
     >
       {isEditing ? (
@@ -306,7 +330,9 @@ export function TransactionDesktopRow({
               className={`group/status inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider border backdrop-blur-md transition-all cursor-pointer select-none shadow-xs hover:scale-105 active:scale-95 ${
                 tx.isPaid
                   ? 'text-emerald-700 bg-emerald-500/15 dark:text-emerald-300 dark:bg-emerald-500/20 border-emerald-500/30 hover:bg-amber-500/20 hover:text-amber-800 dark:hover:text-amber-200 hover:border-amber-500/40'
-                  : 'text-amber-700 bg-amber-500/15 dark:text-amber-300 dark:bg-amber-500/20 border-amber-500/30 hover:bg-emerald-500/20 hover:text-emerald-800 dark:hover:text-emerald-200 hover:border-emerald-500/40'
+                  : overdueDays > 0
+                    ? 'text-rose-700 bg-rose-500/15 dark:text-rose-300 dark:bg-rose-500/22 border-rose-500/35 hover:bg-emerald-500/20 hover:text-emerald-800 dark:hover:text-emerald-200 hover:border-emerald-500/40'
+                    : 'text-amber-700 bg-amber-500/15 dark:text-amber-300 dark:bg-amber-500/20 border-amber-500/30 hover:bg-emerald-500/20 hover:text-emerald-800 dark:hover:text-emerald-200 hover:border-emerald-500/40'
               }`}
             >
               {tx.isPaid ? (
@@ -315,6 +341,13 @@ export function TransactionDesktopRow({
                   <Clock className="w-3.5 h-3.5 hidden group-hover/status:inline-block text-amber-600 dark:text-amber-400" />
                   <span className="group-hover/status:hidden">Pago</span>
                   <span className="hidden group-hover/status:inline">Desmarcar</span>
+                </>
+              ) : overdueDays > 0 ? (
+                <>
+                  <AlertTriangle className="w-3.5 h-3.5 group-hover/status:hidden text-rose-600 dark:text-rose-400" />
+                  <CheckCircle2 className="w-3.5 h-3.5 hidden group-hover/status:inline-block text-emerald-600 dark:text-emerald-400" />
+                  <span className="group-hover/status:hidden">Atrasada {overdueDays}d</span>
+                  <span className="hidden group-hover/status:inline">Pagar</span>
                 </>
               ) : (
                 <>
@@ -357,7 +390,7 @@ export function TransactionDesktopRow({
                 <button
                   type="button"
                   onClick={() => onRequestPayoff(tx)}
-                  className="p-2 rounded-xl text-[#156773] dark:text-teal-300 hover:bg-teal-500/15 transition-all cursor-pointer"
+                  className="p-2 rounded-xl text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/15 transition-all cursor-pointer"
                   title={`Quitar dívida parcelada (${rowPayoff.unpaidCount} ${rowPayoff.unpaidCount === 1 ? 'parcela restante' : 'parcelas restantes'} · ${formatCurrency(rowPayoff.remainingAmount)})`}
                   aria-label="Quitar dívida parcelada"
                 >
