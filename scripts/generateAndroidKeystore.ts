@@ -250,6 +250,10 @@ function main(): void {
 
   fs.writeFileSync(secretsPath, secretsDoc, { encoding: 'utf8', mode: 0o600 });
 
+  // Também gera um arquivo contendo APENAS o Base64 puro (Ctrl+A -> Ctrl+C sem risco de cortar ou copiar cabeçalho)
+  const rawBase64Path = path.join(path.dirname(secretsPath), 'ANDROID_KEYSTORE_BASE64.txt');
+  fs.writeFileSync(rawBase64Path, keystoreBase64, { encoding: 'utf8', mode: 0o600 });
+
   console.log('');
   console.log('✅ Keystore permanente gerada com sucesso!');
   console.log(`   📁 Keystore (gitignored): ${path.relative(ROOT_DIR, keystorePath)}`);
@@ -257,6 +261,7 @@ function main(): void {
   console.log(`   🛡️ SHA-256: ${sha256}`);
   console.log(`   🌐 Digital Asset Links atualizado: ${path.relative(ROOT_DIR, assetLinksPath)}`);
   console.log(`   📄 Secrets prontos para o GitHub (gitignored): ${path.relative(ROOT_DIR, secretsPath)}`);
+  console.log(`   📋 Base64 puro (Ctrl+A -> Ctrl+C, gitignored): ${path.relative(ROOT_DIR, rawBase64Path)}`);
   console.log('');
   console.log('📌 Próximo passo: copie os 4 secrets de backups/android-signing-secrets.txt para');
   console.log('   GitHub → Settings → Secrets and variables → Actions.');

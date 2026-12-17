@@ -113,7 +113,30 @@ jobs:
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
-            echo "$KS_B64" | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/release.keystore"
+            node -e '
+              const fs = require("fs");
+              const raw = (process.env.KS_B64 || "").trim();
+              const cleaned = raw.replace(/^["\u0027]|["\u0027]$/g, "").replace(/\s+/g, "");
+              if (!cleaned) {
+                console.error("❌ ANDROID_KEYSTORE_BASE64 está vazio.");
+                process.exit(1);
+              }
+              if (!/^[A-Za-z0-9+/]+={0,2}$/.test(cleaned)) {
+                console.error("❌ ANDROID_KEYSTORE_BASE64 contém caracteres inválidos (ex.: texto de cabeçalho, comentários ou prefixo colado junto).");
+                console.error("   Copie APENAS o conteúdo puro de backups/ANDROID_KEYSTORE_BASE64.txt (sem títulos nem espaços extras).");
+                process.exit(1);
+              }
+              if (cleaned.length % 4 !== 0 || cleaned.length < 1000) {
+                console.error(`❌ ANDROID_KEYSTORE_BASE64 parece incompleto/cortado (tamanho recebido: ${cleaned.length} caracteres; esperado ~3688).`);
+                console.error("   Use Ctrl+A -> Ctrl+C em backups/ANDROID_KEYSTORE_BASE64.txt ou copie via Set-Clipboard no PowerShell.");
+                process.exit(1);
+              }
+              const buf = Buffer.from(cleaned, "base64");
+              fs.writeFileSync(process.env.RUNNER_TEMP + "/release.keystore", buf);
+              console.log(`✅ Keystore decodificada com sucesso (${buf.length} bytes).`);
+            '
+            keytool -list -keystore "$RUNNER_TEMP/release.keystore" -storepass "$KS_PASS" -alias "$KEY_ALIAS" >/dev/null
+            echo "✅ Keystore validada com keytool (alias e senha corretos)."
             echo "signed=true" >> "$GITHUB_OUTPUT"
             echo "variant=release" >> "$GITHUB_OUTPUT"
             if [[ "${{ github.ref }}" == refs/tags/v* ]] || [ "${{ inputs.build_aab }}" = "true" ]; then
