@@ -8,6 +8,7 @@
     "db:export-categories": "tsx scripts/exportCategoriesToDB.ts",
     "db:export-all": "tsx scripts/exportAllToDB.ts",
     "db:backup": "tsx scripts/backupDatabase.ts",
+    "android:keygen": "tsx scripts/generateAndroidKeystore.ts",
     "android:prepare": "tsx scripts/prepareAndroidBuild.ts",
     "android:sync": "npx cap sync android",
     "build:web": "vite build",

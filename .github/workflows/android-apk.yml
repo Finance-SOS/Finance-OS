@@ -89,16 +89,18 @@ jobs:
 
       - name: Build embedded web bundle for APK (dist/)
         env:
+          ANDROID_BUILD: 'true'
           VITE_API_BASE_URL: ${{ inputs.app_url || vars.ANDROID_APP_URL || 'https://www.osfinance.com.br' }}
         run: npm run build:web
 
       - name: Prepare Android project (Capacitor + adaptive icons + R8 + hardening)
         env:
+          ANDROID_BUILD: 'true'
           VITE_API_BASE_URL: ${{ inputs.app_url || vars.ANDROID_APP_URL || 'https://www.osfinance.com.br' }}
           ANDROID_APP_URL: ${{ inputs.app_url || vars.ANDROID_APP_URL || 'https://www.osfinance.com.br' }}
           ANDROID_APP_ID: ${{ vars.ANDROID_APP_ID || 'app.planilhafinancas.mobile' }}
           ANDROID_APP_NAME: ${{ vars.ANDROID_APP_NAME || 'Finanças' }}
-          ANDROID_VERSION_CODE: ${{ github.run_number }}
+          ANDROID_BUILD_NUMBER: ${{ github.run_number }}
           CAPACITOR_TELEMETRY: '0'
         run: npm run android:prepare
 
@@ -111,7 +113,7 @@ jobs:
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
-            echo "$KS_B64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+            echo "$KS_B64" | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/release.keystore"
             echo "signed=true" >> "$GITHUB_OUTPUT"
             echo "variant=release" >> "$GITHUB_OUTPUT"
             if [[ "${{ github.ref }}" == refs/tags/v* ]] || [ "${{ inputs.build_aab }}" = "true" ]; then
@@ -119,12 +121,40 @@ jobs:
             else
               echo "build_aab=false" >> "$GITHUB_OUTPUT"
             fi
-            echo "✅ Keystore de release detectada — gerando APK assinado otimizado com R8."
+            echo "✅ Keystore fixa de release detectada — atualizações por cima funcionarão permanentemente."
           else
             echo "signed=false" >> "$GITHUB_OUTPUT"
             echo "variant=debug" >> "$GITHUB_OUTPUT"
             echo "build_aab=false" >> "$GITHUB_OUTPUT"
-            echo "ℹ️ Secrets de assinatura não configurados — gerando APK instalável (debug)."
+            echo "⚠️ Secrets de assinatura não configurados — usando fallback de debug.keystore em cache."
+            echo "ℹ️ Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS e ANDROID_KEY_PASSWORD para assinatura permanente."
+          fi
+
+      - name: Restore cached debug keystore (fallback when release secrets are not set)
+        if: steps.signing.outputs.signed != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore-v1
+
+      - name: Ensure persistent debug keystore exists (fallback)
+        if: steps.signing.outputs.signed != 'true'
+        run: |
+          mkdir -p ~/.android
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore ~/.android/debug.keystore \
+              -storetype PKCS12 \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Financas Debug,O=Finance OS,C=BR"
+            echo "✅ debug.keystore inicial criada e será salva no cache para builds futuras."
+          else
+            echo "✅ debug.keystore restaurada do cache — assinatura mantida para atualização sem desinstalar."
           fi
 
       - name: Compile signed Release APK (R8 minified)
@@ -143,14 +173,20 @@ jobs:
             ./gradlew assembleRelease --no-daemon --parallel
           fi
 
-      - name: Compile installable Debug APK
+      - name: Compile installable Debug APK (consistent cached keystore)
         if: steps.signing.outputs.signed != 'true'
         working-directory: android
+        env:
+          ANDROID_DEBUG_KEYSTORE_PATH: ${{ env.HOME }}/.android/debug.keystore
+          ANDROID_DEBUG_KEYSTORE_PASSWORD: android
+          ANDROID_DEBUG_KEY_ALIAS: androiddebugkey
+          ANDROID_DEBUG_KEY_PASSWORD: android
         run: |
           chmod +x ./gradlew
           ./gradlew assembleDebug --no-daemon --parallel
 
-      - name: Package APK artifacts & SHA-256 checksums
+      - name: Package APK artifacts, verify signature & SHA-256 checksums
+        id: pkg
         env:
           APP_VERSION: ${{ steps.meta.outputs.version }}
           VARIANT: ${{ steps.signing.outputs.variant }}
@@ -158,13 +194,29 @@ jobs:
         run: |
           mkdir -p release-artifacts
           if [ "$VARIANT" = "release" ]; then
-            cp android/app/build/outputs/apk/release/app-release.apk "release-artifacts/Financas-v${APP_VERSION}-release.apk"
+            APK_OUT="release-artifacts/Financas-v${APP_VERSION}-release.apk"
+            cp android/app/build/outputs/apk/release/app-release.apk "$APK_OUT"
             if [ "$BUILD_AAB" = "true" ] && [ -f android/app/build/outputs/bundle/release/app-release.aab ]; then
               cp android/app/build/outputs/bundle/release/app-release.aab "release-artifacts/Financas-v${APP_VERSION}-release.aab"
             fi
           else
-            cp android/app/build/outputs/apk/debug/app-debug.apk "release-artifacts/Financas-v${APP_VERSION}-debug.apk"
+            APK_OUT="release-artifacts/Financas-v${APP_VERSION}-debug.apk"
+            cp android/app/build/outputs/apk/debug/app-debug.apk "$APK_OUT"
           fi
+
+          APKSIGNER=$(find "${ANDROID_HOME}/build-tools" -maxdepth 2 -type f -name apksigner | sort -V | tail -n 1)
+          CERT_SHA256="desconhecido"
+          if [ -n "$APKSIGNER" ] && [ -x "$APKSIGNER" ]; then
+            SIGN_OUT=$("$APKSIGNER" verify --print-certs "$APK_OUT")
+            echo "$SIGN_OUT"
+            RAW_HEX=$(echo "$SIGN_OUT" | grep -i "SHA-256 digest:" | head -n 1 | awk '{print $NF}' | tr '[:lower:]' '[:upper:]')
+            if [ -n "$RAW_HEX" ]; then
+              CERT_SHA256=$(echo "$RAW_HEX" | sed 's/../&:/g; s/:$//')
+            fi
+          fi
+          echo "cert_sha256=${CERT_SHA256}" >> "$GITHUB_OUTPUT"
+          echo "🔐 Certificado SHA-256 do APK: ${CERT_SHA256}"
+
           (cd release-artifacts && sha256sum * > SHA256SUMS.txt)
           ls -lh release-artifacts
 
@@ -196,12 +248,13 @@ jobs:
             - **Build:** `#${{ github.run_number }}` (`${{ github.sha }}`)
             - **Modo:** Bundle embarcado offline-first (abertura instantânea)
             - **Tipo de build:** `${{ steps.signing.outputs.variant }}`
+            - **Assinatura (SHA-256):** `${{ steps.pkg.outputs.cert_sha256 }}`
             - **API conectada:** `${{ inputs.app_url || vars.ANDROID_APP_URL || 'https://www.osfinance.com.br' }}`
             - **Integridade:** confira o hash no arquivo `SHA256SUMS.txt` anexo.
 
-            #### Como instalar no celular Android
+            #### Como instalar ou atualizar no celular Android
             1. Baixe o arquivo `.apk` abaixo diretamente no celular.
-            2. Abra o arquivo baixado e permita a instalação de fontes desconhecidas (caso solicitado pelo Android).
-            3. Conclua a instalação e abra o app **Finanças**.
+            2. Abra o arquivo baixado — se o app já estiver instalado com a mesma assinatura (`release`), o Android exibirá **Atualizar** sem precisar desinstalar nem perder sua sessão.
+            3. *(Apenas na primeira troca de `debug` → `release` ou de builds antigas sem assinatura fixa, é necessário desinstalar 1 única vez.)*
           files: |
             release-artifacts/*

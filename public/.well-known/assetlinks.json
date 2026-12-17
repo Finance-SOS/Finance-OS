@@ -1,1 +1,15 @@
-[]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.planilhafinancas.mobile",
+      "sha256_cert_fingerprints": [
+        "84:D3:1B:60:35:36:A3:42:2F:05:52:A7:57:56:A2:D3:DA:84:81:44:6E:80:88:11:AF:2F:31:3A:A4:FF:A3:58"
+      ]
+    }
+  }
+]

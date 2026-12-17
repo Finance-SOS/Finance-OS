@@ -18,7 +18,11 @@ function readPackageVersion(): string {
   return (pkg.version || '1.0.0').trim();
 }
 
-export function computeVersionCode(versionName: string, override?: string): number {
+export function computeVersionCode(
+  versionName: string,
+  override?: string,
+  buildNumber?: string
+): number {
   const parsedOverride = Number(override);
   if (override && Number.isInteger(parsedOverride) && parsedOverride > 0) {
     return parsedOverride;
@@ -27,7 +31,13 @@ export function computeVersionCode(versionName: string, override?: string): numb
     .split('-')[0]
     .split('.')
     .map((part) => parseInt(part, 10) || 0);
-  return Math.max(1, major * 10000 + minor * 100 + patch);
+  const parsedBuild = Number(buildNumber);
+  const safeBuild =
+    buildNumber && Number.isInteger(parsedBuild) && parsedBuild > 0
+      ? Math.min(parsedBuild, 9999)
+      : 0;
+  // Base monotônica (ex.: v3.0.0 + run #45 => 3000045) — sempre crescente e acima dos builds legados (30000)
+  return Math.max(1, major * 1_000_000 + minor * 10_000 + patch * 100 + safeBuild);
 }
 
 function ensureDistExists(apiBaseUrl: string): void {
@@ -122,9 +132,18 @@ function patchAppBuildGradle(versionName: string, versionCode: number): void {
   content = content.replace(/versionCode\s+\d+/, `versionCode ${versionCode}`);
   content = content.replace(/versionName\s+"[^"]+"/, `versionName "${versionName}"`);
 
-  // Configura assinatura de release condicional via variáveis de ambiente (GitHub Secrets) + R8 (minify + shrinkResources)
+  // Configura assinatura fixa (release via GitHub Secrets e debug via keystore persistida) + R8 (minify + shrinkResources)
   const releaseBlockRegex = /buildTypes\s*\{[\s\S]*?release\s*\{[\s\S]*?\}\s*\}/m;
   const replacementBlock = `signingConfigs {
+        debug {
+            def debugKsPath = System.getenv("ANDROID_DEBUG_KEYSTORE_PATH")
+            if (debugKsPath != null && !debugKsPath.trim().isEmpty()) {
+                storeFile file(debugKsPath)
+                storePassword System.getenv("ANDROID_DEBUG_KEYSTORE_PASSWORD") ?: "android"
+                keyAlias System.getenv("ANDROID_DEBUG_KEY_ALIAS") ?: "androiddebugkey"
+                keyPassword System.getenv("ANDROID_DEBUG_KEY_PASSWORD") ?: "android"
+            }
+        }
         release {
             def ksPath = System.getenv("ANDROID_KEYSTORE_PATH")
             if (ksPath != null && !ksPath.trim().isEmpty()) {
@@ -136,6 +155,9 @@ function patchAppBuildGradle(versionName: string, versionCode: number): void {
         }
     }
     buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
         release {
             minifyEnabled true
             shrinkResources true
@@ -513,7 +535,11 @@ function applyAppIconsAndBranding(): void {
 
 function main(): void {
   const versionName = readPackageVersion();
-  const versionCode = computeVersionCode(versionName, process.env.ANDROID_VERSION_CODE);
+  const versionCode = computeVersionCode(
+    versionName,
+    process.env.ANDROID_VERSION_CODE,
+    process.env.ANDROID_BUILD_NUMBER || process.env.GITHUB_RUN_NUMBER
+  );
   const appId = (process.env.ANDROID_APP_ID || 'app.planilhafinancas.mobile').trim();
   const apiBaseUrl = (
     process.env.VITE_API_BASE_URL ||
