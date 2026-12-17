@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { formatCurrency } from '../../lib/utils';
 import { Plus, ShoppingBag, ArrowDownLeft, ArrowUpRight, Sparkles, Wallet } from 'lucide-react';
+import { useAnimatedNumber, useProgressBarsReveal } from '../../hooks/useAnime';
 
 interface CashFlowHeroProps {
   hasIncome: boolean;
@@ -33,6 +34,7 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
   onOpenNewIncome,
   onNavigateToPlanning,
 }) => {
+  const sectionRef = useRef<HTMLElement>(null);
   const periodText = `${monthName}${year && !monthName.includes(String(year)) ? ` ${year}` : ''}`;
 
   const totalScale = Math.max(income, expense, 1);
@@ -40,8 +42,17 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
   const pendingPct = Math.min(Math.max(0, 100 - paidPct), (pendingTotal / totalScale) * 100);
   const freePct = Math.max(0, 100 - paidPct - pendingPct);
 
+  const animatedNetBalance = useAnimatedNumber(netBalance);
+  const animatedPaid = useAnimatedNumber(paidTotal);
+  const animatedPending = useAnimatedNumber(pendingTotal);
+  const animatedIncome = useAnimatedNumber(income);
+  const animatedExpense = useAnimatedNumber(expense);
+  const animatedSavingsRate = useAnimatedNumber(savingsRate, { decimals: 0 });
+
+  useProgressBarsReveal(sectionRef, [paidPct, pendingPct, freePct]);
+
   return (
-    <section className="velora-card p-5 sm:p-6 flex flex-col justify-between h-full">
+    <section ref={sectionRef} className="velora-card p-5 sm:p-6 flex flex-col justify-between h-full">
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -94,7 +105,7 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
                 : 'text-rose-600 dark:text-rose-400'
             }`}
           >
-            {formatCurrency(netBalance)}
+            {formatCurrency(animatedNetBalance)}
           </p>
           <span className="text-xs text-zinc-400 dark:text-zinc-500 font-medium">
             {hasIncome ? (netBalance >= 0 ? 'saldo livre' : 'déficit') : 'sem receita lançada'}
@@ -119,6 +130,7 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
         <div className="mt-4 flex items-center gap-1.5 h-3 w-full">
           {paidPct > 0 && (
             <div
+              data-anime-progress
               className="h-full rounded-full bg-linear-to-r from-indigo-700 to-indigo-400 transition-all duration-500"
               style={{ width: `${Math.max(6, paidPct)}%` }}
               title={`Pago: ${formatCurrency(paidTotal)}`}
@@ -126,6 +138,7 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
           )}
           {pendingPct > 0 && (
             <div
+              data-anime-progress
               className="h-full rounded-full bg-amber-400 transition-all duration-500"
               style={{ width: `${Math.max(6, pendingPct)}%` }}
               title={`Em aberto: ${formatCurrency(pendingTotal)}`}
@@ -133,6 +146,7 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
           )}
           {freePct > 0 && hasIncome && (
             <div
+              data-anime-progress
               className="h-full rounded-full bg-emerald-200 dark:bg-emerald-500/30 transition-all duration-500"
               style={{ width: `${Math.max(6, freePct)}%` }}
               title={`Livre: ${formatCurrency(Math.max(0, netBalance))}`}
@@ -151,7 +165,7 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
               <span className="truncate">Pago</span>
             </div>
             <p className="text-sm font-semibold font-mono-numbers text-zinc-900 dark:text-zinc-100 mt-1 truncate">
-              {formatCurrency(paidTotal)}
+              {formatCurrency(animatedPaid)}
             </p>
           </div>
 
@@ -161,7 +175,7 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
               <span className="truncate">Pendente</span>
             </div>
             <p className="text-sm font-semibold font-mono-numbers text-zinc-900 dark:text-zinc-100 mt-1 truncate">
-              {formatCurrency(pendingTotal)}
+              {formatCurrency(animatedPending)}
             </p>
           </div>
 
@@ -171,7 +185,7 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
               <span className="truncate">Receitas</span>
             </div>
             <p className="text-sm font-semibold font-mono-numbers text-zinc-900 dark:text-zinc-100 mt-1 truncate">
-              {formatCurrency(income)}
+              {formatCurrency(animatedIncome)}
             </p>
           </div>
         </div>
@@ -185,7 +199,7 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
           </span>
           <div className="min-w-0">
             <p className="text-xs font-semibold font-mono-numbers text-zinc-900 dark:text-zinc-100 truncate">
-              {formatCurrency(expense)}
+              {formatCurrency(animatedExpense)}
             </p>
             <p className="text-[10px] text-zinc-400 dark:text-zinc-500 truncate">Saídas</p>
           </div>
@@ -197,7 +211,7 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
           </span>
           <div className="min-w-0">
             <p className="text-xs font-semibold font-mono-numbers text-zinc-900 dark:text-zinc-100 truncate">
-              {formatCurrency(income)}
+              {formatCurrency(animatedIncome)}
             </p>
             <p className="text-[10px] text-zinc-400 dark:text-zinc-500 truncate">Entradas</p>
           </div>
@@ -209,7 +223,7 @@ export const CashFlowHero: React.FC<CashFlowHeroProps> = ({
           </span>
           <div className="min-w-0">
             <p className="text-xs font-semibold font-mono-numbers text-emerald-700 dark:text-emerald-300 truncate">
-              {savingsRate.toFixed(0)}%
+              {Math.round(animatedSavingsRate)}%
             </p>
             <p className="text-[10px] text-zinc-400 dark:text-zinc-500 truncate">Poupança</p>
           </div>

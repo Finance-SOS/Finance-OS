@@ -35,7 +35,7 @@ export function LoginForm({
 }: LoginFormProps) {
   return (
     <form method="post" autoComplete="on" onSubmit={onSubmit} className="space-y-3.5">
-      <div className="space-y-1.5">
+      <div data-anime-auth-field className="space-y-1.5">
         <label htmlFor="auth-email" className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
           E-mail
         </label>
@@ -56,7 +56,7 @@ export function LoginForm({
         />
       </div>
 
-      <div className="space-y-1.5">
+      <div data-anime-auth-field className="space-y-1.5">
         <div className="flex items-center justify-between">
           <label htmlFor="auth-password" className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
             Senha
@@ -93,7 +93,7 @@ export function LoginForm({
         </div>
       </div>
 
-      <div className="flex items-center justify-between pt-0.5 pb-1.5">
+      <div data-anime-auth-field className="flex items-center justify-between pt-0.5 pb-1.5">
         <label className="flex items-center gap-2 cursor-pointer select-none">
           <input
             type="checkbox"
@@ -105,28 +105,34 @@ export function LoginForm({
         </label>
       </div>
 
-      <button type="submit" disabled={isLoading} className={AUTH_PRIMARY_BTN_CLASS}>
-        {isLoading ? (
-          <Loader2 className="w-4 h-4 animate-spin" />
-        ) : (
-          <>
-            <span>Entrar no painel</span>
-            <ArrowRight className="w-4 h-4" />
-          </>
-        )}
-      </button>
-
-      {showGooglePasswordButton && onUseGooglePasswordManager && (
+      <div data-anime-auth-field className="space-y-2.5">
         <button
-          type="button"
-          onClick={onUseGooglePasswordManager}
+          type="submit"
           disabled={isLoading}
-          className="w-full h-11 rounded-xl border border-(--border-hairline) bg-(--surface-subtle) hover:bg-(--surface-elevated) text-zinc-700 dark:text-zinc-200 text-[13px] font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+          className={`${AUTH_PRIMARY_BTN_CLASS} group`}
         >
-          <KeyRound className="w-4 h-4 text-indigo-600 dark:text-indigo-300" />
-          <span>Usar senha salva no Google</span>
+          {isLoading ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <>
+              <span>Entrar no painel</span>
+              <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
+            </>
+          )}
         </button>
-      )}
+
+        {showGooglePasswordButton && onUseGooglePasswordManager && (
+          <button
+            type="button"
+            onClick={onUseGooglePasswordManager}
+            disabled={isLoading}
+            className="w-full h-11 rounded-xl border border-(--border-hairline) bg-(--surface-subtle) hover:bg-(--surface-elevated) text-zinc-700 dark:text-zinc-200 text-[13px] font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <KeyRound className="w-4 h-4 text-indigo-600 dark:text-indigo-300" />
+            <span>Usar senha salva no Google</span>
+          </button>
+        )}
+      </div>
     </form>
   );
 }

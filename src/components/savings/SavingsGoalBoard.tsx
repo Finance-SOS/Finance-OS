@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import {
   Check,
@@ -13,6 +13,8 @@ import {
 import { SavingsBlock, SavingsGoal } from '../../types';
 import type { SavingsGoalStats } from './SavingsSummaryKPIs';
 import { formatCurrency } from '../../lib/utils';
+import { useStaggerReveal } from '../../hooks/useAnime';
+import { celebrateBurst, pulseElement } from '../../lib/animeEffects';
 
 export type BlockFilter = 'all' | 'pending' | 'saved';
 export type BlockSort = 'index' | 'asc' | 'desc';
@@ -58,6 +60,24 @@ export function SavingsGoalBoard({
   onDeleteGoal,
   onToggleBlock,
 }: SavingsGoalBoardProps) {
+  const blocksGridRef = useRef<HTMLDivElement>(null);
+
+  useStaggerReveal(blocksGridRef, '[data-anime-savings-block]', [goal.id, blockFilter, blockSort], {
+    delayStep: 18,
+    maxDelay: 320,
+    duration: 380,
+    translateY: 10,
+    scaleFrom: 0.94,
+  });
+
+  useEffect(() => {
+    if (highlightedBlockIndex === null) return;
+    const el = blockButtonRefs.current[highlightedBlockIndex];
+    if (el) {
+      pulseElement(el, 'attention');
+    }
+  }, [highlightedBlockIndex, blockButtonRefs]);
+
   return (
     <div className="bg-white dark:bg-[#13151a] border border-zinc-200/80 dark:border-[#242730] rounded-2xl p-5 sm:p-6 shadow-xs space-y-5">
       {/* Goal Header & Management Actions */}
@@ -248,7 +268,7 @@ export function SavingsGoalBoard({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-10 gap-2.5">
+        <div ref={blocksGridRef} className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-10 gap-2.5">
           {displayedBlocks.map(block => {
             const isHighlighted = highlightedBlockIndex === block.index;
             const savedDateStr = block.savedAt
@@ -262,12 +282,19 @@ export function SavingsGoalBoard({
             return (
               <motion.button
                 key={block.index}
+                data-anime-savings-block
                 ref={el => {
                   blockButtonRefs.current[block.index] = el;
                 }}
                 type="button"
                 whileTap={{ scale: 0.93 }}
-                onClick={() => onToggleBlock(goal, block.index)}
+                onClick={(e) => {
+                  pulseElement(e.currentTarget, 'pop');
+                  if (!block.saved) {
+                    celebrateBurst(e.currentTarget, goal.color || '#10b981', 12);
+                  }
+                  onToggleBlock(goal, block.index);
+                }}
                 title={
                   block.saved
                     ? `Guardado${savedDateStr ? ` em ${savedDateStr}` : ''} — Clique para desmarcar`

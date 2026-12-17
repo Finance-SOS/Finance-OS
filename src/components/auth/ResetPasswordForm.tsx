@@ -49,22 +49,24 @@ export function ResetPasswordForm({
         className="sr-only"
       />
 
-      <input
-        id="reset-code"
-        name="one-time-code"
-        aria-label="Código de 6 dígitos"
-        type="text"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        maxLength={6}
-        value={resetCode}
-        onChange={(e) => onResetCodeChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
-        className={`${AUTH_INPUT_CLASS} font-mono tracking-[0.35em] text-center font-semibold`}
-        placeholder="000000"
-        required
-      />
+      <div data-anime-auth-field>
+        <input
+          id="reset-code"
+          name="one-time-code"
+          aria-label="Código de 6 dígitos"
+          type="text"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={6}
+          value={resetCode}
+          onChange={(e) => onResetCodeChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
+          className={`${AUTH_INPUT_CLASS} font-mono tracking-[0.35em] text-center font-semibold`}
+          placeholder="000000"
+          required
+        />
+      </div>
 
-      <div className="relative">
+      <div data-anime-auth-field className="relative">
         <input
           id="reset-password"
           name="new-password"
@@ -88,7 +90,7 @@ export function ResetPasswordForm({
         </button>
       </div>
 
-      <div className="relative">
+      <div data-anime-auth-field className="relative">
         <input
           id="reset-confirm"
           name="confirm-password"
@@ -112,7 +114,7 @@ export function ResetPasswordForm({
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 pt-1">
+      <div data-anime-auth-field className="flex flex-wrap items-center gap-3 pt-1">
         <button type="submit" disabled={isLoading} className={AUTH_PRIMARY_BTN_CLASS}>
           {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Salvar senha'}
         </button>

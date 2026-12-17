@@ -1,8 +1,10 @@
+import { useRef } from 'react';
 import { motion } from 'motion/react';
 import { PiggyBank, Trophy, Target, Layers, TrendingUp } from 'lucide-react';
 import { SavingsGoal } from '../../types';
 import type { getGoalStats } from '../../lib/savingsGoals';
 import { formatCurrency } from '../../lib/utils';
+import { useAnimatedNumber, useStaggerReveal } from '../../hooks/useAnime';
 
 export type SavingsGoalStats = ReturnType<typeof getGoalStats>;
 
@@ -24,10 +26,31 @@ export function SavingsSummaryKPIs({
   activeStats,
   globalStats,
 }: SavingsSummaryKPIsProps) {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const animatedSaved = useAnimatedNumber(
+    activeStats ? activeStats.savedAmount : globalStats.totalSaved
+  );
+  const animatedRemaining = useAnimatedNumber(activeStats ? activeStats.remainingAmount : 0);
+  const animatedSavedBlocks = useAnimatedNumber(activeStats ? activeStats.savedBlocks : 0, {
+    decimals: 0,
+  });
+  const animatedPct = useAnimatedNumber(activeStats ? activeStats.percentage : 0, {
+    decimals: 1,
+  });
+
+  useStaggerReveal(gridRef, '[data-anime-savings-kpi]', [activeGoal?.id], {
+    delayStep: 55,
+    duration: 460,
+    translateY: 14,
+  });
+
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+    <div ref={gridRef} className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
       {/* Card 1: Guardado na Meta Ativa */}
-      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 shadow-2xs flex flex-col justify-between min-w-0">
+      <div
+        data-anime-savings-kpi
+        className="card-hover-fx bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 shadow-2xs flex flex-col justify-between min-w-0"
+      >
         <div className="flex items-center justify-between gap-1.5">
           <span className="text-[11px] sm:text-xs font-medium text-zinc-500 dark:text-zinc-400 truncate">
             {activeGoal ? 'Guardado' : 'Total guardado'}
@@ -36,7 +59,7 @@ export function SavingsSummaryKPIs({
         </div>
         <div className="mt-2">
           <div className="text-base sm:text-2xl font-semibold text-emerald-600 dark:text-emerald-400 tracking-tight font-mono-numbers truncate">
-            {formatCurrency(activeStats ? activeStats.savedAmount : globalStats.totalSaved)}
+            {formatCurrency(animatedSaved)}
           </div>
           <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 mt-1 truncate">
             {globalStats.count > 1
@@ -47,7 +70,10 @@ export function SavingsSummaryKPIs({
       </div>
 
       {/* Card 2: Falta Guardar */}
-      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 shadow-2xs flex flex-col justify-between min-w-0">
+      <div
+        data-anime-savings-kpi
+        className="card-hover-fx bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 shadow-2xs flex flex-col justify-between min-w-0"
+      >
         <div className="flex items-center justify-between gap-1.5">
           <span className="text-[11px] sm:text-xs font-medium text-zinc-500 dark:text-zinc-400 truncate">
             Falta concluir
@@ -56,7 +82,7 @@ export function SavingsSummaryKPIs({
         </div>
         <div className="mt-2">
           <div className="text-base sm:text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight font-mono-numbers truncate">
-            {formatCurrency(activeStats ? activeStats.remainingAmount : 0)}
+            {formatCurrency(animatedRemaining)}
           </div>
           <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 mt-1 truncate">
             {activeStats
@@ -67,7 +93,10 @@ export function SavingsSummaryKPIs({
       </div>
 
       {/* Card 3: Blocos Concluídos */}
-      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 shadow-2xs flex flex-col justify-between min-w-0">
+      <div
+        data-anime-savings-kpi
+        className="card-hover-fx bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 shadow-2xs flex flex-col justify-between min-w-0"
+      >
         <div className="flex items-center justify-between gap-1.5">
           <span className="text-[11px] sm:text-xs font-medium text-zinc-500 dark:text-zinc-400 truncate">
             Blocos
@@ -76,7 +105,9 @@ export function SavingsSummaryKPIs({
         </div>
         <div className="mt-2">
           <div className="text-base sm:text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight font-mono-numbers truncate">
-            {activeStats ? `${activeStats.savedBlocks} / ${activeStats.totalBlocks}` : '0 / 0'}
+            {activeStats
+              ? `${Math.round(animatedSavedBlocks)} / ${activeStats.totalBlocks}`
+              : '0 / 0'}
           </div>
           <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 mt-1 truncate">
             {activeStats
@@ -90,7 +121,8 @@ export function SavingsSummaryKPIs({
 
       {/* Card 4: Progresso % */}
       <div
-        className={`rounded-2xl p-3.5 sm:p-5 border shadow-2xs flex flex-col justify-between min-w-0 ${
+        data-anime-savings-kpi
+        className={`card-hover-fx rounded-2xl p-3.5 sm:p-5 border shadow-2xs flex flex-col justify-between min-w-0 ${
           activeStats?.isCompleted
             ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/50'
             : 'bg-white dark:bg-[#13151a] border-zinc-200 dark:border-[#242730]'
@@ -109,7 +141,7 @@ export function SavingsSummaryKPIs({
         <div className="mt-2">
           <div className="flex items-baseline justify-between gap-1.5">
             <span className="text-base sm:text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight font-mono-numbers">
-              {activeStats ? `${activeStats.percentage.toFixed(1)}%` : '0.0%'}
+              {activeStats ? `${animatedPct.toFixed(1)}%` : '0.0%'}
             </span>
             {activeStats?.isCompleted && (
               <span className="text-[10px] sm:text-[11px] font-medium px-1.5 sm:px-2 py-0.5 rounded-md bg-emerald-600 text-white shrink-0">

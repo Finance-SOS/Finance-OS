@@ -17,21 +17,25 @@ export function ForgotPasswordForm({
 }: ForgotPasswordFormProps) {
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <input
-        id="forgot-email"
-        aria-label="E-mail cadastrado"
-        type="email"
-        autoComplete="email"
-        value={email}
-        onChange={(e) => onEmailChange(e.target.value)}
-        className={AUTH_INPUT_CLASS}
-        placeholder="seuemail@exemplo.com"
-        required
-      />
+      <div data-anime-auth-field>
+        <input
+          id="forgot-email"
+          aria-label="E-mail cadastrado"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => onEmailChange(e.target.value)}
+          className={AUTH_INPUT_CLASS}
+          placeholder="seuemail@exemplo.com"
+          required
+        />
+      </div>
 
-      <button type="submit" disabled={isLoading} className={AUTH_PRIMARY_BTN_CLASS}>
-        {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Enviar código'}
-      </button>
+      <div data-anime-auth-field>
+        <button type="submit" disabled={isLoading} className={AUTH_PRIMARY_BTN_CLASS}>
+          {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Enviar código'}
+        </button>
+      </div>
     </form>
   );
 }

@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Transaction } from '../../types';
 import { formatCurrency } from '../../lib/utils';
+import { useStaggerReveal } from '../../hooks/useAnime';
+import { celebrateBurst, pulseElement } from '../../lib/animeEffects';
 import { formatFullDate } from '../../lib/categoryIcons';
 import {
   setDayInDateString,
@@ -55,10 +57,18 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
 }) => {
   const { hoveredInfo, hoveredAnchor, handleEnter, handleLeave } = useListInvoiceEndMonthHover();
   const [showAll, setShowAll] = useState(false);
-  if (upcomingInvoices.length === 0) return null;
+  const gridRef = useRef<HTMLDivElement>(null);
 
   const hasMore = upcomingInvoices.length > 4;
   const visibleInvoices = showAll ? upcomingInvoices : upcomingInvoices.slice(0, 4);
+
+  useStaggerReveal(gridRef, '[data-anime-alert-card]', [showAll, visibleInvoices.length], {
+    delayStep: 42,
+    duration: 460,
+    translateY: 12,
+  });
+
+  if (upcomingInvoices.length === 0) return null;
 
   return (
     <div className="velora-card p-4 sm:p-5 border-amber-300/60 dark:border-amber-500/30">
@@ -113,7 +123,7 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3.5">
+      <div ref={gridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3.5">
         {visibleInvoices.map((tx) => {
           const catColor = getCategoryColor(tx.category || 'outros');
           const catLabel = getCategoryLabel(tx.category || 'outros');
@@ -134,9 +144,10 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
           return (
             <div
               key={getTransactionKey(tx)}
+              data-anime-alert-card
               onMouseEnter={(e) => handleEnter(tx, e)}
               onMouseLeave={handleLeave}
-              className="min-h-29 bg-(--surface-subtle) border border-(--border-hairline) p-3.5 rounded-2xl flex flex-col justify-between gap-2.5"
+              className="min-h-29 bg-(--surface-subtle) border border-(--border-hairline) hover:border-amber-500/35 hover:-translate-y-0.5 hover:shadow-md transition-all p-3.5 rounded-2xl flex flex-col justify-between gap-2.5"
             >
               <div className="min-w-0">
                 <div className="flex items-center justify-between gap-1.5 mb-1">
@@ -194,7 +205,11 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
                     )}
                     <button
                       type="button"
-                      onClick={() => onUpdateTransaction({ ...stripAlertFields(tx), isPaid: true })}
+                      onClick={(e) => {
+                        pulseElement(e.currentTarget, 'pop');
+                        celebrateBurst(e.currentTarget, '#10b981', 10);
+                        onUpdateTransaction({ ...stripAlertFields(tx), isPaid: true });
+                      }}
                       className="inline-flex items-center gap-1 px-2 py-1 min-h-7 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap"
                       title="Marcar como paga"
                     >

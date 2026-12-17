@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { animate, stagger } from 'animejs';
 import type { UserProfile } from '../types';
 import type { PublicPageSlug } from './PublicLegalPage';
 import { ArrowLeft } from 'lucide-react';
@@ -9,6 +10,7 @@ import {
   requestSavedPasswordCredential,
   savePasswordCredential,
 } from '../lib/passwordManager';
+import { celebrateBurst, prefersReducedMotion, pulseElement } from '../lib/animeEffects';
 import {
   getInitialSessionExpiredNotice,
   requestForgotPassword,
@@ -31,8 +33,16 @@ interface AuthProps {
   onOpenPublicPage?: (page: PublicPageSlug) => void;
 }
 
+const MODE_ORDER: Record<AuthMode, number> = {
+  login: 0,
+  register: 1,
+  forgot: 2,
+  reset: 3,
+};
+
 export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthProps) {
   const [mode, setMode] = useState<AuthMode>('login');
+  const [transitionDir, setTransitionDir] = useState<1 | -1>(1);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -55,7 +65,58 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
   const resetRedirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const autoPromptedRef = useRef(false);
   const passwordPromptInFlightRef = useRef(false);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const formStageRef = useRef<HTMLDivElement>(null);
+  const isFirstModeRenderRef = useRef(true);
   const showNativePasswordButton = isNativePasswordManagerSupported();
+
+  // Entrada suave do card principal ao abrir a tela de autenticação
+  useEffect(() => {
+    if (!cardRef.current || prefersReducedMotion()) return;
+    const anim = animate(cardRef.current, {
+      opacity: [0, 1],
+      translateY: [22, 0],
+      scale: [0.975, 1],
+      duration: 620,
+      ease: 'outExpo',
+    });
+    return () => {
+      anim.cancel();
+    };
+  }, []);
+
+  // Transição direcional em cascata ao alternar entre Login, Cadastro, Esqueci e Redefinir
+  useEffect(() => {
+    const stageEl = formStageRef.current;
+    if (!stageEl || prefersReducedMotion()) {
+      isFirstModeRenderRef.current = false;
+      return;
+    }
+
+    const targets = Array.from(stageEl.querySelectorAll<HTMLElement>('[data-anime-auth-field]'));
+    if (targets.length === 0) {
+      isFirstModeRenderRef.current = false;
+      return;
+    }
+
+    const isInitial = isFirstModeRenderRef.current;
+    isFirstModeRenderRef.current = false;
+    const xOffset = isInitial ? 0 : transitionDir * 24;
+    const yOffset = isInitial ? 14 : 6;
+
+    const anim = animate(targets, {
+      opacity: [0, 1],
+      translateX: [xOffset, 0],
+      translateY: [yOffset, 0],
+      duration: isInitial ? 500 : 420,
+      delay: stagger(isInitial ? 45 : 34),
+      ease: 'outExpo',
+    });
+
+    return () => {
+      anim.cancel();
+    };
+  }, [mode, transitionDir]);
 
   const performLoginWithCredentials = async (
     loginEmail: string,
@@ -127,6 +188,8 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
   };
 
   const switchMode = (nextMode: AuthMode) => {
+    if (nextMode === mode) return;
+    setTransitionDir(MODE_ORDER[nextMode] >= MODE_ORDER[mode] ? 1 : -1);
     setMode(nextMode);
     clearMessages();
     if (nextMode === 'login') {
@@ -148,6 +211,7 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
     try {
       const message = await requestForgotPassword(email);
       setSuccessMsg(message);
+      setTransitionDir(1);
       setMode('reset');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Falha ao solicitar código de recuperação.');
@@ -233,6 +297,7 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
       clearSessionLogoutReason();
       const userObj = data.user as UserProfile;
       void savePasswordCredential(email, password, userObj?.name || name.trim());
+      celebrateBurst(formStageRef.current, '#10b981', 14);
       onLogin(String(data.token), userObj, rememberMe);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Falha ao criar conta.');
@@ -255,7 +320,10 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
       />
 
       {/* Main Split Velora Card */}
-      <div className="relative z-10 w-full max-w-270 lg:min-h-162.5 velora-card rounded-[28px] p-3 sm:p-4 shadow-[0_28px_70px_-24px_rgba(11,39,46,0.28)] dark:shadow-[0_28px_70px_-24px_rgba(0,0,0,0.65)] grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
+      <div
+        ref={cardRef}
+        className="relative z-10 w-full max-w-270 lg:min-h-162.5 velora-card rounded-[28px] p-3 sm:p-4 shadow-[0_28px_70px_-24px_rgba(11,39,46,0.28)] dark:shadow-[0_28px_70px_-24px_rgba(0,0,0,0.65)] grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4"
+      >
         {/* LEFT COLUMN: Clean Ocean Teal Form */}
         <div className="lg:col-span-6 px-4 sm:px-8 lg:px-10 py-5 sm:py-7 flex flex-col justify-between">
           <AuthTopBar
@@ -266,27 +334,44 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
           />
 
           {/* Center Form Block */}
-          <div className="w-full max-w-97.5 mx-auto lg:mx-0 my-7 lg:my-6">
+          <div
+            ref={formStageRef}
+            key={mode}
+            className="w-full max-w-97.5 mx-auto lg:mx-0 my-7 lg:my-6 overflow-x-clip"
+          >
             {(mode === 'forgot' || mode === 'reset') && (
               <button
+                data-anime-auth-field
                 type="button"
-                onClick={() => switchMode('login')}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-indigo-600 dark:hover:text-indigo-300 mb-4 cursor-pointer transition-colors"
+                onClick={(e) => {
+                  pulseElement(e.currentTarget, 'subtle');
+                  switchMode('login');
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-indigo-600 dark:hover:text-indigo-300 mb-4 cursor-pointer transition-colors group"
               >
-                <ArrowLeft className="w-3.5 h-3.5" />
+                <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
                 <span>Voltar ao login</span>
               </button>
             )}
 
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-500/20 text-[10.5px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <span
+              data-anime-auth-field
+              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-500/20 text-[10.5px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-300"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
               {AUTH_HEADING_BY_MODE[mode].eyebrow}
             </span>
 
-            <h1 className="mt-2.5 text-[28px] sm:text-[34px] font-semibold tracking-tight leading-[1.1] text-zinc-950 dark:text-white">
+            <h1
+              data-anime-auth-field
+              className="mt-2.5 text-[28px] sm:text-[34px] font-semibold tracking-tight leading-[1.1] text-zinc-950 dark:text-white"
+            >
               {AUTH_HEADING_BY_MODE[mode].title}
             </h1>
-            <p className="text-[13px] text-zinc-500 dark:text-zinc-400 mt-2 mb-6 leading-relaxed">
+            <p
+              data-anime-auth-field
+              className="text-[13px] text-zinc-500 dark:text-zinc-400 mt-2 mb-6 leading-relaxed"
+            >
               {AUTH_HEADING_BY_MODE[mode].subtitle}
             </p>
 
@@ -377,7 +462,7 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
         </div>
 
         {/* RIGHT COLUMN: Ocean Teal Finance OS Bento Showcase Panel */}
-        <AuthBrandPanel />
+        <AuthBrandPanel mode={mode} />
       </div>
     </div>
   );

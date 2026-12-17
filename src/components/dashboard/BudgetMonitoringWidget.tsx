@@ -1,6 +1,11 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { formatCurrency } from '../../lib/utils';
 import { ChevronDown, ChevronUp } from 'lucide-react';
+import {
+  useAnimatedNumber,
+  useProgressBarsReveal,
+  useStaggerReveal,
+} from '../../hooks/useAnime';
 
 export interface CategoryBudgetAlert {
   catKey: string;
@@ -36,12 +41,28 @@ export const BudgetMonitoringWidget: React.FC<BudgetMonitoringWidgetProps> = ({
   onNavigateToCategory,
 }) => {
   const [showAll, setShowAll] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
   const displayedAlerts = showAll
     ? budgetMetrics.categoryAlerts
     : budgetMetrics.categoryAlerts.slice(0, 4);
 
+  const animatedPercentage = useAnimatedNumber(budgetMetrics.percentage, { decimals: 0 });
+  const animatedSpent = useAnimatedNumber(budgetMetrics.totalBudgetSpent);
+
+  useStaggerReveal(containerRef, '[data-anime-budget-card]', [showAll, displayedAlerts.length], {
+    delayStep: 45,
+    duration: 460,
+    translateY: 12,
+  });
+
+  useProgressBarsReveal(containerRef, [
+    budgetMetrics.percentage,
+    showAll,
+    displayedAlerts.length,
+  ]);
+
   return (
-    <div className="velora-card p-5 sm:p-6">
+    <div ref={containerRef} className="velora-card p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 sm:pb-4 border-b border-zinc-200/70 dark:border-white/8">
         <div>
           <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
@@ -56,7 +77,7 @@ export const BudgetMonitoringWidget: React.FC<BudgetMonitoringWidgetProps> = ({
                     : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
                 }`}
               >
-                {budgetMetrics.percentage.toFixed(0)}% usado
+                {Math.round(animatedPercentage)}% usado
               </span>
             )}
           </h3>
@@ -80,7 +101,7 @@ export const BudgetMonitoringWidget: React.FC<BudgetMonitoringWidgetProps> = ({
               <span className="text-zinc-500 dark:text-zinc-400">
                 Gasto:{' '}
                 <strong className="font-semibold font-mono-numbers text-zinc-900 dark:text-zinc-100">
-                  {formatCurrency(budgetMetrics.totalBudgetSpent)}
+                  {formatCurrency(animatedSpent)}
                 </strong>{' '}
                 de{' '}
                 <strong className="font-semibold font-mono-numbers text-zinc-700 dark:text-zinc-300">
@@ -102,6 +123,7 @@ export const BudgetMonitoringWidget: React.FC<BudgetMonitoringWidgetProps> = ({
 
             <div className="w-full h-2 rounded-full bg-zinc-100 dark:bg-[#22252e] overflow-hidden">
               <div
+                data-anime-progress
                 className={`h-full rounded-full transition-all duration-500 ${
                   budgetMetrics.isOver
                     ? 'bg-rose-500'
@@ -120,11 +142,12 @@ export const BudgetMonitoringWidget: React.FC<BudgetMonitoringWidgetProps> = ({
               {displayedAlerts.map((cat) => (
                 <div
                   key={cat.catKey}
+                  data-anime-budget-card
                   role="button"
                   tabIndex={0}
                   onClick={() => onNavigateToCategory?.(cat.catKey)}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNavigateToCategory?.(cat.catKey); } }}
-                  className="min-h-29 p-3.5 rounded-2xl bg-(--surface-subtle) border border-(--border-hairline) hover:border-indigo-500/40 dark:hover:border-indigo-400/35 transition-colors cursor-pointer min-w-0 flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  className="min-h-29 p-3.5 rounded-2xl bg-(--surface-subtle) border border-(--border-hairline) hover:border-indigo-500/40 dark:hover:border-indigo-400/35 hover:-translate-y-0.5 hover:shadow-md transition-all cursor-pointer min-w-0 flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                   title="Filtrar transações desta categoria"
                 >
                   <div className="flex items-center justify-between gap-1.5 mb-1.5">
@@ -156,6 +179,7 @@ export const BudgetMonitoringWidget: React.FC<BudgetMonitoringWidgetProps> = ({
 
                   <div className="w-full h-1.5 rounded-full bg-zinc-200/80 dark:bg-[#242730] mt-2 overflow-hidden">
                     <div
+                      data-anime-progress
                       className={`h-full rounded-full ${cat.isOver ? 'bg-rose-500' : 'bg-indigo-600 dark:bg-indigo-500'}`}
                       style={{ width: `${Math.min(100, cat.catPct)}%` }}
                     />

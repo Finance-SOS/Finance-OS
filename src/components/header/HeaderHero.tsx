@@ -1,5 +1,9 @@
+import { useEffect, useRef } from 'react';
+import { animate } from 'animejs';
 import { ArrowUpRight, Landmark, Pencil, PlusIcon } from 'lucide-react';
 import { formatCurrency } from '../../lib/utils';
+import { useAnimatedNumber } from '../../hooks/useAnime';
+import { prefersReducedMotion, pulseElement } from '../../lib/animeEffects';
 import type { AppTab, ViewMode } from './headerUtils';
 import { SyncStatusIndicator } from './SyncStatusIndicator';
 import { PeriodSelector } from './PeriodSelector';
@@ -53,6 +57,22 @@ export function HeaderHero({
   setCustomEndDate,
   onOpenNewTransaction,
 }: HeaderHeroProps) {
+  const headingRef = useRef<HTMLDivElement>(null);
+  const animatedCashBalance = useAnimatedNumber(currentCashBalance, { duration: 580 });
+
+  useEffect(() => {
+    if (!headingRef.current || prefersReducedMotion()) return;
+    const anim = animate(headingRef.current, {
+      opacity: [0, 1],
+      translateY: [10, 0],
+      duration: 420,
+      ease: 'outExpo',
+    });
+    return () => {
+      anim.cancel();
+    };
+  }, [currentTab]);
+
   return (
     <div className="w-full max-w-340 mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-5 sm:pt-3 sm:pb-6">
       <div className="flex flex-col xl:flex-row justify-between items-start xl:items-end gap-4">
@@ -81,7 +101,7 @@ export function HeaderHero({
                   currentCashBalance >= 0 ? 'text-white' : 'text-rose-200'
                 }`}
               >
-                {formatCurrency(currentCashBalance)}
+                {formatCurrency(animatedCashBalance)}
               </span>
               {onEditCashBalance && (
                 <Pencil className="w-2.5 h-2.5 text-white/60 group-hover:text-white transition-colors shrink-0" />
@@ -89,12 +109,14 @@ export function HeaderHero({
             </button>
           </div>
 
-          <h1 className="mt-2.5 text-[28px] sm:text-[38px] font-normal tracking-tight leading-[1.08] text-white">
-            {title}
-          </h1>
-          <p className="text-xs sm:text-[13.5px] text-white/75 mt-1.5 max-w-2xl">
-            {subtitle}
-          </p>
+          <div ref={headingRef}>
+            <h1 className="mt-2.5 text-[28px] sm:text-[38px] font-normal tracking-tight leading-[1.08] text-white">
+              {title}
+            </h1>
+            <p className="text-xs sm:text-[13.5px] text-white/75 mt-1.5 max-w-2xl">
+              {subtitle}
+            </p>
+          </div>
         </div>
 
         {/* Right: Period Controls + Signature Pill Actions */}
@@ -121,8 +143,11 @@ export function HeaderHero({
           <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
-              onClick={() => onOpenNewTransaction('income')}
-              className="flex items-center justify-center gap-1.5 bg-white/12 hover:bg-white/22 border border-white/25 text-white backdrop-blur-md px-4 h-10 rounded-full font-medium text-xs transition-all cursor-pointer whitespace-nowrap"
+              onClick={(e) => {
+                pulseElement(e.currentTarget, 'pop');
+                onOpenNewTransaction('income');
+              }}
+              className="flex items-center justify-center gap-1.5 bg-white/12 hover:bg-white/22 hover:-translate-y-0.5 border border-white/25 text-white backdrop-blur-md px-4 h-10 rounded-full font-medium text-xs transition-all cursor-pointer whitespace-nowrap"
               title="Registrar nova receita"
             >
               <ArrowUpRight className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
@@ -131,8 +156,11 @@ export function HeaderHero({
 
             <button
               type="button"
-              onClick={() => onOpenNewTransaction('expense')}
-              className="flex items-center justify-between sm:justify-center gap-2.5 bg-white hover:bg-slate-50 text-indigo-900 pl-4 pr-1.5 h-10 rounded-full font-semibold text-xs shadow-lg shadow-black/10 transition-all cursor-pointer whitespace-nowrap active:scale-[0.98]"
+              onClick={(e) => {
+                pulseElement(e.currentTarget, 'pop');
+                onOpenNewTransaction('expense');
+              }}
+              className="flex items-center justify-between sm:justify-center gap-2.5 bg-white hover:bg-slate-50 hover:-translate-y-0.5 text-indigo-900 pl-4 pr-1.5 h-10 rounded-full font-semibold text-xs shadow-lg shadow-black/10 transition-all cursor-pointer whitespace-nowrap active:scale-[0.98]"
               title="Registrar nova fatura"
             >
               <span>Nova Fatura</span>

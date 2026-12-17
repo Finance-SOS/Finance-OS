@@ -31,6 +31,7 @@
     "@capacitor/status-bar": "^9.0.2",
     "@microsoft/clarity": "^1.0.2",
     "@tailwindcss/vite": "^4.3.3",
+    "animejs": "^5.1.0",
     "bcryptjs": "^3.0.3",
     "compression": "^1.8.2",
     "cors": "^2.8.6",

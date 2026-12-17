@@ -1,5 +1,11 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { formatCurrency } from '../../lib/utils';
+import {
+  useAnimatedNumber,
+  useSparkBarsReveal,
+  useStaggerReveal,
+} from '../../hooks/useAnime';
+import { pulseElement } from '../../lib/animeEffects';
 import {
   TrendingUp,
   TrendingDown,
@@ -41,6 +47,7 @@ const SparkBars: React.FC<{ heights: number[]; accentClass?: string }> = ({
       return (
         <span
           key={i}
+          data-anime-spark-bar
           className={`w-0.75 rounded-full transition-all duration-300 ${
             isHighlight ? accentClass : 'bg-white/35'
           }`}
@@ -72,23 +79,45 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
   onNavigateToPending,
   onNavigateToPaid,
 }) => {
+  const sectionRef = useRef<HTMLElement>(null);
+
+  const animatedIncome = useAnimatedNumber(income);
+  const animatedExpense = useAnimatedNumber(currentMonthExpense);
+  const animatedPaidPct = useAnimatedNumber(paidPercentage, { decimals: 0 });
+  const animatedPaidTotal = useAnimatedNumber(paidTotal);
+  const animatedPendingCount = useAnimatedNumber(pendingInvoicesCount, { decimals: 0 });
+  const animatedPendingTotal = useAnimatedNumber(pendingTotal);
+
+  useStaggerReveal(sectionRef, '[data-anime-kpi]', [], {
+    delayStep: 65,
+    duration: 540,
+    translateY: 16,
+  });
+
+  useSparkBarsReveal(sectionRef, [income, currentMonthExpense, paidPercentage, overdueCount]);
+
   return (
     <section
+      ref={sectionRef}
       aria-label="Indicadores do período"
       className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4"
     >
       {/* 1: Receitas / Entradas */}
       <div
+        data-anime-kpi
         role="button"
         tabIndex={0}
-        onClick={onNavigateToIncomes}
+        onClick={(e) => {
+          pulseElement(e.currentTarget, 'subtle');
+          onNavigateToIncomes?.();
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             onNavigateToIncomes?.();
           }
         }}
-        className="velora-glass rounded-2xl p-4 sm:p-4.5 min-h-29 text-white hover:bg-white/20 dark:hover:bg-white/12 transition-all cursor-pointer group flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+        className="velora-glass rounded-2xl p-4 sm:p-4.5 min-h-29 text-white hover:bg-white/20 dark:hover:bg-white/12 hover:-translate-y-0.5 hover:shadow-lg transition-all cursor-pointer group flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -109,7 +138,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
         <div className="flex items-end justify-between gap-2">
           <div className="min-w-0">
             <p className="text-xl sm:text-2xl font-medium tracking-tight font-mono-numbers text-white truncate">
-              {formatCurrency(income)}
+              {formatCurrency(animatedIncome)}
             </p>
             <p
               className="text-[11px] text-white/70 mt-0.5 truncate font-mono-numbers"
@@ -130,16 +159,20 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
 
       {/* 2: Total em Faturas */}
       <div
+        data-anime-kpi
         role="button"
         tabIndex={0}
-        onClick={onNavigateToAll}
+        onClick={(e) => {
+          pulseElement(e.currentTarget, 'subtle');
+          onNavigateToAll?.();
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             onNavigateToAll?.();
           }
         }}
-        className="velora-glass rounded-2xl p-4 sm:p-4.5 min-h-29 text-white hover:bg-white/20 dark:hover:bg-white/12 transition-all cursor-pointer group flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+        className="velora-glass rounded-2xl p-4 sm:p-4.5 min-h-29 text-white hover:bg-white/20 dark:hover:bg-white/12 hover:-translate-y-0.5 hover:shadow-lg transition-all cursor-pointer group flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -172,7 +205,7 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
         <div className="flex items-end justify-between gap-2">
           <div className="min-w-0">
             <p className="text-xl sm:text-2xl font-medium tracking-tight font-mono-numbers text-white truncate">
-              {formatCurrency(currentMonthExpense)}
+              {formatCurrency(animatedExpense)}
             </p>
             <p className="text-[11px] text-white/65 mt-0.5 truncate">
               {filteredTransactionsCount} {filteredTransactionsCount === 1 ? 'lançamento' : 'lançamentos'} no período
@@ -184,16 +217,20 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
 
       {/* 3: Faturas Liquidadas / Execução */}
       <div
+        data-anime-kpi
         role="button"
         tabIndex={0}
-        onClick={onNavigateToPaid}
+        onClick={(e) => {
+          pulseElement(e.currentTarget, 'subtle');
+          onNavigateToPaid?.();
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             onNavigateToPaid?.();
           }
         }}
-        className="velora-glass rounded-2xl p-4 sm:p-4.5 min-h-29 text-white hover:bg-white/20 dark:hover:bg-white/12 transition-all cursor-pointer group flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+        className="velora-glass rounded-2xl p-4 sm:p-4.5 min-h-29 text-white hover:bg-white/20 dark:hover:bg-white/12 hover:-translate-y-0.5 hover:shadow-lg transition-all cursor-pointer group flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -212,10 +249,10 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
           <div className="min-w-0">
             <div className="flex items-baseline gap-1.5">
               <p className="text-xl sm:text-2xl font-medium tracking-tight font-mono-numbers text-white">
-                {paidPercentage.toFixed(0)}%
+                {Math.round(animatedPaidPct)}%
               </p>
               <span className="text-[11px] text-white/65 truncate font-mono-numbers">
-                {formatCurrency(paidTotal)}
+                {formatCurrency(animatedPaidTotal)}
               </span>
             </div>
             <p className="text-[11px] text-white/65 mt-0.5 truncate">do total do período</p>
@@ -226,16 +263,20 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
 
       {/* 4: Pendências & Alertas */}
       <div
+        data-anime-kpi
         role="button"
         tabIndex={0}
-        onClick={onNavigateToPending}
+        onClick={(e) => {
+          pulseElement(e.currentTarget, 'subtle');
+          onNavigateToPending?.();
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             onNavigateToPending?.();
           }
         }}
-        className="velora-glass rounded-2xl p-4 sm:p-4.5 min-h-29 text-white hover:bg-white/20 dark:hover:bg-white/12 transition-all cursor-pointer group flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+        className="velora-glass rounded-2xl p-4 sm:p-4.5 min-h-29 text-white hover:bg-white/20 dark:hover:bg-white/12 hover:-translate-y-0.5 hover:shadow-lg transition-all cursor-pointer group flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -264,10 +305,10 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
           <div className="min-w-0">
             <div className="flex items-baseline gap-2">
               <p className="text-xl sm:text-2xl font-medium tracking-tight font-mono-numbers text-white">
-                {String(pendingInvoicesCount).padStart(2, '0')}
+                {String(Math.max(0, Math.round(animatedPendingCount))).padStart(2, '0')}
               </p>
               <span className="text-[11px] text-white/75 font-mono-numbers truncate">
-                {formatCurrency(pendingTotal)}
+                {formatCurrency(animatedPendingTotal)}
               </span>
             </div>
             <p className="text-[11px] text-white/65 mt-0.5 truncate">

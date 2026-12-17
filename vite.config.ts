@@ -188,6 +188,11 @@ export default defineConfig(({ mode }) => {
                 priority: 20,
               },
               {
+                name: 'vendor-anime',
+                test: /node_modules[\\/]animejs[\\/]/,
+                priority: 20,
+              },
+              {
                 name: 'vendor-charts',
                 test: /node_modules[\\/](recharts|d3-|victory-vendor|react-is)[\\/]/,
                 priority: 10,

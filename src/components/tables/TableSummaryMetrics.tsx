@@ -1,4 +1,11 @@
+import { useRef } from 'react';
 import { formatCurrency } from '../../lib/utils';
+import {
+  useAnimatedNumber,
+  useProgressBarsReveal,
+  useStaggerReveal,
+} from '../../hooks/useAnime';
+import { pulseElement } from '../../lib/animeEffects';
 
 export interface ExpenseSummaryMetricsData {
   total: number;
@@ -25,14 +32,31 @@ export function ExpenseSummaryMetrics({
   statusFilter,
   onStatusFilterChange,
 }: ExpenseSummaryMetricsProps) {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const animatedTotal = useAnimatedNumber(metrics.total);
+  const animatedPaid = useAnimatedNumber(metrics.paid);
+  const animatedPending = useAnimatedNumber(metrics.pending);
+  const animatedOverdue = useAnimatedNumber(metrics.overdue);
+
+  useStaggerReveal(gridRef, '[data-anime-metric]', [], {
+    delayStep: 55,
+    duration: 480,
+    translateY: 14,
+  });
+  useProgressBarsReveal(gridRef, [metrics.paidPercentage, metrics.pendingPercentage, metrics.overduePercentage]);
+
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 print:hidden">
+    <div ref={gridRef} className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 print:hidden">
       {/* Card 1: Total Faturas */}
       <div
+        data-anime-metric
         role="button"
         tabIndex={0}
         aria-pressed={statusFilter === 'all'}
-        onClick={() => onStatusFilterChange('all')}
+        onClick={(e) => {
+          pulseElement(e.currentTarget, 'subtle');
+          onStatusFilterChange('all');
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
@@ -54,7 +78,7 @@ export function ExpenseSummaryMetrics({
             </span>
           </div>
           <p className="text-base sm:text-xl font-semibold text-zinc-900 dark:text-zinc-100 font-mono-numbers tracking-tight truncate">
-            {formatCurrency(metrics.total)}
+            {formatCurrency(animatedTotal)}
           </p>
         </div>
         <div className="mt-2.5 pt-2 border-t border-(--border-hairline) flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400">
@@ -73,10 +97,14 @@ export function ExpenseSummaryMetrics({
 
       {/* Card 2: Pagas */}
       <div
+        data-anime-metric
         role="button"
         tabIndex={0}
         aria-pressed={statusFilter === 'paid'}
-        onClick={() => onStatusFilterChange(statusFilter === 'paid' ? 'all' : 'paid')}
+        onClick={(e) => {
+          pulseElement(e.currentTarget, 'subtle');
+          onStatusFilterChange(statusFilter === 'paid' ? 'all' : 'paid');
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
@@ -98,12 +126,13 @@ export function ExpenseSummaryMetrics({
             </span>
           </div>
           <p className="text-base sm:text-xl font-semibold text-emerald-600 dark:text-emerald-400 font-mono-numbers tracking-tight truncate">
-            {formatCurrency(metrics.paid)}
+            {formatCurrency(animatedPaid)}
           </p>
         </div>
         <div className="mt-2.5 pt-2 border-t border-(--border-hairline) space-y-1.5">
           <div className="w-full h-1.5 bg-zinc-100 dark:bg-white/8 rounded-full overflow-hidden">
             <div
+              data-anime-progress
               className="h-full bg-emerald-500 rounded-full transition-all duration-500"
               style={{ width: `${Math.min(100, metrics.paidPercentage)}%` }}
             />
@@ -125,10 +154,14 @@ export function ExpenseSummaryMetrics({
 
       {/* Card 3: Pendentes */}
       <div
+        data-anime-metric
         role="button"
         tabIndex={0}
         aria-pressed={statusFilter === 'pending'}
-        onClick={() => onStatusFilterChange(statusFilter === 'pending' ? 'all' : 'pending')}
+        onClick={(e) => {
+          pulseElement(e.currentTarget, 'subtle');
+          onStatusFilterChange(statusFilter === 'pending' ? 'all' : 'pending');
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
@@ -150,12 +183,13 @@ export function ExpenseSummaryMetrics({
             </span>
           </div>
           <p className="text-base sm:text-xl font-semibold text-amber-600 dark:text-amber-400 font-mono-numbers tracking-tight truncate">
-            {formatCurrency(metrics.pending)}
+            {formatCurrency(animatedPending)}
           </p>
         </div>
         <div className="mt-2.5 pt-2 border-t border-(--border-hairline) space-y-1.5">
           <div className="w-full h-1.5 bg-zinc-100 dark:bg-white/8 rounded-full overflow-hidden">
             <div
+              data-anime-progress
               className="h-full bg-amber-500 rounded-full transition-all duration-500"
               style={{ width: `${Math.min(100, metrics.pendingPercentage)}%` }}
             />
@@ -177,10 +211,14 @@ export function ExpenseSummaryMetrics({
 
       {/* Card 4: Atrasadas */}
       <div
+        data-anime-metric
         role="button"
         tabIndex={0}
         aria-pressed={statusFilter === 'overdue'}
-        onClick={() => onStatusFilterChange(statusFilter === 'overdue' ? 'all' : 'overdue')}
+        onClick={(e) => {
+          pulseElement(e.currentTarget, 'subtle');
+          onStatusFilterChange(statusFilter === 'overdue' ? 'all' : 'overdue');
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
@@ -216,12 +254,13 @@ export function ExpenseSummaryMetrics({
                 : 'text-emerald-600 dark:text-emerald-400'
             }`}
           >
-            {formatCurrency(metrics.overdue)}
+            {formatCurrency(animatedOverdue)}
           </p>
         </div>
         <div className="mt-2.5 pt-2 border-t border-(--border-hairline) space-y-1.5">
           <div className="w-full h-1.5 bg-zinc-100 dark:bg-white/8 rounded-full overflow-hidden">
             <div
+              data-anime-progress
               className={`h-full rounded-full transition-all duration-500 ${
                 metrics.overdueCount > 0 ? 'bg-rose-500' : 'bg-emerald-500'
               }`}
@@ -280,17 +319,34 @@ export function IncomeSummaryMetrics({
   isFixedFilterActive = false,
   onToggleFixedFilter,
 }: IncomeSummaryMetricsProps) {
+  const gridRef = useRef<HTMLDivElement>(null);
   const fixedPercentage =
     metrics.expectedTotal > 0 ? (metrics.fixedTotal / metrics.expectedTotal) * 100 : 0;
 
+  const animatedDue = useAnimatedNumber(metrics.dueTotal);
+  const animatedUpcoming = useAnimatedNumber(metrics.upcomingTotal);
+  const animatedFixed = useAnimatedNumber(metrics.fixedTotal);
+  const animatedExpected = useAnimatedNumber(metrics.expectedTotal);
+
+  useStaggerReveal(gridRef, '[data-anime-income-metric]', [], {
+    delayStep: 55,
+    duration: 480,
+    translateY: 14,
+  });
+  useProgressBarsReveal(gridRef, [metrics.duePercentage, metrics.upcomingPercentage, fixedPercentage]);
+
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 print:hidden">
+    <div ref={gridRef} className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 print:hidden">
       {/* Card 1: Receitas Recebidas / Vencidas */}
       <div
+        data-anime-income-metric
         role="button"
         tabIndex={0}
         aria-pressed={statusFilter === 'due'}
-        onClick={() => onStatusFilterChange(statusFilter === 'due' ? 'all' : 'due')}
+        onClick={(e) => {
+          pulseElement(e.currentTarget, 'subtle');
+          onStatusFilterChange(statusFilter === 'due' ? 'all' : 'due');
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
@@ -312,12 +368,13 @@ export function IncomeSummaryMetrics({
             </span>
           </div>
           <p className="text-base sm:text-xl font-semibold text-emerald-600 dark:text-emerald-400 font-mono-numbers tracking-tight truncate">
-            +{formatCurrency(metrics.dueTotal)}
+            +{formatCurrency(animatedDue)}
           </p>
         </div>
         <div className="mt-2.5 pt-2 border-t border-(--border-hairline) space-y-1.5">
           <div className="w-full h-1.5 bg-zinc-100 dark:bg-white/8 rounded-full overflow-hidden">
             <div
+              data-anime-progress
               className="h-full bg-emerald-500 rounded-full transition-all duration-500"
               style={{ width: `${Math.min(100, metrics.duePercentage)}%` }}
             />
@@ -339,10 +396,14 @@ export function IncomeSummaryMetrics({
 
       {/* Card 2: Receitas A Vencer */}
       <div
+        data-anime-income-metric
         role="button"
         tabIndex={0}
         aria-pressed={statusFilter === 'upcoming'}
-        onClick={() => onStatusFilterChange(statusFilter === 'upcoming' ? 'all' : 'upcoming')}
+        onClick={(e) => {
+          pulseElement(e.currentTarget, 'subtle');
+          onStatusFilterChange(statusFilter === 'upcoming' ? 'all' : 'upcoming');
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
@@ -364,12 +425,13 @@ export function IncomeSummaryMetrics({
             </span>
           </div>
           <p className="text-base sm:text-xl font-semibold text-sky-600 dark:text-sky-400 font-mono-numbers tracking-tight truncate">
-            +{formatCurrency(metrics.upcomingTotal)}
+            +{formatCurrency(animatedUpcoming)}
           </p>
         </div>
         <div className="mt-2.5 pt-2 border-t border-(--border-hairline) space-y-1.5">
           <div className="w-full h-1.5 bg-zinc-100 dark:bg-white/8 rounded-full overflow-hidden">
             <div
+              data-anime-progress
               className="h-full bg-sky-500 rounded-full transition-all duration-500"
               style={{ width: `${Math.min(100, metrics.upcomingPercentage)}%` }}
             />
@@ -391,10 +453,14 @@ export function IncomeSummaryMetrics({
 
       {/* Card 3: Recorrentes / Fixas */}
       <div
+        data-anime-income-metric
         role="button"
         tabIndex={0}
         aria-pressed={isFixedFilterActive}
-        onClick={onToggleFixedFilter}
+        onClick={(e) => {
+          pulseElement(e.currentTarget, 'subtle');
+          onToggleFixedFilter?.();
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
@@ -416,12 +482,13 @@ export function IncomeSummaryMetrics({
             </span>
           </div>
           <p className="text-base sm:text-xl font-semibold text-violet-600 dark:text-violet-400 font-mono-numbers tracking-tight truncate">
-            +{formatCurrency(metrics.fixedTotal)}
+            +{formatCurrency(animatedFixed)}
           </p>
         </div>
         <div className="mt-2.5 pt-2 border-t border-(--border-hairline) space-y-1.5">
           <div className="w-full h-1.5 bg-zinc-100 dark:bg-white/8 rounded-full overflow-hidden">
             <div
+              data-anime-progress
               className="h-full bg-violet-500 rounded-full transition-all duration-500"
               style={{ width: `${Math.min(100, fixedPercentage)}%` }}
             />
@@ -443,10 +510,14 @@ export function IncomeSummaryMetrics({
 
       {/* Card 4: Total Previsto no Período */}
       <div
+        data-anime-income-metric
         role="button"
         tabIndex={0}
         aria-pressed={statusFilter === 'all' && !isFixedFilterActive}
-        onClick={() => onStatusFilterChange('all')}
+        onClick={(e) => {
+          pulseElement(e.currentTarget, 'subtle');
+          onStatusFilterChange('all');
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
@@ -470,7 +541,7 @@ export function IncomeSummaryMetrics({
             </span>
           </div>
           <p className="text-base sm:text-xl font-semibold text-zinc-900 dark:text-zinc-100 font-mono-numbers tracking-tight truncate">
-            +{formatCurrency(metrics.expectedTotal)}
+            +{formatCurrency(animatedExpected)}
           </p>
         </div>
         <div className="mt-2.5 pt-2 border-t border-(--border-hairline) flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400">

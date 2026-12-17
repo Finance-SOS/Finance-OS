@@ -1,4 +1,6 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
+import { animate } from 'animejs';
+import { prefersReducedMotion } from '../../lib/animeEffects';
 import type { AppTab, ViewMode } from '../Header';
 import type { SettingsTab } from '../Settings';
 import type { PayoffInstallmentOptions } from '../../hooks/useTransactions';
@@ -118,11 +120,27 @@ export function AppMainContent({
   showToast,
   dueAlerts,
 }: AppMainContentProps) {
+  const tabContentRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!tabContentRef.current || prefersReducedMotion()) return;
+    const anim = animate(tabContentRef.current, {
+      opacity: [0, 1],
+      translateY: [10, 0],
+      duration: 360,
+      ease: 'outExpo',
+    });
+    return () => {
+      anim.cancel();
+    };
+  }, [currentTab]);
+
   return (
     <main className="flex-1 w-full max-w-340 mx-auto px-4 sm:px-6 lg:px-8 pb-24 lg:pb-12 flex flex-col gap-5 sm:gap-6 relative z-10">
       <div
+        ref={tabContentRef}
         key={currentTab}
-        className="dashboard-element flex-1 flex flex-col pb-6 animate-in fade-in duration-150"
+        className="dashboard-element flex-1 flex flex-col pb-6"
       >
           {currentTab === 'overview' && (
             <ErrorBoundary fallbackTitle="Erro ao carregar o Painel Geral">

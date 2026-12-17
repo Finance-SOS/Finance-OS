@@ -1,0 +1,237 @@
+import { animate, stagger, spring, type JSAnimation } from 'animejs';
+
+export function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return true;
+  }
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+}
+
+export interface StaggerRevealOptions {
+  delayStep?: number;
+  maxDelay?: number;
+  duration?: number;
+  translateY?: number;
+  scaleFrom?: number;
+  from?: 'first' | 'last' | 'center';
+}
+
+/**
+ * Anima um conjunto de elementos em cascata suave usando animejs.
+ * Retorna o handle da animação para cancelamento/limpeza no React.
+ */
+export function animateStaggerElements(
+  container: HTMLElement | null,
+  selector: string,
+  options: StaggerRevealOptions = {}
+): JSAnimation | null {
+  if (!container || prefersReducedMotion()) return null;
+  const targets = Array.from(container.querySelectorAll<HTMLElement>(selector));
+  if (targets.length === 0) return null;
+
+  const {
+    delayStep = 45,
+    maxDelay = 360,
+    duration = 520,
+    translateY = 14,
+    scaleFrom = 0.985,
+    from = 'first',
+  } = options;
+
+  const effectiveStep =
+    targets.length > 1
+      ? Math.min(delayStep, Math.max(12, Math.floor(maxDelay / (targets.length - 1))))
+      : delayStep;
+
+  return animate(targets, {
+    opacity: [0, 1],
+    translateY: [translateY, 0],
+    scale: [scaleFrom, 1],
+    duration,
+    delay: stagger(effectiveStep, { from }),
+    ease: 'outExpo',
+  });
+}
+
+/**
+ * Anima barras verticais de sparkline crescendo de baixo para cima em onda.
+ */
+export function animateSparkBars(
+  container: HTMLElement | null,
+  selector = '[data-anime-spark-bar]'
+): JSAnimation | null {
+  if (!container || prefersReducedMotion()) return null;
+  const bars = Array.from(container.querySelectorAll<HTMLElement>(selector));
+  if (bars.length === 0) return null;
+
+  bars.forEach((bar) => {
+    bar.style.transformOrigin = 'bottom center';
+  });
+
+  return animate(bars, {
+    scaleY: [0.18, 1],
+    opacity: [0.25, 1],
+    duration: 580,
+    delay: stagger(24, { from: 'first' }),
+    ease: 'outBack(1.35)',
+  });
+}
+
+/**
+ * Anima barras de progresso crescendo da esquerda para a direita com desaceleração fluida.
+ */
+export function animateProgressBars(
+  container: HTMLElement | null,
+  selector = '[data-anime-progress]'
+): JSAnimation | null {
+  if (!container || prefersReducedMotion()) return null;
+  const bars = Array.from(container.querySelectorAll<HTMLElement>(selector));
+  if (bars.length === 0) return null;
+
+  bars.forEach((bar) => {
+    bar.style.transformOrigin = 'left center';
+  });
+
+  return animate(bars, {
+    scaleX: [0, 1],
+    duration: 720,
+    delay: stagger(55),
+    ease: 'outExpo',
+  });
+}
+
+/**
+ * Micro-interação tátil (pop com física de mola) em botões, badges ou cards clicados.
+ */
+export function pulseElement(
+  el: HTMLElement | null,
+  variant: 'pop' | 'subtle' | 'attention' = 'pop'
+): JSAnimation | null {
+  if (!el || prefersReducedMotion()) return null;
+
+  if (variant === 'subtle') {
+    return animate(el, {
+      scale: [1, 1.03, 1],
+      duration: 280,
+      ease: 'outQuad',
+    });
+  }
+
+  if (variant === 'attention') {
+    return animate(el, {
+      scale: [1, 1.08, 0.97, 1.03, 1],
+      duration: 540,
+      ease: 'outCubic',
+    });
+  }
+
+  return animate(el, {
+    scale: [0.94, 1.06, 1],
+    ease: spring({ bounce: 0.35, duration: 380 }),
+  });
+}
+
+/**
+ * Desliza suavemente a pílula indicadora da aba ativa na barra de navegação.
+ */
+export function animateSlideIndicator(
+  indicator: HTMLElement | null,
+  target: HTMLElement | null,
+  container: HTMLElement | null,
+  instant = false
+): JSAnimation | null {
+  if (!indicator || !target || !container) return null;
+
+  const left = target.offsetLeft;
+  const width = target.offsetWidth;
+
+  if (instant || prefersReducedMotion()) {
+    indicator.style.transform = `translateX(${left}px)`;
+    indicator.style.width = `${width}px`;
+    indicator.style.opacity = '1';
+    return null;
+  }
+
+  return animate(indicator, {
+    translateX: left,
+    width,
+    opacity: 1,
+    duration: 380,
+    ease: 'outExpo',
+  });
+}
+
+/**
+ * Explosão leve de partículas (confete minimalista) ao quitar uma fatura ou marcar um bloco de meta.
+ * Totalmente não-intrusiva (`pointer-events: none`) e auto-removida do DOM ao concluir.
+ */
+export function celebrateBurst(
+  originEl: HTMLElement | null,
+  accentColor = '#10b981',
+  particleCount = 12
+): void {
+  if (!originEl || typeof document === 'undefined' || prefersReducedMotion()) return;
+
+  const rect = originEl.getBoundingClientRect();
+  if (rect.width === 0 && rect.height === 0) return;
+
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+
+  const layer = document.createElement('div');
+  layer.setAttribute('aria-hidden', 'true');
+  layer.style.position = 'fixed';
+  layer.style.left = '0';
+  layer.style.top = '0';
+  layer.style.width = '100vw';
+  layer.style.height = '100vh';
+  layer.style.pointerEvents = 'none';
+  layer.style.zIndex = '9999';
+  layer.style.overflow = 'hidden';
+
+  const palette = [accentColor, '#34d399', '#fbbf24', '#38bdf8', '#ffffff'];
+  const particles: HTMLSpanElement[] = [];
+
+  for (let i = 0; i < particleCount; i++) {
+    const dot = document.createElement('span');
+    const size = 4 + (i % 3) * 2;
+    dot.style.position = 'fixed';
+    dot.style.left = `${cx - size / 2}px`;
+    dot.style.top = `${cy - size / 2}px`;
+    dot.style.width = `${size}px`;
+    dot.style.height = `${size}px`;
+    dot.style.borderRadius = i % 2 === 0 ? '9999px' : '2px';
+    dot.style.backgroundColor = palette[i % palette.length];
+    dot.style.willChange = 'transform, opacity';
+    layer.appendChild(dot);
+    particles.push(dot);
+  }
+
+  document.body.appendChild(layer);
+
+  const count = particles.length;
+  animate(particles, {
+    translateX: (_el: unknown, i = 0) => {
+      const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+      const dist = 28 + Math.random() * 34;
+      return Math.cos(angle) * dist;
+    },
+    translateY: (_el: unknown, i = 0) => {
+      const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+      const dist = 24 + Math.random() * 32;
+      return Math.sin(angle) * dist - 10;
+    },
+    scale: [1.15, 0],
+    rotate: () => (Math.random() - 0.5) * 240,
+    opacity: [1, 0],
+    duration: 560,
+    ease: 'outExpo',
+    onComplete: () => {
+      layer.remove();
+    },
+  });
+}

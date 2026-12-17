@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Transaction } from '../../types';
 import { formatCurrency } from '../../lib/utils';
+import { useStaggerReveal } from '../../hooks/useAnime';
+import { celebrateBurst, pulseElement } from '../../lib/animeEffects';
 import { formatFullDate } from '../../lib/categoryIcons';
 import { getTransactionKey, type DueAlertItem } from '../../lib/dateUtils';
 import { TrendingUp, CheckCircle2, ArrowRight, Calendar, Clock, ChevronDown, ChevronUp } from 'lucide-react';
@@ -26,14 +28,23 @@ export const UpcomingIncomesAlert: React.FC<UpcomingIncomesAlertProps> = ({
   onNavigateToIncomes,
 }) => {
   const [showAll, setShowAll] = useState(false);
+  const gridRef = useRef<HTMLDivElement>(null);
+
+  const hasMore = (upcomingIncomes?.length || 0) > 4;
+  const visibleIncomes = showAll ? (upcomingIncomes || []) : (upcomingIncomes || []).slice(0, 4);
+
+  useStaggerReveal(gridRef, '[data-anime-income-card]', [showAll, visibleIncomes.length], {
+    delayStep: 42,
+    duration: 460,
+    translateY: 12,
+  });
+
   if (!upcomingIncomes || upcomingIncomes.length === 0) return null;
 
   const totalAmount = upcomingIncomes.reduce((sum, tx) => sum + (tx.amount || 0), 0);
   const dueTodayCount = upcomingIncomes.filter((tx) => tx.urgency === 'today').length;
   const comingSoonCount = upcomingIncomes.filter((tx) => tx.urgency === 'soon').length;
   const overdueCount = upcomingIncomes.filter((tx) => tx.urgency === 'overdue').length;
-  const hasMore = upcomingIncomes.length > 4;
-  const visibleIncomes = showAll ? upcomingIncomes : upcomingIncomes.slice(0, 4);
 
   return (
     <div className="velora-card p-4 sm:p-5 border-emerald-500/30">
@@ -92,7 +103,7 @@ export const UpcomingIncomesAlert: React.FC<UpcomingIncomesAlertProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3.5">
+      <div ref={gridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3.5">
         {visibleIncomes.map((tx) => {
           let badgeText = '';
           let badgeClass = '';
@@ -110,7 +121,8 @@ export const UpcomingIncomesAlert: React.FC<UpcomingIncomesAlertProps> = ({
           return (
             <div
               key={getTransactionKey(tx)}
-              className="min-h-29 flex flex-col justify-between gap-2.5 p-3.5 rounded-2xl bg-(--surface-subtle) border border-emerald-500/25"
+              data-anime-income-card
+              className="min-h-29 flex flex-col justify-between gap-2.5 p-3.5 rounded-2xl bg-(--surface-subtle) border border-emerald-500/25 hover:border-emerald-500/45 hover:-translate-y-0.5 hover:shadow-md transition-all"
             >
               <div className="min-w-0">
                 <div className="flex items-center justify-between gap-1.5 mb-1">
@@ -145,7 +157,11 @@ export const UpcomingIncomesAlert: React.FC<UpcomingIncomesAlertProps> = ({
                 ) : onConfirmIncome ? (
                   <button
                     type="button"
-                    onClick={() => onConfirmIncome({ ...stripIncomeAlertFields(tx), isPaid: true })}
+                    onClick={(e) => {
+                      pulseElement(e.currentTarget, 'pop');
+                      celebrateBurst(e.currentTarget, '#10b981', 10);
+                      onConfirmIncome({ ...stripIncomeAlertFields(tx), isPaid: true });
+                    }}
                     className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold shadow-xs transition-colors cursor-pointer shrink-0"
                     title="Confirmar que esta receita foi recebida"
                   >

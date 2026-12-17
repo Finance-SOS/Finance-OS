@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+import { animate, type JSAnimation } from 'animejs';
 import {
   CheckCircle2,
   Landmark,
@@ -7,37 +9,158 @@ import {
   TrendingUp,
   Smartphone,
 } from 'lucide-react';
+import { formatCurrency } from '../../lib/utils';
+import {
+  useAnimatedNumber,
+  useProgressBarsReveal,
+  useSparkBarsReveal,
+  useStaggerReveal,
+} from '../../hooks/useAnime';
+import { prefersReducedMotion } from '../../lib/animeEffects';
+import type { AuthMode } from './authConstants';
 
 const PREVIEW_SPARK_BARS = [36, 44, 52, 48, 62, 58, 72, 68, 82, 92, 98];
 
-export function AuthBrandPanel() {
+const SHOWCASE_COPY_BY_MODE: Record<
+  AuthMode,
+  { badge: string; headline: string; description: string; previewBalance: number; previewPct: number }
+> = {
+  login: {
+    badge: 'Painel Finance OS',
+    headline: 'Seu caixa, faturas e metas em total clareza.',
+    description:
+      'Acompanhe receitas no vencimento, quite compras parceladas com desconto e receba alertas antes de cada vencimento.',
+    previewBalance: 6840,
+    previewPct: 86,
+  },
+  register: {
+    badge: 'Comece gratuitamente',
+    headline: 'Organize todo o seu mês em poucos minutos.',
+    description:
+      'Crie categorias personalizadas, acompanhe limites de orçamento, simule compras futuras e sincronize web + Android.',
+    previewBalance: 9420,
+    previewPct: 92,
+  },
+  forgot: {
+    badge: 'Acesso protegido',
+    headline: 'Recupere seu acesso com segurança em instantes.',
+    description:
+      'Enviamos um código temporário de 6 dígitos para o seu e-mail cadastrado, mantendo seus dados financeiros protegidos.',
+    previewBalance: 6840,
+    previewPct: 86,
+  },
+  reset: {
+    badge: 'Nova credencial',
+    headline: 'Defina uma senha forte e volte ao seu painel.',
+    description:
+      'Sua sessão é criptografada de ponta a ponta e sincronizada automaticamente assim que a nova senha for salva.',
+    previewBalance: 6840,
+    previewPct: 86,
+  },
+};
+
+interface AuthBrandPanelProps {
+  mode?: AuthMode;
+}
+
+export function AuthBrandPanel({ mode = 'login' }: AuthBrandPanelProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const copyRef = useRef<HTMLDivElement>(null);
+  const orbTopRef = useRef<HTMLDivElement>(null);
+  const orbBottomRef = useRef<HTMLDivElement>(null);
+  const copy = SHOWCASE_COPY_BY_MODE[mode];
+
+  const previewBalance = useAnimatedNumber(copy.previewBalance, { duration: 750 });
+  const previewPaidPct = useAnimatedNumber(copy.previewPct, { duration: 750, decimals: 0 });
+
+  useStaggerReveal(panelRef, '[data-anime-auth-item]', [], {
+    delayStep: 80,
+    duration: 620,
+    translateY: 16,
+  });
+
+  useSparkBarsReveal(panelRef, [mode]);
+  useProgressBarsReveal(panelRef, [mode]);
+
+  useEffect(() => {
+    if (!copyRef.current || prefersReducedMotion()) return;
+    const anim = animate(copyRef.current, {
+      opacity: [0, 1],
+      translateY: [10, 0],
+      duration: 420,
+      ease: 'outExpo',
+    });
+    return () => {
+      anim.cancel();
+    };
+  }, [mode]);
+
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    const anims: JSAnimation[] = [];
+    if (orbTopRef.current) {
+      anims.push(
+        animate(orbTopRef.current, {
+          translateX: [-12, 16],
+          translateY: [-8, 14],
+          scale: [1, 1.08],
+          duration: 6500,
+          alternate: true,
+          loop: true,
+          ease: 'inOutSine',
+        })
+      );
+    }
+    if (orbBottomRef.current) {
+      anims.push(
+        animate(orbBottomRef.current, {
+          translateX: [14, -12],
+          translateY: [10, -14],
+          scale: [1.05, 0.96],
+          duration: 7400,
+          alternate: true,
+          loop: true,
+          ease: 'inOutSine',
+        })
+      );
+    }
+    return () => {
+      anims.forEach((a) => a.cancel());
+    };
+  }, []);
+
   return (
-    <div className="hidden lg:flex lg:col-span-6 relative rounded-[22px] overflow-hidden velora-dark-feature text-white p-8 xl:p-9 flex-col justify-between min-h-147.5">
+    <div
+      ref={panelRef}
+      className="hidden lg:flex lg:col-span-6 relative rounded-[22px] overflow-hidden velora-dark-feature text-white p-8 xl:p-9 flex-col justify-between min-h-147.5"
+    >
       {/* Subtle Ambient Glows */}
       <div
+        ref={orbTopRef}
         aria-hidden="true"
         className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-indigo-300/20 blur-3xl"
       />
       <div
+        ref={orbBottomRef}
         aria-hidden="true"
         className="pointer-events-none absolute -bottom-24 -left-20 w-72 h-72 rounded-full bg-emerald-400/15 blur-3xl"
       />
 
       {/* Top Live Pill + Headline */}
-      <div className="relative z-10 space-y-4">
+      <div data-anime-auth-item ref={copyRef} className="relative z-10 space-y-4">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/12 border border-white/20 backdrop-blur-md text-[11px] font-medium text-white/90">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)] animate-pulse" />
           <span>Ao vivo</span>
           <span className="text-white/40">•</span>
-          <span>Painel Finance OS</span>
+          <span>{copy.badge}</span>
         </div>
 
         <div>
           <h2 className="text-[26px] xl:text-[30px] font-normal tracking-tight leading-[1.15] text-white">
-            Seu caixa, faturas e metas em total clareza.
+            {copy.headline}
           </h2>
           <p className="text-xs xl:text-[13px] text-white/75 mt-2.5 leading-relaxed max-w-md">
-            Acompanhe receitas no vencimento, quite compras parceladas com desconto e receba alertas antes de cada vencimento.
+            {copy.description}
           </p>
         </div>
       </div>
@@ -45,7 +168,10 @@ export function AuthBrandPanel() {
       {/* Center Frosted Glass Bento Preview */}
       <div className="relative z-10 my-6 space-y-3">
         {/* Glass Card 1: Caixa Atual + Sparkline */}
-        <div className="rounded-2xl bg-white/11 border border-white/18 backdrop-blur-md p-4 shadow-lg shadow-black/15">
+        <div
+          data-anime-auth-item
+          className="rounded-2xl bg-white/11 border border-white/18 backdrop-blur-md p-4 shadow-lg shadow-black/15"
+        >
           <div className="flex items-center justify-between gap-2 mb-3">
             <div className="flex items-center gap-2.5">
               <span className="w-8 h-8 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center">
@@ -65,7 +191,7 @@ export function AuthBrandPanel() {
           <div className="flex items-end justify-between gap-3">
             <div>
               <p className="text-2xl font-medium tracking-tight font-mono-numbers text-white">
-                R$ 6.840,00
+                {formatCurrency(previewBalance)}
               </p>
               <p className="text-[11px] text-white/65 mt-0.5">
                 Receitas vencidas menos faturas pagas
@@ -76,6 +202,7 @@ export function AuthBrandPanel() {
               {PREVIEW_SPARK_BARS.map((h, i) => (
                 <span
                   key={i}
+                  data-anime-spark-bar
                   className={`w-0.75 rounded-full ${
                     i >= PREVIEW_SPARK_BARS.length - 3 ? 'bg-emerald-300' : 'bg-white/35'
                   }`}
@@ -88,13 +215,22 @@ export function AuthBrandPanel() {
 
         {/* Glass Row 2: Two Mini Bento Tiles */}
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-white/8 border border-white/15 backdrop-blur-md p-3.5 space-y-2.5">
+          <div
+            data-anime-auth-item
+            className="rounded-2xl bg-white/8 border border-white/15 backdrop-blur-md p-3.5 space-y-2.5"
+          >
             <div className="flex items-center justify-between text-[11px]">
               <span className="text-white/80 font-medium">Quitação do mês</span>
-              <span className="font-mono-numbers font-semibold text-indigo-200">86%</span>
+              <span className="font-mono-numbers font-semibold text-indigo-200">
+                {Math.round(previewPaidPct)}%
+              </span>
             </div>
             <div className="h-1.5 w-full rounded-full bg-white/12 overflow-hidden">
-              <div className="h-full w-[86%] rounded-full bg-linear-to-r from-indigo-400 to-emerald-300" />
+              <div
+                data-anime-progress
+                className="h-full rounded-full bg-linear-to-r from-indigo-400 to-emerald-300 transition-[width] duration-500"
+                style={{ width: `${copy.previewPct}%` }}
+              />
             </div>
             <p className="text-[10.5px] text-white/60 flex items-center gap-1.5">
               <CheckCircle2 className="w-3 h-3 text-emerald-300 shrink-0" />
@@ -102,7 +238,10 @@ export function AuthBrandPanel() {
             </p>
           </div>
 
-          <div className="rounded-2xl bg-white/8 border border-white/15 backdrop-blur-md p-3.5 space-y-2.5">
+          <div
+            data-anime-auth-item
+            className="rounded-2xl bg-white/8 border border-white/15 backdrop-blur-md p-3.5 space-y-2.5"
+          >
             <div className="flex items-center justify-between text-[11px]">
               <span className="text-white/80 font-medium">Alertas ativos</span>
               <span className="px-1.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 text-[9.5px] font-semibold">
@@ -120,7 +259,10 @@ export function AuthBrandPanel() {
       </div>
 
       {/* Bottom 3 Feature Pills */}
-      <div className="relative z-10 pt-4 border-t border-white/12 grid grid-cols-3 gap-2 text-[11px] text-white/80">
+      <div
+        data-anime-auth-item
+        className="relative z-10 pt-4 border-t border-white/12 grid grid-cols-3 gap-2 text-[11px] text-white/80"
+      >
         <div className="flex items-center gap-1.5 min-w-0">
           <Smartphone className="w-3.5 h-3.5 text-indigo-200 shrink-0" />
           <span className="truncate">Desktop ↔ Mobile</span>
