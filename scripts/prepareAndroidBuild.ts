@@ -5,6 +5,7 @@ import { execSync } from 'child_process';
 
 const ROOT_DIR = process.cwd();
 const ANDROID_DIR = path.join(ROOT_DIR, 'android');
+const ROOT_GRADLE_PATH = path.join(ANDROID_DIR, 'build.gradle');
 const APP_GRADLE_PATH = path.join(ANDROID_DIR, 'app', 'build.gradle');
 const PROGUARD_PATH = path.join(ANDROID_DIR, 'app', 'proguard-rules.pro');
 const GRADLE_PROPS_PATH = path.join(ANDROID_DIR, 'gradle.properties');
@@ -100,6 +101,21 @@ function optimizeGradleProperties(): void {
 
   fs.writeFileSync(GRADLE_PROPS_PATH, props, 'utf8');
   console.log('✅ android/gradle.properties otimizado (parallel, caching e heap 3GB).');
+}
+
+function patchRootBuildGradle(): void {
+  if (!fs.existsSync(ROOT_GRADLE_PATH)) return;
+  let content = fs.readFileSync(ROOT_GRADLE_PATH, 'utf8');
+  const mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/';
+  if (content.includes(mirrorUrl)) return;
+
+  // Prioriza o mirror oficial do Google para o Maven Central (evita HTTP 429 em IPs compartilhados de CI)
+  content = content.replace(
+    /mavenCentral\(\)/g,
+    `maven { url = uri('${mirrorUrl}') }\n        mavenCentral()`
+  );
+  fs.writeFileSync(ROOT_GRADLE_PATH, content, 'utf8');
+  console.log('✅ android/build.gradle configurado com mirror Google do Maven Central (anti-429).');
 }
 
 function patchProguardRules(appId: string): void {
@@ -559,6 +575,7 @@ function main(): void {
   ensureDistExists(apiBaseUrl);
   ensureAndroidProject();
   optimizeGradleProperties();
+  patchRootBuildGradle();
   patchProguardRules(appId);
   patchAppBuildGradle(versionName, versionCode);
   patchAndroidManifest(apiBaseUrl);

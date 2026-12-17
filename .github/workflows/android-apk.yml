@@ -78,6 +78,33 @@ jobs:
       - name: Setup Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Configure Google Maven Central mirror (avoid HTTP 429 rate-limit on CI)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat <<'EOF' > ~/.gradle/init.d/maven-central-mirror.gradle
+          def googleMirrorUrl = "https://maven-central.storage-download.googleapis.com/maven2/"
+          gradle.beforeSettings { settings ->
+              settings.pluginManagement.repositories {
+                  google()
+                  maven { url = uri(googleMirrorUrl) }
+                  gradlePluginPortal()
+              }
+          }
+          allprojects {
+              buildscript {
+                  repositories {
+                      google()
+                      maven { url = uri(googleMirrorUrl) }
+                  }
+              }
+              repositories {
+                  google()
+                  maven { url = uri(googleMirrorUrl) }
+              }
+          }
+          EOF
+          echo "✅ Gradle init.d configurado com mirror Google do Maven Central."
+
       - name: Install dependencies
         run: npm ci
 
@@ -190,11 +217,23 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x ./gradlew
+          TASKS="assembleRelease"
           if [ "${{ steps.signing.outputs.build_aab }}" = "true" ]; then
-            ./gradlew assembleRelease bundleRelease --no-daemon --parallel
-          else
-            ./gradlew assembleRelease --no-daemon --parallel
+            TASKS="assembleRelease bundleRelease"
           fi
+          for attempt in 1 2; do
+            echo "🔨 Compilando Release (${TASKS}) — tentativa ${attempt}/2..."
+            if ./gradlew $TASKS --no-daemon --parallel --max-workers=2 \
+              -Dorg.gradle.internal.http.connectionTimeout=60000 \
+              -Dorg.gradle.internal.http.socketTimeout=60000; then
+              break
+            fi
+            if [ "$attempt" -eq 2 ]; then
+              exit 1
+            fi
+            echo "⚠️ Falha transitória no Gradle; aguardando 15s antes de tentar novamente..."
+            sleep 15
+          done
 
       - name: Compile installable Debug APK (consistent cached keystore)
         if: steps.signing.outputs.signed != 'true'
@@ -206,7 +245,19 @@ jobs:
           ANDROID_DEBUG_KEY_PASSWORD: android
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleDebug --no-daemon --parallel
+          for attempt in 1 2; do
+            echo "🔨 Compilando Debug — tentativa ${attempt}/2..."
+            if ./gradlew assembleDebug --no-daemon --parallel --max-workers=2 \
+              -Dorg.gradle.internal.http.connectionTimeout=60000 \
+              -Dorg.gradle.internal.http.socketTimeout=60000; then
+              break
+            fi
+            if [ "$attempt" -eq 2 ]; then
+              exit 1
+            fi
+            echo "⚠️ Falha transitória no Gradle; aguardando 15s antes de tentar novamente..."
+            sleep 15
+          done
 
       - name: Package APK artifacts, verify signature & SHA-256 checksums
         id: pkg
