@@ -132,7 +132,7 @@ export function AuthBrandPanel({ mode = 'login' }: AuthBrandPanelProps) {
   return (
     <div
       ref={panelRef}
-      className="hidden lg:flex lg:col-span-6 relative rounded-[22px] overflow-hidden velora-dark-feature text-white p-8 xl:p-9 flex-col justify-between min-h-147.5"
+      className="flex w-full h-full relative rounded-[22px] overflow-hidden velora-dark-feature text-white p-8 xl:p-9 flex-col justify-between min-h-147.5"
     >
       {/* Subtle Ambient Glows */}
       <div

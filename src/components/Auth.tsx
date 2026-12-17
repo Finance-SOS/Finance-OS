@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { animate, stagger } from 'animejs';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { animate, stagger, type JSAnimation } from 'animejs';
 import type { UserProfile } from '../types';
 import type { PublicPageSlug } from './PublicLegalPage';
 import { ArrowLeft } from 'lucide-react';
@@ -66,18 +66,22 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
   const autoPromptedRef = useRef(false);
   const passwordPromptInFlightRef = useRef(false);
   const cardRef = useRef<HTMLDivElement>(null);
+  const formColRef = useRef<HTMLDivElement>(null);
+  const brandColRef = useRef<HTMLDivElement>(null);
   const formStageRef = useRef<HTMLDivElement>(null);
   const isFirstModeRenderRef = useRef(true);
+  const isSwitchingRef = useRef(false);
+  const pendingFlipRef = useRef<{ formLeft: number; brandLeft: number } | null>(null);
   const showNativePasswordButton = isNativePasswordManagerSupported();
 
   // Entrada suave do card principal ao abrir a tela de autenticação
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!cardRef.current || prefersReducedMotion()) return;
     const anim = animate(cardRef.current, {
       opacity: [0, 1],
-      translateY: [22, 0],
-      scale: [0.975, 1],
-      duration: 620,
+      translateY: [24, 0],
+      scale: [0.97, 1],
+      duration: 560,
       ease: 'outExpo',
     });
     return () => {
@@ -85,8 +89,52 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
     };
   }, []);
 
-  // Transição direcional em cascata ao alternar entre Login, Cadastro, Esqueci e Redefinir
-  useEffect(() => {
+  // FLIP split-screen (desktop): desliza painel e coluna do formulário cruzando o card entre Login ↔ Cadastro
+  useLayoutEffect(() => {
+    const prev = pendingFlipRef.current;
+    pendingFlipRef.current = null;
+    if (!prev || prefersReducedMotion()) return;
+
+    const formEl = formColRef.current;
+    const brandEl = brandColRef.current;
+    if (!formEl || !brandEl) return;
+
+    const dxForm = prev.formLeft - formEl.getBoundingClientRect().left;
+    const dxBrand = prev.brandLeft - brandEl.getBoundingClientRect().left;
+
+    const anims: JSAnimation[] = [];
+    if (Math.abs(dxForm) > 4) {
+      anims.push(
+        animate(formEl, {
+          translateX: [dxForm, 0],
+          duration: 560,
+          ease: 'outExpo',
+        })
+      );
+    }
+    if (Math.abs(dxBrand) > 4) {
+      brandEl.style.zIndex = '20';
+      anims.push(
+        animate(brandEl, {
+          translateX: [dxBrand, 0],
+          scale: [0.985, 1],
+          duration: 560,
+          ease: 'outExpo',
+          onComplete: () => {
+            brandEl.style.zIndex = '';
+          },
+        })
+      );
+    }
+
+    return () => {
+      anims.forEach((a) => a.cancel());
+      brandEl.style.zIndex = '';
+    };
+  }, [mode]);
+
+  // Transição direcional de entrada em cascata (useLayoutEffect = antes do paint, sem piscar)
+  useLayoutEffect(() => {
     const stageEl = formStageRef.current;
     if (!stageEl || prefersReducedMotion()) {
       isFirstModeRenderRef.current = false;
@@ -94,29 +142,62 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
     }
 
     const targets = Array.from(stageEl.querySelectorAll<HTMLElement>('[data-anime-auth-field]'));
-    if (targets.length === 0) {
-      isFirstModeRenderRef.current = false;
-      return;
-    }
-
     const isInitial = isFirstModeRenderRef.current;
     isFirstModeRenderRef.current = false;
-    const xOffset = isInitial ? 0 : transitionDir * 24;
-    const yOffset = isInitial ? 14 : 6;
 
-    const anim = animate(targets, {
+    const xOffset = isInitial ? 0 : transitionDir * 44;
+    const yOffset = isInitial ? 16 : 6;
+
+    const stageAnim = animate(stageEl, {
       opacity: [0, 1],
       translateX: [xOffset, 0],
       translateY: [yOffset, 0],
-      duration: isInitial ? 500 : 420,
-      delay: stagger(isInitial ? 45 : 34),
+      duration: isInitial ? 480 : 420,
       ease: 'outExpo',
     });
 
+    const fieldsAnim =
+      targets.length > 0
+        ? animate(targets, {
+            opacity: [0, 1],
+            translateX: [isInitial ? 0 : transitionDir * 16, 0],
+            translateY: [10, 0],
+            duration: 380,
+            delay: stagger(32, { start: 40 }),
+            ease: 'outExpo',
+          })
+        : null;
+
     return () => {
-      anim.cancel();
+      stageAnim.cancel();
+      fieldsAnim?.cancel();
     };
   }, [mode, transitionDir]);
+
+  const completeAuthTransition = (
+    authToken: string,
+    userObj: UserProfile,
+    remember: boolean,
+    withBurst = false
+  ) => {
+    if (withBurst) {
+      celebrateBurst(formStageRef.current, '#10b981', 14);
+    }
+    if (!cardRef.current || prefersReducedMotion()) {
+      onLogin(authToken, userObj, remember);
+      return;
+    }
+    animate(cardRef.current, {
+      opacity: [1, 0],
+      scale: [1, 0.965],
+      translateY: [0, -18],
+      duration: 260,
+      ease: 'inCubic',
+      onComplete: () => {
+        onLogin(authToken, userObj, remember);
+      },
+    });
+  };
 
   const performLoginWithCredentials = async (
     loginEmail: string,
@@ -132,7 +213,7 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
       if (!options?.skipSavePrompt) {
         void savePasswordCredential(loginEmail, loginPassword, userObj?.name);
       }
-      onLogin(String(data.token), userObj, rememberMe);
+      completeAuthTransition(String(data.token), userObj, rememberMe);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Falha ao realizar login.');
     } finally {
@@ -188,14 +269,45 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
   };
 
   const switchMode = (nextMode: AuthMode) => {
-    if (nextMode === mode) return;
-    setTransitionDir(MODE_ORDER[nextMode] >= MODE_ORDER[mode] ? 1 : -1);
-    setMode(nextMode);
-    clearMessages();
-    if (nextMode === 'login') {
-      setPassword('');
-      setConfirmPassword('');
+    if (nextMode === mode || isSwitchingRef.current) return;
+    const dir: 1 | -1 = MODE_ORDER[nextMode] >= MODE_ORDER[mode] ? 1 : -1;
+
+    const commitModeChange = () => {
+      const willSwapSplit = (mode === 'register') !== (nextMode === 'register');
+      if (willSwapSplit && formColRef.current && brandColRef.current) {
+        const formRect = formColRef.current.getBoundingClientRect();
+        const brandRect = brandColRef.current.getBoundingClientRect();
+        if (brandRect.width > 0) {
+          pendingFlipRef.current = {
+            formLeft: formRect.left,
+            brandLeft: brandRect.left,
+          };
+        }
+      }
+      setTransitionDir(dir);
+      setMode(nextMode);
+      clearMessages();
+      if (nextMode === 'login') {
+        setPassword('');
+        setConfirmPassword('');
+      }
+      isSwitchingRef.current = false;
+    };
+
+    const stageEl = formStageRef.current;
+    if (!stageEl || prefersReducedMotion()) {
+      commitModeChange();
+      return;
     }
+
+    isSwitchingRef.current = true;
+    animate(stageEl, {
+      opacity: [1, 0],
+      translateX: [0, -dir * 32],
+      duration: 170,
+      ease: 'inCubic',
+      onComplete: commitModeChange,
+    });
   };
 
   const handleForgotPassword = async (e?: React.FormEvent) => {
@@ -251,14 +363,14 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
       if (resetRedirectTimerRef.current) clearTimeout(resetRedirectTimerRef.current);
       resetRedirectTimerRef.current = setTimeout(() => {
         if (typeof data.token === 'string' && data.user) {
-          onLogin(data.token, data.user as UserProfile, rememberMe);
+          completeAuthTransition(data.token, data.user as UserProfile, rememberMe, true);
         } else {
-          setMode('login');
+          switchMode('login');
           setPassword('');
           setConfirmPassword('');
           setResetCode('');
         }
-      }, 1000);
+      }, 900);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Falha ao redefinir senha.');
     } finally {
@@ -297,8 +409,7 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
       clearSessionLogoutReason();
       const userObj = data.user as UserProfile;
       void savePasswordCredential(email, password, userObj?.name || name.trim());
-      celebrateBurst(formStageRef.current, '#10b981', 14);
-      onLogin(String(data.token), userObj, rememberMe);
+      completeAuthTransition(String(data.token), userObj, rememberMe, true);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Falha ao criar conta.');
     } finally {
@@ -322,10 +433,15 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
       {/* Main Split Velora Card */}
       <div
         ref={cardRef}
-        className="relative z-10 w-full max-w-270 lg:min-h-162.5 velora-card rounded-[28px] p-3 sm:p-4 shadow-[0_28px_70px_-24px_rgba(11,39,46,0.28)] dark:shadow-[0_28px_70px_-24px_rgba(0,0,0,0.65)] grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4"
+        className="relative z-10 w-full max-w-270 lg:min-h-162.5 velora-card rounded-[28px] p-3 sm:p-4 shadow-[0_28px_70px_-24px_rgba(11,39,46,0.28)] dark:shadow-[0_28px_70px_-24px_rgba(0,0,0,0.65)] grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 overflow-hidden"
       >
-        {/* LEFT COLUMN: Clean Ocean Teal Form */}
-        <div className="lg:col-span-6 px-4 sm:px-8 lg:px-10 py-5 sm:py-7 flex flex-col justify-between">
+        {/* FORM COLUMN (troca suavemente de lado no desktop entre Login e Cadastro) */}
+        <div
+          ref={formColRef}
+          className={`lg:col-span-6 px-4 sm:px-8 lg:px-10 py-5 sm:py-7 flex flex-col justify-between ${
+            mode === 'register' ? 'lg:order-2' : 'lg:order-1'
+          }`}
+        >
           <AuthTopBar
             mode={mode}
             onSwitchMode={switchMode}
@@ -461,8 +577,15 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
           />
         </div>
 
-        {/* RIGHT COLUMN: Ocean Teal Finance OS Bento Showcase Panel */}
-        <AuthBrandPanel mode={mode} />
+        {/* SHOWCASE COLUMN (desliza suavemente entre direita e esquerda via FLIP) */}
+        <div
+          ref={brandColRef}
+          className={`hidden lg:flex lg:col-span-6 ${
+            mode === 'register' ? 'lg:order-1' : 'lg:order-2'
+          }`}
+        >
+          <AuthBrandPanel mode={mode} />
+        </div>
       </div>
     </div>
   );

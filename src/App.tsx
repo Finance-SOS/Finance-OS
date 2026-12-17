@@ -1,5 +1,7 @@
-import { useCallback, Suspense } from 'react';
+import { useCallback, useLayoutEffect, useRef, Suspense, type ReactNode } from 'react';
+import { animate } from 'animejs';
 import { lazyWithRetry } from './lib/chunkRecovery';
+import { prefersReducedMotion } from './lib/animeEffects';
 import { useNativeAndroid } from './hooks/useNativeAndroid';
 import { usePublicLegalRoute } from './hooks/usePublicLegalRoute';
 import { useAppToast } from './hooks/useAppToast';
@@ -17,6 +19,37 @@ const AuthenticatedShell = lazyWithRetry(() =>
 );
 
 const NOOP = () => {};
+
+function ScreenTransition({
+  screenKey,
+  children,
+}: {
+  screenKey: string;
+  children: ReactNode;
+}) {
+  const wrapperRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const el = wrapperRef.current;
+    if (!el || prefersReducedMotion()) return;
+    const anim = animate(el, {
+      opacity: [0, 1],
+      translateY: [14, 0],
+      scale: [0.99, 1],
+      duration: 420,
+      ease: 'outExpo',
+    });
+    return () => {
+      anim.cancel();
+    };
+  }, [screenKey]);
+
+  return (
+    <div ref={wrapperRef} className="min-h-dvh w-full">
+      {children}
+    </div>
+  );
+}
 
 export default function App() {
   const { publicPage, handleNavigatePublicPage } = usePublicLegalRoute();
@@ -65,14 +98,16 @@ export default function App() {
   if (publicPage) {
     return (
       <>
-        <Suspense fallback={<AppLoadingFallback variant="fullscreen" />}>
-          <PublicLegalPage
-            page={publicPage}
-            onNavigate={handleNavigatePublicPage}
-            isDark={isDark}
-            onToggleDark={handleToggleDark}
-          />
-        </Suspense>
+        <ScreenTransition key={`public-${publicPage}`} screenKey={`public-${publicPage}`}>
+          <Suspense fallback={<AppLoadingFallback variant="fullscreen" />}>
+            <PublicLegalPage
+              page={publicPage}
+              onNavigate={handleNavigatePublicPage}
+              isDark={isDark}
+              onToggleDark={handleToggleDark}
+            />
+          </Suspense>
+        </ScreenTransition>
         <CookieConsentBanner onOpenPublicPage={handleNavigatePublicPage} />
       </>
     );
@@ -81,37 +116,42 @@ export default function App() {
   if (!token) {
     return (
       <>
-        <Suspense fallback={<AppLoadingFallback variant="fullscreen" />}>
-          <Auth
-            onLogin={handleLogin}
-            isDark={isDark}
-            onToggleDark={handleToggleDark}
-            onOpenPublicPage={handleNavigatePublicPage}
-          />
-        </Suspense>
+        <ScreenTransition key="auth" screenKey="auth">
+          <Suspense fallback={<AppLoadingFallback variant="fullscreen" />}>
+            <Auth
+              onLogin={handleLogin}
+              isDark={isDark}
+              onToggleDark={handleToggleDark}
+              onOpenPublicPage={handleNavigatePublicPage}
+            />
+          </Suspense>
+        </ScreenTransition>
         <CookieConsentBanner onOpenPublicPage={handleNavigatePublicPage} />
       </>
     );
   }
 
+  const appKey = `app-${user?.id || 'session'}`;
   return (
-    <Suspense fallback={<AppLoadingFallback variant="fullscreen" />}>
-      <AuthenticatedShell
-        key={user?.id || token}
-        token={token}
-        user={user}
-        setUser={setUser}
-        isDark={isDark}
-        setIsDark={setIsDark}
-        handleToggleDark={handleToggleDark}
-        toast={toast}
-        showToast={showToast}
-        dismissToast={dismissToast}
-        handleLogout={handleLogout}
-        handleManualLogout={handleManualLogout}
-        handleSessionExpired={handleSessionExpired}
-        onNavigatePublicPage={handleNavigatePublicPage}
-      />
-    </Suspense>
+    <ScreenTransition key={appKey} screenKey={appKey}>
+      <Suspense fallback={<AppLoadingFallback variant="fullscreen" />}>
+        <AuthenticatedShell
+          key={user?.id || token}
+          token={token}
+          user={user}
+          setUser={setUser}
+          isDark={isDark}
+          setIsDark={setIsDark}
+          handleToggleDark={handleToggleDark}
+          toast={toast}
+          showToast={showToast}
+          dismissToast={dismissToast}
+          handleLogout={handleLogout}
+          handleManualLogout={handleManualLogout}
+          handleSessionExpired={handleSessionExpired}
+          onNavigatePublicPage={handleNavigatePublicPage}
+        />
+      </Suspense>
+    </ScreenTransition>
   );
 }

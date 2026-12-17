@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef } from 'react';
+import { Suspense, useLayoutEffect, useRef } from 'react';
 import { animate } from 'animejs';
 import { prefersReducedMotion } from '../../lib/animeEffects';
 import type { AppTab, ViewMode } from '../Header';
@@ -74,6 +74,15 @@ interface AppMainContentProps {
   dueAlerts?: DueAlertsResult;
 }
 
+const TAB_ORDER: Record<AppTab, number> = {
+  overview: 0,
+  transactions: 1,
+  incomes: 2,
+  planning: 3,
+  savings: 4,
+  settings: 5,
+};
+
 export function AppMainContent({
   currentTab,
   settingsTab,
@@ -121,13 +130,22 @@ export function AppMainContent({
   dueAlerts,
 }: AppMainContentProps) {
   const tabContentRef = useRef<HTMLDivElement>(null);
+  const prevTabRef = useRef<AppTab>(currentTab);
 
-  useEffect(() => {
-    if (!tabContentRef.current || prefersReducedMotion()) return;
-    const anim = animate(tabContentRef.current, {
+  useLayoutEffect(() => {
+    const el = tabContentRef.current;
+    const prevTab = prevTabRef.current;
+    prevTabRef.current = currentTab;
+    if (!el || prefersReducedMotion()) return;
+
+    const dir = TAB_ORDER[currentTab] >= TAB_ORDER[prevTab] ? 1 : -1;
+    const isInitial = prevTab === currentTab;
+
+    const anim = animate(el, {
       opacity: [0, 1],
-      translateY: [10, 0],
-      duration: 360,
+      translateX: [isInitial ? 0 : dir * 32, 0],
+      translateY: [isInitial ? 12 : 4, 0],
+      duration: 400,
       ease: 'outExpo',
     });
     return () => {
