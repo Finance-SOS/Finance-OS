@@ -21,6 +21,7 @@ import {
 import { AUTH_HEADING_BY_MODE, type AuthMode } from './auth/authConstants';
 import { AuthAlerts, AuthFooter, AuthTopBar } from './auth/AuthChrome';
 import { AuthBrandPanel } from './auth/AuthBrandPanel';
+import { MaskedTextReveal } from './ui/MaskedTextReveal';
 import { LoginForm } from './auth/LoginForm';
 import { RegisterForm } from './auth/RegisterForm';
 import { ForgotPasswordForm } from './auth/ForgotPasswordForm';
@@ -483,12 +484,16 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
               {AUTH_HEADING_BY_MODE[mode].eyebrow}
             </span>
 
-            <h1
-              data-anime-auth-field
-              className="mt-2.5 text-[28px] sm:text-[34px] font-semibold tracking-tight leading-[1.1] text-zinc-950 dark:text-white"
-            >
-              {AUTH_HEADING_BY_MODE[mode].title}
-            </h1>
+            <div data-anime-auth-field className="mt-2.5">
+              <MaskedTextReveal
+                text={AUTH_HEADING_BY_MODE[mode].title}
+                as="h1"
+                className="text-[28px] sm:text-[34px] font-semibold tracking-tight leading-[1.1] text-zinc-950 dark:text-white"
+                accentLastWordClassName="text-indigo-600 dark:text-indigo-300"
+                delayStep={45}
+                duration={560}
+              />
+            </div>
             <p
               data-anime-auth-field
               className="text-[13px] text-zinc-500 dark:text-zinc-400 mt-2 mb-6 leading-relaxed"

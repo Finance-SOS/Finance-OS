@@ -394,13 +394,17 @@ export function FinanceBotWidget({
       {/* Backdrop on mobile */}
       <div
         onClick={onClose}
-        className="absolute inset-0 bg-zinc-900/45 dark:bg-black/65 backdrop-blur-xs pointer-events-auto sm:hidden"
+        className="absolute inset-0 bg-zinc-900/45 dark:bg-black/65 backdrop-blur-xs pointer-events-auto sm:hidden animate-in fade-in"
       />
 
-      <div className="pointer-events-auto relative w-full sm:w-105 h-[84dvh] sm:h-150 max-h-[88dvh] bg-white dark:bg-[#13151a] border-t sm:border border-zinc-200/90 dark:border-[#242730] shadow-2xl rounded-t-2xl sm:rounded-2xl overflow-hidden flex flex-col z-10 pb-safe">
+      <div className="pointer-events-auto relative w-full sm:w-105 h-[84dvh] sm:h-150 max-h-[88dvh] bg-white dark:bg-[#13151a] border-t sm:border border-zinc-200/90 dark:border-[#242730] shadow-2xl rounded-t-2xl sm:rounded-2xl overflow-hidden flex flex-col z-10 pb-safe animate-in fade-in blur-in zoom-in-95 slide-in-from-bottom-2">
         {/* Header */}
-        <div className="px-4 py-3.5 bg-indigo-600 bg-linear-to-r from-indigo-800 to-indigo-600 text-white flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-2.5 min-w-0">
+        <div className="relative overflow-hidden px-4 py-3.5 bg-indigo-600 bg-linear-to-r from-indigo-900 via-indigo-700 to-indigo-600 text-white flex items-center justify-between shrink-0">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-8 squire-aurora-beam opacity-60"
+              />
+              <div className="relative z-10 flex items-center gap-2.5 min-w-0">
                 <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
                   <Bot className="w-5 h-5 text-white" />
                 </div>
@@ -419,7 +423,7 @@ export function FinanceBotWidget({
                 </div>
               </div>
 
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="relative z-10 flex items-center gap-1 shrink-0">
                 <button
                   type="button"
                   onClick={handleClearChat}
@@ -448,7 +452,7 @@ export function FinanceBotWidget({
                 return (
                   <div
                     key={msg.id}
-                    className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}
+                    className={`flex flex-col squire-blur-in ${isUser ? 'items-end' : 'items-start'}`}
                   >
                     <div
                       className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-[13px] leading-relaxed shadow-xs ${
@@ -663,7 +667,7 @@ export function FinanceBotWidget({
                             key={`${msg.id}-qr-${idx}`}
                             type="button"
                             onClick={() => sendMessage(qr.prompt)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-[#181b22] hover:bg-indigo-600/10 dark:hover:bg-indigo-600/25 border border-zinc-200/90 dark:border-[#2a2e3a] text-[11px] font-medium text-indigo-600 dark:text-indigo-300 transition-colors cursor-pointer shadow-2xs"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-[#181b22] hover:bg-indigo-600/10 dark:hover:bg-indigo-600/25 hover:-translate-y-0.5 border border-zinc-200/90 dark:border-[#2a2e3a] text-[11px] font-medium text-indigo-600 dark:text-indigo-300 transition-all duration-200 cursor-pointer shadow-2xs"
                           >
                             <Sparkles className="w-2.5 h-2.5 shrink-0" />
                             <span>{qr.label}</span>

@@ -581,25 +581,32 @@ input[type="number"] {
 @keyframes finance-enter {
   from {
     opacity: var(--enter-opacity, 1);
+    filter: blur(var(--enter-blur, 0px));
     transform: translate3d(var(--enter-tx, 0px), var(--enter-ty, 0px), 0)
       scale(var(--enter-scale, 1));
   }
   to {
     opacity: 1;
+    filter: blur(0px);
     transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 .animate-in {
   --enter-opacity: 1;
+  --enter-blur: 0px;
   --enter-tx: 0px;
   --enter-ty: 0px;
   --enter-scale: 1;
-  animation: finance-enter 260ms var(--ease-smooth) both;
+  animation: finance-enter 280ms var(--ease-smooth) both;
 }
 
 .fade-in {
   --enter-opacity: 0;
+}
+
+.blur-in {
+  --enter-blur: 7px;
 }
 
 .zoom-in-95 {
@@ -618,13 +625,140 @@ input[type="number"] {
   --enter-ty: -10px;
 }
 
+/* Squire-inspired Optical Blur-to-Sharp Entrance (bolhas de chat, alertas e cards) */
+@keyframes squire-blur-reveal {
+  0% {
+    opacity: 0;
+    filter: blur(9px);
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.squire-blur-in {
+  animation: squire-blur-reveal 560ms var(--ease-smooth) both;
+}
+
+/* Squire-inspired Iridescent Emerald + Warm Copper Aurora Sweep */
+@keyframes squire-aurora-drift {
+  0% {
+    transform: translate3d(-6%, -4%, 0) rotate(-12deg) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(6%, 4%, 0) rotate(-6deg) scale(1.08);
+    opacity: 0.82;
+  }
+  100% {
+    transform: translate3d(-6%, -4%, 0) rotate(-12deg) scale(1);
+    opacity: 0.55;
+  }
+}
+
+.squire-aurora-beam {
+  background:
+    radial-gradient(
+      62% 48% at 78% 18%,
+      color-mix(in srgb, var(--accent-300) 34%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      48% 42% at 22% 84%,
+      rgba(180, 108, 76, 0.24),
+      transparent 72%
+    ),
+    linear-gradient(
+      125deg,
+      transparent 18%,
+      rgba(255, 255, 255, 0.08) 46%,
+      color-mix(in srgb, var(--accent-300) 20%, transparent) 58%,
+      transparent 82%
+    );
+  animation: squire-aurora-drift 11s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.squire-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  opacity: 0.055;
+  mix-blend-mode: overlay;
+}
+
+/* Squire-inspired Blinking Emerald Caret & Active-Focus Depth Blur */
+@keyframes squire-caret-blink {
+  0%, 48% {
+    opacity: 1;
+  }
+  52%, 100% {
+    opacity: 0;
+  }
+}
+
+.squire-caret {
+  animation: squire-caret-blink 1.05s steps(1, end) infinite;
+}
+
+.squire-focus-item {
+  transition:
+    filter 420ms var(--ease-smooth),
+    opacity 420ms var(--ease-smooth),
+    transform 420ms var(--ease-smooth),
+    background-color 320ms var(--ease-smooth);
+}
+
+.squire-focus-dim {
+  filter: blur(1.6px);
+  opacity: 0.48;
+}
+
+.squire-focus-dim:hover {
+  filter: blur(0px);
+  opacity: 0.86;
+}
+
+@keyframes squire-step-rail-fill {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.squire-step-rail {
+  transform-origin: top center;
+  animation: squire-step-rail-fill 4.4s linear forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .animate-in {
+  .animate-in,
+  .squire-blur-in,
+  .squire-aurora-beam,
+  .squire-caret,
+  .squire-step-rail {
     animation: none !important;
   }
+  .squire-focus-dim {
+    filter: none;
+  }
+}
+
+html[data-reduced-motion="true"] .squire-blur-in,
+html[data-reduced-motion="true"] .squire-aurora-beam,
+html[data-reduced-motion="true"] .squire-caret,
+html[data-reduced-motion="true"] .squire-step-rail {
+  animation: none !important;
+}
+
+html[data-reduced-motion="true"] .squire-focus-dim {
+  filter: none !important;
 }
 
 .no-scrollbar::-webkit-scrollbar {

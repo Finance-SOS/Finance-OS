@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { formatCurrency, formatCompactCurrency } from '../../../lib/utils';
+import { useChartSweep } from '../../../hooks/useAnime';
 import { CustomTooltip } from '../DashboardTooltip';
 import { BarChart3 } from 'lucide-react';
 import {
@@ -22,6 +23,10 @@ export const SemesterFlowCard: React.FC<SemesterFlowCardProps> = ({
   barData,
   previousMonthsAverageExpense,
 }) => {
+  const chartWrapRef = useRef<HTMLDivElement>(null);
+  const sweepKey = barData.map((d) => `${d.name}:${d.Faturas}:${d.Receitas}`).join('|');
+  useChartSweep(chartWrapRef, [sweepKey], { duration: 860, delay: 90 });
+
   return (
     <div className="velora-card p-5 sm:p-6 flex flex-col justify-between h-full">
       <div className="flex items-start justify-between gap-2 mb-3">
@@ -52,7 +57,7 @@ export const SemesterFlowCard: React.FC<SemesterFlowCardProps> = ({
         </span>
       </div>
 
-      <div className="h-52 my-1">
+      <div ref={chartWrapRef} className="h-52 my-1">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={barData} margin={{ top: 10, right: 4, left: -20, bottom: 0 }} barGap={4}>
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--chart-grid)" />

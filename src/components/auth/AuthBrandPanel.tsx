@@ -1,13 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { animate, type JSAnimation } from 'animejs';
 import {
   CheckCircle2,
   Landmark,
-  ShieldCheck,
   Bell,
-  Sparkles,
   TrendingUp,
-  Smartphone,
 } from 'lucide-react';
 import { formatCurrency } from '../../lib/utils';
 import {
@@ -17,9 +14,28 @@ import {
   useStaggerReveal,
 } from '../../hooks/useAnime';
 import { prefersReducedMotion } from '../../lib/animeEffects';
+import { MaskedTextReveal } from '../ui/MaskedTextReveal';
 import type { AuthMode } from './authConstants';
 
 const PREVIEW_SPARK_BARS = [36, 44, 52, 48, 62, 58, 72, 68, 82, 92, 98];
+
+const WORKFLOW_STEPS = [
+  {
+    code: '01',
+    title: 'Sincronize',
+    detail: 'Web + Android em tempo real com cache seguro e LGPD.',
+  },
+  {
+    code: '02',
+    title: 'Monitore',
+    detail: 'Caixa vivo, metas, parcelas restantes e alertas de teto.',
+  },
+  {
+    code: '03',
+    title: 'Automatize',
+    detail: 'Baixa automática, adiamento inteligente e assistente local.',
+  },
+] as const;
 
 const SHOWCASE_COPY_BY_MODE: Record<
   AuthMode,
@@ -68,19 +84,31 @@ export function AuthBrandPanel({ mode = 'login' }: AuthBrandPanelProps) {
   const copyRef = useRef<HTMLDivElement>(null);
   const orbTopRef = useRef<HTMLDivElement>(null);
   const orbBottomRef = useRef<HTMLDivElement>(null);
+  const [activeStepIndex, setActiveStepIndex] = useState(0);
   const copy = SHOWCASE_COPY_BY_MODE[mode];
 
   const previewBalance = useAnimatedNumber(copy.previewBalance, { duration: 750 });
   const previewPaidPct = useAnimatedNumber(copy.previewPct, { duration: 750, decimals: 0 });
 
   useStaggerReveal(panelRef, '[data-anime-auth-item]', [], {
-    delayStep: 80,
-    duration: 620,
-    translateY: 16,
+    delayStep: 90,
+    duration: 640,
+    translateY: 18,
+    blurPx: 8,
   });
 
   useSparkBarsReveal(panelRef, [mode]);
   useProgressBarsReveal(panelRef, [mode]);
+
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    const interval = window.setInterval(() => {
+      setActiveStepIndex((prev) => (prev + 1) % WORKFLOW_STEPS.length);
+    }, 4400);
+    return () => {
+      window.clearInterval(interval);
+    };
+  }, []);
 
   useEffect(() => {
     if (!copyRef.current || prefersReducedMotion()) return;
@@ -134,7 +162,15 @@ export function AuthBrandPanel({ mode = 'login' }: AuthBrandPanelProps) {
       ref={panelRef}
       className="flex w-full h-full relative rounded-[22px] overflow-hidden velora-dark-feature text-white p-8 xl:p-9 flex-col justify-between min-h-147.5"
     >
-      {/* Subtle Ambient Glows */}
+      {/* Squire-style Aurora Beam + Film Grain + Ambient Glows */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-16 squire-aurora-beam z-0"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 squire-grain z-0"
+      />
       <div
         ref={orbTopRef}
         aria-hidden="true"
@@ -156,9 +192,14 @@ export function AuthBrandPanel({ mode = 'login' }: AuthBrandPanelProps) {
         </div>
 
         <div>
-          <h2 className="text-[26px] xl:text-[30px] font-normal tracking-tight leading-[1.15] text-white">
-            {copy.headline}
-          </h2>
+          <MaskedTextReveal
+            text={copy.headline}
+            as="h2"
+            className="text-[26px] xl:text-[30px] font-normal tracking-tight leading-[1.15] text-white"
+            accentLastWordClassName="text-emerald-300"
+            delayStep={45}
+            duration={580}
+          />
           <p className="text-xs xl:text-[13px] text-white/75 mt-2.5 leading-relaxed max-w-md">
             {copy.description}
           </p>
@@ -258,23 +299,44 @@ export function AuthBrandPanel({ mode = 'login' }: AuthBrandPanelProps) {
         </div>
       </div>
 
-      {/* Bottom 3 Feature Pills */}
+      {/* Bottom Active-Focus Depth Blur 3-Step Strip (estilo Squire How It Works) */}
       <div
         data-anime-auth-item
-        className="relative z-10 pt-4 border-t border-white/12 grid grid-cols-3 gap-2 text-[11px] text-white/80"
+        className="relative z-10 pt-4 border-t border-white/12 grid grid-cols-3 gap-2.5"
       >
-        <div className="flex items-center gap-1.5 min-w-0">
-          <Smartphone className="w-3.5 h-3.5 text-indigo-200 shrink-0" />
-          <span className="truncate">Desktop ↔ Mobile</span>
-        </div>
-        <div className="flex items-center gap-1.5 min-w-0">
-          <Sparkles className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-          <span className="truncate">Quitação rápida</span>
-        </div>
-        <div className="flex items-center gap-1.5 min-w-0">
-          <ShieldCheck className="w-3.5 h-3.5 text-indigo-200 shrink-0" />
-          <span className="truncate">Seguro & LGPD</span>
-        </div>
+        {WORKFLOW_STEPS.map((step, index) => {
+          const isActive = index === activeStepIndex;
+          return (
+            <button
+              key={step.code}
+              type="button"
+              onClick={() => setActiveStepIndex(index)}
+              className={`squire-focus-item relative text-left pl-3 pr-2 py-1.5 rounded-xl cursor-pointer ${
+                isActive
+                  ? 'bg-white/8 opacity-100'
+                  : 'squire-focus-dim hover:bg-white/5'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full bg-white/15 overflow-hidden"
+              >
+                {isActive && (
+                  <span
+                    key={`rail-${activeStepIndex}`}
+                    className="block w-full h-full bg-emerald-300 squire-step-rail"
+                  />
+                )}
+              </span>
+              <span className="block text-[10px] font-mono-numbers font-semibold text-emerald-300/90 leading-none">
+                {step.code} • {step.title}
+              </span>
+              <span className="block text-[10.5px] text-white/75 leading-snug mt-1 line-clamp-2">
+                {step.detail}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  animateChartSweep,
+  animateMaskedWords,
   animateProgressBars,
   animateSlideIndicator,
   animateSparkBars,
@@ -15,7 +17,9 @@ describe('animeEffects utilities', () => {
   });
 
   it('safely returns null and never throws when called with null elements', () => {
-    expect(animateStaggerElements(null, '[data-item]')).toBeNull();
+    expect(animateStaggerElements(null, '[data-item]', { blurPx: 8 })).toBeNull();
+    expect(animateMaskedWords(null)).toBeNull();
+    expect(animateChartSweep(null)).toBeNull();
     expect(animateSparkBars(null)).toBeNull();
     expect(animateProgressBars(null)).toBeNull();
     expect(pulseElement(null, 'pop')).toBeNull();

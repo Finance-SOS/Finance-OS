@@ -89,9 +89,10 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
   const animatedPendingTotal = useAnimatedNumber(pendingTotal);
 
   useStaggerReveal(sectionRef, '[data-anime-kpi]', [], {
-    delayStep: 65,
-    duration: 540,
-    translateY: 16,
+    delayStep: 85,
+    duration: 640,
+    translateY: 20,
+    blurPx: 9,
   });
 
   useSparkBarsReveal(sectionRef, [income, currentMonthExpense, paidPercentage, overdueCount]);

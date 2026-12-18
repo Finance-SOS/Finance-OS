@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type DependencyList, type RefObject } from 'react';
 import { animate, type JSAnimation } from 'animejs';
 import {
+  animateChartSweep,
   animateProgressBars,
   animateSparkBars,
   animateStaggerElements,
@@ -43,7 +44,7 @@ export function useAnimatedNumber(
     const anim: JSAnimation = animate(state, {
       val: safeTarget,
       duration,
-      ease: 'outExpo',
+      ease: 'outQuint',
       onUpdate: () => {
         const rounded = Math.round(state.val * factor) / factor;
         if (rounded !== currentRef.current) {
@@ -104,7 +105,7 @@ export function useSparkBarsReveal(
 }
 
 /**
- * Anima barras de progresso horizontal crescendo com outExpo.
+ * Anima barras de progresso horizontal crescendo suavemente.
  */
 export function useProgressBarsReveal(
   containerRef: RefObject<HTMLElement | null>,
@@ -115,6 +116,30 @@ export function useProgressBarsReveal(
     const anim = animateProgressBars(containerRef.current, selector);
     return () => {
       anim?.cancel();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+}
+
+/**
+ * Varredura suave da esquerda para a direita em gráficos (clip-path sweep).
+ */
+export function useChartSweep(
+  targetRef: RefObject<HTMLElement | null>,
+  deps: DependencyList,
+  options?: { duration?: number; delay?: number }
+): void {
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+
+  useEffect(() => {
+    const el = targetRef.current;
+    const anim = animateChartSweep(el, optionsRef.current);
+    return () => {
+      anim?.cancel();
+      if (el) {
+        el.style.clipPath = '';
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);

@@ -7,6 +7,7 @@ import { prefersReducedMotion, pulseElement } from '../../lib/animeEffects';
 import type { AppTab, ViewMode } from './headerUtils';
 import { SyncStatusIndicator } from './SyncStatusIndicator';
 import { PeriodSelector } from './PeriodSelector';
+import { MaskedTextReveal } from '../ui/MaskedTextReveal';
 
 interface HeaderHeroProps {
   currentTab: AppTab;
@@ -135,9 +136,13 @@ export function HeaderHero({
           </div>
 
           <div ref={headingRef}>
-            <h1 className="mt-2.5 text-[28px] sm:text-[38px] font-normal tracking-tight leading-[1.08] text-white">
-              {title}
-            </h1>
+            <MaskedTextReveal
+              text={title}
+              as="h1"
+              className="mt-2.5 text-[28px] sm:text-[38px] font-normal tracking-tight leading-[1.08] text-white"
+              delayStep={50}
+              duration={580}
+            />
             <p className="text-xs sm:text-[13.5px] text-white/75 mt-1.5 max-w-2xl">
               {subtitle}
             </p>

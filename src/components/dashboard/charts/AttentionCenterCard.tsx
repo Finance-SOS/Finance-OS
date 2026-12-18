@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { AlertTriangle, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { useAnimatedNumber, useProgressBarsReveal } from '../../../hooks/useAnime';
 import type { BudgetMetrics } from '../BudgetMonitoringWidget';
 import type { UpcomingInvoiceItem } from '../UpcomingBillsAlert';
 import { computeIncomeCommitPct, getOverBudgetCount } from './chartDataHelpers';
@@ -29,13 +30,31 @@ export const AttentionCenterCard: React.FC<AttentionCenterCardProps> = ({
   onNavigateToPending,
   onNavigateToAll,
 }) => {
+  const cardRef = useRef<HTMLDivElement>(null);
   const incomeCommitPct = computeIncomeCommitPct(currentMonthExpense, currentMonthIncome);
   const overBudgetCount = getOverBudgetCount(budgetMetrics);
+  const animatedCommitPct = useAnimatedNumber(incomeCommitPct, { duration: 760, decimals: 0 });
+  const animatedPaidPct = useAnimatedNumber(paidPercentage, { duration: 760, decimals: 0 });
+
+  useProgressBarsReveal(cardRef, [incomeCommitPct, paidPercentage]);
 
   return (
-    <div className="lg:col-span-3 velora-dark-feature p-5 text-white flex flex-col justify-between gap-4 relative overflow-hidden">
+    <div
+      ref={cardRef}
+      className="lg:col-span-3 velora-dark-feature p-5 text-white flex flex-col justify-between gap-4 relative overflow-hidden"
+    >
+      {/* Squire-style Aurora Beam + Subtle Film Grain */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-12 squire-aurora-beam z-0"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 squire-grain z-0"
+      />
+
       {/* Header */}
-      <div className="flex items-start justify-between gap-2">
+      <div className="relative z-10 flex items-start justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="w-8 h-8 rounded-xl bg-white/12 border border-white/15 flex items-center justify-center shrink-0">
             <AlertTriangle className="w-4 h-4 text-indigo-200" />
@@ -57,7 +76,7 @@ export const AttentionCenterCard: React.FC<AttentionCenterCardProps> = ({
       </div>
 
       {/* 2 Inner Frosted Dark Stat Tiles */}
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="relative z-10 grid grid-cols-2 gap-2.5">
         <div className="rounded-2xl bg-white/8 border border-white/12 p-3">
           <p className="text-lg sm:text-xl font-semibold font-mono-numbers text-white leading-tight">
             {paidInvoicesCount}
@@ -80,14 +99,15 @@ export const AttentionCenterCard: React.FC<AttentionCenterCardProps> = ({
       </div>
 
       {/* 2 Sleek Gradient Progress Bars */}
-      <div className="space-y-3">
+      <div className="relative z-10 space-y-3">
         <div>
           <div className="flex items-center justify-between text-[11px] mb-1.5">
             <span className="text-white/80 font-medium">Comprometimento</span>
-            <span className="font-mono-numbers font-semibold text-white">{incomeCommitPct}%</span>
+            <span className="font-mono-numbers font-semibold text-white">{Math.round(animatedCommitPct)}%</span>
           </div>
           <div className="h-1.5 w-full rounded-full bg-white/12 overflow-hidden">
             <div
+              data-anime-progress
               className="h-full rounded-full bg-linear-to-r from-indigo-400 via-violet-400 to-fuchsia-300 transition-all duration-500"
               style={{ width: `${Math.min(100, incomeCommitPct)}%` }}
             />
@@ -97,10 +117,11 @@ export const AttentionCenterCard: React.FC<AttentionCenterCardProps> = ({
         <div>
           <div className="flex items-center justify-between text-[11px] mb-1.5">
             <span className="text-white/80 font-medium">Taxa de quitação</span>
-            <span className="font-mono-numbers font-semibold text-white">{Math.round(paidPercentage)}%</span>
+            <span className="font-mono-numbers font-semibold text-white">{Math.round(animatedPaidPct)}%</span>
           </div>
           <div className="h-1.5 w-full rounded-full bg-white/12 overflow-hidden">
             <div
+              data-anime-progress
               className="h-full rounded-full bg-linear-to-r from-indigo-400 to-indigo-200 transition-all duration-500"
               style={{ width: `${Math.min(100, paidPercentage)}%` }}
             />
@@ -109,7 +130,7 @@ export const AttentionCenterCard: React.FC<AttentionCenterCardProps> = ({
       </div>
 
       {/* Crisp White Action Strip at Bottom */}
-      <div className="bg-white text-zinc-900 rounded-2xl p-3 flex items-center justify-between gap-2 shadow-md">
+      <div className="relative z-10 bg-white text-zinc-900 rounded-2xl p-3 flex items-center justify-between gap-2 shadow-md">
         <div className="flex items-center gap-2 min-w-0">
           <span
             className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 ${

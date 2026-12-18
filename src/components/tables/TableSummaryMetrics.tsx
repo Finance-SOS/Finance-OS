@@ -39,9 +39,10 @@ export function ExpenseSummaryMetrics({
   const animatedOverdue = useAnimatedNumber(metrics.overdue);
 
   useStaggerReveal(gridRef, '[data-anime-metric]', [], {
-    delayStep: 55,
-    duration: 480,
-    translateY: 14,
+    delayStep: 75,
+    duration: 580,
+    translateY: 16,
+    blurPx: 8,
   });
   useProgressBarsReveal(gridRef, [metrics.paidPercentage, metrics.pendingPercentage, metrics.overduePercentage]);
 
@@ -329,9 +330,10 @@ export function IncomeSummaryMetrics({
   const animatedExpected = useAnimatedNumber(metrics.expectedTotal);
 
   useStaggerReveal(gridRef, '[data-anime-income-metric]', [], {
-    delayStep: 55,
-    duration: 480,
-    translateY: 14,
+    delayStep: 75,
+    duration: 580,
+    translateY: 16,
+    blurPx: 8,
   });
   useProgressBarsReveal(gridRef, [metrics.duePercentage, metrics.upcomingPercentage, fixedPercentage]);
 

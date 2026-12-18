@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { formatCurrency, formatCompactCurrency } from '../../../lib/utils';
+import { useChartSweep } from '../../../hooks/useAnime';
 import { CustomTooltip } from '../DashboardTooltip';
 import {
   CircleEllipsis,
@@ -35,8 +36,13 @@ export const CategoryExpensesCard: React.FC<CategoryExpensesCardProps> = ({
 }) => {
   const [catChartMode, setCatChartMode] = useState<'lollipop' | 'donut'>('lollipop');
   const [hoveredCatIndex, setHoveredCatIndex] = useState<number | null>(null);
+  const chartAreaRef = useRef<HTMLDivElement>(null);
 
   const { topCategories, maxCatValue } = getTopCategorySeries(pieData, 8);
+  useChartSweep(chartAreaRef, [catChartMode, currentMonthExpense, topCategories.length], {
+    duration: 820,
+    delay: 60,
+  });
 
   return (
     <div className="lg:col-span-5 velora-card p-5 sm:p-6 flex flex-col justify-between">
@@ -102,6 +108,7 @@ export const CategoryExpensesCard: React.FC<CategoryExpensesCardProps> = ({
       </div>
 
       {/* Chart Area */}
+      <div ref={chartAreaRef}>
       {pieData.length > 0 ? (
         catChartMode === 'lollipop' ? (
           <div className="mt-5 mb-2">
@@ -209,6 +216,7 @@ export const CategoryExpensesCard: React.FC<CategoryExpensesCardProps> = ({
           <span>Nenhuma fatura registrada no período.</span>
         </div>
       )}
+      </div>
 
       {/* Filter Chips */}
       {pieData.length > 0 && (

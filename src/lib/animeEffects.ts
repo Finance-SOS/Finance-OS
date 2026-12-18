@@ -1,4 +1,4 @@
-import { animate, stagger, spring, type JSAnimation } from 'animejs';
+import { animate, stagger, spring, type AnimationParams, type JSAnimation } from 'animejs';
 
 export function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -23,11 +23,13 @@ export interface StaggerRevealOptions {
   duration?: number;
   translateY?: number;
   scaleFrom?: number;
+  blurPx?: number;
   from?: 'first' | 'last' | 'center';
 }
 
 /**
  * Anima um conjunto de elementos em cascata suave usando animejs.
+ * Suporta o efeito óptico blur-to-sharp (estilo Squire) quando `blurPx > 0`.
  * Retorna o handle da animação para cancelamento/limpeza no React.
  */
 export function animateStaggerElements(
@@ -40,26 +42,83 @@ export function animateStaggerElements(
   if (targets.length === 0) return null;
 
   const {
-    delayStep = 42,
-    maxDelay = 320,
-    duration = 560,
-    translateY = 10,
-    scaleFrom = 0.99,
+    delayStep = 48,
+    maxDelay = 360,
+    duration = 600,
+    translateY = 16,
+    scaleFrom = 0.988,
+    blurPx = 0,
     from = 'first',
   } = options;
 
   const effectiveStep =
     targets.length > 1
-      ? Math.min(delayStep, Math.max(12, Math.floor(maxDelay / (targets.length - 1))))
+      ? Math.min(delayStep, Math.max(14, Math.floor(maxDelay / (targets.length - 1))))
       : delayStep;
 
-  return animate(targets, {
+  const params: AnimationParams = {
     opacity: [0, 1],
     translateY: [translateY, 0],
     scale: [scaleFrom, 1],
     duration,
     delay: stagger(effectiveStep, { from }),
     ease: 'outQuint',
+  };
+
+  if (blurPx > 0) {
+    params.filter = [`blur(${blurPx}px)`, 'blur(0px)'];
+    params.onComplete = () => {
+      targets.forEach((el) => {
+        el.style.filter = '';
+      });
+    };
+  }
+
+  return animate(targets, params);
+}
+
+/**
+ * Revela títulos palavra por palavra deslizando da linha de base com máscara (overflow-hidden).
+ */
+export function animateMaskedWords(
+  container: HTMLElement | null,
+  selector = '[data-anime-word]',
+  options: { delayStep?: number; duration?: number; startDelay?: number } = {}
+): JSAnimation | null {
+  if (!container || prefersReducedMotion()) return null;
+  const words = Array.from(container.querySelectorAll<HTMLElement>(selector));
+  if (words.length === 0) return null;
+
+  const { delayStep = 48, duration = 580, startDelay = 10 } = options;
+
+  return animate(words, {
+    translateY: ['112%', '0%'],
+    opacity: [0, 1],
+    duration,
+    delay: stagger(delayStep, { start: startDelay }),
+    ease: 'outQuint',
+  });
+}
+
+/**
+ * Varredura suave da esquerda para a direita em gráficos (clip-path inset) sem cortar tooltips ao finalizar.
+ */
+export function animateChartSweep(
+  el: HTMLElement | null,
+  options: { duration?: number; delay?: number } = {}
+): JSAnimation | null {
+  if (!el || prefersReducedMotion()) return null;
+  const { duration = 840, delay = 60 } = options;
+
+  return animate(el, {
+    clipPath: ['inset(0 100% 0 0)', 'inset(0 0% 0 0)'],
+    opacity: [0.35, 1],
+    duration,
+    delay,
+    ease: 'outQuint',
+    onComplete: () => {
+      el.style.clipPath = '';
+    },
   });
 }
 

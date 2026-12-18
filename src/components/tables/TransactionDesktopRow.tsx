@@ -136,7 +136,7 @@ export function TransactionDesktopRow({
           ? 'bg-indigo-50/60 dark:bg-indigo-950/25'
           : overdueDays > 0
             ? 'bg-rose-50/35 dark:bg-rose-950/12 hover:bg-rose-50/65 dark:hover:bg-rose-950/22'
-            : 'bg-transparent hover:bg-zinc-50 dark:hover:bg-white/[0.03]'
+            : 'bg-transparent hover:bg-zinc-50 dark:hover:bg-white/3'
       }`}
     >
       {isEditing ? (
