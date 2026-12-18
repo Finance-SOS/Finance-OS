@@ -1,10 +1,13 @@
 import { connectDB, parseRequestBody } from '../_lib/db.js';
-import { authenticateToken } from '../_lib/auth.js';
+import { authenticateToken, extractAuthToken } from '../_lib/auth.js';
 import {
+  clearAuthCookieOnResponse,
   enforceServerlessRateLimit,
+  extractTokenFromServiceBody,
   getQueryParam,
   handleOptionsPreflight,
   sendInternalError,
+  setAuthCookieOnResponse,
   type VercelLikeRequest,
   type VercelLikeResponse,
 } from '../_lib/http.js';
@@ -29,7 +32,12 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
 
     // Rate limiting em memória nas rotas de autenticação na Vercel (com bucket fixo para ações desconhecidas)
     if (action === 'register' || action === 'login' || action === 'forgot-password' || action === 'reset-password') {
-      const limit = action === 'register' || action === 'forgot-password' ? 10 : 25;
+      const limit =
+        action === 'register' || action === 'forgot-password'
+          ? 10
+          : action === 'login'
+            ? 15
+            : 25;
       if (!enforceServerlessRateLimit(req, res, `auth:${action}`, limit, 15 * 60 * 1000)) {
         return;
       }
@@ -37,6 +45,15 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
       if (!enforceServerlessRateLimit(req, res, `auth:${action}`, 20, 15 * 60 * 1000)) {
         return;
       }
+    } else if (action === 'logout') {
+      if (!enforceServerlessRateLimit(req, res, 'auth:logout', 60, 15 * 60 * 1000)) {
+        return;
+      }
+      if (method === 'POST') {
+        clearAuthCookieOnResponse(res);
+        return res.status(200).json({ ok: true });
+      }
+      return res.status(405).json({ error: 'Method not allowed' });
     } else if (action === 'verify' || action === 'profile') {
       if (!enforceServerlessRateLimit(req, res, `auth:${action}`, 120, 15 * 60 * 1000)) {
         return;
@@ -54,12 +71,22 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
     }
 
     if (action === 'register' && method === 'POST') {
-      const result = await registerService(parseRequestBody(req.body));
+      const body = parseRequestBody(req.body);
+      const result = await registerService(body);
+      const issuedToken = result.status < 300 ? extractTokenFromServiceBody(result.body) : null;
+      if (issuedToken) {
+        setAuthCookieOnResponse(res, issuedToken, body.rememberMe !== false);
+      }
       return res.status(result.status).json(result.body);
     }
 
     if (action === 'login' && method === 'POST') {
-      const result = await loginService(parseRequestBody(req.body));
+      const body = parseRequestBody(req.body);
+      const result = await loginService(body);
+      const issuedToken = result.status < 300 ? extractTokenFromServiceBody(result.body) : null;
+      if (issuedToken) {
+        setAuthCookieOnResponse(res, issuedToken, body.rememberMe !== false);
+      }
       return res.status(result.status).json(result.body);
     }
 
@@ -67,6 +94,13 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
       const payload = authenticateToken(req);
       if (!payload) return res.status(401).json({ error: 'Não autorizado' });
       const result = await verifyUserService(payload);
+      // Migração transparente: se o usuário ainda enviou Bearer legado na Web, emite cookie HttpOnly
+      if (result.status < 300) {
+        const extracted = extractAuthToken(req);
+        if (extracted?.source === 'bearer') {
+          setAuthCookieOnResponse(res, extracted.token, true);
+        }
+      }
       return res.status(result.status).json(result.body);
     }
 
@@ -89,6 +123,10 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
       const payload = authenticateToken(req);
       if (!payload) return res.status(401).json({ error: 'Não autorizado' });
       const result = await changePasswordService(payload, parseRequestBody(req.body));
+      const issuedToken = result.status < 300 ? extractTokenFromServiceBody(result.body) : null;
+      if (issuedToken) {
+        setAuthCookieOnResponse(res, issuedToken, true);
+      }
       return res.status(result.status).json(result.body);
     }
 
@@ -96,6 +134,7 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
       const payload = authenticateToken(req);
       if (!payload) return res.status(401).json({ error: 'Não autorizado' });
       const result = await logoutAllSessionsService(payload);
+      if (result.status < 300) clearAuthCookieOnResponse(res);
       return res.status(result.status).json(result.body);
     }
 
@@ -103,6 +142,7 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
       const payload = authenticateToken(req);
       if (!payload) return res.status(401).json({ error: 'Não autorizado' });
       const result = await deleteUserAccountService(payload, parseRequestBody(req.body));
+      if (result.status < 300) clearAuthCookieOnResponse(res);
       return res.status(result.status).json(result.body);
     }
 
@@ -113,6 +153,10 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
 
     if (action === 'reset-password' && method === 'POST') {
       const result = await resetPasswordService(parseRequestBody(req.body));
+      const issuedToken = result.status < 300 ? extractTokenFromServiceBody(result.body) : null;
+      if (issuedToken) {
+        setAuthCookieOnResponse(res, issuedToken, true);
+      }
       return res.status(result.status).json(result.body);
     }
 

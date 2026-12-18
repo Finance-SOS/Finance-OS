@@ -191,6 +191,52 @@ export function registerAndroidBackButton(onBack: () => boolean): () => void {
   };
 }
 
+export type SafeDeepLinkTarget =
+  | { kind: 'tab'; tab: 'overview' | 'transactions' | 'incomes' | 'planning' | 'savings' | 'settings' }
+  | { kind: 'public'; page: 'sobre' | 'privacidade' | 'termos' | 'cookies' };
+
+const ALLOWED_DEEP_LINK_HOSTS = new Set(['www.osfinance.com.br', 'osfinance.com.br']);
+const SAFE_TAB_PATHS: Record<string, SafeDeepLinkTarget> = {
+  '/': { kind: 'tab', tab: 'overview' },
+  '/overview': { kind: 'tab', tab: 'overview' },
+  '/transactions': { kind: 'tab', tab: 'transactions' },
+  '/faturas': { kind: 'tab', tab: 'transactions' },
+  '/incomes': { kind: 'tab', tab: 'incomes' },
+  '/receitas': { kind: 'tab', tab: 'incomes' },
+  '/planning': { kind: 'tab', tab: 'planning' },
+  '/compras': { kind: 'tab', tab: 'planning' },
+  '/savings': { kind: 'tab', tab: 'savings' },
+  '/metas': { kind: 'tab', tab: 'savings' },
+  '/settings': { kind: 'tab', tab: 'settings' },
+  '/ajustes': { kind: 'tab', tab: 'settings' },
+  '/sobre': { kind: 'public', page: 'sobre' },
+  '/about': { kind: 'public', page: 'sobre' },
+  '/privacidade': { kind: 'public', page: 'privacidade' },
+  '/privacy': { kind: 'public', page: 'privacidade' },
+  '/termos': { kind: 'public', page: 'termos' },
+  '/terms': { kind: 'public', page: 'termos' },
+  '/cookies': { kind: 'public', page: 'cookies' },
+};
+
+/**
+ * Valida estritamente Deep Links / Android App Links:
+ * aceita apenas HTTPS no domínio oficial e mapeia exclusivamente para destinos de navegação
+ * (nunca executa mutações ou ações sensíveis a partir de parâmetros da URL).
+ */
+export function parseSafeDeepLink(rawUrl: string): SafeDeepLinkTarget | null {
+  const clean = (rawUrl || '').trim();
+  if (!clean) return null;
+  try {
+    const parsed = new URL(clean);
+    if (parsed.protocol !== 'https:') return null;
+    if (!ALLOWED_DEEP_LINK_HOSTS.has(parsed.hostname.toLowerCase())) return null;
+    const normalizedPath = (parsed.pathname || '/').replace(/\/+$/, '').toLowerCase() || '/';
+    return SAFE_TAB_PATHS[normalizedPath] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Dispara evento de foco na janela quando o app volta do segundo plano no celular.
  */

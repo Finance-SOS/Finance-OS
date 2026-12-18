@@ -5,6 +5,7 @@ dist-server/
 coverage/
 .DS_Store
 *.log
+*.map
 .env*
 !.env.example
 backups/
@@ -12,3 +13,11 @@ android/
 release-artifacts/
 *.keystore
 *.jks
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+firebase-adminsdk*.json
+service-account*.json

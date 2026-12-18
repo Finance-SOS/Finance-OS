@@ -1,5 +1,11 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import { authenticateToken, verifyActiveSession, type AuthTokenPayload } from './auth.js';
+import {
+  authenticateToken,
+  buildAuthCookieHeader,
+  buildClearAuthCookieHeader,
+  verifyActiveSession,
+  type AuthTokenPayload,
+} from './auth.js';
 import { connectDB } from './db.js';
 import { safeLogError, safeLogSecurityEvent } from './logger.js';
 
@@ -202,9 +208,40 @@ export function applySecurityHeaders(res: ServerResponse, allowMethods: string) 
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Allow', allowMethods);
+}
+
+function appendSetCookie(res: ServerResponse, cookieValue: string) {
+  const existing = res.getHeader('Set-Cookie');
+  if (!existing) {
+    res.setHeader('Set-Cookie', cookieValue);
+  } else if (Array.isArray(existing)) {
+    res.setHeader('Set-Cookie', [...existing, cookieValue]);
+  } else {
+    res.setHeader('Set-Cookie', [String(existing), cookieValue]);
+  }
+}
+
+export function extractTokenFromServiceBody(body: unknown): string | null {
+  if (!body || typeof body !== 'object') return null;
+  const tok = (body as { token?: unknown }).token;
+  return typeof tok === 'string' && tok.length > 0 ? tok : null;
+}
+
+export function setAuthCookieOnResponse(
+  res: ServerResponse,
+  token: string,
+  rememberMe = true
+) {
+  const maxAgeSec = rememberMe ? 7 * 24 * 60 * 60 : 12 * 60 * 60;
+  appendSetCookie(res, buildAuthCookieHeader(token, maxAgeSec));
+}
+
+export function clearAuthCookieOnResponse(res: ServerResponse) {
+  appendSetCookie(res, buildClearAuthCookieHeader());
 }
 
 export function handleOptionsPreflight(
@@ -216,6 +253,7 @@ export function handleOptionsPreflight(
   const origin = extractSingleHeader(req, 'origin');
   if (origin && isOriginAllowedForServerless(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
     res.setHeader('Vary', 'Origin');
   }
   if ((req.method || 'GET').toUpperCase() === 'OPTIONS') {

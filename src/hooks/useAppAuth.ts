@@ -4,7 +4,13 @@ import {
   isSettingDirty,
   updateUserProfile,
 } from '../lib/settings';
-import { initSession, clearSession, type SessionLogoutReason } from '../lib/session';
+import {
+  COOKIE_SESSION_MARKER,
+  initSession,
+  clearSession,
+  type SessionLogoutReason,
+} from '../lib/session';
+import { shouldUseHttpOnlyCookieAuth } from '../lib/apiBase';
 import type { UserProfile } from '../types';
 
 interface UseAppAuthOptions {
@@ -47,9 +53,9 @@ export function useAppAuth({ onResetForLogin, onResetForLogout }: UseAppAuthOpti
   }, [handleLogout]);
 
   const handleLogin = useCallback((newToken: string, userData: UserProfile, rememberMe = true) => {
-    freshLoginTokenRef.current = newToken;
-    initSession(newToken, userData, rememberMe);
-    setToken(newToken);
+    const storedToken = initSession(newToken, userData, rememberMe);
+    freshLoginTokenRef.current = storedToken;
+    setToken(storedToken);
     setUser(userData);
     onResetForLoginRef.current();
     localStorage.setItem('db_online', 'true');
@@ -86,8 +92,11 @@ export function useAppAuth({ onResetForLogin, onResetForLogout }: UseAppAuthOpti
     }
 
     const verifyAuth = async () => {
+      const headers: Record<string, string> =
+        token === COOKIE_SESSION_MARKER ? {} : { Authorization: `Bearer ${token}` };
       let res = await fetch('/api/auth/verify', {
-        headers: { Authorization: `Bearer ${token}` },
+        headers,
+        credentials: 'same-origin',
         cache: 'no-store',
         signal: controller.signal,
       });
@@ -95,7 +104,8 @@ export function useAppAuth({ onResetForLogin, onResetForLogout }: UseAppAuthOpti
         await new Promise((resolve) => setTimeout(resolve, 650));
         if (cancelled) return res;
         res = await fetch('/api/auth/verify', {
-          headers: { Authorization: `Bearer ${token}` },
+          headers,
+          credentials: 'same-origin',
           cache: 'no-store',
           signal: controller.signal,
         });
@@ -145,9 +155,18 @@ export function useAppAuth({ onResetForLogin, onResetForLogout }: UseAppAuthOpti
             localStorage.setItem('user_data', JSON.stringify(data.user));
           }
         }
+        // Migração transparente na web: após o servidor emitir o cookie HttpOnly no /verify,
+        // remove qualquer JWT antigo que estivesse em localStorage
+        let activeSessionToken = token;
+        if (shouldUseHttpOnlyCookieAuth() && token !== COOKIE_SESSION_MARKER) {
+          localStorage.setItem('token', COOKIE_SESSION_MARKER);
+          freshLoginTokenRef.current = COOKIE_SESSION_MARKER;
+          setToken(COOKIE_SESSION_MARKER);
+          activeSessionToken = COOKIE_SESSION_MARKER;
+        }
         localStorage.setItem('db_online', 'true');
         // Sincronização única de todas as tabelas ao iniciar/validar sessão
-        syncAllFromDatabase(token).catch(() => {});
+        syncAllFromDatabase(activeSessionToken).catch(() => {});
       })
       .catch((err: Error & { isAuthError?: boolean }) => {
         if (cancelled || err?.name === 'AbortError') return;

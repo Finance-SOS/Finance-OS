@@ -1,5 +1,8 @@
 import { invalidateSettingsCache } from './settings';
+import { COOKIE_SESSION_MARKER, shouldUseHttpOnlyCookieAuth } from './apiBase';
 import type { UserProfile } from '../types';
+
+export { COOKIE_SESSION_MARKER };
 
 // Session management utilities for active session tracking and rules
 export type SessionLogoutReason = 'inactivity' | 'max_time' | 'server' | 'manual';
@@ -57,11 +60,17 @@ export function notifySessionExpired(): void {
   window.dispatchEvent(new CustomEvent('session-expired'));
 }
 
-export function initSession(token: string, user: UserProfile | null | undefined, rememberMe = true) {
-  if (typeof window === 'undefined') return;
+export function resolveStoredSessionToken(rawToken: string): string {
+  // Na web, nunca persiste o JWT real no localStorage (o token fica exclusivo no cookie HttpOnly)
+  return shouldUseHttpOnlyCookieAuth() ? COOKIE_SESSION_MARKER : rawToken;
+}
+
+export function initSession(token: string, user: UserProfile | null | undefined, rememberMe = true): string {
+  if (typeof window === 'undefined') return token;
 
   const now = Date.now();
-  localStorage.setItem(SESSION_KEYS.TOKEN, token);
+  const storedToken = resolveStoredSessionToken(token);
+  localStorage.setItem(SESSION_KEYS.TOKEN, storedToken);
   if (user) {
     localStorage.setItem(SESSION_KEYS.USER_DATA, JSON.stringify(user));
   }
@@ -74,6 +83,7 @@ export function initSession(token: string, user: UserProfile | null | undefined,
   invalidateSettingsCache();
 
   window.dispatchEvent(new CustomEvent('session-updated', { detail: { type: 'login' } }));
+  return storedToken;
 }
 
 export function touchSessionActivity(force = false): void {
@@ -167,6 +177,15 @@ export function clearSession(reason?: SessionLogoutReason): void {
     // ignore storage errors
   }
 
+  // Limpa cookie HttpOnly de sessão no servidor quando rodando na Web
+  if (shouldUseHttpOnlyCookieAuth() && typeof fetch === 'function') {
+    void fetch('/api/auth/logout', {
+      method: 'POST',
+      credentials: 'same-origin',
+      keepalive: true,
+    }).catch(() => {});
+  }
+
   // Invalida cache e cancela timers de sync pendentes ao deslogar
   invalidateSettingsCache();
 
@@ -209,7 +228,7 @@ export async function changeUserPassword(
     }
 
     if (typeof data.token === 'string' && data.token) {
-      localStorage.setItem(SESSION_KEYS.TOKEN, data.token);
+      localStorage.setItem(SESSION_KEYS.TOKEN, resolveStoredSessionToken(data.token));
       if (data.user) {
         localStorage.setItem(SESSION_KEYS.USER_DATA, JSON.stringify(data.user));
       }

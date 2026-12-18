@@ -92,6 +92,20 @@ app.use(helmet({
   referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
 }));
 
+// Permissions-Policy (paridade com vercel.json) + bloqueio explícito de acesso HTTP a /.git, /.env e source maps
+app.use((req, res, next) => {
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  const reqPath = req.path || '';
+  if (
+    !reqPath.startsWith('/.well-known/') &&
+    (/(?:^|\/)\.(?:git|env|svn|hg|htaccess|htpasswd|DS_Store)/i.test(reqPath) ||
+      (!isDev && /\.map$/i.test(reqPath)))
+  ) {
+    return res.status(404).type('text/plain').send('Not Found');
+  }
+  next();
+});
+
 app.set('trust proxy', 1);
 
 function parseHostSafe(raw?: string): string {
@@ -274,7 +288,7 @@ app.use('/api/', rateLimit({
 
 app.use('/api/auth/login', rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: isDev ? 2000 : 25,
+  max: isDev ? 2000 : 15,
   skip: isLocalhost,
   standardHeaders: true,
   legacyHeaders: false,
@@ -417,6 +431,7 @@ async function startServer() {
     app.use(vite.middlewares);
   } else if (staticDistPath) {
     app.use(express.static(staticDistPath, {
+      dotfiles: 'deny',
       setHeaders(res, filePath) {
         const base = path.basename(filePath);
         if (base === 'index.html' || base === 'sw.js' || base === 'registerSW.js' || base === 'manifest.webmanifest') {

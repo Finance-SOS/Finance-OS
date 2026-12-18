@@ -1,3 +1,5 @@
+import { validateRasterDataImageUrl } from './magicBytes.js';
+
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const MAX_ATTACHMENT_LEN = 2 * 1024 * 1024; // 2MB max for base64 receipts or URLs
 export const MAX_BULK_ITEMS = 500;
@@ -95,6 +97,10 @@ export function validateAttachment(val: unknown): { value: string; invalid?: str
     return { value: '', invalid: 'O anexo excede o tamanho máximo permitido (2MB).' };
   }
   if (SAFE_RASTER_DATA_IMAGE_RE.test(s)) {
+    const check = validateRasterDataImageUrl(s, MAX_ATTACHMENT_LEN);
+    if (!check.valid) {
+      return { value: '', invalid: check.error || 'Conteúdo binário de imagem inválido.' };
+    }
     return { value: s };
   }
   if (/^data:/i.test(s)) {

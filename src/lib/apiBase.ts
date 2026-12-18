@@ -1,6 +1,20 @@
 import { Capacitor } from '@capacitor/core';
 
 export const DEFAULT_PRODUCTION_API_URL = 'https://www.osfinance.com.br';
+export const COOKIE_SESSION_MARKER = 'cookie-session';
+
+/**
+ * Indica se o ambiente atual é um navegador web padrão (same-origin) onde a sessão
+ * deve ser protegida exclusivamente em cookie HttpOnly (sem expor JWT no localStorage).
+ */
+export function shouldUseHttpOnlyCookieAuth(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof document !== 'undefined' &&
+    !isCapacitorNativeRuntime() &&
+    !getApiBaseUrl()
+  );
+}
 
 /**
  * Normaliza e valida a URL base da API remota.
@@ -64,14 +78,36 @@ export function resolveApiUrl(url: string, baseUrl = getApiBaseUrl()): string {
 
 let fetchInterceptorInstalled = false;
 
+function isRelativeApiPath(url: string): boolean {
+  return url === '/api' || url.startsWith('/api/') || url.startsWith('/api?');
+}
+
+function stripCookieMarkerBearer(init?: RequestInit): RequestInit {
+  const nextInit: RequestInit = {
+    ...init,
+    credentials: init?.credentials ?? 'same-origin',
+  };
+
+  if (!init?.headers) return nextInit;
+
+  const headers = new Headers(init.headers);
+  const auth = headers.get('authorization');
+  if (auth && auth.trim().toLowerCase() === `bearer ${COOKIE_SESSION_MARKER}`) {
+    headers.delete('authorization');
+  }
+  nextInit.headers = headers;
+  return nextInit;
+}
+
 /**
- * Instala um wrapper transparente sobre `window.fetch` apenas quando há uma base remota ativa
- * (ex.: APK Android com bundle embarcado em `https://localhost`).
- * Na web padrão (onde `baseUrl === ''`), esta função é no-op.
+ * Instala um wrapper transparente sobre `window.fetch`:
+ * - Na web (same-origin): garante `credentials: 'same-origin'` nas chamadas `/api/*` para envio
+ *   automático do cookie HttpOnly e remove o placeholder `Bearer cookie-session`.
+ * - No APK embarcado (Capacitor): redireciona `/api/*` para o servidor remoto em HTTPS.
  */
 export function installApiFetchInterceptor(baseUrl = getApiBaseUrl()): boolean {
   if (fetchInterceptorInstalled) return true;
-  if (!baseUrl || typeof window === 'undefined' || typeof window.fetch !== 'function') {
+  if (typeof window === 'undefined' || typeof window.fetch !== 'function') {
     return false;
   }
 
@@ -80,7 +116,13 @@ export function installApiFetchInterceptor(baseUrl = getApiBaseUrl()): boolean {
 
   window.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     if (typeof input === 'string') {
-      return originalFetch(resolveApiUrl(input, baseUrl), init);
+      if (isRelativeApiPath(input)) {
+        if (baseUrl) {
+          return originalFetch(resolveApiUrl(input, baseUrl), init);
+        }
+        return originalFetch(input, stripCookieMarkerBearer(init));
+      }
+      return originalFetch(input, init);
     }
 
     if (input instanceof URL) {
@@ -88,7 +130,10 @@ export function installApiFetchInterceptor(baseUrl = getApiBaseUrl()): boolean {
         input.origin === window.location.origin &&
         (input.pathname === '/api' || input.pathname.startsWith('/api/'))
       ) {
-        return originalFetch(`${baseUrl}${input.pathname}${input.search}`, init);
+        if (baseUrl) {
+          return originalFetch(`${baseUrl}${input.pathname}${input.search}`, init);
+        }
+        return originalFetch(input, stripCookieMarkerBearer(init));
       }
       return originalFetch(input, init);
     }
@@ -100,8 +145,21 @@ export function installApiFetchInterceptor(baseUrl = getApiBaseUrl()): boolean {
           parsed.origin === window.location.origin &&
           (parsed.pathname === '/api' || parsed.pathname.startsWith('/api/'))
         ) {
-          const rewritten = new Request(`${baseUrl}${parsed.pathname}${parsed.search}`, input);
-          return originalFetch(rewritten, init);
+          if (baseUrl) {
+            const rewritten = new Request(`${baseUrl}${parsed.pathname}${parsed.search}`, input);
+            return originalFetch(rewritten, init);
+          }
+          const headers = new Headers(input.headers);
+          const auth = headers.get('authorization');
+          if (auth && auth.trim().toLowerCase() === `bearer ${COOKIE_SESSION_MARKER}`) {
+            headers.delete('authorization');
+          }
+          const nextReq = new Request(input, {
+            ...init,
+            headers,
+            credentials: init?.credentials ?? 'same-origin',
+          });
+          return originalFetch(nextReq);
         }
       } catch {
         // segue fluxo original se a URL não for parseável

@@ -1,5 +1,11 @@
 import { Router, type Response } from 'express';
 import { connectDB } from '../../api/_lib/db.js';
+import { extractAuthToken } from '../../api/_lib/auth.js';
+import {
+  clearAuthCookieOnResponse,
+  extractTokenFromServiceBody,
+  setAuthCookieOnResponse,
+} from '../../api/_lib/http.js';
 import { safeLogError } from '../../api/_lib/logger.js';
 import {
   changePasswordService,
@@ -21,7 +27,12 @@ router.post('/register', async (req, res) => {
     const connected = await connectDB();
     if (!connected) return res.status(503).json({ error: 'Banco de dados desconectado' });
 
-    const result = await registerService((req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>);
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const result = await registerService(body);
+    const issuedToken = result.status < 300 ? extractTokenFromServiceBody(result.body) : null;
+    if (issuedToken) {
+      setAuthCookieOnResponse(res, issuedToken, body.rememberMe !== false);
+    }
     return res.status(result.status).json(result.body);
   } catch (error) {
     safeLogError('POST /api/auth/register', error);
@@ -34,7 +45,12 @@ router.post('/login', async (req, res) => {
     const connected = await connectDB();
     if (!connected) return res.status(503).json({ error: 'Banco de dados desconectado' });
 
-    const result = await loginService((req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>);
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const result = await loginService(body);
+    const issuedToken = result.status < 300 ? extractTokenFromServiceBody(result.body) : null;
+    if (issuedToken) {
+      setAuthCookieOnResponse(res, issuedToken, body.rememberMe !== false);
+    }
     return res.status(result.status).json(result.body);
   } catch (error) {
     safeLogError('POST /api/auth/login', error);
@@ -42,10 +58,21 @@ router.post('/login', async (req, res) => {
   }
 });
 
+router.post('/logout', (_req, res) => {
+  clearAuthCookieOnResponse(res);
+  return res.status(200).json({ ok: true });
+});
+
 const handleGetProfileOrVerify = async (req: AuthenticatedRequest, res: Response) => {
   try {
     if (!req.user) return res.status(401).json({ error: 'Não autorizado' });
     const result = await verifyUserService(req.user);
+    if (result.status < 300) {
+      const extracted = extractAuthToken(req);
+      if (extracted?.source === 'bearer') {
+        setAuthCookieOnResponse(res, extracted.token, true);
+      }
+    }
     return res.status(result.status).json(result.body);
   } catch (error) {
     safeLogError('GET /api/auth/verify|profile', error);
@@ -76,6 +103,10 @@ router.post('/change-password', authenticateToken, async (req: AuthenticatedRequ
     if (!req.user) return res.status(401).json({ error: 'Não autorizado' });
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
     const result = await changePasswordService(req.user, body);
+    const issuedToken = result.status < 300 ? extractTokenFromServiceBody(result.body) : null;
+    if (issuedToken) {
+      setAuthCookieOnResponse(res, issuedToken, true);
+    }
     return res.status(result.status).json(result.body);
   } catch (error) {
     safeLogError('POST /api/auth/change-password', error);
@@ -87,6 +118,7 @@ router.post('/logout-all', authenticateToken, async (req: AuthenticatedRequest, 
   try {
     if (!req.user) return res.status(401).json({ error: 'Não autorizado' });
     const result = await logoutAllSessionsService(req.user);
+    if (result.status < 300) clearAuthCookieOnResponse(res);
     return res.status(result.status).json(result.body);
   } catch (error) {
     safeLogError('POST /api/auth/logout-all', error);
@@ -99,6 +131,7 @@ const handleDeleteAccount = async (req: AuthenticatedRequest, res: Response) => 
     if (!req.user) return res.status(401).json({ error: 'Não autorizado' });
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
     const result = await deleteUserAccountService(req.user, body);
+    if (result.status < 300) clearAuthCookieOnResponse(res);
     return res.status(result.status).json(result.body);
   } catch (error) {
     safeLogError('DELETE /api/auth/account', error);
@@ -130,6 +163,10 @@ router.post('/reset-password', async (req, res) => {
 
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
     const result = await resetPasswordService(body);
+    const issuedToken = result.status < 300 ? extractTokenFromServiceBody(result.body) : null;
+    if (issuedToken) {
+      setAuthCookieOnResponse(res, issuedToken, true);
+    }
     return res.status(result.status).json(result.body);
   } catch (error) {
     safeLogError('POST /api/auth/reset-password', error);

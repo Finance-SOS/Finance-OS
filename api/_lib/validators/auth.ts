@@ -4,6 +4,7 @@ import {
   sanitizeHttpUrl,
   type SanitizedEntryResult,
 } from './primitives.js';
+import { validateRasterDataImageUrl } from './magicBytes.js';
 
 const SAFE_PRESET_AVATAR_RE = /^preset:[a-z0-9-]{2,40}$/;
 export const MIN_PASSWORD_LEN = 8;
@@ -42,7 +43,13 @@ export function sanitizeProfilePayload(raw: Record<string, unknown>): SanitizedE
     } else {
       const trimmedAvatar = raw.avatar.trim();
       if (trimmedAvatar) {
-        if (SAFE_RASTER_DATA_IMAGE_RE.test(trimmedAvatar) || SAFE_PRESET_AVATAR_RE.test(trimmedAvatar)) {
+        if (SAFE_PRESET_AVATAR_RE.test(trimmedAvatar)) {
+          out.avatar = trimmedAvatar;
+        } else if (SAFE_RASTER_DATA_IMAGE_RE.test(trimmedAvatar)) {
+          const check = validateRasterDataImageUrl(trimmedAvatar, MAX_ATTACHMENT_LEN);
+          if (!check.valid) {
+            return { error: check.error || 'Formato de imagem de perfil inválido.' };
+          }
           out.avatar = trimmedAvatar;
         } else {
           const normalizedUrl = sanitizeHttpUrl(trimmedAvatar, 2000);

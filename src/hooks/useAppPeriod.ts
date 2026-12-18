@@ -8,21 +8,22 @@ export const MONTHS = [
   'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
 ];
 
+const PERIOD_STORAGE_KEY = 'finance_os_period_state';
 const VALID_VIEW_MODES: readonly ViewMode[] = ['month', '7days', '30days', 'custom'];
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-function isValidViewMode(value: string | null): value is ViewMode {
-  return value !== null && (VALID_VIEW_MODES as readonly string[]).includes(value);
+function isValidViewMode(value: string | null | undefined): value is ViewMode {
+  return typeof value === 'string' && (VALID_VIEW_MODES as readonly string[]).includes(value);
 }
 
-function isValidIsoDateParam(value: string | null): value is string {
+function isValidIsoDateParam(value: string | null | undefined): value is string {
   if (!value || !ISO_DATE_RE.test(value)) return false;
   const [y, m, d] = value.split('-').map(Number);
   const dt = new Date(y, m - 1, d);
   return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
 }
 
-function readPeriodFromUrl(): {
+function readInitialPeriod(): {
   viewMode: ViewMode;
   month: number;
   year: number;
@@ -43,100 +44,117 @@ function readPeriodFromUrl(): {
     return fallback;
   }
 
+  // Suporte único para links antigos com ?view=&month=&year=&from=&to= (limpos da URL em seguida)
   const params = new URLSearchParams(window.location.search);
-  const rawView = params.get('view');
-  const rawMonth = params.get('month');
-  const rawYear = params.get('year');
-  const rawFrom = params.get('from');
-  const rawTo = params.get('to');
+  const hasUrlPeriodParams =
+    params.has('view') || params.has('month') || params.has('year') || params.has('from') || params.has('to');
 
-  const viewMode = isValidViewMode(rawView) ? rawView : fallback.viewMode;
+  if (hasUrlPeriodParams) {
+    const rawView = params.get('view');
+    const rawMonth = params.get('month');
+    const rawYear = params.get('year');
+    const rawFrom = params.get('from');
+    const rawTo = params.get('to');
 
-  let month = fallback.month;
-  if (rawMonth !== null && /^\d{1,2}$/.test(rawMonth)) {
-    const parsedMonth = Number(rawMonth);
-    if (parsedMonth >= 1 && parsedMonth <= 12) {
-      month = parsedMonth - 1;
+    const viewMode = isValidViewMode(rawView) ? rawView : fallback.viewMode;
+    let month = fallback.month;
+    if (rawMonth !== null && /^\d{1,2}$/.test(rawMonth)) {
+      const parsedMonth = Number(rawMonth);
+      if (parsedMonth >= 1 && parsedMonth <= 12) month = parsedMonth - 1;
     }
+    let year = fallback.year;
+    if (rawYear !== null && /^\d{4}$/.test(rawYear)) {
+      const parsedYear = Number(rawYear);
+      if (parsedYear >= 2000 && parsedYear <= 2100) year = parsedYear;
+    }
+
+    return {
+      viewMode,
+      month,
+      year,
+      customStartDate: isValidIsoDateParam(rawFrom) ? rawFrom : fallback.customStartDate,
+      customEndDate: isValidIsoDateParam(rawTo) ? rawTo : fallback.customEndDate,
+    };
   }
 
-  let year = fallback.year;
-  if (rawYear !== null && /^\d{4}$/.test(rawYear)) {
-    const parsedYear = Number(rawYear);
-    if (parsedYear >= 2000 && parsedYear <= 2100) {
-      year = parsedYear;
+  try {
+    const stored = sessionStorage.getItem(PERIOD_STORAGE_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored) as {
+        viewMode?: string;
+        month?: number;
+        year?: number;
+        customStartDate?: string;
+        customEndDate?: string;
+      };
+      const month =
+        typeof parsed.month === 'number' && Number.isInteger(parsed.month) && parsed.month >= 0 && parsed.month <= 11
+          ? parsed.month
+          : fallback.month;
+      const year =
+        typeof parsed.year === 'number' && Number.isInteger(parsed.year) && parsed.year >= 2000 && parsed.year <= 2100
+          ? parsed.year
+          : fallback.year;
+      return {
+        viewMode: isValidViewMode(parsed.viewMode) ? parsed.viewMode : fallback.viewMode,
+        month,
+        year,
+        customStartDate: isValidIsoDateParam(parsed.customStartDate)
+          ? parsed.customStartDate
+          : fallback.customStartDate,
+        customEndDate: isValidIsoDateParam(parsed.customEndDate)
+          ? parsed.customEndDate
+          : fallback.customEndDate,
+      };
     }
+  } catch {
+    // ignora erro de storage
   }
 
-  const customStartDate = isValidIsoDateParam(rawFrom) ? rawFrom : fallback.customStartDate;
-  const customEndDate = isValidIsoDateParam(rawTo) ? rawTo : fallback.customEndDate;
-
-  return { viewMode, month, year, customStartDate, customEndDate };
+  return fallback;
 }
 
 export function useAppPeriod() {
-  const [viewMode, setViewMode] = useState<ViewMode>(() => readPeriodFromUrl().viewMode);
-  const [customStartDate, setCustomStartDate] = useState(() => readPeriodFromUrl().customStartDate);
-  const [customEndDate, setCustomEndDate] = useState(() => readPeriodFromUrl().customEndDate);
+  const [viewMode, setViewMode] = useState<ViewMode>(() => readInitialPeriod().viewMode);
+  const [customStartDate, setCustomStartDate] = useState(() => readInitialPeriod().customStartDate);
+  const [customEndDate, setCustomEndDate] = useState(() => readInitialPeriod().customEndDate);
   const [monthYear, setMonthYearState] = useState<{ month: number; year: number }>(() => {
-    const initial = readPeriodFromUrl();
+    const initial = readInitialPeriod();
     return { month: initial.month, year: initial.year };
   });
 
   const selectedMonth = monthYear.month;
   const selectedYear = monthYear.year;
 
+  // Mantém a barra de endereços limpa (sem ?view=&month=&year=&from=&to=) e persiste em sessionStorage
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (getPublicPageFromPath(window.location.pathname) !== null) return;
 
+    try {
+      sessionStorage.setItem(
+        PERIOD_STORAGE_KEY,
+        JSON.stringify({
+          viewMode,
+          month: selectedMonth,
+          year: selectedYear,
+          customStartDate,
+          customEndDate,
+        })
+      );
+    } catch {
+      // ignora erro de storage
+    }
+
     const params = new URLSearchParams(window.location.search);
-    const now = new Date();
-
-    if (viewMode === 'month') {
-      params.delete('view');
-    } else {
-      params.set('view', viewMode);
-    }
-
-    if (viewMode === 'custom') {
-      if (isValidIsoDateParam(customStartDate)) params.set('from', customStartDate);
-      if (isValidIsoDateParam(customEndDate)) params.set('to', customEndDate);
-    } else {
-      params.delete('from');
-      params.delete('to');
-    }
-
-    if (selectedMonth === now.getMonth() && selectedYear === now.getFullYear()) {
-      params.delete('month');
-      params.delete('year');
-    } else {
-      params.set('month', String(selectedMonth + 1));
-      params.set('year', String(selectedYear));
-    }
-
-    const nextSearch = params.toString();
-    const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
-    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-
-    if (nextUrl !== currentUrl) {
+    const periodKeys = ['view', 'month', 'year', 'from', 'to'];
+    if (periodKeys.some((k) => params.has(k))) {
+      periodKeys.forEach((k) => params.delete(k));
+      const nextSearch = params.toString();
+      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
       window.history.replaceState(window.history.state, '', nextUrl);
     }
   }, [viewMode, selectedMonth, selectedYear, customStartDate, customEndDate]);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const handlePopState = () => {
-      if (getPublicPageFromPath(window.location.pathname) !== null) return;
-      const next = readPeriodFromUrl();
-      setViewMode(next.viewMode);
-      setMonthYearState({ month: next.month, year: next.year });
-      setCustomStartDate(next.customStartDate);
-      setCustomEndDate(next.customEndDate);
-    };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
 
   const setMonthYear = useCallback((month: number, year: number) => {
     const safeMonth = Math.max(0, Math.min(11, Math.trunc(month)));
@@ -173,6 +191,11 @@ export function useAppPeriod() {
     setViewMode('month');
     setCustomStartDate(today);
     setCustomEndDate(today);
+    try {
+      sessionStorage.removeItem(PERIOD_STORAGE_KEY);
+    } catch {
+      // ignora
+    }
   }, []);
 
   return {

@@ -9,6 +9,8 @@ export { UserModel };
 const FALLBACK_DEV_SECRET = 'fallback_default_secret_key_change_me';
 const JWT_ISSUER = 'planilha-financas';
 const JWT_AUDIENCE = 'planilha-financas-web';
+export const AUTH_COOKIE_NAME = 'finance_os_session';
+export const COOKIE_SESSION_MARKER = 'cookie-session';
 let warnedShortSecret = false;
 
 export interface AuthTokenPayload {
@@ -151,12 +153,149 @@ export function extractBearerToken(req: IncomingMessage): string | null {
   return match ? match[1] : null;
 }
 
+export function parseCookies(cookieHeader?: string | string[]): Record<string, string> {
+  const raw = Array.isArray(cookieHeader) ? cookieHeader.join('; ') : cookieHeader;
+  if (!raw || typeof raw !== 'string') return {};
+  const out: Record<string, string> = {};
+  for (const part of raw.split(';')) {
+    const eqIdx = part.indexOf('=');
+    if (eqIdx <= 0) continue;
+    const key = part.slice(0, eqIdx).trim();
+    const val = part.slice(eqIdx + 1).trim();
+    if (!key) continue;
+    try {
+      out[key] = decodeURIComponent(val);
+    } catch {
+      out[key] = val;
+    }
+  }
+  return out;
+}
+
+function shouldUseSecureCookie(): boolean {
+  return process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+}
+
+export function buildAuthCookieHeader(token: string, maxAgeSeconds = 7 * 24 * 60 * 60): string {
+  const safeMaxAge = Math.max(60, Math.floor(maxAgeSeconds));
+  const parts = [
+    `${AUTH_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${safeMaxAge}`,
+  ];
+  if (shouldUseSecureCookie()) {
+    parts.push('Secure');
+  }
+  return parts.join('; ');
+}
+
+export function buildClearAuthCookieHeader(): string {
+  const parts = [
+    `${AUTH_COOKIE_NAME}=`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    'Max-Age=0',
+  ];
+  if (shouldUseSecureCookie()) {
+    parts.push('Secure');
+  }
+  return parts.join('; ');
+}
+
+export function extractAuthToken(
+  req: IncomingMessage
+): { token: string; source: 'bearer' | 'cookie' } | null {
+  const bearer = extractBearerToken(req);
+  if (bearer && bearer !== COOKIE_SESSION_MARKER) {
+    return { token: bearer, source: 'bearer' };
+  }
+  const cookies = parseCookies(req.headers['cookie']);
+  const cookieToken = cookies[AUTH_COOKIE_NAME];
+  if (cookieToken && cookieToken.length > 10) {
+    return { token: cookieToken, source: 'cookie' };
+  }
+  return null;
+}
+
+function normalizeOrigin(raw?: string): string {
+  if (!raw) return '';
+  try {
+    return new URL(raw.trim()).origin.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Proteção CSRF em profundidade para requisições autenticadas via cookie HttpOnly
+ * em métodos que alteram estado (POST, PUT, PATCH, DELETE).
+ */
+export function isCsrfSafeForCookieRequest(req: IncomingMessage): boolean {
+  const method = (req.method || 'GET').toUpperCase();
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
+    return true;
+  }
+
+  const rawFetchSite = req.headers['sec-fetch-site'];
+  const fetchSite = (Array.isArray(rawFetchSite) ? rawFetchSite[0] : rawFetchSite || '')
+    .trim()
+    .toLowerCase();
+  if (fetchSite === 'cross-site') {
+    return false;
+  }
+
+  const rawOrigin = req.headers['origin'];
+  const rawReferer = req.headers['referer'];
+  const candidate =
+    (Array.isArray(rawOrigin) ? rawOrigin[0] : rawOrigin) ||
+    (Array.isArray(rawReferer) ? rawReferer[0] : rawReferer) ||
+    '';
+
+  if (!candidate) return true;
+
+  const parsedOrigin = normalizeOrigin(candidate);
+  if (!parsedOrigin) return false;
+
+  const rawHost = req.headers['host'];
+  const host = (Array.isArray(rawHost) ? rawHost[0] : rawHost || '').trim().toLowerCase();
+  if (host && (parsedOrigin === `https://${host}` || parsedOrigin === `http://${host}`)) {
+    return true;
+  }
+
+  const isProd = process.env.NODE_ENV === 'production';
+  if (!isProd && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(parsedOrigin)) {
+    return true;
+  }
+
+  const allowed = new Set(
+    [
+      normalizeOrigin(process.env.FRONTEND_URL),
+      normalizeOrigin(
+        process.env.VERCEL_URL
+          ? process.env.VERCEL_URL.startsWith('http')
+            ? process.env.VERCEL_URL
+            : `https://${process.env.VERCEL_URL}`
+          : ''
+      ),
+      ...(process.env.ALLOWED_ORIGINS || '').split(',').map((o) => normalizeOrigin(o)),
+    ].filter(Boolean)
+  );
+
+  return allowed.has(parsedOrigin);
+}
+
 export function authenticateToken(req: IncomingMessage): AuthTokenPayload | null {
-  const token = extractBearerToken(req);
-  if (!token) return null;
+  const extracted = extractAuthToken(req);
+  if (!extracted) return null;
+  if (extracted.source === 'cookie' && !isCsrfSafeForCookieRequest(req)) {
+    return null;
+  }
 
   try {
-    const payload = jwt.verify(token, getJwtSecret(), {
+    const payload = jwt.verify(extracted.token, getJwtSecret(), {
       algorithms: ['HS256'],
       issuer: JWT_ISSUER,
       audience: JWT_AUDIENCE,
