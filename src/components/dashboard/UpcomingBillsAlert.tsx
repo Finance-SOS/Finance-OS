@@ -203,7 +203,7 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
                       title="Alterar dia de vencimento"
                       options={DAY_OPTIONS}
                     />
-                    {onPostponeTransaction && (
+                    {onPostponeTransaction && !tx.isFixed && (
                       <button
                         type="button"
                         onClick={() => onPostponeTransaction(stripAlertFields(tx))}

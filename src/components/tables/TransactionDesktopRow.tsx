@@ -439,7 +439,7 @@ export function TransactionDesktopRow({
                   {tx.isPaid ? 'Desmarcar' : tx.type === 'income' ? 'Receber' : 'Pagar'}
                 </span>
               </button>
-              {!tx.isPaid && onPostpone && (
+              {!tx.isPaid && !tx.isFixed && onPostpone && (
                 <button
                   type="button"
                   onClick={() => onPostpone(tx)}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Transaction } from '../../types';
 import {
+  canPostponeExpense,
   expandAndDeduplicateOccurrences,
   getInstallmentPayoffSummary,
   getExpensesToAutoPostpone,
@@ -264,6 +265,52 @@ describe('Postpone invoice to next month', () => {
       candidates[0].monthsDelta
     );
     expect(getExpensesToAutoPostpone(afterApply, 'after_days', 5, refDec16)).toHaveLength(0);
+  });
+
+  it('never allows postponing fixed bills (manual guard & auto-postpone)', () => {
+    const fixedBill: Transaction = {
+      id: '507f1f77bcf86cd799439029',
+      type: 'expense',
+      description: 'Internet Fixa',
+      amount: 165,
+      date: '2026-12-05',
+      category: 'tecnologia',
+      isFixed: true,
+      recurrence: 'mensal',
+      isPaid: false,
+    };
+    const singleBill: Transaction = {
+      id: '507f1f77bcf86cd799439030',
+      type: 'expense',
+      description: 'Óculos',
+      amount: 85.5,
+      date: '2026-12-05',
+      category: 'saude',
+      isFixed: false,
+      isPaid: false,
+    };
+
+    expect(canPostponeExpense(fixedBill)).toBe(false);
+    expect(canPostponeExpense(singleBill)).toBe(true);
+    expect(canPostponeExpense({ ...singleBill, isPaid: true })).toBe(false);
+
+    const refJan5 = new Date(2027, 0, 5, 12, 0, 0);
+    const monthTurnCandidates = getExpensesToAutoPostpone(
+      [fixedBill, singleBill],
+      'month_turn',
+      5,
+      refJan5
+    );
+    expect(monthTurnCandidates.map((c) => c.tx.id)).toEqual([singleBill.id]);
+
+    const refDec16 = new Date(2026, 11, 16, 12, 0, 0);
+    const afterDaysCandidates = getExpensesToAutoPostpone(
+      [fixedBill, singleBill],
+      'after_days',
+      5,
+      refDec16
+    );
+    expect(afterDaysCandidates.map((c) => c.tx.id)).toEqual([singleBill.id]);
   });
 
   it('sanitizes auto-postpone preferences safely with defaults and clamping', () => {

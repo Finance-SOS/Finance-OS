@@ -518,6 +518,16 @@ function computeDiffDays(isoDate: string, todayMidnight: Date): number | null {
  * configurada pelo usuário (`month_turn` ou `after_days`), limitando a varredura
  * aos últimos 90 dias para não resgatar lançamentos antigos esquecidos.
  */
+/**
+ * Indica se uma fatura pode ser adiada para o próximo mês.
+ * Faturas fixas/recorrentes (aluguel, internet, assinaturas) já se repetem todo mês e não devem ser adiadas.
+ */
+export function canPostponeExpense(
+  tx: Pick<Transaction, 'type' | 'isPaid' | 'isFixed'> | null | undefined
+): boolean {
+  return Boolean(tx && tx.type !== 'income' && !tx.isPaid && !tx.isFixed);
+}
+
 export interface AutoPostponeCandidate {
   tx: Transaction;
   monthsDelta: number;
@@ -558,11 +568,15 @@ export function getExpensesToAutoPostpone(
   const todayMonthSerial = todayYear * 12 + todayMonthIdx;
   const safeDays = Math.max(1, Math.min(30, Math.round(Number(afterDays) || 5)));
 
+  const fixedParentIds = new Set(
+    expenses.filter((item) => item.isFixed && item.id).map((item) => item.id)
+  );
   const occurrences = expandAndDeduplicateOccurrences(expenses, windowStart, todayEnd);
   const candidates: AutoPostponeCandidate[] = [];
 
   for (const tx of occurrences) {
-    if (tx.type === 'income' || tx.isPaid || !tx.date) continue;
+    if (!canPostponeExpense(tx) || !tx.date) continue;
+    if (tx.recurrence && fixedParentIds.has(tx.recurrence)) continue;
     const cleanDate = tx.date.split('T')[0];
     const parts = cleanDate.split('-');
     if (parts.length < 3) continue;

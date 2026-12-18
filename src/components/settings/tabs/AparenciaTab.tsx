@@ -754,7 +754,7 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
                 Adiamento Automático de Faturas Vencidas
               </h3>
               <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                Transfere automaticamente faturas pendentes vencidas para o próximo mês sem apagar a cobrança regular do mês seguinte
+                Transfere automaticamente faturas avulsas ou parceladas vencidas para o próximo mês (faturas fixas são mantidas no mês original)
               </p>
             </div>
           </div>

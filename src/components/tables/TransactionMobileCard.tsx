@@ -542,7 +542,7 @@ export function TransactionMobileCard({
                   </>
                 )}
               </button>
-              {!tx.isPaid && onPostpone && (
+              {!tx.isPaid && !tx.isFixed && onPostpone && (
                 <button
                   type="button"
                   onClick={() => onPostpone(tx)}

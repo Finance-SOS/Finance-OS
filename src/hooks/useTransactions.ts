@@ -763,6 +763,9 @@ export function useTransactions({
 
   const executePostponeTransaction = useCallback(
     async (tx: Transaction, monthsDelta = 1): Promise<{ ok: boolean; nextDate: string }> => {
+      if (tx.type === 'income' || tx.isFixed) {
+        return { ok: false, nextDate: tx.date };
+      }
       const plan = buildPostponeTransactionPlan(tx, monthsDelta);
       if (plan.update) {
         const updatedOk = await handleUpdateTransaction(plan.update, { silent: true });
@@ -779,6 +782,13 @@ export function useTransactions({
 
   const handlePostponeToNextMonth = useCallback(
     async (tx: Transaction): Promise<boolean> => {
+      if (tx.isFixed) {
+        showToastRef.current(
+          'Faturas fixas já se repetem todos os meses e não podem ser adiadas.',
+          'info'
+        );
+        return false;
+      }
       const { ok, nextDate } = await executePostponeTransaction(tx, 1);
       if (ok) {
         const targetLabel = formatMonthShortYear(nextDate);
@@ -867,10 +877,13 @@ export function useTransactions({
       const targets = selectTransactionsByKeysOrIds(
         filteredTransactionsRef.current,
         keysOrIds
-      ).filter((item) => item.type !== 'income' && !item.isPaid);
+      ).filter((item) => item.type !== 'income' && !item.isPaid && !item.isFixed);
 
       if (targets.length === 0) {
-        showToastRef.current('Nenhuma fatura pendente selecionada para adiar.', 'info');
+        showToastRef.current(
+          'Nenhuma fatura avulsa ou parcelada pendente selecionada para adiar.',
+          'info'
+        );
         return;
       }
 
@@ -900,74 +913,6 @@ export function useTransactions({
     },
     [executePostponeTransaction]
   );
-
-  // Adia automaticamente faturas vencidas conforme a preferência configurada pelo usuário
-  useEffect(() => {
-    if (
-      !token ||
-      token === 'local-offline-mode' ||
-      isLoading ||
-      autoPostponeOverdue === 'off' ||
-      expenses.length === 0
-    ) {
-      return;
-    }
-
-    const candidates = getExpensesToAutoPostpone(
-      expenses,
-      autoPostponeOverdue,
-      autoPostponeAfterDays
-    );
-    const pendingCandidates = candidates.filter(({ tx }) => {
-      const attemptKey = `${getTransactionKey(tx)}|${tx.date}|${autoPostponeOverdue}|${autoPostponeAfterDays}`;
-      return !autoPostponedKeysRef.current.has(attemptKey);
-    });
-
-    if (pendingCandidates.length === 0) return;
-
-    pendingCandidates.forEach(({ tx }) => {
-      const attemptKey = `${getTransactionKey(tx)}|${tx.date}|${autoPostponeOverdue}|${autoPostponeAfterDays}`;
-      autoPostponedKeysRef.current.add(attemptKey);
-    });
-
-    const activeToken = token;
-    void (async () => {
-      let movedCount = 0;
-      let lastTx: Transaction | null = null;
-      let lastNextDate = '';
-
-      for (const { tx, monthsDelta } of pendingCandidates) {
-        const attemptKey = `${getTransactionKey(tx)}|${tx.date}|${autoPostponeOverdue}|${autoPostponeAfterDays}`;
-        if (!isMountedRef.current || tokenRef.current !== activeToken) {
-          autoPostponedKeysRef.current.delete(attemptKey);
-          continue;
-        }
-        const { ok, nextDate } = await executePostponeTransaction(tx, monthsDelta);
-        if (ok) {
-          movedCount += 1;
-          lastTx = tx;
-          lastNextDate = nextDate;
-        } else {
-          autoPostponedKeysRef.current.delete(attemptKey);
-        }
-      }
-
-      if (isMountedRef.current && tokenRef.current === activeToken && movedCount > 0) {
-        const targetLabel = formatMonthShortYear(lastNextDate);
-        if (movedCount === 1 && lastTx) {
-          showToastRef.current(
-            `Fatura "${lastTx.description}" adiada automaticamente para ${targetLabel}!`,
-            'info'
-          );
-        } else {
-          showToastRef.current(
-            `${movedCount} faturas vencidas adiadas automaticamente para ${targetLabel}!`,
-            'info'
-          );
-        }
-      }
-    })();
-  }, [expenses, isLoading, token, autoPostponeOverdue, autoPostponeAfterDays, executePostponeTransaction]);
 
   const handleDeleteTransaction = useCallback(
     async (id: string) => {

@@ -457,7 +457,7 @@ export function TransactionsTable({
             customAccs={customAccs}
             onBulkDueDayChange={handleBulkDueDayChange}
             onBulkPostpone={
-              onBulkPostpone
+              onBulkPostpone && selectedTransactions.some((t) => !t.isPaid && !t.isFixed)
                 ? () => {
                     void onBulkPostpone(selectedKeys);
                     clearSelection();
