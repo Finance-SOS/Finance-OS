@@ -5,6 +5,10 @@ import type { PublicPageSlug } from '../../lib/adsense';
 import type { AppToastAction, AppToastState, AppToastType } from '../../hooks/useAppToast';
 import { getDueAlerts } from '../../lib/dateUtils';
 import { formatCurrency } from '../../lib/utils';
+import {
+  hasCompletedBootstrapSync,
+  syncAllFromDatabase,
+} from '../../lib/settings/api';
 import { usePreferences } from '../../lib/settings';
 import { useSessionManager } from '../../lib/useSessionManager';
 import { useTransactions } from '../../hooks/useTransactions';
@@ -91,6 +95,13 @@ export function AuthenticatedShell({
       setAllowOfflineCacheView(false);
     }
   }, [tx.isDatabaseConnected, allowOfflineCacheView]);
+
+  // Se o banco reconectar após falha no carregamento inicial, aplica imediatamente as configurações do servidor
+  useEffect(() => {
+    if (tx.isDatabaseConnected && !hasCompletedBootstrapSync(token)) {
+      syncAllFromDatabase(token).catch(() => {});
+    }
+  }, [tx.isDatabaseConnected, token]);
 
   const handleRetryConnection = useCallback(() => {
     void tx.retryDatabaseConnection();

@@ -91,6 +91,12 @@ export function useAppAuth({ onResetForLogin, onResetForLogout }: UseAppAuthOpti
       };
     }
 
+    // Dispara syncAllFromDatabase em paralelo com /api/auth/verify para aplicar configurações imediatamente
+    const canSyncInParallel = !shouldUseHttpOnlyCookieAuth() || token === COOKIE_SESSION_MARKER;
+    if (canSyncInParallel) {
+      syncAllFromDatabase(token).catch(() => {});
+    }
+
     const verifyAuth = async () => {
       const headers: Record<string, string> =
         token === COOKIE_SESSION_MARKER ? {} : { Authorization: `Bearer ${token}` };
@@ -165,8 +171,10 @@ export function useAppAuth({ onResetForLogin, onResetForLogout }: UseAppAuthOpti
           activeSessionToken = COOKIE_SESSION_MARKER;
         }
         localStorage.setItem('db_online', 'true');
-        // Sincronização única de todas as tabelas ao iniciar/validar sessão
-        syncAllFromDatabase(activeSessionToken).catch(() => {});
+        if (!canSyncInParallel || activeSessionToken !== token) {
+          // Sincronização única de todas as tabelas ao iniciar/migrar sessão
+          syncAllFromDatabase(activeSessionToken).catch(() => {});
+        }
       })
       .catch((err: Error & { isAuthError?: boolean }) => {
         if (cancelled || err?.name === 'AbortError') return;

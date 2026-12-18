@@ -536,7 +536,7 @@ function hydrateBootstrapData(
       };
     });
     updateCategoryCache(mappedCats);
-    localStorage.setItem(getUserStorageKey('user_categories'), JSON.stringify(mappedCats));
+    localStorage.setItem(getUserStorageKey('customCategories'), JSON.stringify(mappedCats));
     hydratedAny = true;
   }
 
@@ -547,10 +547,12 @@ function hydrateBootstrapData(
         id: accId,
         label: String(a.label || paymentMethodLabels[accId as keyof typeof paymentMethodLabels] || accId),
         color: String(a.color || paymentMethodColors[accId as keyof typeof paymentMethodColors] || '#6366f1'),
+        ...(typeof a.type === 'string' && a.type ? { type: a.type } : {}),
+        ...(typeof a.institution === 'string' && a.institution ? { institution: a.institution } : {}),
       };
     });
     updateAccountCache(mappedAccs);
-    localStorage.setItem(getUserStorageKey('user_accounts'), JSON.stringify(mappedAccs));
+    localStorage.setItem(getUserStorageKey('customAccounts'), JSON.stringify(mappedAccs));
     hydratedAny = true;
   }
 
@@ -591,6 +593,13 @@ function hydrateBootstrapData(
   if (isSettingDirty('preferences')) void exportPreferencesToDatabase(getPreferences(), authToken);
 
   return hydratedAny;
+}
+
+let lastSuccessfulBootstrapToken: string | null = null;
+
+export function hasCompletedBootstrapSync(token?: string | null): boolean {
+  const authToken = token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
+  return Boolean(authToken && lastSuccessfulBootstrapToken === authToken);
 }
 
 /**
@@ -659,25 +668,31 @@ export async function syncAllFromDatabase(token?: string | null): Promise<boolea
       // fallback abaixo
     }
 
+    let fallbackAnySuccess = false;
     if (!bootstrapHandled) {
-      await Promise.allSettled([
+      const fallbackResults = await Promise.allSettled([
         fetchCategoriesFromDatabase(authToken),
         fetchAccountsFromDatabase(authToken),
         fetchBudgetsFromDatabase(authToken),
         fetchPreferencesFromDatabase(authToken),
         syncFoldersFromDatabase(authToken),
       ]);
+      fallbackAnySuccess = fallbackResults.some(
+        (r) => r.status === 'fulfilled' && r.value !== null
+      );
     }
 
     if (profileTask) {
       await Promise.allSettled([profileTask]);
     }
 
-    if (typeof window !== 'undefined' && localStorage.getItem('token') === authToken) {
+    const synced = bootstrapHandled || fallbackAnySuccess;
+    if (synced && typeof window !== 'undefined' && localStorage.getItem('token') === authToken) {
+      lastSuccessfulBootstrapToken = authToken;
       window.dispatchEvent(new Event('settings-updated'));
       window.dispatchEvent(new Event('preferences-updated'));
     }
-    return true;
+    return synced;
   } catch (error) {
     console.error('Falha ao sincronizar dados do banco:', error);
     return false;
