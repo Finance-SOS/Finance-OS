@@ -195,7 +195,7 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
   const previewExpense = formatCurrency(1420.5, preferences.currency);
 
   return (
-    <div className="space-y-6 animate-in fade-in">
+    <div className="space-y-6">
       {/* Header da Seção */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-zinc-200/70 dark:border-[#242730]">
         <div>

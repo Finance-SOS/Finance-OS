@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { Transaction, UserProfile } from '../types';
 
 import {
@@ -110,7 +109,7 @@ export function Settings({
   );
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-6 w-full max-w-6xl mx-auto pb-8 sm:pb-16 animate-in fade-in slide-in-from-bottom-2 relative antialiased">
+    <div className="flex flex-col gap-4 sm:gap-6 w-full max-w-6xl mx-auto pb-8 sm:pb-16 relative antialiased">
       {/* Top Banner Header */}
       <SettingsHeader
         syncStatus={syncStatus}
@@ -143,15 +142,7 @@ export function Settings({
             statusMessage={statusMessage}
             onRetrySync={retryPendingSync}
           />
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 8, scale: 0.994 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -6, scale: 0.994 }}
-              transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-              className="space-y-6"
-            >
+          <div className="space-y-6">
               {activeTab === 'perfil' && (
                 <PerfilTab
                   currentUser={currentUser}
@@ -224,8 +215,7 @@ export function Settings({
                   onOpenPublicPage={onOpenPublicPage}
                 />
               )}
-            </motion.div>
-          </AnimatePresence>
+          </div>
         </div>
       </div>
 

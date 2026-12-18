@@ -1,6 +1,4 @@
-import { Suspense, useLayoutEffect, useRef } from 'react';
-import { animate } from 'animejs';
-import { prefersReducedMotion } from '../../lib/animeEffects';
+import { Suspense, useEffect, useState } from 'react';
 import type { AppTab, ViewMode } from '../Header';
 import type { SettingsTab } from '../Settings';
 import type { PayoffInstallmentOptions } from '../../hooks/useTransactions';
@@ -14,12 +12,27 @@ import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { AdSlot } from '../ui/AdSlot';
 import { AppLoadingFallback } from './AppLoadingFallback';
 
-const Dashboard = lazyWithRetry(() => import('../Dashboard').then((m) => ({ default: m.Dashboard })));
-const TransactionsTable = lazyWithRetry(() => import('../TransactionsTable').then((m) => ({ default: m.TransactionsTable })));
-const IncomesTable = lazyWithRetry(() => import('../IncomesTable').then((m) => ({ default: m.IncomesTable })));
-const FuturePurchases = lazyWithRetry(() => import('../FuturePurchases').then((m) => ({ default: m.FuturePurchases })));
-const SavingsGoals = lazyWithRetry(() => import('../SavingsGoals').then((m) => ({ default: m.SavingsGoals })));
-const Settings = lazyWithRetry(() => import('../Settings').then((m) => ({ default: m.Settings })));
+const loadDashboard = () => import('../Dashboard');
+const loadTransactionsTable = () => import('../TransactionsTable');
+const loadIncomesTable = () => import('../IncomesTable');
+const loadFuturePurchases = () => import('../FuturePurchases');
+const loadSavingsGoals = () => import('../SavingsGoals');
+const loadSettings = () => import('../Settings');
+
+const Dashboard = lazyWithRetry(() => loadDashboard().then((m) => ({ default: m.Dashboard })));
+const TransactionsTable = lazyWithRetry(() =>
+  loadTransactionsTable().then((m) => ({ default: m.TransactionsTable }))
+);
+const IncomesTable = lazyWithRetry(() =>
+  loadIncomesTable().then((m) => ({ default: m.IncomesTable }))
+);
+const FuturePurchases = lazyWithRetry(() =>
+  loadFuturePurchases().then((m) => ({ default: m.FuturePurchases }))
+);
+const SavingsGoals = lazyWithRetry(() =>
+  loadSavingsGoals().then((m) => ({ default: m.SavingsGoals }))
+);
+const Settings = lazyWithRetry(() => loadSettings().then((m) => ({ default: m.Settings })));
 
 export interface TableFilterState {
   status?: string;
@@ -81,13 +94,13 @@ interface AppMainContentProps {
   dueAlerts?: DueAlertsResult;
 }
 
-const TAB_ORDER: Record<AppTab, number> = {
-  overview: 0,
-  transactions: 1,
-  incomes: 2,
-  planning: 3,
-  savings: 4,
-  settings: 5,
+const TAB_LOADING_LABELS: Record<AppTab, string> = {
+  overview: 'Carregando painel...',
+  transactions: 'Carregando faturas...',
+  incomes: 'Carregando receitas...',
+  planning: 'Carregando planejador de compras...',
+  savings: 'Carregando metas de economia...',
+  settings: 'Carregando configurações...',
 };
 
 export function AppMainContent({
@@ -143,192 +156,196 @@ export function AppMainContent({
   showToast,
   dueAlerts,
 }: AppMainContentProps) {
-  const tabContentRef = useRef<HTMLDivElement>(null);
-  const prevTabRef = useRef<AppTab>(currentTab);
+  // Mantém abas já visitadas montadas em memória (keep-alive) para troca instantânea sem recarregar
+  const [visitedTabs, setVisitedTabs] = useState<Set<AppTab>>(() => new Set([currentTab]));
 
-  const shouldShowDataSkeleton =
-    currentTab !== 'settings' &&
-    (isLoading || !isDatabaseConnected) &&
-    !allowOfflineCacheView;
-
-  useLayoutEffect(() => {
-    const el = tabContentRef.current;
-    const prevTab = prevTabRef.current;
-    prevTabRef.current = currentTab;
-    if (!el || prefersReducedMotion()) return;
-
-    const dir = TAB_ORDER[currentTab] >= TAB_ORDER[prevTab] ? 1 : -1;
-    const isSameTab = prevTab === currentTab;
-
-    el.style.willChange = 'transform, opacity';
-    const anim = animate(el, {
-      opacity: [0, 1],
-      translateX: [isSameTab ? 0 : dir * 18, 0],
-      translateY: [isSameTab ? 8 : 2, 0],
-      scale: [0.994, 1],
-      duration: 460,
-      ease: 'outQuint',
-      onComplete: () => {
-        el.style.willChange = '';
-      },
+  useEffect(() => {
+    setVisitedTabs((prev) => {
+      if (prev.has(currentTab)) return prev;
+      const next = new Set(prev);
+      next.add(currentTab);
+      return next;
     });
-    return () => {
-      anim.cancel();
-      el.style.willChange = '';
+  }, [currentTab]);
+
+  // Pré-carrega os chunks das outras abas em tempo ocioso para que até o 1º clique seja instantâneo
+  useEffect(() => {
+    const prefetchAllTabs = () => {
+      void Promise.allSettled([
+        loadDashboard(),
+        loadTransactionsTable(),
+        loadIncomesTable(),
+        loadFuturePurchases(),
+        loadSavingsGoals(),
+        loadSettings(),
+      ]);
     };
-  }, [currentTab, shouldShowDataSkeleton]);
 
-  const dataSkeletonReason =
-    isLoading || isReconnecting ? 'connecting' : 'db-disconnected';
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      const idleId = (window as Window & { requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback(
+        prefetchAllTabs,
+        { timeout: 1500 }
+      );
+      return () => {
+        if ('cancelIdleCallback' in window) {
+          (window as Window & { cancelIdleCallback: (id: number) => void }).cancelIdleCallback(idleId);
+        }
+      };
+    }
 
-  const tabLoadingLabel: Record<AppTab, string> = {
-    overview: 'Carregando painel...',
-    transactions: 'Carregando faturas...',
-    incomes: 'Carregando receitas...',
-    planning: 'Carregando planejador de compras...',
-    savings: 'Carregando metas de economia...',
-    settings: 'Carregando configurações...',
-  };
+    const timer = setTimeout(prefetchAllTabs, 450);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const canRenderDataTabs = (!isLoading && isDatabaseConnected) || allowOfflineCacheView;
+  const shouldShowDataSkeleton = currentTab !== 'settings' && !canRenderDataTabs;
+  const dataSkeletonReason = isLoading || isReconnecting ? 'connecting' : 'db-disconnected';
 
   return (
     <main className="flex-1 w-full max-w-340 mx-auto px-4 sm:px-6 lg:px-8 pb-24 lg:pb-12 flex flex-col gap-5 sm:gap-6 relative z-10">
-      <div
-        ref={tabContentRef}
-        key={currentTab}
-        className="dashboard-element flex-1 flex flex-col pb-6"
-      >
-          {shouldShowDataSkeleton ? (
-            <AppLoadingFallback
-              variant="section"
-              tab={currentTab}
-              message={
-                dataSkeletonReason === 'connecting'
-                  ? 'Conectando ao banco de dados...'
-                  : 'Banco de dados ainda não conectado.'
-              }
-              reason={dataSkeletonReason}
-              isRetrying={isReconnecting}
-              onRetryConnection={onRetryConnection}
-              canUseOfflineCache={hasLocalCache && !isLoading}
-              onUseOfflineCache={onAllowOfflineCacheView}
-            />
-          ) : (
-            <>
-              {currentTab === 'overview' && (
-                <ErrorBoundary fallbackTitle="Erro ao carregar o Painel Geral">
-                  <Suspense fallback={<AppLoadingFallback variant="section" tab="overview" message={tabLoadingLabel.overview} />}>
-                    <Dashboard
-                      transactions={transactions}
-                      filteredTransactions={filteredTransactions}
-                      currentMonthIncome={dashboardIncomeWithCarryover}
-                      baseMonthIncome={currentMonthIncome}
-                      previousMonthsCarryover={previousMonthsCarryover}
-                      currentMonthExpense={currentMonthExpense}
-                      currentMonthBalance={dashboardBalanceWithCarryover}
-                      previousMonthsAverageExpense={previousMonthsAverageExpense}
-                      selectedMonth={selectedMonth}
-                      selectedYear={selectedYear}
-                      viewMode={viewMode}
-                      customStartDate={customStartDate}
-                      customEndDate={customEndDate}
-                      onNavigateToTransactions={onNavigateToTransactions}
-                      onNavigateToIncomes={onNavigateToIncomes}
-                      onUpdateTransaction={onUpdateTransaction}
-                      onPostponeTransaction={onPostponeTransaction}
-                      onOpenNewTransaction={onOpenNewTransaction}
-                      onNavigateToPlanning={onNavigateToPlanning}
-                      onRenameFolder={onRenameFolder}
-                      onDeleteFolder={onDeleteFolder}
-                      dueAlerts={dueAlerts}
-                    />
-                  </Suspense>
-                </ErrorBoundary>
-              )}
+      <div className="dashboard-element flex-1 flex flex-col pb-6">
+        {shouldShowDataSkeleton && (
+          <AppLoadingFallback
+            variant="section"
+            tab={currentTab}
+            message={
+              dataSkeletonReason === 'connecting'
+                ? 'Conectando ao banco de dados...'
+                : 'Banco de dados ainda não conectado.'
+            }
+            reason={dataSkeletonReason}
+            isRetrying={isReconnecting}
+            onRetryConnection={onRetryConnection}
+            canUseOfflineCache={hasLocalCache && !isLoading}
+            onUseOfflineCache={onAllowOfflineCacheView}
+          />
+        )}
 
-              {currentTab === 'transactions' && (
-                <ErrorBoundary fallbackTitle="Erro ao carregar a tela de Faturas">
-                  <Suspense fallback={<AppLoadingFallback variant="section" tab="transactions" message={tabLoadingLabel.transactions} />}>
-                    <TransactionsTable
-                      transactions={filteredExpenses}
-                      allExpenses={expenses}
-                      onUpdate={onUpdateTransaction}
-                      onPostpone={onPostponeTransaction}
-                      onBulkPostpone={onBulkPostpone}
-                      onDelete={onDeleteTransaction}
-                      onDuplicate={onDuplicateTransaction}
-                      onBulkDelete={onBulkDelete}
-                      onBulkUpdate={onBulkUpdate}
-                      onBulkChangeDueDay={onBulkChangeDueDay}
-                      onBulkImport={onBulkImport}
-                      onPayoffDebt={onPayoffInstallmentDebt}
-                      onOpenNewExpense={() => onOpenNewTransaction('expense')}
-                      initialFilter={tableFilter}
-                    />
-                  </Suspense>
-                </ErrorBoundary>
-              )}
+        {visitedTabs.has('overview') && canRenderDataTabs && (
+          <div className={currentTab === 'overview' ? 'flex-1 flex flex-col' : 'hidden'}>
+            <ErrorBoundary fallbackTitle="Erro ao carregar o Painel Geral">
+              <Suspense fallback={<AppLoadingFallback variant="section" tab="overview" message={TAB_LOADING_LABELS.overview} />}>
+                <Dashboard
+                  transactions={transactions}
+                  filteredTransactions={filteredTransactions}
+                  currentMonthIncome={dashboardIncomeWithCarryover}
+                  baseMonthIncome={currentMonthIncome}
+                  previousMonthsCarryover={previousMonthsCarryover}
+                  currentMonthExpense={currentMonthExpense}
+                  currentMonthBalance={dashboardBalanceWithCarryover}
+                  previousMonthsAverageExpense={previousMonthsAverageExpense}
+                  selectedMonth={selectedMonth}
+                  selectedYear={selectedYear}
+                  viewMode={viewMode}
+                  customStartDate={customStartDate}
+                  customEndDate={customEndDate}
+                  onNavigateToTransactions={onNavigateToTransactions}
+                  onNavigateToIncomes={onNavigateToIncomes}
+                  onUpdateTransaction={onUpdateTransaction}
+                  onPostponeTransaction={onPostponeTransaction}
+                  onOpenNewTransaction={onOpenNewTransaction}
+                  onNavigateToPlanning={onNavigateToPlanning}
+                  onRenameFolder={onRenameFolder}
+                  onDeleteFolder={onDeleteFolder}
+                  dueAlerts={dueAlerts}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          </div>
+        )}
 
-              {currentTab === 'incomes' && (
-                <ErrorBoundary fallbackTitle="Erro ao carregar a tela de Receitas">
-                  <Suspense fallback={<AppLoadingFallback variant="section" tab="incomes" message={tabLoadingLabel.incomes} />}>
-                    <IncomesTable
-                      incomes={filteredIncomes}
-                      allTransactions={transactions}
-                      onUpdate={onUpdateTransaction}
-                      onDelete={onDeleteTransaction}
-                      onDuplicate={onDuplicateTransaction}
-                      onBulkDelete={onBulkDelete}
-                      onBulkUpdate={onBulkUpdate}
-                      onBulkChangeDueDay={onBulkChangeDueDay}
-                      onBulkImport={onBulkImport}
-                      onOpenNewIncome={onOpenNewIncome}
-                    />
-                  </Suspense>
-                </ErrorBoundary>
-              )}
+        {visitedTabs.has('transactions') && canRenderDataTabs && (
+          <div className={currentTab === 'transactions' ? 'flex-1 flex flex-col' : 'hidden'}>
+            <ErrorBoundary fallbackTitle="Erro ao carregar a tela de Faturas">
+              <Suspense fallback={<AppLoadingFallback variant="section" tab="transactions" message={TAB_LOADING_LABELS.transactions} />}>
+                <TransactionsTable
+                  transactions={filteredExpenses}
+                  allExpenses={expenses}
+                  onUpdate={onUpdateTransaction}
+                  onPostpone={onPostponeTransaction}
+                  onBulkPostpone={onBulkPostpone}
+                  onDelete={onDeleteTransaction}
+                  onDuplicate={onDuplicateTransaction}
+                  onBulkDelete={onBulkDelete}
+                  onBulkUpdate={onBulkUpdate}
+                  onBulkChangeDueDay={onBulkChangeDueDay}
+                  onBulkImport={onBulkImport}
+                  onPayoffDebt={onPayoffInstallmentDebt}
+                  onOpenNewExpense={() => onOpenNewTransaction('expense')}
+                  initialFilter={tableFilter}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          </div>
+        )}
 
-              {currentTab === 'planning' && (
-                <ErrorBoundary fallbackTitle="Erro ao carregar Compras Futuras">
-                  <Suspense fallback={<AppLoadingFallback variant="section" tab="planning" message={tabLoadingLabel.planning} />}>
-                    <FuturePurchases
-                      transactions={transactions}
-                      currentMonthIncome={currentMonthIncome}
-                      currentMonthExpense={currentMonthExpense}
-                      selectedMonth={selectedMonth}
-                      selectedYear={selectedYear}
-                      onConvertToTransaction={onSaveTransaction}
-                      showToast={showToast}
-                    />
-                  </Suspense>
-                </ErrorBoundary>
-              )}
+        {visitedTabs.has('incomes') && canRenderDataTabs && (
+          <div className={currentTab === 'incomes' ? 'flex-1 flex flex-col' : 'hidden'}>
+            <ErrorBoundary fallbackTitle="Erro ao carregar a tela de Receitas">
+              <Suspense fallback={<AppLoadingFallback variant="section" tab="incomes" message={TAB_LOADING_LABELS.incomes} />}>
+                <IncomesTable
+                  incomes={filteredIncomes}
+                  allTransactions={transactions}
+                  onUpdate={onUpdateTransaction}
+                  onDelete={onDeleteTransaction}
+                  onDuplicate={onDuplicateTransaction}
+                  onBulkDelete={onBulkDelete}
+                  onBulkUpdate={onBulkUpdate}
+                  onBulkChangeDueDay={onBulkChangeDueDay}
+                  onBulkImport={onBulkImport}
+                  onOpenNewIncome={onOpenNewIncome}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          </div>
+        )}
 
-              {currentTab === 'savings' && (
-                <ErrorBoundary fallbackTitle="Erro ao carregar Metas de Economia">
-                  <Suspense fallback={<AppLoadingFallback variant="section" tab="savings" message={tabLoadingLabel.savings} />}>
-                    <SavingsGoals showToast={showToast} />
-                  </Suspense>
-                </ErrorBoundary>
-              )}
+        {visitedTabs.has('planning') && canRenderDataTabs && (
+          <div className={currentTab === 'planning' ? 'flex-1 flex flex-col' : 'hidden'}>
+            <ErrorBoundary fallbackTitle="Erro ao carregar Compras Futuras">
+              <Suspense fallback={<AppLoadingFallback variant="section" tab="planning" message={TAB_LOADING_LABELS.planning} />}>
+                <FuturePurchases
+                  transactions={transactions}
+                  currentMonthIncome={currentMonthIncome}
+                  currentMonthExpense={currentMonthExpense}
+                  selectedMonth={selectedMonth}
+                  selectedYear={selectedYear}
+                  onConvertToTransaction={onSaveTransaction}
+                  showToast={showToast}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          </div>
+        )}
 
-              {currentTab === 'settings' && (
-                <ErrorBoundary fallbackTitle="Erro ao carregar Configurações">
-                  <Suspense fallback={<AppLoadingFallback variant="section" tab="settings" message={tabLoadingLabel.settings} />}>
-                    <Settings
-                      transactions={transactions}
-                      filteredTransactions={filteredTransactions}
-                      onLogout={onLogout}
-                      currentUser={user}
-                      onUpdateUser={onUpdateUser}
-                      initialTab={settingsTab}
-                      onTabChange={onSettingsTabChange}
-                      onOpenPublicPage={onNavigatePublicPage}
-                    />
-                  </Suspense>
-                </ErrorBoundary>
-              )}
-            </>
-          )}
+        {visitedTabs.has('savings') && canRenderDataTabs && (
+          <div className={currentTab === 'savings' ? 'flex-1 flex flex-col' : 'hidden'}>
+            <ErrorBoundary fallbackTitle="Erro ao carregar Metas de Economia">
+              <Suspense fallback={<AppLoadingFallback variant="section" tab="savings" message={TAB_LOADING_LABELS.savings} />}>
+                <SavingsGoals showToast={showToast} />
+              </Suspense>
+            </ErrorBoundary>
+          </div>
+        )}
+
+        {visitedTabs.has('settings') && (
+          <div className={currentTab === 'settings' ? 'flex-1 flex flex-col' : 'hidden'}>
+            <ErrorBoundary fallbackTitle="Erro ao carregar Configurações">
+              <Suspense fallback={<AppLoadingFallback variant="section" tab="settings" message={TAB_LOADING_LABELS.settings} />}>
+                <Settings
+                  transactions={transactions}
+                  filteredTransactions={filteredTransactions}
+                  onLogout={onLogout}
+                  currentUser={user}
+                  onUpdateUser={onUpdateUser}
+                  initialTab={settingsTab}
+                  onTabChange={onSettingsTabChange}
+                  onOpenPublicPage={onNavigatePublicPage}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          </div>
+        )}
       </div>
 
       <AdSlot slot={ADSENSE_SLOTS.footer} className="mt-6" />

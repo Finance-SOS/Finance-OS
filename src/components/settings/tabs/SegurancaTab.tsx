@@ -117,7 +117,7 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
   }, [sessionInfo.lastActivity, sessionInfo.elapsedMs, preferences.sessionTimeoutMinutes]);
 
   return (
-    <div className="space-y-6 animate-in fade-in">
+    <div className="space-y-6">
       
       {/* Header da Seção */}
       <div className="flex items-center justify-between pb-2 border-b border-zinc-200/60 dark:border-[#242730]">

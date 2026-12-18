@@ -474,79 +474,194 @@ public class MainActivity extends BridgeActivity {
   console.log('✅ Plugin nativo GooglePasswordManager (Android Credential Manager) injetado e registrado na MainActivity.');
 }
 
+export const ANDROID_ICON_BACKGROUND_XML = `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="0"
+                android:startY="0"
+                android:endX="108"
+                android:endY="108"
+                android:type="linear">
+                <item android:offset="0" android:color="#FF0D333E" />
+                <item android:offset="0.55" android:color="#FF156773" />
+                <item android:offset="1" android:color="#FF22A3A6" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M85,24m-24,0a24,24 0,1 1,48 0a24,24 0,1 1,-48 0"
+        android:fillColor="#245EEAD4" />
+</vector>
+`;
+
+export const ANDROID_ICON_FOREGROUND_XML = `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.185"
+        android:scaleY="0.185"
+        android:translateX="5.53"
+        android:translateY="6.08">
+        <!-- Subtle shadow -->
+        <path
+            android:pathData="M160,178 L352,178 A44,44 0 0 1 396,222 L396,342 A44,44 0 0 1 352,386 L160,386 A44,44 0 0 1 116,342 L116,222 A44,44 0 0 1 160,178 Z"
+            android:fillColor="#38041920" />
+        <!-- Top Flap / Card Peek -->
+        <path
+            android:pathData="M138,176 C138,150 158,132 184,132 L322,132 C344,132 362,150 362,172 L362,184 L138,184 Z"
+            android:fillColor="#59FFFFFF" />
+        <!-- Wallet Body -->
+        <path
+            android:pathData="M160,168 L352,168 A44,44 0 0 1 396,212 L396,332 A44,44 0 0 1 352,376 L160,376 A44,44 0 0 1 116,332 L116,212 A44,44 0 0 1 160,168 Z"
+            android:fillColor="#FFFFFFFF" />
+        <!-- Subtle Accent Lines -->
+        <path
+            android:pathData="M163,220 L245,220 A7,7 0 0 1 252,227 L252,227 A7,7 0 0 1 245,234 L163,234 A7,7 0 0 1 156,227 L156,227 A7,7 0 0 1 163,220 Z"
+            android:fillColor="#3D156773" />
+        <path
+            android:pathData="M162,250 L210,250 A6,6 0 0 1 216,256 L216,256 A6,6 0 0 1 210,262 L162,262 A6,6 0 0 1 156,256 L156,256 A6,6 0 0 1 162,250 Z"
+            android:fillColor="#29156773" />
+        <!-- Clasp Strap -->
+        <path
+            android:pathData="M326,242 L378,242 A30,30 0 0 1 408,272 L408,272 A30,30 0 0 1 378,302 L326,302 A30,30 0 0 1 296,272 L296,272 A30,30 0 0 1 326,242 Z"
+            android:fillColor="#FF144350" />
+        <!-- Clasp Dot -->
+        <path android:pathData="M328,272m-14,0a14,14 0,1 1,28 0a14,14 0,1 1,-28 0">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:startX="314"
+                    android:startY="258"
+                    android:endX="342"
+                    android:endY="286"
+                    android:type="linear">
+                    <item android:offset="0" android:color="#FF34D399" />
+                    <item android:offset="1" android:color="#FF14B8A6" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+</vector>
+`;
+
+export const ANDROID_ICON_MONOCHROME_XML = `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.185"
+        android:scaleY="0.185"
+        android:translateX="5.53"
+        android:translateY="6.08">
+        <!-- Top Flap -->
+        <path
+            android:pathData="M138,176 C138,150 158,132 184,132 L322,132 C344,132 362,150 362,172 L362,184 L138,184 Z"
+            android:fillColor="#99FFFFFF" />
+        <!-- Wallet Body with EvenOdd cutout for Clasp -->
+        <path
+            android:fillType="evenOdd"
+            android:pathData="M160,168 L352,168 A44,44 0 0 1 396,212 L396,332 A44,44 0 0 1 352,376 L160,376 A44,44 0 0 1 116,332 L116,212 A44,44 0 0 1 160,168 Z M326,242 L378,242 A30,30 0 0 1 408,272 L408,272 A30,30 0 0 1 378,302 L326,302 A30,30 0 0 1 296,272 L296,272 A30,30 0 0 1 326,242 Z"
+            android:fillColor="#FFFFFFFF" />
+        <!-- Clasp Dot -->
+        <path
+            android:pathData="M328,272m-14,0a14,14 0,1 1,28 0a14,14 0,1 1,-28 0"
+            android:fillColor="#FFFFFFFF" />
+    </group>
+</vector>
+`;
+
+export const ANDROID_ADAPTIVE_ICON_XML = `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
+</adaptive-icon>
+`;
+
 function applyAppIconsAndBranding(): void {
   const icon512 = path.join(ROOT_DIR, 'public', 'favicon.png');
   const icon192 = path.join(ROOT_DIR, 'public', 'favicon-192x192.png');
 
-  if (!fs.existsSync(icon512)) {
-    console.warn('⚠️ public/favicon.png não encontrado — mantendo ícones padrão do Capacitor.');
-    return;
-  }
+  // Ícones PNG legados (Android 7 e anteriores / API < 26)
+  if (fs.existsSync(icon512)) {
+    const densities: Array<{ dir: string; source: string }> = [
+      { dir: 'mipmap-mdpi', source: fs.existsSync(icon192) ? icon192 : icon512 },
+      { dir: 'mipmap-hdpi', source: fs.existsSync(icon192) ? icon192 : icon512 },
+      { dir: 'mipmap-xhdpi', source: fs.existsSync(icon192) ? icon192 : icon512 },
+      { dir: 'mipmap-xxhdpi', source: icon512 },
+      { dir: 'mipmap-xxxhdpi', source: icon512 },
+    ];
 
-  const densities: Array<{ dir: string; source: string }> = [
-    { dir: 'mipmap-mdpi', source: fs.existsSync(icon192) ? icon192 : icon512 },
-    { dir: 'mipmap-hdpi', source: fs.existsSync(icon192) ? icon192 : icon512 },
-    { dir: 'mipmap-xhdpi', source: fs.existsSync(icon192) ? icon192 : icon512 },
-    { dir: 'mipmap-xxhdpi', source: icon512 },
-    { dir: 'mipmap-xxxhdpi', source: icon512 },
-  ];
-
-  for (const { dir, source } of densities) {
-    const targetDir = path.join(RES_DIR, dir);
-    if (!fs.existsSync(targetDir)) continue;
-    for (const fileName of ['ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png']) {
-      fs.copyFileSync(source, path.join(targetDir, fileName));
+    for (const { dir, source } of densities) {
+      const targetDir = path.join(RES_DIR, dir);
+      if (!fs.existsSync(targetDir)) continue;
+      for (const fileName of ['ic_launcher.png', 'ic_launcher_round.png']) {
+        fs.copyFileSync(source, path.join(targetDir, fileName));
+      }
+      // Remove foreground raster antigo para não conflitar com o vetor ic_launcher_foreground.xml
+      const legacyFg = path.join(targetDir, 'ic_launcher_foreground.png');
+      if (fs.existsSync(legacyFg)) {
+        fs.unlinkSync(legacyFg);
+      }
     }
+  } else {
+    console.warn('⚠️ public/favicon.png não encontrado — mantendo PNGs legados padrão do Capacitor.');
   }
 
-  // Cor de fundo oficial (Ocean Teal) para ícones adaptativos
+  // Cor sólida fallback (Ocean Teal)
   const bgXmlPath = path.join(RES_DIR, 'values', 'ic_launcher_background.xml');
+  fs.mkdirSync(path.dirname(bgXmlPath), { recursive: true });
   fs.writeFileSync(
     bgXmlPath,
-    `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#156773</color>\n</resources>\n`,
+    `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0F3B46</color>\n</resources>\n`,
     'utf8'
   );
 
-  // Drawable com margem segura (~18%) para que a máscara circular/squircle do Android 8–16 não corte o ícone
+  // Ícones vetoriais adaptativos (full-bleed gradiente + emblema da carteira centralizado na zona segura + monocromático Material You)
   const drawableDir = path.join(RES_DIR, 'drawable');
   fs.mkdirSync(drawableDir, { recursive: true });
-  fs.writeFileSync(
-    path.join(drawableDir, 'ic_launcher_foreground_inset.xml'),
-    `<?xml version="1.0" encoding="utf-8"?>
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@mipmap/ic_launcher_foreground"
-    android:inset="18%" />
-`,
-    'utf8'
-  );
+  fs.writeFileSync(path.join(drawableDir, 'ic_launcher_background.xml'), ANDROID_ICON_BACKGROUND_XML, 'utf8');
+  fs.writeFileSync(path.join(drawableDir, 'ic_launcher_foreground.xml'), ANDROID_ICON_FOREGROUND_XML, 'utf8');
+  fs.writeFileSync(path.join(drawableDir, 'ic_launcher_monochrome.xml'), ANDROID_ICON_MONOCHROME_XML, 'utf8');
+
+  const legacyInsetPath = path.join(drawableDir, 'ic_launcher_foreground_inset.xml');
+  if (fs.existsSync(legacyInsetPath)) {
+    fs.unlinkSync(legacyInsetPath);
+  }
 
   const anydpiDir = path.join(RES_DIR, 'mipmap-anydpi-v26');
   fs.mkdirSync(anydpiDir, { recursive: true });
-  const adaptiveIconXml = `<?xml version="1.0" encoding="utf-8"?>
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/ic_launcher_background" />
-    <foreground android:drawable="@drawable/ic_launcher_foreground_inset" />
-</adaptive-icon>
-`;
-  fs.writeFileSync(path.join(anydpiDir, 'ic_launcher.xml'), adaptiveIconXml, 'utf8');
-  fs.writeFileSync(path.join(anydpiDir, 'ic_launcher_round.xml'), adaptiveIconXml, 'utf8');
+  fs.writeFileSync(path.join(anydpiDir, 'ic_launcher.xml'), ANDROID_ADAPTIVE_ICON_XML, 'utf8');
+  fs.writeFileSync(path.join(anydpiDir, 'ic_launcher_round.xml'), ANDROID_ADAPTIVE_ICON_XML, 'utf8');
 
   const stylesPath = path.join(RES_DIR, 'values', 'styles.xml');
   if (fs.existsSync(stylesPath)) {
     let styles = fs.readFileSync(stylesPath, 'utf8');
-    // SplashScreen alinhado com o fundo escuro Ocean Teal + ícone com zona segura
+    // SplashScreen alinhado com o fundo escuro Ocean Teal + emblema vetorial limpo (sem borda dupla)
     styles = styles.replace(
       /<style name="AppTheme\.NoActionBarLaunch"[\s\S]*?<\/style>/m,
       `<style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">#0e252c</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground_inset</item>
+        <item name="windowSplashScreenBackground">#0F3B46</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>`
     );
     fs.writeFileSync(stylesPath, styles, 'utf8');
   }
 
-  console.log('✅ Ícones adaptativos (zona segura 18%) e tela de splash do Finanças aplicados ao projeto Android.');
+  console.log('✅ Ícones adaptativos vetoriais (full-bleed + zona segura + monocromático Material You) e splash screen aplicados ao Android.');
 }
 
 function main(): void {

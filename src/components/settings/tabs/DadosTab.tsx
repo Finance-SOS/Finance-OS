@@ -76,7 +76,7 @@ export const DadosTab: React.FC<DadosTabProps> = ({
     }
   };
   return (
-    <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-6 shadow-sm space-y-6 animate-in fade-in">
+    <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-6 shadow-sm space-y-6">
       <div className="flex items-center gap-3 pb-3 border-b border-zinc-200/50 dark:border-white/10">
         <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
           <Database className="w-5 h-5 stroke-[2.5]" />

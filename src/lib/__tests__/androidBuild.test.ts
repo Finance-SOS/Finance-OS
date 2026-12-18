@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { computeVersionCode } from '../../../scripts/prepareAndroidBuild';
+import {
+  ANDROID_ADAPTIVE_ICON_XML,
+  ANDROID_ICON_BACKGROUND_XML,
+  ANDROID_ICON_FOREGROUND_XML,
+  ANDROID_ICON_MONOCHROME_XML,
+  computeVersionCode,
+} from '../../../scripts/prepareAndroidBuild';
 import {
   buildAssetLinksJson,
   normalizeSha256Fingerprint,
@@ -83,6 +89,19 @@ describe('Android build versionCode & signing helpers', () => {
         '11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00';
       const mergedSecond = buildAssetLinksJson('app.planilhafinancas.mobile', secondFp, initial);
       expect(mergedSecond[0].target.sha256_cert_fingerprints).toEqual([expectedFp, secondFp]);
+    });
+  });
+
+  describe('Android adaptive vector launcher icons', () => {
+    it('defines full-bleed background, vector foreground, and monochrome layers without raster inset', () => {
+      expect(ANDROID_ICON_BACKGROUND_XML).toContain('viewportWidth="108"');
+      expect(ANDROID_ICON_BACKGROUND_XML).toContain('M0,0h108v108h-108z');
+      expect(ANDROID_ICON_FOREGROUND_XML).toContain('android:scaleX="0.185"');
+      expect(ANDROID_ICON_MONOCHROME_XML).toContain('android:fillType="evenOdd"');
+      expect(ANDROID_ADAPTIVE_ICON_XML).toContain('@drawable/ic_launcher_background');
+      expect(ANDROID_ADAPTIVE_ICON_XML).toContain('@drawable/ic_launcher_foreground');
+      expect(ANDROID_ADAPTIVE_ICON_XML).toContain('@drawable/ic_launcher_monochrome');
+      expect(ANDROID_ADAPTIVE_ICON_XML).not.toContain('ic_launcher_foreground_inset');
     });
   });
 });
