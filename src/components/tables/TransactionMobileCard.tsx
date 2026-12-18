@@ -305,9 +305,15 @@ export function TransactionMobileCard({
   onRequestPayoff,
   onToggleFolderFilter,
 }: TransactionMobileCardProps) {
-  const { info: endMonthInfo, anchor: endMonthAnchor, hoverProps } = useInvoiceEndMonthHover(
+  const {
+    info: endMonthInfo,
+    remainingInfo,
+    anchor: endMonthAnchor,
+    hoverProps,
+  } = useInvoiceEndMonthHover(
     tx,
     isEditing || isQuickDueDayOpen,
+    rowPayoff,
   );
   const postponedInfo = parsePostponedRecurrence(tx.recurrence);
   const nextMonthLabel = formatMonthShortYear(shiftDateByMonths(tx.date, 1));
@@ -435,6 +441,41 @@ export function TransactionMobileCard({
             </div>
           </div>
 
+          {/* Installment Remaining Balance Strip (Mobile) */}
+          {remainingInfo && (
+            <div className="mt-2 ml-7 px-2.5 py-1.5 rounded-xl bg-(--surface-subtle) border border-(--border-hairline) space-y-1">
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span className="text-zinc-500 dark:text-zinc-400 font-medium">
+                  {remainingInfo.remainingAmount > 0 ? 'Falta pagar' : 'Parcelamento'}
+                </span>
+                {remainingInfo.remainingAmount > 0 ? (
+                  <span className="font-mono-numbers font-bold text-amber-600 dark:text-amber-400">
+                    {formatCurrency(remainingInfo.remainingAmount)}{' '}
+                    <span className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
+                      ({remainingInfo.unpaidCount}x)
+                    </span>
+                  </span>
+                ) : (
+                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                    Quitada (100%)
+                  </span>
+                )}
+              </div>
+              <div className="w-full h-1 rounded-full bg-zinc-200/80 dark:bg-white/10 overflow-hidden">
+                <div
+                  className={`h-full rounded-full ${
+                    remainingInfo.remainingAmount === 0 ? 'bg-emerald-500' : 'bg-blue-500'
+                  }`}
+                  style={{ width: `${remainingInfo.progressPercent}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-2 text-[10px] font-mono-numbers text-zinc-500 dark:text-zinc-400">
+                <span>Pago: {formatCurrency(remainingInfo.paidAmount)}</span>
+                <span>Total: {formatCurrency(remainingInfo.totalAmount)}</span>
+              </div>
+            </div>
+          )}
+
           {/* Optional Tags Row (Account, Folder, Postponed, Attachment) */}
           {(tx.account || tx.group || tx.attachment || postponedInfo) && (
             <div className="flex flex-wrap items-center gap-1.5 mt-2 pl-7">
@@ -558,7 +599,11 @@ export function TransactionMobileCard({
         </div>
       )}
     </div>
-    <InvoiceEndMonthTooltip info={endMonthInfo} anchor={endMonthAnchor} />
+    <InvoiceEndMonthTooltip
+      info={endMonthInfo}
+      remainingInfo={remainingInfo}
+      anchor={endMonthAnchor}
+    />
     </>
   );
 }

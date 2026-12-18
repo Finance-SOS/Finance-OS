@@ -851,6 +851,95 @@ const PT_MONTHS_SHORT = [
   'Dez',
 ] as const;
 
+export interface InstallmentRemainingInfo {
+  remainingAmount: number;
+  paidAmount: number;
+  totalAmount: number;
+  unpaidCount: number;
+  paidCount: number;
+  totalInstallments: number;
+  progressPercent: number;
+}
+
+/**
+ * Calcula quanto ainda falta pagar de uma fatura parcelada (valor restante, parcelas em aberto,
+ * valor já pago e progresso %). Usa o resumo real da série (`payoffSummary`) quando disponível,
+ * ou estima com precisão a partir dos campos da própria parcela (`currentInstallment`, `totalInstallments`, `amount`, `isPaid`).
+ */
+export function getInstallmentRemainingInfo(
+  tx: Pick<
+    Transaction,
+    'amount' | 'totalAmount' | 'isPaid' | 'isFixed' | 'recurrence' | 'currentInstallment' | 'totalInstallments'
+  >,
+  payoffSummary?: InstallmentPayoffSummary | null,
+): InstallmentRemainingInfo | null {
+  if (!tx || tx.isFixed) return null;
+  if (!tx.totalInstallments || tx.totalInstallments <= 1) return null;
+
+  const isSettled = typeof tx.recurrence === 'string' && tx.recurrence.toLowerCase() === 'quitado';
+  const totalInst = Math.max(2, Math.round(payoffSummary?.totalInstallments || tx.totalInstallments));
+  const installmentAmount = Number.isFinite(tx.amount) ? Math.max(0, tx.amount) : 0;
+
+  if (isSettled) {
+    const totalAmt = Number(
+      (tx.totalAmount && tx.totalAmount > 0 ? tx.totalAmount : installmentAmount * totalInst).toFixed(2)
+    );
+    return {
+      remainingAmount: 0,
+      paidAmount: totalAmt,
+      totalAmount: totalAmt,
+      unpaidCount: 0,
+      paidCount: totalInst,
+      totalInstallments: totalInst,
+      progressPercent: 100,
+    };
+  }
+
+  if (payoffSummary) {
+    const paidCount = Math.max(0, payoffSummary.paidCount);
+    const unpaidCount = Math.max(0, payoffSummary.unpaidCount);
+    const totalCount = Math.max(1, paidCount + unpaidCount);
+    const paidAmount = Number(Math.max(0, payoffSummary.paidAmount).toFixed(2));
+    const remainingAmount = Number(Math.max(0, payoffSummary.remainingAmount).toFixed(2));
+    const totalAmount = Number((paidAmount + remainingAmount).toFixed(2));
+    const progressPercent = Math.min(100, Math.max(0, Math.round((paidCount / totalCount) * 100)));
+
+    return {
+      remainingAmount,
+      paidAmount,
+      totalAmount,
+      unpaidCount,
+      paidCount,
+      totalInstallments: totalInst,
+      progressPercent,
+    };
+  }
+
+  const currentInst = Math.max(1, Math.min(totalInst, Math.round(tx.currentInstallment || 1)));
+  // Se a parcela atual já está paga, faltam apenas as futuras (total - current); senão inclui a atual (total - current + 1)
+  const unpaidCount = tx.isPaid ? Math.max(0, totalInst - currentInst) : Math.max(0, totalInst - currentInst + 1);
+  const paidCount = Math.max(0, totalInst - unpaidCount);
+  const remainingAmount = Number((unpaidCount * installmentAmount).toFixed(2));
+  const paidAmount = Number((paidCount * installmentAmount).toFixed(2));
+  const totalAmount = Number(
+    (tx.totalAmount && tx.totalAmount >= paidAmount + remainingAmount
+      ? tx.totalAmount
+      : paidAmount + remainingAmount
+    ).toFixed(2)
+  );
+  const progressPercent = Math.min(100, Math.max(0, Math.round((paidCount / totalInst) * 100)));
+
+  return {
+    remainingAmount,
+    paidAmount,
+    totalAmount,
+    unpaidCount,
+    paidCount,
+    totalInstallments: totalInst,
+    progressPercent,
+  };
+}
+
 export interface TransactionEndMonthInfo {
   kind: 'installment' | 'fixed' | 'single';
   endDateIso: string | null;

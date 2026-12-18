@@ -90,9 +90,15 @@ export function TransactionDesktopRow({
   onRequestPayoff,
   onToggleFolderFilter,
 }: TransactionDesktopRowProps) {
-  const { info: endMonthInfo, anchor: endMonthAnchor, hoverProps } = useInvoiceEndMonthHover(
+  const {
+    info: endMonthInfo,
+    remainingInfo,
+    anchor: endMonthAnchor,
+    hoverProps,
+  } = useInvoiceEndMonthHover(
     tx,
     isEditing || isQuickDueDayOpen,
+    rowPayoff,
   );
   const postponedInfo = parsePostponedRecurrence(tx.recurrence);
   const nextMonthLabel = formatMonthShortYear(shiftDateByMonths(tx.date, 1));
@@ -318,16 +324,46 @@ export function TransactionDesktopRow({
             <span className="md:hidden font-bold uppercase text-[10px] text-zinc-400">
               Valor Total
             </span>
-            <span
-              className={`text-right md:text-left font-bold font-mono-numbers text-xs ${
-                tx.type === 'income'
-                  ? 'text-emerald-500 dark:text-emerald-400/80'
-                  : 'text-zinc-500 dark:text-zinc-400'
-              }`}
-            >
-              {tx.type === 'income' ? '+' : ''}
-              {formatCurrency(tx.totalAmount || tx.amount)}
-            </span>
+            <div className="flex flex-col items-end md:items-start leading-tight">
+              <span
+                className={`text-right md:text-left font-bold font-mono-numbers text-xs ${
+                  tx.type === 'income'
+                    ? 'text-emerald-500 dark:text-emerald-400/80'
+                    : 'text-zinc-500 dark:text-zinc-400'
+                }`}
+              >
+                {tx.type === 'income' ? '+' : ''}
+                {formatCurrency(tx.totalAmount || tx.amount)}
+              </span>
+              {remainingInfo && (
+                remainingInfo.remainingAmount > 0 ? (
+                  rowPayoff ? (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRequestPayoff(tx);
+                      }}
+                      className="mt-0.5 text-[10.5px] font-semibold font-mono-numbers text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                      title={`Restam ${remainingInfo.unpaidCount} de ${remainingInfo.totalInstallments} parcelas (${formatCurrency(remainingInfo.remainingAmount)}) — clique para ver detalhes ou quitar`}
+                    >
+                      Falta {formatCurrency(remainingInfo.remainingAmount)}
+                    </button>
+                  ) : (
+                    <span
+                      className="mt-0.5 text-[10.5px] font-semibold font-mono-numbers text-amber-600 dark:text-amber-400"
+                      title={`Restam ${remainingInfo.unpaidCount} de ${remainingInfo.totalInstallments} parcelas (${formatCurrency(remainingInfo.remainingAmount)})`}
+                    >
+                      Falta {formatCurrency(remainingInfo.remainingAmount)}
+                    </span>
+                  )
+                ) : (
+                  <span className="mt-0.5 text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400">
+                    Quitada (100%)
+                  </span>
+                )
+              )}
+            </div>
           </td>
 
           {/* Status Dedicated Column */}
@@ -456,7 +492,11 @@ export function TransactionDesktopRow({
         </>
       )}
     </motion.tr>
-    <InvoiceEndMonthTooltip info={endMonthInfo} anchor={endMonthAnchor} />
+    <InvoiceEndMonthTooltip
+      info={endMonthInfo}
+      remainingInfo={remainingInfo}
+      anchor={endMonthAnchor}
+    />
     </>
   );
 }

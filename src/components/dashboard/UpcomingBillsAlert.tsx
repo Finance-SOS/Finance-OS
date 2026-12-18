@@ -7,6 +7,7 @@ import { formatFullDate } from '../../lib/categoryIcons';
 import {
   setDayInDateString,
   getDayFromDateString,
+  getInstallmentRemainingInfo,
   getTransactionKey,
   shiftDateByMonths,
   formatMonthShortYear,
@@ -55,7 +56,8 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
   onUpdateTransaction,
   onPostponeTransaction,
 }) => {
-  const { hoveredInfo, hoveredAnchor, handleEnter, handleLeave } = useListInvoiceEndMonthHover();
+  const { hoveredInfo, hoveredRemainingInfo, hoveredAnchor, handleEnter, handleLeave } =
+    useListInvoiceEndMonthHover();
   const [showAll, setShowAll] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
 
@@ -166,6 +168,15 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
                 <p className="text-[11px] text-zinc-500 dark:text-zinc-400 flex items-center gap-1 mt-0.5">
                   <Calendar className="w-3 h-3 shrink-0" />
                   <span>{formatFullDate(tx.date)}</span>
+                  {(() => {
+                    const rem = getInstallmentRemainingInfo(tx);
+                    if (!rem || rem.remainingAmount <= 0) return null;
+                    return (
+                      <span className="ml-auto font-mono-numbers font-semibold text-[10.5px] text-amber-600 dark:text-amber-400 truncate">
+                        {tx.currentInstallment || 1}/{rem.totalInstallments} · Falta {formatCurrency(rem.remainingAmount)}
+                      </span>
+                    );
+                  })()}
                 </p>
               </div>
 
@@ -223,7 +234,11 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
           );
         })}
       </div>
-      <InvoiceEndMonthTooltip info={hoveredInfo} anchor={hoveredAnchor} />
+      <InvoiceEndMonthTooltip
+        info={hoveredInfo}
+        remainingInfo={hoveredRemainingInfo}
+        anchor={hoveredAnchor}
+      />
     </div>
   );
 };

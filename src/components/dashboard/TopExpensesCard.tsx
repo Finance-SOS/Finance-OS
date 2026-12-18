@@ -23,7 +23,8 @@ export const TopExpensesCard: React.FC<TopExpensesCardProps> = ({
   onNavigateToAll,
   onUpdateTransaction,
 }) => {
-  const { hoveredInfo, hoveredAnchor, handleEnter, handleLeave } = useListInvoiceEndMonthHover();
+  const { hoveredInfo, hoveredRemainingInfo, hoveredAnchor, handleEnter, handleLeave } =
+    useListInvoiceEndMonthHover();
   const composition = useMemo(() => {
     let fixedCount = 0;
     let installmentCount = 0;
@@ -171,7 +172,11 @@ export const TopExpensesCard: React.FC<TopExpensesCardProps> = ({
           Nenhuma fatura registrada no período.
         </div>
       )}
-      <InvoiceEndMonthTooltip info={hoveredInfo} anchor={hoveredAnchor} />
+      <InvoiceEndMonthTooltip
+        info={hoveredInfo}
+        remainingInfo={hoveredRemainingInfo}
+        anchor={hoveredAnchor}
+      />
     </div>
   );
 };

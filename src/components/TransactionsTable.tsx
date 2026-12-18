@@ -187,11 +187,19 @@ export function TransactionsTable({
     [payoffTx, payoffSourceExpenses]
   );
 
+  const getSeriesKey = (tx: Transaction) => {
+    const postponed = parsePostponedRecurrence(tx.recurrence);
+    return postponed
+      ? postponed.parentId || tx.id.split('__')[0]
+      : tx.recurrence && !['mensal', 'semanal', 'anual', 'quitado'].includes(tx.recurrence)
+        ? tx.recurrence
+        : tx.id.split('__')[0];
+  };
+
   // Pré-computa resumos de quitação por série 1x (elimina O(N × M) dentro do .map() em cada render)
   const rowPayoffBySeries = useMemo(() => {
     const map = new Map<string, ReturnType<typeof getInstallmentPayoffSummary>>();
-    if (!onPayoffDebt) return map;
-    for (const tx of paginatedTransactions) {
+    for (const tx of targetRows) {
       if (
         tx.isFixed ||
         !tx.totalInstallments ||
@@ -200,18 +208,13 @@ export function TransactionsTable({
       ) {
         continue;
       }
-      const postponed = parsePostponedRecurrence(tx.recurrence);
-      const seriesKey = postponed
-        ? postponed.parentId || tx.id.split('__')[0]
-        : tx.recurrence && !['mensal', 'semanal', 'anual', 'quitado'].includes(tx.recurrence)
-          ? tx.recurrence
-          : tx.id.split('__')[0];
+      const seriesKey = getSeriesKey(tx);
       if (map.has(seriesKey)) continue;
       const info = getInstallmentPayoffSummary(tx, payoffSourceExpenses);
       map.set(seriesKey, info && info.unpaidCount > 0 ? info : null);
     }
     return map;
-  }, [onPayoffDebt, paginatedTransactions, payoffSourceExpenses]);
+  }, [targetRows, payoffSourceExpenses]);
 
   const getRowPayoffInfo = (tx: Transaction) => {
     if (
@@ -223,12 +226,31 @@ export function TransactionsTable({
     ) {
       return null;
     }
-    const seriesKey =
-      tx.recurrence && !['mensal', 'semanal', 'anual', 'quitado'].includes(tx.recurrence)
-        ? tx.recurrence
-        : tx.id.split('__')[0];
-    return rowPayoffBySeries.get(seriesKey) ?? null;
+    return rowPayoffBySeries.get(getSeriesKey(tx)) ?? null;
   };
+
+  const displayRemainingInstallmentDebt = useMemo(() => {
+    let total = 0;
+    const seenSeries = new Set<string>();
+    for (const tx of targetRows) {
+      if (
+        tx.isFixed ||
+        !tx.totalInstallments ||
+        tx.totalInstallments <= 1 ||
+        tx.recurrence === 'quitado'
+      ) {
+        continue;
+      }
+      const seriesKey = getSeriesKey(tx);
+      if (seenSeries.has(seriesKey)) continue;
+      seenSeries.add(seriesKey);
+      const summary = rowPayoffBySeries.get(seriesKey);
+      if (summary && summary.remainingAmount > 0) {
+        total += summary.remainingAmount;
+      }
+    }
+    return Number(total.toFixed(2));
+  }, [targetRows, rowPayoffBySeries]);
 
   // Base metrics calculated across matching search/category/account/kind/folder filters
   const summaryMetrics = useMemo<ExpenseSummaryMetricsData>(() => {
@@ -636,7 +658,12 @@ export function TransactionsTable({
                     {formatCurrency(displayTotalInstallment)}
                   </td>
                   <td className="px-4 py-3.5 font-bold text-zinc-900 dark:text-white text-sm font-mono-numbers">
-                    {formatCurrency(displayTotalFull)}
+                    <div>{formatCurrency(displayTotalFull)}</div>
+                    {displayRemainingInstallmentDebt > 0 && (
+                      <div className="text-[10.5px] font-semibold text-amber-600 dark:text-amber-400 whitespace-nowrap">
+                        Falta parcelado: {formatCurrency(displayRemainingInstallmentDebt)}
+                      </div>
+                    )}
                   </td>
                   <td colSpan={2}></td>
                 </tr>

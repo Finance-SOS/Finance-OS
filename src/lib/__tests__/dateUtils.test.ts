@@ -13,6 +13,7 @@ import {
   getIncomesDueTodayToAutoPay,
   getDueAlerts,
   getInstallmentPayoffSummary,
+  getInstallmentRemainingInfo,
   getTransactionEndMonthInfo,
 } from '../dateUtils';
 import type { Transaction } from '../../types';
@@ -606,6 +607,92 @@ describe('dateUtils', () => {
       expect(singleInfo?.kind).toBe('single');
       expect(singleInfo?.headline).toBe('Vai até Dezembro de 2026');
       expect(singleInfo?.detail).toBe('Pagamento único (à vista)');
+    });
+  });
+
+  describe('getInstallmentRemainingInfo', () => {
+    it('retorna null para faturas à vista ou despesas fixas', () => {
+      expect(getInstallmentRemainingInfo({ amount: 120, isFixed: false })).toBeNull();
+      expect(getInstallmentRemainingInfo({ amount: 120, isFixed: true, totalInstallments: 12 })).toBeNull();
+    });
+
+    it('calcula corretamente o valor restante quando a parcela atual está pendente vs paga', () => {
+      const pending = getInstallmentRemainingInfo({
+        amount: 200,
+        totalAmount: 2400,
+        currentInstallment: 3,
+        totalInstallments: 12,
+        isPaid: false,
+      });
+      // Parcelas 1 e 2 pagas (400), restam 10 parcelas (3..12 = 2000)
+      expect(pending).toEqual({
+        remainingAmount: 2000,
+        paidAmount: 400,
+        totalAmount: 2400,
+        unpaidCount: 10,
+        paidCount: 2,
+        totalInstallments: 12,
+        progressPercent: 17,
+      });
+
+      const paidCurrent = getInstallmentRemainingInfo({
+        amount: 200,
+        totalAmount: 2400,
+        currentInstallment: 3,
+        totalInstallments: 12,
+        isPaid: true,
+      });
+      // Parcelas 1..3 pagas (600), restam 9 parcelas (4..12 = 1800)
+      expect(paidCurrent).toEqual({
+        remainingAmount: 1800,
+        paidAmount: 600,
+        totalAmount: 2400,
+        unpaidCount: 9,
+        paidCount: 3,
+        totalInstallments: 12,
+        progressPercent: 25,
+      });
+    });
+
+    it('usa o resumo real da série (payoffSummary) quando fornecido e trata séries quitadas', () => {
+      const baseTx: Transaction = {
+        id: '66f1234567890abcdef12345',
+        date: '2026-10-10',
+        description: 'Notebook',
+        amount: 500,
+        totalAmount: 2000,
+        category: 'tecnologia',
+        type: 'expense',
+        currentInstallment: 1,
+        totalInstallments: 4,
+        isPaid: true,
+      };
+      const paidSecond: Transaction = {
+        ...baseTx,
+        id: '66f1234567890abcdef12346',
+        date: '2026-11-10',
+        currentInstallment: 2,
+        recurrence: baseTx.id,
+        isPaid: true,
+      };
+      const summary = getInstallmentPayoffSummary(baseTx, [baseTx, paidSecond]);
+      const rem = getInstallmentRemainingInfo(baseTx, summary);
+      expect(rem?.remainingAmount).toBe(1000);
+      expect(rem?.paidAmount).toBe(1000);
+      expect(rem?.unpaidCount).toBe(2);
+      expect(rem?.paidCount).toBe(2);
+      expect(rem?.progressPercent).toBe(50);
+
+      const settled = getInstallmentRemainingInfo({
+        amount: 500,
+        totalAmount: 2000,
+        currentInstallment: 4,
+        totalInstallments: 4,
+        recurrence: 'quitado',
+        isPaid: true,
+      });
+      expect(settled?.remainingAmount).toBe(0);
+      expect(settled?.progressPercent).toBe(100);
     });
   });
 });
