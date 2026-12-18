@@ -5,6 +5,12 @@ export function prefersReducedMotion(): boolean {
     return true;
   }
   try {
+    if (
+      typeof document !== 'undefined' &&
+      document.documentElement.getAttribute('data-reduced-motion') === 'true'
+    ) {
+      return true;
+    }
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   } catch {
     return false;
@@ -34,11 +40,11 @@ export function animateStaggerElements(
   if (targets.length === 0) return null;
 
   const {
-    delayStep = 45,
-    maxDelay = 360,
-    duration = 520,
-    translateY = 14,
-    scaleFrom = 0.985,
+    delayStep = 42,
+    maxDelay = 320,
+    duration = 560,
+    translateY = 10,
+    scaleFrom = 0.99,
     from = 'first',
   } = options;
 
@@ -53,7 +59,7 @@ export function animateStaggerElements(
     scale: [scaleFrom, 1],
     duration,
     delay: stagger(effectiveStep, { from }),
-    ease: 'outExpo',
+    ease: 'outQuint',
   });
 }
 
@@ -73,11 +79,11 @@ export function animateSparkBars(
   });
 
   return animate(bars, {
-    scaleY: [0.18, 1],
-    opacity: [0.25, 1],
-    duration: 580,
-    delay: stagger(24, { from: 'first' }),
-    ease: 'outBack(1.35)',
+    scaleY: [0.22, 1],
+    opacity: [0.3, 1],
+    duration: 640,
+    delay: stagger(22, { from: 'first' }),
+    ease: 'outQuint',
   });
 }
 
@@ -98,14 +104,14 @@ export function animateProgressBars(
 
   return animate(bars, {
     scaleX: [0, 1],
-    duration: 720,
-    delay: stagger(55),
-    ease: 'outExpo',
+    duration: 780,
+    delay: stagger(50),
+    ease: 'outQuint',
   });
 }
 
 /**
- * Micro-interação tátil (pop com física de mola) em botões, badges ou cards clicados.
+ * Micro-interação tátil (pop suave) em botões, badges ou cards clicados.
  */
 export function pulseElement(
   el: HTMLElement | null,
@@ -115,23 +121,23 @@ export function pulseElement(
 
   if (variant === 'subtle') {
     return animate(el, {
-      scale: [1, 1.03, 1],
-      duration: 280,
-      ease: 'outQuad',
+      scale: [1, 1.022, 1],
+      duration: 300,
+      ease: 'outCubic',
     });
   }
 
   if (variant === 'attention') {
     return animate(el, {
-      scale: [1, 1.08, 0.97, 1.03, 1],
-      duration: 540,
-      ease: 'outCubic',
+      scale: [1, 1.055, 0.985, 1.02, 1],
+      duration: 560,
+      ease: 'outQuint',
     });
   }
 
   return animate(el, {
-    scale: [0.94, 1.06, 1],
-    ease: spring({ bounce: 0.35, duration: 380 }),
+    scale: [0.96, 1.035, 1],
+    ease: spring({ bounce: 0.22, duration: 400 }),
   });
 }
 
@@ -160,8 +166,8 @@ export function animateSlideIndicator(
     translateX: left,
     width,
     opacity: 1,
-    duration: 380,
-    ease: 'outExpo',
+    duration: 460,
+    ease: 'outQuint',
   });
 }
 

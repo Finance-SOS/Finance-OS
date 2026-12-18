@@ -160,15 +160,21 @@ export function AppMainContent({
     const dir = TAB_ORDER[currentTab] >= TAB_ORDER[prevTab] ? 1 : -1;
     const isSameTab = prevTab === currentTab;
 
+    el.style.willChange = 'transform, opacity';
     const anim = animate(el, {
       opacity: [0, 1],
-      translateX: [isSameTab ? 0 : dir * 32, 0],
-      translateY: [isSameTab ? 10 : 4, 0],
-      duration: 380,
-      ease: 'outExpo',
+      translateX: [isSameTab ? 0 : dir * 18, 0],
+      translateY: [isSameTab ? 8 : 2, 0],
+      scale: [0.994, 1],
+      duration: 460,
+      ease: 'outQuint',
+      onComplete: () => {
+        el.style.willChange = '';
+      },
     });
     return () => {
       anim.cancel();
+      el.style.willChange = '';
     };
   }, [currentTab, shouldShowDataSkeleton]);
 

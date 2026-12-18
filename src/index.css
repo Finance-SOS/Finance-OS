@@ -294,13 +294,19 @@
 }
 
 /* Smooth Theme Switch */
+html {
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: cubic-bezier(0.16, 1, 0.3, 1);
+  scroll-behavior: smooth;
+}
+
 html.theme-transitioning,
 html.theme-transitioning body,
 html.theme-transitioning *:not(.no-theme-transition) {
   transition-property:
-    background-color, border-color, color, fill, stroke !important;
-  transition-duration: 180ms !important;
-  transition-timing-function: ease-out !important;
+    background-color, border-color, color, fill, stroke, box-shadow !important;
+  transition-duration: 300ms !important;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 /* Modo de movimento reduzido (preferência animatedBg = false) */
@@ -538,8 +544,10 @@ input[type="number"] {
 /* Understated hairline hover */
 .card-hover-fx {
   transition:
-    border-color 0.16s ease,
-    background-color 0.16s ease;
+    border-color 240ms var(--ease-smooth),
+    background-color 240ms var(--ease-smooth),
+    box-shadow 260ms var(--ease-smooth),
+    transform 260ms var(--ease-smooth);
 }
 
 .card-hover-fx:hover {
@@ -549,22 +557,74 @@ input[type="number"] {
 /* Clean button transition */
 .btn-shimmer {
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    opacity 0.15s ease,
-    transform 0.12s ease;
+    background-color 220ms var(--ease-smooth),
+    border-color 220ms var(--ease-smooth),
+    opacity 220ms var(--ease-smooth),
+    box-shadow 240ms var(--ease-smooth),
+    transform 220ms var(--ease-smooth);
 }
 
 .btn-shimmer:active {
-  transform: scale(0.99);
+  transform: scale(0.985);
 }
 
 .header-tactile-btn {
   position: relative;
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
+    background-color 220ms var(--ease-smooth),
+    border-color 220ms var(--ease-smooth),
+    color 220ms var(--ease-smooth),
+    transform 220ms var(--ease-smooth);
+}
+
+/* Transições suaves nativas para popovers, modais, tooltips e toasts (compatível com classes animate-in) */
+@keyframes finance-enter {
+  from {
+    opacity: var(--enter-opacity, 1);
+    transform: translate3d(var(--enter-tx, 0px), var(--enter-ty, 0px), 0)
+      scale(var(--enter-scale, 1));
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-in {
+  --enter-opacity: 1;
+  --enter-tx: 0px;
+  --enter-ty: 0px;
+  --enter-scale: 1;
+  animation: finance-enter 260ms var(--ease-smooth) both;
+}
+
+.fade-in {
+  --enter-opacity: 0;
+}
+
+.zoom-in-95 {
+  --enter-scale: 0.965;
+}
+
+.zoom-in-50 {
+  --enter-scale: 0.68;
+}
+
+.slide-in-from-bottom-2 {
+  --enter-ty: 10px;
+}
+
+.slide-in-from-top-2 {
+  --enter-ty: -10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-in {
+    animation: none !important;
+  }
 }
 
 .no-scrollbar::-webkit-scrollbar {

@@ -143,11 +143,11 @@ export function EditBalanceModal({
       aria-modal="true"
       aria-labelledby="edit-balance-modal-title"
       onClick={onClose}
-      className="fixed inset-0 z-70 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs"
+      className="fixed inset-0 z-70 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md bg-white dark:bg-[#13151a] border-t sm:border border-zinc-200 dark:border-[#242730] rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden pb-safe"
+        className="w-full sm:max-w-md bg-white dark:bg-[#13151a] border-t sm:border border-zinc-200 dark:border-[#242730] rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden pb-safe animate-in fade-in zoom-in-95 slide-in-from-bottom-2"
       >
         {/* Header */}
         <div className="px-5 py-4 border-b border-zinc-100 dark:border-[#242730] flex items-center justify-between gap-3">

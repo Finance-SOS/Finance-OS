@@ -76,16 +76,22 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
 
   // Entrada suave do card principal ao abrir a tela de autenticação
   useLayoutEffect(() => {
-    if (!cardRef.current || prefersReducedMotion()) return;
-    const anim = animate(cardRef.current, {
+    const cardEl = cardRef.current;
+    if (!cardEl || prefersReducedMotion()) return;
+    cardEl.style.willChange = 'transform, opacity';
+    const anim = animate(cardEl, {
       opacity: [0, 1],
-      translateY: [24, 0],
-      scale: [0.97, 1],
-      duration: 560,
-      ease: 'outExpo',
+      translateY: [16, 0],
+      scale: [0.985, 1],
+      duration: 600,
+      ease: 'outQuint',
+      onComplete: () => {
+        cardEl.style.willChange = '';
+      },
     });
     return () => {
       anim.cancel();
+      cardEl.style.willChange = '';
     };
   }, []);
 
@@ -107,8 +113,8 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
       anims.push(
         animate(formEl, {
           translateX: [dxForm, 0],
-          duration: 560,
-          ease: 'outExpo',
+          duration: 580,
+          ease: 'inOutQuart',
         })
       );
     }
@@ -117,9 +123,9 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
       anims.push(
         animate(brandEl, {
           translateX: [dxBrand, 0],
-          scale: [0.985, 1],
-          duration: 560,
-          ease: 'outExpo',
+          scale: [0.99, 1],
+          duration: 580,
+          ease: 'inOutQuart',
           onComplete: () => {
             brandEl.style.zIndex = '';
           },
@@ -145,26 +151,25 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
     const isInitial = isFirstModeRenderRef.current;
     isFirstModeRenderRef.current = false;
 
-    const xOffset = isInitial ? 0 : transitionDir * 44;
-    const yOffset = isInitial ? 16 : 6;
+    const xOffset = isInitial ? 0 : transitionDir * 22;
+    const yOffset = isInitial ? 10 : 0;
 
     const stageAnim = animate(stageEl, {
       opacity: [0, 1],
       translateX: [xOffset, 0],
       translateY: [yOffset, 0],
-      duration: isInitial ? 480 : 420,
-      ease: 'outExpo',
+      duration: isInitial ? 520 : 480,
+      ease: 'outQuint',
     });
 
     const fieldsAnim =
       targets.length > 0
         ? animate(targets, {
             opacity: [0, 1],
-            translateX: [isInitial ? 0 : transitionDir * 16, 0],
-            translateY: [10, 0],
-            duration: 380,
-            delay: stagger(32, { start: 40 }),
-            ease: 'outExpo',
+            translateY: [8, 0],
+            duration: 420,
+            delay: stagger(28, { start: 30 }),
+            ease: 'outQuint',
           })
         : null;
 
@@ -189,10 +194,10 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
     }
     animate(cardRef.current, {
       opacity: [1, 0],
-      scale: [1, 0.965],
-      translateY: [0, -18],
-      duration: 260,
-      ease: 'inCubic',
+      scale: [1, 0.98],
+      translateY: [0, -10],
+      duration: 300,
+      ease: 'outCubic',
       onComplete: () => {
         onLogin(authToken, userObj, remember);
       },
@@ -303,9 +308,9 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
     isSwitchingRef.current = true;
     animate(stageEl, {
       opacity: [1, 0],
-      translateX: [0, -dir * 32],
-      duration: 170,
-      ease: 'inCubic',
+      translateX: [0, -dir * 18],
+      duration: 210,
+      ease: 'outCubic',
       onComplete: commitModeChange,
     });
   };

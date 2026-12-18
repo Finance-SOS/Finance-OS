@@ -51,14 +51,14 @@ export function NewTransactionModal({
       aria-modal="true"
       aria-labelledby="new-transaction-modal-title"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/65 backdrop-blur-xs transition-all overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/65 backdrop-blur-xs animate-in fade-in overflow-y-auto"
     >
       <motion.div
         onClick={(e) => e.stopPropagation()}
-        initial={{ opacity: 0, scale: 0.97, y: 20 }}
+        initial={{ opacity: 0, scale: 0.975, y: 14 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.97, y: 20 }}
-        transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+        exit={{ opacity: 0, scale: 0.975, y: 10 }}
+        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
         className="relative modal-content bg-white dark:bg-[#13151a] border-t sm:border border-zinc-200/90 dark:border-[#242730] rounded-t-2xl sm:rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden sm:my-auto flex flex-col max-h-[94dvh] sm:max-h-[90vh]"
       >
         <TransactionTypeHeader

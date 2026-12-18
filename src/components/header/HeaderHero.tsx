@@ -67,12 +67,13 @@ export function HeaderHero({
   const animatedCashBalance = useAnimatedNumber(currentCashBalance, { duration: 580 });
 
   useEffect(() => {
-    if (!headingRef.current || prefersReducedMotion()) return;
-    const anim = animate(headingRef.current, {
+    const el = headingRef.current;
+    if (!el || prefersReducedMotion()) return;
+    const anim = animate(el, {
       opacity: [0, 1],
-      translateY: [10, 0],
-      duration: 420,
-      ease: 'outExpo',
+      translateY: [8, 0],
+      duration: 460,
+      ease: 'outQuint',
     });
     return () => {
       anim.cancel();

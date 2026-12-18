@@ -86,9 +86,9 @@ export function AuthBrandPanel({ mode = 'login' }: AuthBrandPanelProps) {
     if (!copyRef.current || prefersReducedMotion()) return;
     const anim = animate(copyRef.current, {
       opacity: [0, 1],
-      translateY: [10, 0],
-      duration: 420,
-      ease: 'outExpo',
+      translateY: [8, 0],
+      duration: 480,
+      ease: 'outQuint',
     });
     return () => {
       anim.cancel();

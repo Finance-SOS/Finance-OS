@@ -146,10 +146,10 @@ export function Settings({
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
-              initial={{ opacity: 0, y: 12, scale: 0.99 }}
+              initial={{ opacity: 0, y: 8, scale: 0.994 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -8, scale: 0.99 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+              exit={{ opacity: 0, y: -6, scale: 0.994 }}
+              transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
               className="space-y-6"
             >
               {activeTab === 'perfil' && (

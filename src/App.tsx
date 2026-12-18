@@ -32,15 +32,20 @@ function ScreenTransition({
   useLayoutEffect(() => {
     const el = wrapperRef.current;
     if (!el || prefersReducedMotion()) return;
+    el.style.willChange = 'transform, opacity';
     const anim = animate(el, {
       opacity: [0, 1],
-      translateY: [14, 0],
-      scale: [0.99, 1],
-      duration: 420,
-      ease: 'outExpo',
+      translateY: [10, 0],
+      scale: [0.992, 1],
+      duration: 520,
+      ease: 'outQuint',
+      onComplete: () => {
+        el.style.willChange = '';
+      },
     });
     return () => {
       anim.cancel();
+      el.style.willChange = '';
     };
   }, [screenKey]);
 

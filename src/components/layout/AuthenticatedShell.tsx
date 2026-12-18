@@ -233,7 +233,7 @@ export function AuthenticatedShell({
       {/* Atmospheric Teal Hero Backdrop (Velora Style) */}
       <div
         aria-hidden="true"
-        className={`velora-hero-backdrop absolute inset-x-0 top-0 pointer-events-none z-0 transition-all duration-300 ${
+        className={`velora-hero-backdrop absolute inset-x-0 top-0 pointer-events-none z-0 transition-[height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           navigation.currentTab === 'overview'
             ? 'h-135 sm:h-122.5 lg:h-113.75'
             : 'h-77.5 sm:h-72.5 lg:h-66.25'
