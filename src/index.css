@@ -616,3 +616,73 @@ body.native-app header {
 body.keyboard-open .mobile-bottom-nav {
   display: none !important;
 }
+
+/* Skeleton Shimmer Utilities (Tema Claro, Tema Escuro e Frosted Glass no Hero) */
+@keyframes finance-skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background-color: color-mix(in srgb, var(--accent-200) 28%, #e5e9ee);
+  background-image: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--accent-200) 24%, #e5e9ee) 0%,
+    color-mix(in srgb, var(--accent-100) 42%, #f4f7fa) 45%,
+    color-mix(in srgb, var(--accent-200) 24%, #e5e9ee) 90%
+  );
+  background-size: 220% 100%;
+  animation: finance-skeleton-shimmer 1.65s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.dark .skeleton-shimmer {
+  background-color: color-mix(in srgb, var(--accent-900) 32%, #191f27);
+  background-image: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--accent-900) 30%, #191f27) 0%,
+    color-mix(in srgb, var(--accent-700) 28%, #26303d) 45%,
+    color-mix(in srgb, var(--accent-900) 30%, #191f27) 90%
+  );
+  background-size: 220% 100%;
+}
+
+.skeleton-shimmer-glass {
+  background-color: rgba(255, 255, 255, 0.14);
+  background-image: linear-gradient(
+    110deg,
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(255, 255, 255, 0.26) 45%,
+    rgba(255, 255, 255, 0.1) 90%
+  );
+  background-size: 220% 100%;
+  animation: finance-skeleton-shimmer 1.65s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.dark .skeleton-shimmer-glass {
+  background-color: rgba(255, 255, 255, 0.08);
+  background-image: linear-gradient(
+    110deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.18) 45%,
+    rgba(255, 255, 255, 0.06) 90%
+  );
+  background-size: 220% 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer,
+  .skeleton-shimmer-glass {
+    animation: none;
+    background-image: none;
+  }
+}
+
+html[data-reduced-motion="true"] .skeleton-shimmer,
+html[data-reduced-motion="true"] .skeleton-shimmer-glass {
+  animation: none !important;
+  background-image: none !important;
+}

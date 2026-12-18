@@ -36,6 +36,8 @@ export interface HeaderProps {
 
   isDatabaseConnected: boolean;
   isLoading?: boolean;
+  showCashSkeleton?: boolean;
+  isOfflineCacheMode?: boolean;
   user?: UserProfile | null;
   onNavigateToSettings?: (tab?: SettingsTab) => void;
 
@@ -77,6 +79,9 @@ export function Header({
   currentTab,
   setCurrentTab,
   isDatabaseConnected,
+  isLoading = false,
+  showCashSkeleton = false,
+  isOfflineCacheMode = false,
   user,
   onNavigateToSettings,
   preferences,
@@ -192,14 +197,21 @@ export function Header({
             <button
               type="button"
               onClick={() => (onEditCashBalance ? onEditCashBalance() : setCurrentTab('overview'))}
-              title="Clique para editar o saldo atual (Caixa)"
-              className="hidden 2xl:inline-flex items-center gap-2 pl-2 pr-3 h-9 rounded-full bg-white/14 hover:bg-white/24 border border-white/25 backdrop-blur-md transition-all cursor-pointer shrink-0 group"
+              disabled={showCashSkeleton}
+              title={
+                showCashSkeleton
+                  ? 'Aguardando conexão com o banco de dados'
+                  : 'Clique para editar o saldo atual (Caixa)'
+              }
+              className="hidden 2xl:inline-flex items-center gap-2 pl-2 pr-3 h-9 rounded-full bg-white/14 hover:bg-white/24 border border-white/25 backdrop-blur-md transition-all cursor-pointer disabled:cursor-wait shrink-0 group"
             >
               <span
                 className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 border ${
-                  currentCashBalance >= 0
-                    ? 'bg-emerald-400/25 border-emerald-300/40 text-emerald-200'
-                    : 'bg-rose-400/25 border-rose-300/40 text-rose-200'
+                  showCashSkeleton
+                    ? 'bg-white/15 border-white/25 text-white/70'
+                    : currentCashBalance >= 0
+                      ? 'bg-emerald-400/25 border-emerald-300/40 text-emerald-200'
+                      : 'bg-rose-400/25 border-rose-300/40 text-rose-200'
                 }`}
               >
                 <Landmark className="w-3.5 h-3.5" />
@@ -207,14 +219,21 @@ export function Header({
               <span className="text-[10.5px] font-medium uppercase tracking-wider text-white/75">
                 Caixa
               </span>
-              <span
-                className={`text-xs font-semibold font-mono-numbers whitespace-nowrap ${
-                  currentCashBalance >= 0 ? 'text-white' : 'text-rose-200'
-                }`}
-              >
-                {formatCurrency(currentCashBalance)}
-              </span>
-              {onEditCashBalance && (
+              {showCashSkeleton ? (
+                <span
+                  aria-hidden="true"
+                  className="inline-block w-20 h-3.5 rounded-full skeleton-shimmer-glass"
+                />
+              ) : (
+                <span
+                  className={`text-xs font-semibold font-mono-numbers whitespace-nowrap ${
+                    currentCashBalance >= 0 ? 'text-white' : 'text-rose-200'
+                  }`}
+                >
+                  {formatCurrency(currentCashBalance)}
+                </span>
+              )}
+              {!showCashSkeleton && onEditCashBalance && (
                 <Pencil className="w-3 h-3 text-white/55 group-hover:text-white transition-colors shrink-0" />
               )}
             </button>
@@ -321,6 +340,9 @@ export function Header({
         currentTab={currentTab}
         setCurrentTab={setCurrentTab}
         isDatabaseConnected={isDatabaseConnected}
+        isLoading={isLoading}
+        showCashSkeleton={showCashSkeleton}
+        isOfflineCacheMode={isOfflineCacheMode}
         formattedDate={formatHeaderDate(now)}
         currentCashBalance={currentCashBalance}
         onEditCashBalance={onEditCashBalance}

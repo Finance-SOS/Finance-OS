@@ -12,6 +12,9 @@ interface HeaderHeroProps {
   currentTab: AppTab;
   setCurrentTab: (tab: AppTab) => void;
   isDatabaseConnected: boolean;
+  isLoading?: boolean;
+  showCashSkeleton?: boolean;
+  isOfflineCacheMode?: boolean;
   formattedDate: string;
   currentCashBalance: number;
   onEditCashBalance?: () => void;
@@ -37,6 +40,9 @@ export function HeaderHero({
   currentTab,
   setCurrentTab,
   isDatabaseConnected,
+  isLoading = false,
+  showCashSkeleton = false,
+  isOfflineCacheMode = false,
   formattedDate,
   currentCashBalance,
   onEditCashBalance,
@@ -81,29 +87,47 @@ export function HeaderHero({
           <div className="flex flex-wrap items-center gap-2">
             <SyncStatusIndicator
               isDatabaseConnected={isDatabaseConnected}
+              isConnecting={isLoading}
+              isOfflineCacheMode={isOfflineCacheMode}
               formattedDate={formattedDate}
             />
 
             <button
               type="button"
               onClick={() => (onEditCashBalance ? onEditCashBalance() : setCurrentTab('overview'))}
-              title="Clique para editar o saldo atual (Caixa)"
-              className="inline-flex 2xl:hidden items-center gap-1.5 px-3 py-1 rounded-full bg-white/16 hover:bg-white/26 border border-white/25 backdrop-blur-md text-[11px] transition-colors cursor-pointer group"
+              disabled={showCashSkeleton}
+              title={
+                showCashSkeleton
+                  ? 'Aguardando conexão com o banco de dados'
+                  : 'Clique para editar o saldo atual (Caixa)'
+              }
+              className="inline-flex 2xl:hidden items-center gap-1.5 px-3 py-1 rounded-full bg-white/16 hover:bg-white/26 border border-white/25 backdrop-blur-md text-[11px] transition-colors cursor-pointer disabled:cursor-wait group"
             >
               <Landmark
                 className={`w-3 h-3 shrink-0 ${
-                  currentCashBalance >= 0 ? 'text-emerald-300' : 'text-rose-300'
+                  showCashSkeleton
+                    ? 'text-white/60'
+                    : currentCashBalance >= 0
+                      ? 'text-emerald-300'
+                      : 'text-rose-300'
                 }`}
               />
               <span className="text-white/75 font-medium">Caixa:</span>
-              <span
-                className={`font-semibold font-mono-numbers ${
-                  currentCashBalance >= 0 ? 'text-white' : 'text-rose-200'
-                }`}
-              >
-                {formatCurrency(animatedCashBalance)}
-              </span>
-              {onEditCashBalance && (
+              {showCashSkeleton ? (
+                <span
+                  aria-hidden="true"
+                  className="inline-block w-16 h-3 rounded-full skeleton-shimmer-glass"
+                />
+              ) : (
+                <span
+                  className={`font-semibold font-mono-numbers ${
+                    currentCashBalance >= 0 ? 'text-white' : 'text-rose-200'
+                  }`}
+                >
+                  {formatCurrency(animatedCashBalance)}
+                </span>
+              )}
+              {!showCashSkeleton && onEditCashBalance && (
                 <Pencil className="w-2.5 h-2.5 text-white/60 group-hover:text-white transition-colors shrink-0" />
               )}
             </button>

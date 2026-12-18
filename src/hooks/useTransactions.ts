@@ -198,15 +198,14 @@ export function useTransactions({
     }
   }, []);
 
-  const [isLoading, setIsLoading] = useState(() => {
-    const expKey = getUserScopedStorageKey('cached_transactions');
-    const incKey = getUserScopedStorageKey('cached_incomes');
-    return !(localStorage.getItem(expKey) || localStorage.getItem(incKey));
-  });
+  const [isLoading, setIsLoading] = useState(() =>
+    Boolean(token && token !== 'local-offline-mode')
+  );
 
-  const [isDatabaseConnected, setIsDatabaseConnected] = useState<boolean>(() => {
-    return Boolean(localStorage.getItem('token') && localStorage.getItem('db_online') === 'true');
-  });
+  // Só marca o banco como conectado após resposta confirmada da API nesta sessão
+  const [isDatabaseConnected, setIsDatabaseConnected] = useState<boolean>(false);
+  const [isReconnecting, setIsReconnecting] = useState<boolean>(false);
+  const reconnectInFlightRef = useRef(false);
 
   const api = useMemo(
     () =>
@@ -292,6 +291,29 @@ export function useTransactions({
     [token]
   );
 
+  const retryDatabaseConnection = useCallback(async (): Promise<boolean> => {
+    if (!token || token === 'local-offline-mode') return false;
+    if (reconnectInFlightRef.current) return false;
+    reconnectInFlightRef.current = true;
+    setIsReconnecting(true);
+    try {
+      if (getOfflineQueueCount() > 0) {
+        await flushOfflineQueue(token);
+        if (!isMountedRef.current || tokenRef.current !== token) return false;
+      }
+      return await refreshTransactionsAndIncomes({
+        expenses: true,
+        incomes: true,
+        silent: false,
+      });
+    } finally {
+      reconnectInFlightRef.current = false;
+      if (isMountedRef.current) {
+        setIsReconnecting(false);
+      }
+    }
+  }, [token, refreshTransactionsAndIncomes]);
+
   // Fetch expenses (/api/transactions) and incomes (/api/incomes) in parallel on token change
   useEffect(() => {
     let isCancelled = false;
@@ -305,11 +327,8 @@ export function useTransactions({
         return;
       }
 
-      const expKey = getUserScopedStorageKey('cached_transactions');
-      const incKey = getUserScopedStorageKey('cached_incomes');
-      if (!localStorage.getItem(expKey) && !localStorage.getItem(incKey)) {
-        setIsLoading(true);
-      }
+      setIsLoading(true);
+      setIsDatabaseConnected(false);
 
       try {
         // Descarrega primeiro eventuais mutações offline pendentes para não sobrescrever itens locais com dados antigos do servidor
@@ -340,6 +359,27 @@ export function useTransactions({
       window.removeEventListener('transactions-imported', handleImported);
     };
   }, [token, refreshTransactionsAndIncomes]);
+
+  // Reconexão automática em segundo plano enquanto o banco ainda não estiver conectado
+  useEffect(() => {
+    if (!token || token === 'local-offline-mode' || isLoading || isDatabaseConnected) return;
+
+    const attemptReconnect = () => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      void retryDatabaseConnection();
+    };
+
+    const interval = window.setInterval(attemptReconnect, 15_000);
+    window.addEventListener('online', attemptReconnect);
+    document.addEventListener('visibilitychange', attemptReconnect);
+
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('online', attemptReconnect);
+      document.removeEventListener('visibilitychange', attemptReconnect);
+    };
+  }, [token, isLoading, isDatabaseConnected, retryDatabaseConnection]);
 
   // Keep user-scoped local caches continuously synchronized when authenticated
   useEffect(() => {
@@ -1480,8 +1520,10 @@ export function useTransactions({
     expenses,
     incomes,
     isLoading,
+    isReconnecting,
     isDatabaseConnected,
     refreshTransactionsAndIncomes,
+    retryDatabaseConnection,
     handleSaveTransaction,
     handleUpdateTransaction,
     handlePostponeToNextMonth,

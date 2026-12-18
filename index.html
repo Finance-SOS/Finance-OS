@@ -48,9 +48,145 @@
       crossorigin="anonymous"
     ></script>
     <script src="/theme-init.js"></script>
+    <style>
+      @keyframes fos-boot-shimmer {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+      }
+      .fos-boot-shell {
+        min-height: 100dvh;
+        background: #f4f5f7;
+        position: relative;
+        overflow: hidden;
+        font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      .dark .fos-boot-shell {
+        background: #090b0e;
+      }
+      .fos-boot-hero {
+        position: absolute;
+        inset: 0 0 auto 0;
+        height: 430px;
+        background: linear-gradient(180deg, var(--hero-stop-1, #164450) 0%, var(--hero-stop-2, #245a66) 36%, var(--hero-stop-3, #5d8d90) 70%, #f4f5f7 100%);
+      }
+      .dark .fos-boot-hero {
+        background: linear-gradient(180deg, var(--hero-dark-1, #091d24) 0%, var(--hero-dark-2, #11313c) 50%, var(--hero-dark-3, #0f242c) 82%, #090b0e 100%);
+      }
+      .fos-boot-container {
+        position: relative;
+        z-index: 1;
+        max-width: 1360px;
+        margin: 0 auto;
+        padding: 18px 24px 48px;
+      }
+      .fos-boot-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .fos-boot-glass {
+        background: linear-gradient(110deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.28) 45%, rgba(255,255,255,0.12) 90%);
+        background-size: 220% 100%;
+        animation: fos-boot-shimmer 1.6s ease-in-out infinite;
+        border: 1px solid rgba(255,255,255,0.2);
+      }
+      .dark .fos-boot-glass {
+        background: linear-gradient(110deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.16) 45%, rgba(255,255,255,0.06) 90%);
+        background-size: 220% 100%;
+        border-color: rgba(255,255,255,0.1);
+      }
+      .fos-boot-card {
+        border-radius: 24px;
+        background: #ffffff;
+        border: 1px solid #e4e7eb;
+        padding: 20px;
+      }
+      .dark .fos-boot-card {
+        background: #111419;
+        border-color: rgba(255,255,255,0.08);
+      }
+      .fos-boot-bar {
+        border-radius: 10px;
+        background: linear-gradient(110deg, #e5e9ee 0%, #f4f7fa 45%, #e5e9ee 90%);
+        background-size: 220% 100%;
+        animation: fos-boot-shimmer 1.6s ease-in-out infinite;
+      }
+      .dark .fos-boot-bar {
+        background: linear-gradient(110deg, #191f27 0%, #26303d 45%, #191f27 90%);
+        background-size: 220% 100%;
+      }
+      .fos-boot-kpis {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+        margin-top: 28px;
+      }
+      .fos-boot-bento {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 20px;
+        margin-top: 24px;
+      }
+      @media (max-width: 1024px) {
+        .fos-boot-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .fos-boot-bento { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 640px) {
+        .fos-boot-kpis { grid-template-columns: 1fr; }
+        .fos-boot-container { padding: 14px 16px 32px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .fos-boot-glass, .fos-boot-bar { animation: none; }
+      }
+      html[data-reduced-motion="true"] .fos-boot-glass,
+      html[data-reduced-motion="true"] .fos-boot-bar { animation: none; }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="fos-boot-shell" role="status" aria-live="polite" aria-label="Carregando Finance OS">
+        <div class="fos-boot-hero" aria-hidden="true"></div>
+        <div class="fos-boot-container" aria-hidden="true">
+          <div class="fos-boot-row">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="fos-boot-glass" style="width:38px;height:38px;border-radius:9999px"></div>
+              <div class="fos-boot-glass" style="width:96px;height:18px;border-radius:9999px"></div>
+            </div>
+            <div class="fos-boot-glass" style="width:280px;height:40px;border-radius:9999px;max-width:42vw"></div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="fos-boot-glass" style="width:36px;height:36px;border-radius:9999px"></div>
+              <div class="fos-boot-glass" style="width:36px;height:36px;border-radius:9999px"></div>
+            </div>
+          </div>
+          <div style="margin-top:28px">
+            <div class="fos-boot-glass" style="width:170px;height:24px;border-radius:9999px"></div>
+            <div class="fos-boot-glass" style="width:260px;height:36px;border-radius:14px;margin-top:12px"></div>
+            <div class="fos-boot-glass" style="width:320px;max-width:80%;height:14px;border-radius:9999px;margin-top:10px"></div>
+          </div>
+          <div class="fos-boot-kpis">
+            <div class="fos-boot-glass" style="height:118px;border-radius:20px"></div>
+            <div class="fos-boot-glass" style="height:118px;border-radius:20px"></div>
+            <div class="fos-boot-glass" style="height:118px;border-radius:20px"></div>
+            <div class="fos-boot-glass" style="height:118px;border-radius:20px"></div>
+          </div>
+          <div class="fos-boot-bento">
+            <div class="fos-boot-card">
+              <div class="fos-boot-bar" style="width:45%;height:16px"></div>
+              <div class="fos-boot-bar" style="width:100%;height:160px;margin-top:16px;border-radius:16px"></div>
+            </div>
+            <div class="fos-boot-card">
+              <div class="fos-boot-bar" style="width:55%;height:16px"></div>
+              <div class="fos-boot-bar" style="width:100%;height:160px;margin-top:16px;border-radius:16px"></div>
+            </div>
+            <div class="fos-boot-card">
+              <div class="fos-boot-bar" style="width:40%;height:16px"></div>
+              <div class="fos-boot-bar" style="width:100%;height:160px;margin-top:16px;border-radius:16px"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

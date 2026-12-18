@@ -53,6 +53,7 @@ export function AuthenticatedShell({
   const modals = useAppModals();
   const navigation = useAppNavigation();
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [allowOfflineCacheView, setAllowOfflineCacheView] = useState(false);
 
   const { preferences, updatePreferences } = usePreferences();
 
@@ -84,6 +85,23 @@ export function AuthenticatedShell({
     autoPostponeOverdue: preferences.autoPostponeOverdue ?? 'off',
     autoPostponeAfterDays: preferences.autoPostponeAfterDays ?? 5,
   });
+
+  useEffect(() => {
+    if (tx.isDatabaseConnected && allowOfflineCacheView) {
+      setAllowOfflineCacheView(false);
+    }
+  }, [tx.isDatabaseConnected, allowOfflineCacheView]);
+
+  const handleRetryConnection = useCallback(() => {
+    void tx.retryDatabaseConnection();
+  }, [tx.retryDatabaseConnection]);
+
+  const handleAllowOfflineCacheView = useCallback(() => {
+    setAllowOfflineCacheView(true);
+  }, []);
+
+  const hasLocalCache = tx.expenses.length > 0 || tx.incomes.length > 0;
+  const isWaitingForDatabase = (tx.isLoading || !tx.isDatabaseConnected) && !allowOfflineCacheView;
 
   const handleSaveBalanceAdjustment = useCallback(
     (newAdjustment: number, targetBalance: number) => {
@@ -226,7 +244,9 @@ export function AuthenticatedShell({
         currentTab={navigation.currentTab}
         setCurrentTab={navigation.setCurrentTab}
         isDatabaseConnected={tx.isDatabaseConnected}
-        isLoading={tx.isLoading}
+        isLoading={tx.isLoading || tx.isReconnecting}
+        showCashSkeleton={isWaitingForDatabase}
+        isOfflineCacheMode={allowOfflineCacheView && !tx.isDatabaseConnected}
         user={user}
         onNavigateToSettings={navigation.handleNavigateToSettings}
         preferences={preferences}
@@ -266,6 +286,13 @@ export function AuthenticatedShell({
         settingsTab={navigation.settingsTab}
         onSettingsTabChange={navigation.setSettingsTab}
         tableFilter={navigation.tableFilter}
+        isLoading={tx.isLoading}
+        isReconnecting={tx.isReconnecting}
+        isDatabaseConnected={tx.isDatabaseConnected}
+        hasLocalCache={hasLocalCache}
+        allowOfflineCacheView={allowOfflineCacheView}
+        onAllowOfflineCacheView={handleAllowOfflineCacheView}
+        onRetryConnection={handleRetryConnection}
         transactions={tx.transactions}
         expenses={tx.expenses}
         filteredTransactions={tx.filteredTransactions}
