@@ -1,9 +1,13 @@
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import { describe, expect, it } from 'vitest';
 import {
   ANDROID_ADAPTIVE_ICON_XML,
   ANDROID_ICON_BACKGROUND_XML,
   ANDROID_ICON_FOREGROUND_XML,
   ANDROID_ICON_MONOCHROME_XML,
+  applyAppIconsAndBranding,
   computeVersionCode,
 } from '../../../scripts/prepareAndroidBuild';
 import {
@@ -102,6 +106,41 @@ describe('Android build versionCode & signing helpers', () => {
       expect(ANDROID_ADAPTIVE_ICON_XML).toContain('@drawable/ic_launcher_foreground');
       expect(ANDROID_ADAPTIVE_ICON_XML).toContain('@drawable/ic_launcher_monochrome');
       expect(ANDROID_ADAPTIVE_ICON_XML).not.toContain('ic_launcher_foreground_inset');
+    });
+
+    it('removes Capacitor default drawable-v24/ic_launcher_foreground.xml so the site wallet icon is not shadowed on Android API 24+', () => {
+      const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'financas-android-icons-'));
+      try {
+        const resDir = path.join(tmpRoot, 'res');
+        const drawableV24 = path.join(resDir, 'drawable-v24');
+        const mipmapXxxhdpi = path.join(resDir, 'mipmap-xxxhdpi');
+        fs.mkdirSync(drawableV24, { recursive: true });
+        fs.mkdirSync(mipmapXxxhdpi, { recursive: true });
+
+        // Simula os arquivos genéricos que `npx cap add android` cria por padrão
+        const genericRobotPath = path.join(drawableV24, 'ic_launcher_foreground.xml');
+        const legacyRasterFg = path.join(mipmapXxxhdpi, 'ic_launcher_foreground.png');
+        fs.writeFileSync(genericRobotPath, '<vector><!-- generic android robot --></vector>', 'utf8');
+        fs.writeFileSync(legacyRasterFg, 'generic-png');
+
+        applyAppIconsAndBranding(resDir, process.cwd());
+
+        expect(fs.existsSync(genericRobotPath)).toBe(false);
+        expect(fs.existsSync(legacyRasterFg)).toBe(false);
+        expect(fs.readFileSync(path.join(resDir, 'drawable', 'ic_launcher_foreground.xml'), 'utf8')).toBe(
+          ANDROID_ICON_FOREGROUND_XML
+        );
+        expect(fs.readFileSync(path.join(resDir, 'drawable', 'ic_launcher_background.xml'), 'utf8')).toBe(
+          ANDROID_ICON_BACKGROUND_XML
+        );
+        expect(fs.readFileSync(path.join(resDir, 'mipmap-anydpi-v26', 'ic_launcher.xml'), 'utf8')).toBe(
+          ANDROID_ADAPTIVE_ICON_XML
+        );
+        expect(fs.existsSync(path.join(mipmapXxxhdpi, 'ic_launcher.png'))).toBe(true);
+        expect(fs.existsSync(path.join(mipmapXxxhdpi, 'ic_launcher_round.png'))).toBe(true);
+      } finally {
+        fs.rmSync(tmpRoot, { recursive: true, force: true });
+      }
     });
   });
 });

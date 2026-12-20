@@ -590,9 +590,12 @@ export const ANDROID_ADAPTIVE_ICON_XML = `<?xml version="1.0" encoding="utf-8"?>
 </adaptive-icon>
 `;
 
-function applyAppIconsAndBranding(): void {
-  const icon512 = path.join(ROOT_DIR, 'public', 'favicon.png');
-  const icon192 = path.join(ROOT_DIR, 'public', 'favicon-192x192.png');
+export function applyAppIconsAndBranding(
+  resDir = RES_DIR,
+  rootDir = ROOT_DIR
+): void {
+  const icon512 = path.join(rootDir, 'public', 'favicon.png');
+  const icon192 = path.join(rootDir, 'public', 'favicon-192x192.png');
 
   // Ícones PNG legados (Android 7 e anteriores / API < 26)
   if (fs.existsSync(icon512)) {
@@ -605,7 +608,7 @@ function applyAppIconsAndBranding(): void {
     ];
 
     for (const { dir, source } of densities) {
-      const targetDir = path.join(RES_DIR, dir);
+      const targetDir = path.join(resDir, dir);
       if (!fs.existsSync(targetDir)) continue;
       for (const fileName of ['ic_launcher.png', 'ic_launcher_round.png']) {
         fs.copyFileSync(source, path.join(targetDir, fileName));
@@ -621,7 +624,7 @@ function applyAppIconsAndBranding(): void {
   }
 
   // Cor sólida fallback (Ocean Teal)
-  const bgXmlPath = path.join(RES_DIR, 'values', 'ic_launcher_background.xml');
+  const bgXmlPath = path.join(resDir, 'values', 'ic_launcher_background.xml');
   fs.mkdirSync(path.dirname(bgXmlPath), { recursive: true });
   fs.writeFileSync(
     bgXmlPath,
@@ -629,8 +632,31 @@ function applyAppIconsAndBranding(): void {
     'utf8'
   );
 
+  // Remove recursos qualificados do template padrão do Capacitor (ex.: drawable-v24/ic_launcher_foreground.xml,
+  // que contém o robô genérico do Android e tem precedência sobre res/drawable/ em todos os aparelhos API 24+).
+  if (fs.existsSync(resDir)) {
+    const qualifiedIconFiles = [
+      'ic_launcher_foreground.xml',
+      'ic_launcher_foreground.png',
+      'ic_launcher_background.xml',
+      'ic_launcher_background.png',
+      'ic_launcher_monochrome.xml',
+      'ic_launcher_foreground_inset.xml',
+    ];
+    for (const entry of fs.readdirSync(resDir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || !entry.name.startsWith('drawable-')) continue;
+      const qualifiedDir = path.join(resDir, entry.name);
+      for (const fileName of qualifiedIconFiles) {
+        const candidate = path.join(qualifiedDir, fileName);
+        if (fs.existsSync(candidate)) {
+          fs.unlinkSync(candidate);
+        }
+      }
+    }
+  }
+
   // Ícones vetoriais adaptativos (full-bleed gradiente + emblema da carteira centralizado na zona segura + monocromático Material You)
-  const drawableDir = path.join(RES_DIR, 'drawable');
+  const drawableDir = path.join(resDir, 'drawable');
   fs.mkdirSync(drawableDir, { recursive: true });
   fs.writeFileSync(path.join(drawableDir, 'ic_launcher_background.xml'), ANDROID_ICON_BACKGROUND_XML, 'utf8');
   fs.writeFileSync(path.join(drawableDir, 'ic_launcher_foreground.xml'), ANDROID_ICON_FOREGROUND_XML, 'utf8');
@@ -641,12 +667,12 @@ function applyAppIconsAndBranding(): void {
     fs.unlinkSync(legacyInsetPath);
   }
 
-  const anydpiDir = path.join(RES_DIR, 'mipmap-anydpi-v26');
+  const anydpiDir = path.join(resDir, 'mipmap-anydpi-v26');
   fs.mkdirSync(anydpiDir, { recursive: true });
   fs.writeFileSync(path.join(anydpiDir, 'ic_launcher.xml'), ANDROID_ADAPTIVE_ICON_XML, 'utf8');
   fs.writeFileSync(path.join(anydpiDir, 'ic_launcher_round.xml'), ANDROID_ADAPTIVE_ICON_XML, 'utf8');
 
-  const stylesPath = path.join(RES_DIR, 'values', 'styles.xml');
+  const stylesPath = path.join(resDir, 'values', 'styles.xml');
   if (fs.existsSync(stylesPath)) {
     let styles = fs.readFileSync(stylesPath, 'utf8');
     // SplashScreen alinhado com o fundo escuro Ocean Teal + emblema vetorial limpo (sem borda dupla)

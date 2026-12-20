@@ -32,19 +32,21 @@ function ScreenTransition({
   useLayoutEffect(() => {
     const el = wrapperRef.current;
     if (!el || prefersReducedMotion()) return;
-    el.style.willChange = 'transform, opacity';
+    // Evita `transform` no container raiz: qualquer ancestral com `transform` cria
+    // um novo containing block e quebra `position: fixed` (ex.: barra inferior mobile).
+    el.style.willChange = 'opacity';
     const anim = animate(el, {
       opacity: [0, 1],
-      translateY: [10, 0],
-      scale: [0.992, 1],
-      duration: 520,
+      duration: 360,
       ease: 'outQuint',
       onComplete: () => {
+        el.style.opacity = '';
         el.style.willChange = '';
       },
     });
     return () => {
       anim.cancel();
+      el.style.opacity = '';
       el.style.willChange = '';
     };
   }, [screenKey]);

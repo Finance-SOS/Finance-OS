@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { PlusIcon } from 'lucide-react';
 import { NAV_TABS, type AppTab } from './headerUtils';
 import { triggerNativeHaptic } from '../../lib/nativeAndroid';
@@ -13,8 +14,11 @@ export function MobileMenu({
   setCurrentTab,
   onOpenNewTransaction,
 }: MobileMenuProps) {
-  return (
-    <div className="mobile-bottom-nav select-none lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-(--surface-card)/95 backdrop-blur-xl border-t border-(--border-hairline) px-1.5 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(12,18,22,0.12)]">
+  const navBar = (
+    <nav
+      aria-label="Navegação mobile"
+      className="mobile-bottom-nav select-none lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-(--surface-card)/95 backdrop-blur-xl border-t border-(--border-hairline) px-1.5 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(12,18,22,0.12)] print:hidden"
+    >
       <div className="grid grid-cols-7 items-center max-w-lg mx-auto">
         {NAV_TABS.slice(0, 3).map((tab) => {
           const Icon = tab.icon;
@@ -76,6 +80,11 @@ export function MobileMenu({
           );
         })}
       </div>
-    </div>
+    </nav>
   );
+
+  if (typeof document !== 'undefined') {
+    return createPortal(navBar, document.body);
+  }
+  return navBar;
 }

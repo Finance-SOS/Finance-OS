@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { XIcon, CheckCircleIcon, AlertCircleIcon, InfoIcon } from 'lucide-react';
 import type { AppToastState } from '../../hooks/useAppToast';
 
@@ -34,7 +35,7 @@ export function AppToast({ toast, onDismiss }: AppToastProps) {
 
   if (!toast) return null;
 
-  return (
+  const toastNode = (
     <div
       role={toast.type === 'error' ? 'alert' : 'status'}
       aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
@@ -82,4 +83,9 @@ export function AppToast({ toast, onDismiss }: AppToastProps) {
       </div>
     </div>
   );
+
+  if (typeof document !== 'undefined') {
+    return createPortal(toastNode, document.body);
+  }
+  return toastNode;
 }
