@@ -212,7 +212,14 @@ export function animateSlideIndicator(
   if (!indicator || !target || !container) return null;
 
   const left = target.offsetLeft;
+  const top = target.offsetTop;
   const width = target.offsetWidth;
+  const height = target.offsetHeight;
+
+  if (width === 0 || height === 0) return null;
+
+  indicator.style.top = `${top}px`;
+  indicator.style.height = `${height}px`;
 
   if (instant || prefersReducedMotion()) {
     indicator.style.transform = `translateX(${left}px)`;

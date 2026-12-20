@@ -103,7 +103,7 @@ export function HeaderHero({
                   ? 'Aguardando conexão com o banco de dados'
                   : 'Clique para editar o saldo atual (Caixa)'
               }
-              className="inline-flex 2xl:hidden items-center gap-1.5 px-3 py-1 rounded-full bg-white/16 hover:bg-white/26 border border-white/25 backdrop-blur-md text-[11px] transition-colors cursor-pointer disabled:cursor-wait group"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/16 hover:bg-white/26 border border-white/25 backdrop-blur-md text-[11px] transition-colors cursor-pointer disabled:cursor-wait group"
             >
               <Landmark
                 className={`w-3 h-3 shrink-0 ${

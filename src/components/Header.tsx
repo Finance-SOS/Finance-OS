@@ -5,12 +5,9 @@ import {
   StickyNote,
   Calculator,
   Wallet,
-  Landmark,
-  Pencil,
   Search,
 } from 'lucide-react';
 import { AppPreferences } from '../lib/settings';
-import { formatCurrency } from '../lib/utils';
 import type { DueAlertItem } from '../lib/dateUtils';
 import { resolveAvatarSrc } from '../lib/avatars';
 import type { Transaction, UserProfile } from '../types';
@@ -169,12 +166,12 @@ export function Header({
     <header className="w-full relative z-30 print:hidden">
       {/* 1. TOP FLOATING NAVIGATION BAR (Velora Style) */}
       <div className="w-full max-w-340 mx-auto px-3 sm:px-6 lg:px-8 pt-safe">
-        <div className="h-15 sm:h-18 flex items-center justify-between gap-2 lg:gap-3">
+        <div className="h-15 sm:h-18 flex items-center justify-between gap-2 lg:gap-3 xl:grid xl:grid-cols-[1fr_auto_1fr] xl:items-center">
           {/* Brand Identity */}
           <button
             type="button"
             onClick={() => setCurrentTab('overview')}
-            className="flex items-center gap-2 sm:gap-2.5 cursor-pointer text-left shrink-0 group"
+            className="flex items-center gap-2 sm:gap-2.5 cursor-pointer text-left shrink-0 group xl:justify-self-start"
           >
             <span className="w-8 h-8 sm:w-9.5 sm:h-9.5 rounded-full bg-white text-indigo-800 flex items-center justify-center shadow-md shadow-black/10 group-hover:scale-105 transition-transform shrink-0">
               <Wallet className="w-4 h-4 sm:w-4.5 sm:h-4.5 stroke-[2.2]" />
@@ -192,52 +189,8 @@ export function Header({
           {/* Center Translucent Pill Navigation (Desktop) */}
           <HeaderNavigation currentTab={currentTab} setCurrentTab={setCurrentTab} />
 
-          {/* Right Utility Controls + Caixa Pill + Avatar Menu */}
-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => (onEditCashBalance ? onEditCashBalance() : setCurrentTab('overview'))}
-              disabled={showCashSkeleton}
-              title={
-                showCashSkeleton
-                  ? 'Aguardando conexão com o banco de dados'
-                  : 'Clique para editar o saldo atual (Caixa)'
-              }
-              className="hidden 2xl:inline-flex items-center gap-2 pl-2 pr-3 h-9 rounded-full bg-white/14 hover:bg-white/24 border border-white/25 backdrop-blur-md transition-all cursor-pointer disabled:cursor-wait shrink-0 group"
-            >
-              <span
-                className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 border ${
-                  showCashSkeleton
-                    ? 'bg-white/15 border-white/25 text-white/70'
-                    : currentCashBalance >= 0
-                      ? 'bg-emerald-400/25 border-emerald-300/40 text-emerald-200'
-                      : 'bg-rose-400/25 border-rose-300/40 text-rose-200'
-                }`}
-              >
-                <Landmark className="w-3.5 h-3.5" />
-              </span>
-              <span className="text-[10.5px] font-medium uppercase tracking-wider text-white/75">
-                Caixa
-              </span>
-              {showCashSkeleton ? (
-                <span
-                  aria-hidden="true"
-                  className="inline-block w-20 h-3.5 rounded-full skeleton-shimmer-glass"
-                />
-              ) : (
-                <span
-                  className={`text-xs font-semibold font-mono-numbers whitespace-nowrap ${
-                    currentCashBalance >= 0 ? 'text-white' : 'text-rose-200'
-                  }`}
-                >
-                  {formatCurrency(currentCashBalance)}
-                </span>
-              )}
-              {!showCashSkeleton && onEditCashBalance && (
-                <Pencil className="w-3 h-3 text-white/55 group-hover:text-white transition-colors shrink-0" />
-              )}
-            </button>
-
+          {/* Right Utility Controls + Avatar Menu */}
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 xl:justify-self-end">
             <button
               type="button"
               onClick={triggerCalculator}
@@ -285,12 +238,12 @@ export function Header({
               <button
                 type="button"
                 onClick={onOpenCommandPalette}
-                className="h-8 w-8 sm:h-9 sm:w-9 xl:w-auto xl:px-2.5 rounded-full flex items-center justify-center gap-1.5 bg-white/12 hover:bg-white/22 border border-white/20 text-white/90 hover:text-white backdrop-blur-md transition-colors cursor-pointer shrink-0"
+                className="h-8 w-8 sm:h-9 sm:w-9 2xl:w-auto 2xl:px-2.5 rounded-full flex items-center justify-center gap-1.5 bg-white/12 hover:bg-white/22 border border-white/20 text-white/90 hover:text-white backdrop-blur-md transition-colors cursor-pointer shrink-0"
                 aria-label="Abrir busca global (Ctrl+K)"
                 title="Busca rápida e comandos (Ctrl+K)"
               >
                 <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                <kbd className="hidden xl:inline-flex items-center px-1.5 py-0.5 rounded-md bg-white/15 border border-white/20 text-[10px] font-semibold font-mono leading-none text-white/90 whitespace-nowrap">
+                <kbd className="hidden 2xl:inline-flex items-center px-1.5 py-0.5 rounded-md bg-white/15 border border-white/20 text-[10px] font-semibold font-mono leading-none text-white/90 whitespace-nowrap">
                   Ctrl K
                 </kbd>
               </button>
