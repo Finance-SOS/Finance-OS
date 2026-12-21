@@ -1,5 +1,4 @@
 import { Fragment, useState, useMemo, useCallback } from 'react';
-import { AnimatePresence } from 'motion/react';
 import { Check, Upload, ChevronDown, ChevronRight, Folder, Wallet } from 'lucide-react';
 import { Transaction } from '../types';
 import { formatCurrency, getCurrencySymbol, getLocalISODate } from '../lib/utils';
@@ -638,30 +637,28 @@ export function TransactionsTable({
                     );
                   })
                 ) : (
-                  <AnimatePresence initial={false}>
-                    {paginatedTransactions.map(renderDesktopExpenseRow)}
-                  </AnimatePresence>
+                  paginatedTransactions.map(renderDesktopExpenseRow)
                 )}
               </tbody>
 
-              <tfoot className="bg-(--surface-subtle) border-t border-(--border-hairline) print:bg-transparent print:border-t-2 print:border-zinc-900">
+              <tfoot className="bg-(--surface-subtle)/85 border-t border-(--border-hairline) print:bg-transparent print:border-t-2 print:border-zinc-900">
                 <tr className="print:text-zinc-900">
                   <td
                     colSpan={5}
-                    className="px-6 py-3.5 font-semibold text-zinc-600 dark:text-zinc-300 text-right uppercase tracking-wider text-xs"
+                    className="px-4 py-3.5 font-semibold text-zinc-500 dark:text-zinc-400 text-right uppercase tracking-wider text-[11px]"
                   >
                     {hasSelection
-                      ? `Faturas (${selectedTransactions.length} selecionadas):`
-                      : 'Total Faturas (Despesas):'}
+                      ? `Faturas (${selectedTransactions.length} selecionadas)`
+                      : 'Total Faturas (Despesas)'}
                   </td>
-                  <td className="px-4 py-3.5 font-bold text-indigo-600 dark:text-indigo-400 text-sm font-mono-numbers">
+                  <td className="px-4 py-3.5 text-right font-bold text-indigo-600 dark:text-indigo-400 text-sm font-mono-numbers whitespace-nowrap">
                     {formatCurrency(displayTotalInstallment)}
                   </td>
-                  <td className="px-4 py-3.5 font-bold text-zinc-900 dark:text-white text-sm font-mono-numbers">
+                  <td className="px-4 py-3.5 text-right font-bold text-zinc-900 dark:text-white text-sm font-mono-numbers whitespace-nowrap">
                     <div>{formatCurrency(displayTotalFull)}</div>
                     {displayRemainingInstallmentDebt > 0 && (
-                      <div className="text-[10.5px] font-semibold text-amber-600 dark:text-amber-400 whitespace-nowrap">
-                        Falta parcelado: {formatCurrency(displayRemainingInstallmentDebt)}
+                      <div className="text-[10.5px] font-medium text-amber-600 dark:text-amber-400 whitespace-nowrap">
+                        Falta: {formatCurrency(displayRemainingInstallmentDebt)}
                       </div>
                     )}
                   </td>

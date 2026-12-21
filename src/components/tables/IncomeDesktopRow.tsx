@@ -269,10 +269,10 @@ export function IncomeDesktopRow({
   return (
     <tr
       onDoubleClick={handleRowDoubleClick}
-      className={`table-row transition-colors ${
+      className={`group table-row transition-colors ${
         isSelected
-          ? 'bg-emerald-50/70 dark:bg-emerald-950/25'
-          : 'hover:bg-zinc-50/80 dark:hover:bg-white/3'
+          ? 'bg-emerald-500/8 dark:bg-emerald-500/12'
+          : 'hover:bg-(--surface-subtle)/75'
       }`}
     >
       {isEditing ? (
@@ -288,7 +288,7 @@ export function IncomeDesktopRow({
       ) : (
         <>
           {/* Checkbox */}
-          <td className="table-cell px-4 py-4 print:hidden text-center w-12">
+          <td className="table-cell px-4 py-3.5 print:hidden text-center w-11">
             <div className="flex items-center justify-center">
               <label className="relative inline-flex items-center cursor-pointer">
                 <input
@@ -298,15 +298,15 @@ export function IncomeDesktopRow({
                   onChange={onToggleSelect}
                   aria-label={`Selecionar receita ${tx.description}`}
                 />
-                <div className="w-4.5 h-4.5 bg-white/80 dark:bg-zinc-900 border-2 border-zinc-300 dark:border-zinc-700 rounded-md peer-checked:bg-emerald-600 peer-checked:border-emerald-600 flex items-center justify-center transition-colors shadow-xs">
-                  {isSelected && <Check className="w-3 h-3 text-white stroke-3" />}
+                <div className="w-4 h-4 bg-(--surface-card) border border-(--border-strong) rounded-md peer-checked:bg-emerald-600 peer-checked:border-emerald-600 flex items-center justify-center transition-colors">
+                  {isSelected && <Check className="w-2.5 h-2.5 text-white stroke-3" />}
                 </div>
               </label>
             </div>
           </td>
 
           {/* Data + Quick Day Picker */}
-          <td className="px-4 py-4 table-cell whitespace-nowrap">
+          <td className="px-4 py-3.5 table-cell whitespace-nowrap">
             <div className="inline-flex items-center gap-1.5">
               {isQuickDueDayOpen ? (
                 <CustomSelect
@@ -327,10 +327,10 @@ export function IncomeDesktopRow({
                 <button
                   type="button"
                   onClick={onOpenQuickDueDay}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-100/80 dark:bg-zinc-800/80 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 text-xs font-bold font-mono-numbers text-zinc-700 dark:text-zinc-200 transition-colors cursor-pointer"
+                  className="group/date inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-(--surface-subtle) border border-(--border-hairline) hover:border-emerald-500/40 text-xs font-medium font-mono-numbers text-zinc-700 dark:text-zinc-200 hover:text-emerald-600 dark:hover:text-emerald-300 transition-colors cursor-pointer"
                   title="Clique para alterar o dia de recebimento"
                 >
-                  <Calendar className="w-3 h-3 text-emerald-500" />
+                  <Calendar className="w-3 h-3 text-zinc-400 group-hover/date:text-emerald-500 transition-colors shrink-0" />
                   <span>{formatFullDate(tx.date)}</span>
                 </button>
               )}
@@ -338,27 +338,26 @@ export function IncomeDesktopRow({
           </td>
 
           {/* Descrição */}
-          <td className="px-4 py-3.5 md:px-4 md:py-4 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50">
-            <span className="md:hidden font-bold uppercase text-[10px] text-zinc-400">Descrição</span>
-            <div className="flex flex-col items-end md:items-start gap-1">
-              <div className="flex items-center gap-2 flex-wrap justify-end md:justify-start">
-                <span className="font-bold text-sm text-zinc-900 dark:text-zinc-100">
+          <td className="px-4 py-3.5 table-cell">
+            <div className="flex flex-col items-start gap-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="font-semibold text-[13.5px] text-zinc-900 dark:text-zinc-100 tracking-tight leading-snug">
                   {tx.description}
                 </span>
                 {tx.isFixed && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/25">
-                    <Repeat className="w-2.5 h-2.5" />
-                    Fixa
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-(--surface-subtle) text-zinc-600 dark:text-zinc-300 border border-(--border-hairline)">
+                    <Repeat className="w-2.5 h-2.5 text-emerald-500 dark:text-emerald-400" />
+                    <span>Fixa</span>
                   </span>
                 )}
                 {tx.group && (
                   <button
                     type="button"
                     onClick={() => onToggleFolderFilter(tx.group!)}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/25 hover:bg-violet-500/20 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-(--surface-subtle) text-zinc-600 dark:text-zinc-300 border border-(--border-hairline) hover:border-emerald-500/40 transition-colors cursor-pointer"
                     title={`Filtrar pela pasta "${tx.group}"`}
                   >
-                    <Folder className="w-2.5 h-2.5" />
+                    <Folder className="w-2.5 h-2.5 text-amber-500 dark:text-amber-400" />
                     <span>{tx.group}</span>
                   </button>
                 )}
@@ -370,28 +369,29 @@ export function IncomeDesktopRow({
           </td>
 
           {/* Categoria */}
-          <td className="px-4 py-3.5 md:px-4 md:py-4 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50 whitespace-nowrap">
-            <span className="md:hidden font-bold uppercase text-[10px] text-zinc-400">Categoria</span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-zinc-100/80 dark:bg-zinc-800/70 text-xs font-bold text-zinc-700 dark:text-zinc-200 border border-zinc-200/70 dark:border-[#2f333e]">
-              {getCategoryIcon(tx.category, customCats)}
-              <span>{getCategoryLabel(tx.category)}</span>
-            </span>
+          <td className="px-4 py-3.5 table-cell whitespace-nowrap">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-(--surface-subtle) border border-(--border-hairline) flex items-center justify-center shrink-0">
+                {getCategoryIcon(tx.category, customCats)}
+              </div>
+              <span className="font-medium text-xs text-zinc-700 dark:text-zinc-200 capitalize">
+                {getCategoryLabel(tx.category)}
+              </span>
+            </div>
           </td>
 
           {/* Conta */}
-          <td className="px-4 py-3.5 md:px-4 md:py-4 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50 whitespace-nowrap">
-            <span className="md:hidden font-bold uppercase text-[10px] text-zinc-400">Conta</span>
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+          <td className="px-4 py-3.5 table-cell whitespace-nowrap">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-300">
               <CreditCard className="w-3.5 h-3.5 text-zinc-400" />
               <span>{tx.account ? getAccountLabel(tx.account) : '—'}</span>
             </span>
           </td>
 
           {/* Valor */}
-          <td className="px-4 py-3.5 md:px-4 md:py-4 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50 whitespace-nowrap">
-            <span className="md:hidden font-bold uppercase text-[10px] text-zinc-400">Valor</span>
+          <td className="px-4 py-3.5 table-cell text-right whitespace-nowrap">
             <span
-              className={`font-semibold font-mono-numbers text-sm ${
+              className={`font-semibold font-mono-numbers text-[13.5px] ${
                 due
                   ? 'text-emerald-600 dark:text-emerald-400'
                   : 'text-sky-600 dark:text-sky-400'
@@ -402,8 +402,7 @@ export function IncomeDesktopRow({
           </td>
 
           {/* Status */}
-          <td className="px-4 py-3.5 md:px-4 md:py-4 flex justify-between items-center md:table-cell border-b md:border-none border-zinc-100 dark:border-zinc-800/50 md:text-center whitespace-nowrap">
-            <span className="md:hidden font-bold uppercase text-[10px] text-zinc-400">Status</span>
+          <td className="px-4 py-3.5 table-cell text-center whitespace-nowrap">
             <button
               type="button"
               onClick={(e) => {
@@ -415,26 +414,26 @@ export function IncomeDesktopRow({
                   ? 'Clique para desmarcar (tornar a receber)'
                   : 'Clique para marcar como recebido'
               }
-              className="group/status inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-(--surface-subtle) hover:bg-(--surface-elevated) text-zinc-700 dark:text-zinc-200 border border-(--border-hairline) hover:border-(--border-strong) transition-all cursor-pointer select-none shadow-2xs hover:scale-[1.03] active:scale-95"
+              className="group/status inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-(--surface-subtle) hover:bg-(--surface-elevated) text-zinc-700 dark:text-zinc-200 border border-(--border-hairline) hover:border-(--border-strong) transition-all cursor-pointer select-none shadow-2xs active:scale-95"
             >
               {!due ? (
                 <>
-                  <Clock className="w-3.5 h-3.5 group-hover/status:hidden text-sky-600 dark:text-sky-400" />
-                  <CheckCircle2 className="w-3.5 h-3.5 hidden group-hover/status:inline-block text-emerald-600 dark:text-emerald-400" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-sky-500 dark:bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)] group-hover/status:hidden" />
+                  <CheckCircle2 className="w-3 h-3 hidden group-hover/status:inline-block text-emerald-500 dark:text-emerald-400" />
                   <span className="group-hover/status:hidden">A Vencer</span>
                   <span className="hidden group-hover/status:inline">Receber</span>
                 </>
               ) : tx.isPaid ? (
                 <>
-                  <CheckCircle2 className="w-3.5 h-3.5 group-hover/status:hidden text-emerald-600 dark:text-emerald-400" />
-                  <Clock className="w-3.5 h-3.5 hidden group-hover/status:inline-block text-amber-600 dark:text-amber-400" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)] group-hover/status:hidden" />
+                  <Clock className="w-3 h-3 hidden group-hover/status:inline-block text-amber-500 dark:text-amber-400" />
                   <span className="group-hover/status:hidden">Recebido</span>
                   <span className="hidden group-hover/status:inline">Desmarcar</span>
                 </>
               ) : (
                 <>
-                  <Clock className="w-3.5 h-3.5 group-hover/status:hidden text-amber-600 dark:text-amber-400" />
-                  <CheckCircle2 className="w-3.5 h-3.5 hidden group-hover/status:inline-block text-emerald-600 dark:text-emerald-400" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.75)] group-hover/status:hidden" />
+                  <CheckCircle2 className="w-3 h-3 hidden group-hover/status:inline-block text-emerald-500 dark:text-emerald-400" />
                   <span className="group-hover/status:hidden">A Receber</span>
                   <span className="hidden group-hover/status:inline">Receber</span>
                 </>
@@ -443,49 +442,43 @@ export function IncomeDesktopRow({
           </td>
 
           {/* Ações */}
-          <td className="px-4 py-3 md:px-5 md:py-4 flex justify-end items-center md:table-cell bg-zinc-50/40 dark:bg-zinc-800/20 md:bg-transparent md:dark:bg-transparent print:hidden whitespace-nowrap">
-            <div className="flex justify-end items-center gap-1 w-full md:w-auto">
+          <td className="px-4 py-3.5 table-cell print:hidden whitespace-nowrap">
+            <div className="flex justify-end items-center gap-0.5 opacity-65 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
               <button
                 type="button"
                 onClick={() => onUpdate({ ...tx, isPaid: !tx.isPaid })}
-                className={`p-2 rounded-xl transition-all cursor-pointer ${
+                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                   tx.isPaid
-                    ? 'text-amber-600 dark:text-amber-400 hover:bg-amber-500/15'
-                    : 'text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/15'
+                    ? 'text-amber-600 dark:text-amber-400 hover:bg-amber-500/12'
+                    : 'text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/12'
                 }`}
                 title={tx.isPaid ? 'Desmarcar como recebido' : 'Marcar como recebido'}
               >
                 {tx.isPaid ? <Clock className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
-                <span className="md:hidden text-xs font-bold ml-1.5">
-                  {tx.isPaid ? 'Desmarcar' : 'Receber'}
-                </span>
               </button>
               <button
                 type="button"
                 onClick={onStartEdit}
-                className="p-2 rounded-xl text-zinc-500 dark:text-zinc-400 hover:text-indigo-600 hover:bg-indigo-500/15 transition-all cursor-pointer"
+                className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-indigo-600 hover:bg-indigo-500/12 transition-colors cursor-pointer"
                 title="Editar receita"
               >
                 <Pencil className="w-4 h-4" />
-                <span className="md:hidden text-xs font-bold ml-1.5">Editar</span>
               </button>
               <button
                 type="button"
                 onClick={() => onDuplicate(tx)}
-                className="p-2 rounded-xl text-zinc-500 dark:text-zinc-400 hover:text-emerald-600 hover:bg-emerald-500/15 transition-all cursor-pointer"
+                className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-emerald-600 hover:bg-emerald-500/12 transition-colors cursor-pointer"
                 title="Duplicar receita"
               >
                 <Copy className="w-4 h-4" />
-                <span className="md:hidden text-xs font-bold ml-1.5">Duplicar</span>
               </button>
               <button
                 type="button"
                 onClick={() => onRequestDelete(tx)}
-                className="p-2 rounded-xl text-zinc-500 dark:text-zinc-400 hover:text-rose-600 hover:bg-rose-500/15 transition-all cursor-pointer"
+                className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-rose-600 hover:bg-rose-500/12 transition-colors cursor-pointer"
                 title="Excluir receita"
               >
                 <Trash2 className="w-4 h-4" />
-                <span className="md:hidden text-xs font-bold ml-1.5">Excluir</span>
               </button>
             </div>
           </td>

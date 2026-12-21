@@ -552,30 +552,30 @@ export function IncomesTable({
                 )}
               </tbody>
 
-              <tfoot className="bg-(--surface-subtle) border-t border-(--border-hairline) print:bg-transparent print:border-t-2 print:border-zinc-900">
-                <tr className="bg-emerald-500/5">
+              <tfoot className="bg-(--surface-subtle)/85 border-t border-(--border-hairline) print:bg-transparent print:border-t-2 print:border-zinc-900">
+                <tr>
                   <td
                     colSpan={5}
-                    className="px-6 py-3.5 font-semibold text-emerald-700 dark:text-emerald-400 text-right uppercase tracking-wider text-xs"
+                    className="px-4 py-3.5 font-semibold text-zinc-500 dark:text-zinc-400 text-right uppercase tracking-wider text-[11px]"
                   >
                     {hasSelection
-                      ? `Receitas vencidas (${selectedIncomes.length} selecionadas):`
-                      : 'Total Receitas Vencidas / Recebidas:'}
+                      ? `Receitas vencidas (${selectedIncomes.length} selecionadas)`
+                      : 'Total Receitas Recebidas / Vencidas'}
                   </td>
-                  <td className="px-4 py-3.5 font-bold text-emerald-600 dark:text-emerald-400 text-sm font-mono-numbers">
+                  <td className="px-4 py-3.5 text-right font-bold text-emerald-600 dark:text-emerald-400 text-sm font-mono-numbers whitespace-nowrap">
                     +{formatCurrency(displayDueTotal)}
                   </td>
                   <td colSpan={2}></td>
                 </tr>
                 {displayUpcomingTotal > 0 && (
-                  <tr className="border-t border-(--border-hairline) bg-sky-500/5">
+                  <tr className="border-t border-(--border-hairline)">
                     <td
                       colSpan={5}
-                      className="px-6 py-3 font-semibold text-sky-700 dark:text-sky-400 text-right uppercase tracking-wider text-xs"
+                      className="px-4 py-2.5 font-medium text-zinc-500 dark:text-zinc-400 text-right uppercase tracking-wider text-[10.5px]"
                     >
-                      Receitas A Vencer (não somadas ainda):
+                      Receitas A Vencer (não somadas ainda)
                     </td>
-                    <td className="px-4 py-3 font-bold text-sky-600 dark:text-sky-400 text-sm font-mono-numbers">
+                    <td className="px-4 py-2.5 text-right font-semibold text-sky-600 dark:text-sky-400 text-xs font-mono-numbers whitespace-nowrap">
                       +{formatCurrency(displayUpcomingTotal)}
                     </td>
                     <td colSpan={2}></td>

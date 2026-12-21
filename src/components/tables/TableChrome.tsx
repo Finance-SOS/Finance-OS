@@ -81,23 +81,24 @@ export function ExpenseTableHead({
   onRequestSort: (key: keyof Transaction) => void;
 }) {
   return (
-    <thead className="bg-(--surface-subtle) border-b border-(--border-hairline) print:bg-transparent print:border-b-2 print:border-zinc-900 print:text-zinc-900 backdrop-blur-md sticky top-0 z-20">
+    <thead className="bg-(--surface-subtle)/90 border-b border-(--border-hairline) print:bg-transparent print:border-b-2 print:border-zinc-900 print:text-zinc-900 backdrop-blur-md sticky top-0 z-20">
       <tr>
-        <th className="px-4 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 select-none w-12 print:hidden text-center">
+        <th className="px-4 py-3 font-semibold text-[10.5px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 select-none w-11 print:hidden text-center">
           <label className="relative inline-flex items-center cursor-pointer justify-center">
             <input
               type="checkbox"
               className="sr-only peer"
               checked={allVisibleSelected}
               onChange={onSelectAll}
+              aria-label="Selecionar todas as faturas"
             />
-            <div className="w-4.5 h-4.5 bg-white/80 dark:bg-zinc-900 border-2 border-zinc-300 dark:border-zinc-700 rounded-md peer-checked:bg-indigo-600 peer-checked:border-indigo-600 flex items-center justify-center transition-colors shadow-xs">
-              {allVisibleSelected && <Check className="w-3 h-3 text-white stroke-3" />}
+            <div className="w-4 h-4 bg-(--surface-card) border border-(--border-strong) rounded-md peer-checked:bg-indigo-600 peer-checked:border-indigo-600 flex items-center justify-center transition-colors">
+              {allVisibleSelected && <Check className="w-2.5 h-2.5 text-white stroke-3" />}
             </div>
           </label>
         </th>
         <th
-          className="px-4 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none"
+          className="px-4 py-3 font-semibold text-[10.5px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none"
           onClick={() => onRequestSort('date')}
         >
           <div className="flex items-center gap-1">
@@ -105,7 +106,7 @@ export function ExpenseTableHead({
           </div>
         </th>
         <th
-          className="px-4 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none"
+          className="px-4 py-3 font-semibold text-[10.5px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none"
           onClick={() => onRequestSort('description')}
         >
           <div className="flex items-center gap-1">
@@ -113,7 +114,7 @@ export function ExpenseTableHead({
           </div>
         </th>
         <th
-          className="px-4 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none"
+          className="px-4 py-3 font-semibold text-[10.5px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none"
           onClick={() => onRequestSort('category')}
         >
           <div className="flex items-center gap-1">
@@ -121,38 +122,38 @@ export function ExpenseTableHead({
           </div>
         </th>
         <th
-          className="px-4 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none"
+          className="px-4 py-3 font-semibold text-[10.5px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-center cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none"
           onClick={() => onRequestSort('currentInstallment')}
         >
-          <div className="flex items-center gap-1">
+          <div className="flex items-center justify-center gap-1">
             Parcela <SortIcon columnKey="currentInstallment" sortConfig={sortConfig} />
           </div>
         </th>
         <th
-          className="px-4 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none"
+          className="px-4 py-3 font-semibold text-[10.5px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-right cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none"
           onClick={() => onRequestSort('amount')}
         >
-          <div className="flex items-center gap-1">
+          <div className="flex items-center justify-end gap-1">
             Valor Parcela <SortIcon columnKey="amount" sortConfig={sortConfig} />
           </div>
         </th>
         <th
-          className="px-4 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none"
+          className="px-4 py-3 font-semibold text-[10.5px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-right cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors select-none"
           onClick={() => onRequestSort('totalAmount')}
         >
-          <div className="flex items-center gap-1">
+          <div className="flex items-center justify-end gap-1">
             Valor Total <SortIcon columnKey="totalAmount" sortConfig={sortConfig} />
           </div>
         </th>
         <th
-          className="px-4 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-center select-none cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
+          className="px-4 py-3 font-semibold text-[10.5px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-center select-none cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
           onClick={() => onRequestSort('isPaid')}
         >
           <div className="flex items-center justify-center gap-1">
             Status <SortIcon columnKey="isPaid" sortConfig={sortConfig} />
           </div>
         </th>
-        <th className="px-4 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-right select-none print:hidden">
+        <th className="px-4 py-3 font-semibold text-[10.5px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-right select-none print:hidden">
           Ações
         </th>
       </tr>
@@ -172,9 +173,9 @@ export function IncomeTableHead({
   onRequestSort: (key: keyof Transaction) => void;
 }) {
   return (
-    <thead className="bg-(--surface-subtle) border-b border-(--border-hairline) backdrop-blur-md sticky top-0 z-20">
+    <thead className="bg-(--surface-subtle)/90 border-b border-(--border-hairline) backdrop-blur-md sticky top-0 z-20">
       <tr>
-        <th className="px-4 py-3.5 w-12 print:hidden text-center select-none">
+        <th className="px-4 py-3 w-11 print:hidden text-center select-none">
           <label className="relative inline-flex items-center cursor-pointer justify-center">
             <input
               type="checkbox"
@@ -183,55 +184,55 @@ export function IncomeTableHead({
               onChange={onSelectAll}
               aria-label="Selecionar todas as receitas"
             />
-            <div className="w-4.5 h-4.5 bg-white/80 dark:bg-zinc-900 border-2 border-zinc-300 dark:border-zinc-700 rounded-md peer-checked:bg-emerald-600 peer-checked:border-emerald-600 flex items-center justify-center transition-colors shadow-xs">
-              {allVisibleSelected && <Check className="w-3 h-3 text-white stroke-3" />}
+            <div className="w-4 h-4 bg-(--surface-card) border border-(--border-strong) rounded-md peer-checked:bg-emerald-600 peer-checked:border-emerald-600 flex items-center justify-center transition-colors">
+              {allVisibleSelected && <Check className="w-2.5 h-2.5 text-white stroke-3" />}
             </div>
           </label>
         </th>
         <th
-          className="px-4 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 select-none cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
+          className="px-4 py-3 font-semibold text-[10.5px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 select-none cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
           onClick={() => onRequestSort('date')}
         >
-          <div className="flex items-center">
+          <div className="flex items-center gap-1">
             Data <SortIcon columnKey="date" sortConfig={sortConfig} accent="emerald" />
           </div>
         </th>
         <th
-          className="px-4 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 select-none cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
+          className="px-4 py-3 font-semibold text-[10.5px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 select-none cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
           onClick={() => onRequestSort('description')}
         >
-          <div className="flex items-center">
+          <div className="flex items-center gap-1">
             Descrição <SortIcon columnKey="description" sortConfig={sortConfig} accent="emerald" />
           </div>
         </th>
         <th
-          className="px-4 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 select-none cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
+          className="px-4 py-3 font-semibold text-[10.5px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 select-none cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
           onClick={() => onRequestSort('category')}
         >
-          <div className="flex items-center">
+          <div className="flex items-center gap-1">
             Categoria <SortIcon columnKey="category" sortConfig={sortConfig} accent="emerald" />
           </div>
         </th>
-        <th className="px-4 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 select-none">
+        <th className="px-4 py-3 font-semibold text-[10.5px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 select-none">
           Conta / Destino
         </th>
         <th
-          className="px-4 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 select-none cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
+          className="px-4 py-3 font-semibold text-[10.5px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-right select-none cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
           onClick={() => onRequestSort('amount')}
         >
-          <div className="flex items-center">
+          <div className="flex items-center justify-end gap-1">
             Valor <SortIcon columnKey="amount" sortConfig={sortConfig} accent="emerald" />
           </div>
         </th>
         <th
-          className="px-4 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-center select-none cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
+          className="px-4 py-3 font-semibold text-[10.5px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-center select-none cursor-pointer group hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
           onClick={() => onRequestSort('isPaid')}
         >
-          <div className="flex items-center justify-center">
+          <div className="flex items-center justify-center gap-1">
             Status <SortIcon columnKey="isPaid" sortConfig={sortConfig} accent="emerald" />
           </div>
         </th>
-        <th className="px-5 py-3.5 font-semibold text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-right print:hidden">
+        <th className="px-4 py-3 font-semibold text-[10.5px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 text-right print:hidden">
           Ações
         </th>
       </tr>
