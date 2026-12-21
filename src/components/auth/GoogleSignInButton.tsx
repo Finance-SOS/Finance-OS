@@ -221,7 +221,11 @@ export function GoogleSignInButton({
             disabled ? 'opacity-55 pointer-events-none' : ''
           }`}
         >
-          <div ref={buttonHostRef} className="min-h-11 flex items-center justify-center w-full" />
+          <div
+            ref={buttonHostRef}
+            style={{ colorScheme: 'light' }}
+            className="h-10 rounded-full overflow-hidden flex items-center justify-center [&>div]:flex [&>div]:items-center [&>div]:justify-center [&_iframe]:block!"
+          />
         </div>
       ) : (
         <button
