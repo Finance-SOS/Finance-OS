@@ -5,7 +5,7 @@ import {
   DEFAULT_PREFERENCES,
   triggerThemeTransition,
 } from '../../../lib/settings';
-import { formatCurrency, getCurrencySymbol } from '../../../lib/utils';
+import { getCurrencySymbol } from '../../../lib/utils';
 import {
   ACCENT_PRESETS,
   ACCENT_PALETTE_SWATCHES,
@@ -33,7 +33,6 @@ import {
   Moon,
   Monitor,
   Wand2,
-  Wallet,
   CalendarClock,
 } from 'lucide-react';
 import type { AutoPostponeOverdueMode } from '../../../lib/settings/types';
@@ -190,10 +189,6 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
     });
   };
 
-  const activePresetMeta = ACCENT_PRESETS.find((p) => p.id === activeAccent);
-  const previewBalance = formatCurrency(4850.9, preferences.currency);
-  const previewExpense = formatCurrency(1420.5, preferences.currency);
-
   return (
     <div className="space-y-6">
       {/* Header da Seção */}
@@ -218,63 +213,6 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
             <span>Restaurar padrões</span>
           </button>
         )}
-      </div>
-
-      {/* Live Mini-Preview Bento */}
-      <div className="rounded-2xl overflow-hidden border border-(--border-hairline) shadow-sm bg-(--surface-canvas)">
-        <div className="velora-hero-backdrop p-4 sm:p-5 text-white">
-          <div className="flex items-center justify-between gap-2 mb-3.5">
-            <div className="flex items-center gap-2">
-              <span className="w-7 h-7 rounded-full bg-white text-indigo-800 flex items-center justify-center shadow-xs">
-                <Wallet className="w-3.5 h-3.5 stroke-[2.2]" />
-              </span>
-              <div className="leading-tight">
-                <span className="block text-xs font-semibold">Prévia em tempo real</span>
-                <span className="block text-[10px] text-white/75">
-                  {activePresetMeta ? activePresetMeta.label : `Personalizado (${activeHex.toUpperCase()})`} ·{' '}
-                  {themeMode === 'system' ? 'Tema Automático' : themeMode === 'dark' ? 'Modo Escuro' : 'Modo Claro'}
-                </span>
-              </div>
-            </div>
-
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 border border-white/25 backdrop-blur-md text-[10.5px] font-semibold">
-              <span className="w-2 h-2 rounded-full bg-emerald-300" />
-              {preferences.currency}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <div className="rounded-xl p-3 bg-white/14 border border-white/20 backdrop-blur-md">
-              <span className="text-[10px] uppercase tracking-wider text-white/75 font-semibold block">
-                Saldo Livre
-              </span>
-              <span className="text-base font-bold font-mono-numbers mt-0.5 block">
-                {previewBalance}
-              </span>
-            </div>
-            <div className="rounded-xl p-3 bg-white/14 border border-white/20 backdrop-blur-md">
-              <span className="text-[10px] uppercase tracking-wider text-white/75 font-semibold block">
-                Faturas do Mês
-              </span>
-              <span className="text-base font-bold font-mono-numbers mt-0.5 block">
-                {previewExpense}
-              </span>
-            </div>
-            <div className="rounded-xl p-3 bg-(--surface-card) border border-(--border-hairline) flex items-center justify-between gap-2 text-zinc-900 dark:text-zinc-100">
-              <div className="min-w-0">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 block">
-                  Destaque
-                </span>
-                <span className="inline-flex items-center px-2 py-0.5 mt-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-[10.5px] font-semibold">
-                  {preferences.reminderDays > 0 ? `Aviso ${preferences.reminderDays}d` : 'Sem aviso'}
-                </span>
-              </div>
-              <span className="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-[11px] font-semibold shadow-xs shrink-0">
-                Ação
-              </span>
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* Card 1: Modo de Tema (Claro / Escuro / Sistema) */}
