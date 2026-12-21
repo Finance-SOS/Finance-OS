@@ -56,7 +56,7 @@ export async function getSyncStateService(
 
   const userDoc = isStrictObjectId(userId)
     ? await UserModel.findById(userId)
-        .select('+tokenVersion +syncVersions email updatedAt -avatar')
+        .select('email updatedAt +tokenVersion +syncVersions')
         .lean<{
           email?: string;
           updatedAt?: Date;

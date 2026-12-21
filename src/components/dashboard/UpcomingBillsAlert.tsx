@@ -19,6 +19,7 @@ import {
   InvoiceEndMonthTooltip,
   useListInvoiceEndMonthHover,
 } from '../ui/InvoiceEndMonthTooltip';
+import { StatusPill, type StatusPillTone } from '../ui/StatusPill';
 
 const DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => ({
   value: i + 1,
@@ -80,9 +81,9 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2 flex-wrap">
               <span>Vencimentos próximos</span>
-              <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300">
+              <StatusPill tone={overdueCount > 0 ? 'danger' : 'warning'} size="xs" className="font-mono-numbers">
                 {upcomingInvoices.length} {upcomingInvoices.length === 1 ? 'fatura' : 'faturas'}
-              </span>
+              </StatusPill>
             </h3>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
               {overdueCount > 0 && (
@@ -131,16 +132,16 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
           const catLabel = getCategoryLabel(tx.category || 'outros');
 
           let badgeText = '';
-          let badgeClass = '';
+          let badgeTone: StatusPillTone = 'warning';
           if (tx.urgency === 'overdue') {
             badgeText = `Atrasada há ${Math.abs(tx.diffDays)}d`;
-            badgeClass = 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300';
+            badgeTone = 'danger';
           } else if (tx.urgency === 'today') {
             badgeText = 'Vence hoje';
-            badgeClass = 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300';
+            badgeTone = 'warning';
           } else {
             badgeText = tx.diffDays === 1 ? 'Vence amanhã' : `Em ${tx.diffDays}d`;
-            badgeClass = 'bg-amber-50/70 text-amber-700 dark:bg-amber-950/30 dark:text-amber-300';
+            badgeTone = 'warning';
           }
 
           return (
@@ -157,9 +158,9 @@ export const UpcomingBillsAlert: React.FC<UpcomingBillsAlertProps> = ({
                     <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: catColor }} />
                     <span className="truncate">{catLabel}</span>
                   </span>
-                  <span className={`text-[10.5px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0 ${badgeClass}`}>
+                  <StatusPill tone={badgeTone} size="xs" className="bg-(--surface-card)">
                     {badgeText}
-                  </span>
+                  </StatusPill>
                 </div>
 
                 <h4 className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100 truncate" title={tx.description}>

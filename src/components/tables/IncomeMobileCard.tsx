@@ -3,8 +3,6 @@ import {
   Pencil,
   Trash2,
   Copy,
-  CheckCircle2,
-  Clock,
   CreditCard,
   Folder,
   Calendar,
@@ -393,27 +391,21 @@ export function IncomeMobileCard({
             <button
               type="button"
               onClick={() => onUpdate({ ...tx, isPaid: !tx.isPaid })}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border active:scale-95 transition-all cursor-pointer ${
-                !due
-                  ? 'text-sky-700 bg-sky-500/12 dark:text-sky-300 dark:bg-sky-500/20 border-sky-500/25'
-                  : tx.isPaid
-                    ? 'text-emerald-700 bg-emerald-500/12 dark:text-emerald-300 dark:bg-emerald-500/20 border-emerald-500/25'
-                    : 'text-amber-700 bg-amber-500/12 dark:text-amber-300 dark:bg-amber-500/20 border-amber-500/25'
-              }`}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-(--surface-subtle) text-zinc-700 dark:text-zinc-200 border border-(--border-hairline) active:scale-95 transition-all cursor-pointer shadow-2xs"
             >
               {!due ? (
                 <>
-                  <Clock className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-sky-500 dark:bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.75)]" />
                   <span>A Vencer</span>
                 </>
               ) : tx.isPaid ? (
                 <>
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)]" />
                   <span>Recebido</span>
                 </>
               ) : (
                 <>
-                  <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.75)]" />
                   <span>A Receber • Confirmar</span>
                 </>
               )}

@@ -12,7 +12,6 @@ import {
   Calendar,
   CalendarClock,
   BadgeCheck,
-  AlertTriangle,
 } from 'lucide-react';
 import { Transaction } from '../../types';
 import { formatCurrency, getLocalISODate } from '../../lib/utils';
@@ -380,32 +379,30 @@ export function TransactionDesktopRow({
                   ? 'Clique para desmarcar como pago (tornar pendente)'
                   : 'Clique para marcar como pago'
               }
-              className={`group/status inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider border backdrop-blur-md transition-all cursor-pointer select-none shadow-xs hover:scale-105 active:scale-95 ${
-                tx.isPaid
-                  ? 'text-emerald-700 bg-emerald-500/15 dark:text-emerald-300 dark:bg-emerald-500/20 border-emerald-500/30 hover:bg-amber-500/20 hover:text-amber-800 dark:hover:text-amber-200 hover:border-amber-500/40'
-                  : overdueDays > 0
-                    ? 'text-rose-700 bg-rose-500/15 dark:text-rose-300 dark:bg-rose-500/22 border-rose-500/35 hover:bg-emerald-500/20 hover:text-emerald-800 dark:hover:text-emerald-200 hover:border-emerald-500/40'
-                    : 'text-amber-700 bg-amber-500/15 dark:text-amber-300 dark:bg-amber-500/20 border-amber-500/30 hover:bg-emerald-500/20 hover:text-emerald-800 dark:hover:text-emerald-200 hover:border-emerald-500/40'
+              className={`group/status inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-(--surface-subtle) hover:bg-(--surface-elevated) text-zinc-700 dark:text-zinc-200 border transition-all cursor-pointer select-none shadow-2xs hover:scale-[1.03] active:scale-95 ${
+                overdueDays > 0 && !tx.isPaid
+                  ? 'border-rose-500/30 hover:border-emerald-500/40'
+                  : 'border-(--border-hairline) hover:border-(--border-strong)'
               }`}
             >
               {tx.isPaid ? (
                 <>
-                  <CheckCircle2 className="w-3.5 h-3.5 group-hover/status:hidden text-emerald-600 dark:text-emerald-400" />
-                  <Clock className="w-3.5 h-3.5 hidden group-hover/status:inline-block text-amber-600 dark:text-amber-400" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)] group-hover/status:hidden" />
+                  <Clock className="w-3 h-3 hidden group-hover/status:inline-block text-amber-500 dark:text-amber-400" />
                   <span className="group-hover/status:hidden">Pago</span>
                   <span className="hidden group-hover/status:inline">Desmarcar</span>
                 </>
               ) : overdueDays > 0 ? (
                 <>
-                  <AlertTriangle className="w-3.5 h-3.5 group-hover/status:hidden text-rose-600 dark:text-rose-400" />
-                  <CheckCircle2 className="w-3.5 h-3.5 hidden group-hover/status:inline-block text-emerald-600 dark:text-emerald-400" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500 dark:bg-rose-400 shadow-[0_0_8px_rgba(244,63,94,0.85)] group-hover/status:hidden" />
+                  <CheckCircle2 className="w-3 h-3 hidden group-hover/status:inline-block text-emerald-500 dark:text-emerald-400" />
                   <span className="group-hover/status:hidden">Atrasada {overdueDays}d</span>
                   <span className="hidden group-hover/status:inline">Pagar</span>
                 </>
               ) : (
                 <>
-                  <Clock className="w-3.5 h-3.5 group-hover/status:hidden text-amber-600 dark:text-amber-400" />
-                  <CheckCircle2 className="w-3.5 h-3.5 hidden group-hover/status:inline-block text-emerald-600 dark:text-emerald-400" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.75)] group-hover/status:hidden" />
+                  <CheckCircle2 className="w-3 h-3 hidden group-hover/status:inline-block text-emerald-500 dark:text-emerald-400" />
                   <span className="group-hover/status:hidden">Pendente</span>
                   <span className="hidden group-hover/status:inline">Pagar</span>
                 </>

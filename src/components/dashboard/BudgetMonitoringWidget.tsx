@@ -6,6 +6,7 @@ import {
   useProgressBarsReveal,
   useStaggerReveal,
 } from '../../hooks/useAnime';
+import { StatusPill } from '../ui/StatusPill';
 
 export interface CategoryBudgetAlert {
   catKey: string;
@@ -68,17 +69,19 @@ export const BudgetMonitoringWidget: React.FC<BudgetMonitoringWidgetProps> = ({
           <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
             <span>Orçamento mensal</span>
             {budgetMetrics.hasBudgets && (
-              <span
-                className={`text-[11px] font-medium px-2 py-0.5 rounded-md font-mono-numbers ${
+              <StatusPill
+                tone={
                   budgetMetrics.isOver
-                    ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'
+                    ? 'danger'
                     : budgetMetrics.percentage >= 80
-                    ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
-                    : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
-                }`}
+                      ? 'warning'
+                      : 'success'
+                }
+                size="xs"
+                className="font-mono-numbers"
               >
                 {Math.round(animatedPercentage)}% usado
-              </span>
+              </StatusPill>
             )}
           </h3>
           <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">

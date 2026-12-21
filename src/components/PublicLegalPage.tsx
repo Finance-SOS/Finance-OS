@@ -1,30 +1,53 @@
 import React from 'react';
-import { ArrowLeft, ShieldCheck, FileText, Info, Cookie, Sun, Moon, SlidersHorizontal, Wallet } from 'lucide-react';
+import {
+  ArrowLeft,
+  ShieldCheck,
+  FileText,
+  Info,
+  Cookie,
+  Sun,
+  Moon,
+  SlidersHorizontal,
+  Wallet,
+  BookOpen,
+  Calculator,
+} from 'lucide-react';
 import { APP_INFO } from '../lib/constants';
-import { ADSENSE_SLOTS, getPublicPageFromPath, type PublicPageSlug } from '../lib/adsense';
+import {
+  ADSENSE_SLOTS,
+  getPublicPageFromPath,
+  isAdSenseEligiblePublicPage,
+  type PublicPageSlug,
+} from '../lib/adsense';
 import { openCookiePreferencesModal } from '../lib/consent';
 import { AdSlot } from './ui/AdSlot';
+import { FinancialGuidesSection } from './public/FinancialGuidesSection';
+import { PublicCalculatorsSection } from './public/PublicCalculatorsSection';
 
 export { getPublicPageFromPath, type PublicPageSlug };
 
 interface PublicLegalPageProps {
   page: PublicPageSlug;
-  onNavigate: (page: PublicPageSlug | null) => void;
+  guideSlug?: string | null;
+  onNavigate: (page: PublicPageSlug | null, guideSlug?: string | null) => void;
   isDark?: boolean;
   onToggleDark?: () => void;
 }
 
 export const PublicLegalPage: React.FC<PublicLegalPageProps> = ({
   page,
+  guideSlug = null,
   onNavigate,
   isDark,
   onToggleDark,
 }) => {
   const navItems: Array<{ id: PublicPageSlug; label: string; icon: React.ElementType }> = [
+    { id: 'guias', label: 'Guias', icon: BookOpen },
+    { id: 'calculadoras', label: 'Calculadoras', icon: Calculator },
     { id: 'sobre', label: 'Sobre', icon: Info },
     { id: 'privacidade', label: 'Privacidade', icon: ShieldCheck },
     { id: 'cookies', label: 'Cookies', icon: Cookie },
-    { id: 'termos', label: 'Termos de Uso', icon: FileText },
+    { id: 'termos', label: 'Termos', icon: FileText },
   ];
 
   return (
@@ -50,16 +73,19 @@ export const PublicLegalPage: React.FC<PublicLegalPageProps> = ({
           </button>
 
           <div className="flex items-center gap-2">
-            <nav className="hidden sm:flex items-center gap-1">
+            <nav className="hidden md:flex items-center gap-1">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = page === item.id;
                 return (
-                  <button
+                  <a
                     key={item.id}
-                    type="button"
-                    onClick={() => onNavigate(item.id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                    href={`/${item.id}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onNavigate(item.id);
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                       active
                         ? 'bg-zinc-200/75 dark:bg-zinc-800 text-zinc-950 dark:text-white font-semibold'
                         : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/50'
@@ -67,7 +93,7 @@ export const PublicLegalPage: React.FC<PublicLegalPageProps> = ({
                   >
                     <Icon className="w-3.5 h-3.5" />
                     <span>{item.label}</span>
-                  </button>
+                  </a>
                 );
               })}
             </nav>
@@ -96,24 +122,41 @@ export const PublicLegalPage: React.FC<PublicLegalPageProps> = ({
       </header>
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
-        <div className="sm:hidden flex items-center gap-1.5 mb-5 overflow-x-auto no-scrollbar">
+        <div className="md:hidden flex items-center gap-1.5 mb-5 overflow-x-auto no-scrollbar">
           {navItems.map((item) => (
-            <button
+            <a
               key={item.id}
-              type="button"
-              onClick={() => onNavigate(item.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer shrink-0 ${
+              href={`/${item.id}`}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate(item.id);
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 ${
                 page === item.id
                   ? 'bg-indigo-600 text-white'
                   : 'bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] text-zinc-600 dark:text-zinc-300'
               }`}
             >
               {item.label}
-            </button>
+            </a>
           ))}
         </div>
 
         <article className="bg-(--surface-card) border border-(--border-hairline) rounded-xl p-6 sm:p-10 space-y-6 leading-relaxed">
+          {/* ==================== GUIAS DE FINANÇAS PESSOAIS ==================== */}
+          {page === 'guias' && (
+            <FinancialGuidesSection
+              activeGuideSlug={guideSlug}
+              onSelectGuide={(slug) => onNavigate('guias', slug)}
+              onNavigate={onNavigate}
+            />
+          )}
+
+          {/* ==================== CALCULADORAS GRATUITAS ==================== */}
+          {page === 'calculadoras' && (
+            <PublicCalculatorsSection onNavigate={onNavigate} />
+          )}
+
           {/* ==================== POLÍTICA DE PRIVACIDADE (LGPD) ==================== */}
           {page === 'privacidade' && (
             <>
@@ -505,24 +548,74 @@ export const PublicLegalPage: React.FC<PublicLegalPageProps> = ({
           )}
         </article>
 
-        <AdSlot slot={ADSENSE_SLOTS.publicPage} className="mt-6" />
+        {isAdSenseEligiblePublicPage(page) && (
+          <AdSlot slot={ADSENSE_SLOTS.publicPage} className="mt-6" />
+        )}
       </main>
 
       <footer className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 border-t border-zinc-200/80 dark:border-[#20232b] flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
         <span>{APP_INFO.name} • v{APP_INFO.version}</span>
         <div className="flex flex-wrap items-center gap-4">
-          <button type="button" onClick={() => onNavigate('sobre')} className="hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer">
+          <a
+            href="/guias"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('guias');
+            }}
+            className="hover:text-zinc-900 dark:hover:text-zinc-100"
+          >
+            Guias
+          </a>
+          <a
+            href="/calculadoras"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('calculadoras');
+            }}
+            className="hover:text-zinc-900 dark:hover:text-zinc-100"
+          >
+            Calculadoras
+          </a>
+          <a
+            href="/sobre"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('sobre');
+            }}
+            className="hover:text-zinc-900 dark:hover:text-zinc-100"
+          >
             Sobre
-          </button>
-          <button type="button" onClick={() => onNavigate('privacidade')} className="hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer">
+          </a>
+          <a
+            href="/privacidade"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('privacidade');
+            }}
+            className="hover:text-zinc-900 dark:hover:text-zinc-100"
+          >
             Privacidade
-          </button>
-          <button type="button" onClick={() => onNavigate('cookies')} className="hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer">
+          </a>
+          <a
+            href="/cookies"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('cookies');
+            }}
+            className="hover:text-zinc-900 dark:hover:text-zinc-100"
+          >
             Cookies
-          </button>
-          <button type="button" onClick={() => onNavigate('termos')} className="hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer">
+          </a>
+          <a
+            href="/termos"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('termos');
+            }}
+            className="hover:text-zinc-900 dark:hover:text-zinc-100"
+          >
             Termos de Uso
-          </button>
+          </a>
           <button type="button" onClick={openCookiePreferencesModal} className="hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer">
             Preferências de Cookies
           </button>

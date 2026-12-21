@@ -14,34 +14,66 @@ export function AppFooter({ onNavigatePublicPage }: AppFooterProps) {
         <span>Controle financeiro pessoal</span>
       </div>
       <div className="flex items-center gap-4">
-        <button
-          type="button"
-          onClick={() => onNavigatePublicPage('sobre')}
-          className="hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+        <a
+          href="/guias"
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigatePublicPage('guias');
+          }}
+          className="hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors"
+        >
+          Guias
+        </a>
+        <a
+          href="/calculadoras"
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigatePublicPage('calculadoras');
+          }}
+          className="hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors"
+        >
+          Calculadoras
+        </a>
+        <a
+          href="/sobre"
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigatePublicPage('sobre');
+          }}
+          className="hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors"
         >
           Sobre
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigatePublicPage('privacidade')}
-          className="hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+        </a>
+        <a
+          href="/privacidade"
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigatePublicPage('privacidade');
+          }}
+          className="hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors"
         >
           Privacidade
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigatePublicPage('cookies')}
-          className="hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+        </a>
+        <a
+          href="/cookies"
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigatePublicPage('cookies');
+          }}
+          className="hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors"
         >
           Cookies
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigatePublicPage('termos')}
-          className="hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+        </a>
+        <a
+          href="/termos"
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigatePublicPage('termos');
+          }}
+          className="hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors"
         >
           Termos de Uso
-        </button>
+        </a>
         <button
           type="button"
           onClick={openCookiePreferencesModal}

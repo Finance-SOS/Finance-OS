@@ -281,35 +281,67 @@ export function AuthFooter({
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-zinc-400 dark:text-zinc-500">
-        <button
-          type="button"
-          onClick={() => onOpenPublicPage?.('sobre')}
-          className="hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors cursor-pointer"
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-zinc-400 dark:text-zinc-500">
+        <a
+          href="/guias"
+          onClick={(e) => {
+            e.preventDefault();
+            onOpenPublicPage?.('guias');
+          }}
+          className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline transition-colors"
+        >
+          Guias Financeiros
+        </a>
+        <a
+          href="/calculadoras"
+          onClick={(e) => {
+            e.preventDefault();
+            onOpenPublicPage?.('calculadoras');
+          }}
+          className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline transition-colors"
+        >
+          Calculadoras
+        </a>
+        <a
+          href="/sobre"
+          onClick={(e) => {
+            e.preventDefault();
+            onOpenPublicPage?.('sobre');
+          }}
+          className="hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors"
         >
           Sobre
-        </button>
-        <button
-          type="button"
-          onClick={() => onOpenPublicPage?.('privacidade')}
-          className="hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors cursor-pointer"
+        </a>
+        <a
+          href="/privacidade"
+          onClick={(e) => {
+            e.preventDefault();
+            onOpenPublicPage?.('privacidade');
+          }}
+          className="hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors"
         >
           Privacidade
-        </button>
-        <button
-          type="button"
-          onClick={() => onOpenPublicPage?.('cookies')}
-          className="hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors cursor-pointer"
+        </a>
+        <a
+          href="/cookies"
+          onClick={(e) => {
+            e.preventDefault();
+            onOpenPublicPage?.('cookies');
+          }}
+          className="hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors"
         >
           Cookies
-        </button>
-        <button
-          type="button"
-          onClick={() => onOpenPublicPage?.('termos')}
-          className="hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors cursor-pointer"
+        </a>
+        <a
+          href="/termos"
+          onClick={(e) => {
+            e.preventDefault();
+            onOpenPublicPage?.('termos');
+          }}
+          className="hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors"
         >
           Termos
-        </button>
+        </a>
       </div>
     </div>
   );

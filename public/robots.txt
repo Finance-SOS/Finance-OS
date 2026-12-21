@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Allow: /guias
+Allow: /guias/
+Allow: /calculadoras
+Allow: /sobre
+Allow: /privacidade
+Allow: /termos
+Allow: /cookies
+Disallow: /api/
+
+Sitemap: https://www.osfinance.com.br/sitemap.xml

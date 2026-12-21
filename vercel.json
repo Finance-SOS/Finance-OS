@@ -22,7 +22,7 @@
       ]
     },
     {
-      "source": "/(index.html|sw.js|registerSW.js|manifest.webmanifest|ads.txt)",
+      "source": "/(index.html|sw.js|registerSW.js|manifest.webmanifest|ads.txt|robots.txt|sitemap.xml)",
       "headers": [
         { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
       ]
@@ -102,7 +102,7 @@
       "destination": "/api/budgets?action=sync"
     },
     {
-      "source": "/(privacidade|privacy|termos|terms|sobre|about|cookies)",
+      "source": "/(guias|guias/.*|calculadoras|ferramentas|privacidade|privacy|termos|terms|sobre|about|cookies)",
       "destination": "/index.html"
     }
   ]

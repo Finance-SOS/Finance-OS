@@ -59,7 +59,7 @@ function ScreenTransition({
 }
 
 export default function App() {
-  const { publicPage, handleNavigatePublicPage } = usePublicLegalRoute();
+  const { publicPage, guideSlug, handleNavigatePublicPage } = usePublicLegalRoute();
   const { toast, showToast, dismissToast } = useAppToast();
   const { isDark, setIsDark, handleToggleDark } = useAppTheme();
 
@@ -109,6 +109,7 @@ export default function App() {
           <Suspense fallback={<AppLoadingFallback variant="fullscreen" />}>
             <PublicLegalPage
               page={publicPage}
+              guideSlug={guideSlug}
               onNavigate={handleNavigatePublicPage}
               isDark={isDark}
               onToggleDark={handleToggleDark}

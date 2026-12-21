@@ -3,14 +3,11 @@ import {
   Pencil,
   Trash2,
   Copy,
-  CheckCircle2,
-  Clock,
   CreditCard,
   Folder,
   Calendar,
   CalendarClock,
   BadgeCheck,
-  AlertTriangle,
 } from 'lucide-react';
 import { Transaction } from '../../types';
 import { formatCurrency, getLocalISODate } from '../../lib/utils';
@@ -517,27 +514,25 @@ export function TransactionMobileCard({
               <button
                 type="button"
                 onClick={() => onUpdate({ ...tx, isPaid: !tx.isPaid })}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border active:scale-95 transition-all cursor-pointer ${
-                  tx.isPaid
-                    ? 'text-emerald-700 bg-emerald-500/12 dark:text-emerald-300 dark:bg-emerald-500/20 border-emerald-500/25'
-                    : overdueDays > 0
-                      ? 'text-rose-700 bg-rose-500/12 dark:text-rose-300 dark:bg-rose-500/22 border-rose-500/35'
-                      : 'text-amber-700 bg-amber-500/12 dark:text-amber-300 dark:bg-amber-500/20 border-amber-500/25'
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-(--surface-subtle) text-zinc-700 dark:text-zinc-200 border active:scale-95 transition-all cursor-pointer shadow-2xs ${
+                  overdueDays > 0 && !tx.isPaid
+                    ? 'border-rose-500/30'
+                    : 'border-(--border-hairline)'
                 }`}
               >
                 {tx.isPaid ? (
                   <>
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)]" />
                     <span>Pago</span>
                   </>
                 ) : overdueDays > 0 ? (
                   <>
-                    <AlertTriangle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500 dark:bg-rose-400 shadow-[0_0_8px_rgba(244,63,94,0.85)]" />
                     <span>Atrasada {overdueDays}d • Pagar</span>
                   </>
                 ) : (
                   <>
-                    <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.75)]" />
                     <span>Pendente • Pagar</span>
                   </>
                 )}

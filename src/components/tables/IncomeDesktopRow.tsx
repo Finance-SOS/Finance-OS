@@ -272,7 +272,7 @@ export function IncomeDesktopRow({
       className={`table-row transition-colors ${
         isSelected
           ? 'bg-emerald-50/70 dark:bg-emerald-950/25'
-          : 'hover:bg-zinc-50/80 dark:hover:bg-white/[0.03]'
+          : 'hover:bg-zinc-50/80 dark:hover:bg-white/3'
       }`}
     >
       {isEditing ? (
@@ -415,13 +415,7 @@ export function IncomeDesktopRow({
                   ? 'Clique para desmarcar (tornar a receber)'
                   : 'Clique para marcar como recebido'
               }
-              className={`group/status inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider border backdrop-blur-md transition-all cursor-pointer select-none shadow-xs hover:scale-105 active:scale-95 ${
-                !due
-                  ? 'text-sky-700 bg-sky-500/15 dark:text-sky-300 dark:bg-sky-500/20 border-sky-500/30 hover:bg-emerald-500/20 hover:text-emerald-800 dark:hover:text-emerald-200 hover:border-emerald-500/40'
-                  : tx.isPaid
-                    ? 'text-emerald-700 bg-emerald-500/15 dark:text-emerald-300 dark:bg-emerald-500/20 border-emerald-500/30 hover:bg-amber-500/20 hover:text-amber-800 dark:hover:text-amber-200 hover:border-amber-500/40'
-                    : 'text-amber-700 bg-amber-500/15 dark:text-amber-300 dark:bg-amber-500/20 border-amber-500/30 hover:bg-emerald-500/20 hover:text-emerald-800 dark:hover:text-emerald-200 hover:border-emerald-500/40'
-              }`}
+              className="group/status inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-(--surface-subtle) hover:bg-(--surface-elevated) text-zinc-700 dark:text-zinc-200 border border-(--border-hairline) hover:border-(--border-strong) transition-all cursor-pointer select-none shadow-2xs hover:scale-[1.03] active:scale-95"
             >
               {!due ? (
                 <>

@@ -499,9 +499,9 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
 
             <span
               data-anime-auth-field
-              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-500/20 text-[10.5px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-300"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-(--surface-subtle) border border-(--border-hairline) text-[10.5px] font-medium uppercase tracking-wider text-zinc-600 dark:text-zinc-300 shadow-2xs"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)] animate-pulse" />
               {AUTH_HEADING_BY_MODE[mode].eyebrow}
             </span>
 

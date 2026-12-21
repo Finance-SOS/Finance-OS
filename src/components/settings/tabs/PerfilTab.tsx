@@ -1,30 +1,26 @@
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   User,
   Mail,
   Phone,
-  Briefcase,
   Camera,
   Trash2,
   CheckCircle2,
   Sparkles,
-  ShieldCheck,
   Loader2,
-  CloudOff,
   AlertCircle,
-  Quote,
   UploadCloud,
   Check,
-  Wallet,
   Cloud,
   Copy,
   Save,
-  Circle,
 } from 'lucide-react';
 import { compressAvatarImage } from '../../../lib/imageUtils';
 import { saveProfileAuto, flushPendingSettingsSync, useSettingsSyncStatus } from '../../../lib/settings';
 import { PRESET_AVATARS, resolveAvatarSrc } from '../../../lib/avatars';
 import { pulseElement } from '../../../lib/animeEffects';
+import { SettingsSyncPill } from '../SettingsHeader';
+import { StatusPill } from '../../ui/StatusPill';
 import type { UserProfile } from '../../../types';
 
 interface PerfilTabProps {
@@ -64,15 +60,11 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
 }) => {
   const [localName, setLocalName] = useState(currentUser?.name || '');
   const [localPhone, setLocalPhone] = useState(currentUser?.phone || '');
-  const [localBio, setLocalBio] = useState(currentUser?.bio || '');
-  const [localOccupation, setLocalOccupation] = useState(currentUser?.occupation || '');
   const [localAvatar, setLocalAvatar] = useState(currentUser?.avatar || '');
 
   const name = profileData ? profileData.name : localName;
   const avatar = profileData ? profileData.avatar : localAvatar;
   const phone = profileData ? profileData.phone : localPhone;
-  const bio = profileData ? profileData.bio : localBio;
-  const occupation = profileData ? profileData.occupation : localOccupation;
   const email = currentUser?.email || '';
 
   const syncStatus = useSettingsSyncStatus();
@@ -82,38 +74,23 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
   const [emailCopied, setEmailCopied] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const nameInputRef = useRef<HTMLInputElement>(null);
-  const phoneInputRef = useRef<HTMLInputElement>(null);
-  const occupationInputRef = useRef<HTMLInputElement>(null);
-  const bioInputRef = useRef<HTMLTextAreaElement>(null);
 
   const resolvedAvatarSrc = resolveAvatarSrc(avatar);
 
-  const checklist = useMemo(
-    () => [
-      { id: 'name', label: 'Nome', done: Boolean(name.trim()), ref: nameInputRef },
-      { id: 'avatar', label: 'Avatar', done: Boolean(avatar), ref: null },
-      { id: 'occupation', label: 'Profissão', done: Boolean(occupation.trim()), ref: occupationInputRef },
-      { id: 'phone', label: 'Telefone', done: Boolean(phone.trim()), ref: phoneInputRef },
-      { id: 'bio', label: 'Objetivo', done: Boolean(bio.trim()), ref: bioInputRef },
-    ],
-    [name, avatar, occupation, phone, bio]
-  );
-
-  const completionPct = useMemo(() => {
-    const doneCount = checklist.filter((item) => item.done).length;
-    return Math.round((doneCount / checklist.length) * 100);
-  }, [checklist]);
-
-  const handleFieldChange = (field: string, value: string) => {
+  const handleFieldChange = (field: 'name' | 'avatar' | 'phone', value: string) => {
     if (onProfileChange) {
       onProfileChange({ [field]: value });
     } else {
-      const next = { name, avatar, phone, bio, occupation, [field]: value };
+      const next = {
+        name,
+        avatar,
+        phone,
+        bio: currentUser?.bio || '',
+        occupation: currentUser?.occupation || '',
+        [field]: value,
+      };
       if (field === 'name') setLocalName(value);
       if (field === 'phone') setLocalPhone(value);
-      if (field === 'bio') setLocalBio(value);
-      if (field === 'occupation') setLocalOccupation(value);
       if (field === 'avatar') setLocalAvatar(value);
       saveProfileAuto(next);
     }
@@ -178,15 +155,6 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
     }
   };
 
-  const handleChecklistJump = (item: (typeof checklist)[number]) => {
-    if (item.id === 'avatar') {
-      fileInputRef.current?.click();
-      return;
-    }
-    item.ref?.current?.focus();
-    item.ref?.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  };
-
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     void flushPendingSettingsSync();
@@ -216,31 +184,11 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
 
         {/* Status de Sincronização Compacto */}
         <div className="self-start sm:self-auto shrink-0">
-          {syncStatus.phase === 'saving' ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 text-[11px] font-semibold">
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              <span>Sincronizando...</span>
-            </span>
-          ) : syncStatus.phase === 'offline' ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-500/25 text-[11px] font-semibold">
-              <CloudOff className="w-3.5 h-3.5" />
-              <span>Salvo offline</span>
-            </span>
-          ) : syncStatus.phase === 'error' ? (
-            <button
-              type="button"
-              onClick={() => void flushPendingSettingsSync()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300 border border-rose-500/25 text-[11px] font-semibold cursor-pointer hover:bg-rose-100 dark:hover:bg-rose-950/60 transition-colors"
-            >
-              <AlertCircle className="w-3.5 h-3.5" />
-              <span>Tentar novamente</span>
-            </button>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-[11px] font-semibold">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Sincronizado</span>
-            </span>
-          )}
+          <SettingsSyncPill
+            syncStatus={syncStatus}
+            onRetrySync={() => void flushPendingSettingsSync()}
+            compact
+          />
         </div>
       </div>
 
@@ -254,33 +202,30 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
         </div>
       )}
 
-      {/* Grid Principal: Editor à esquerda (7 cols) | Cartão de Membro à direita (5 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
-        {/* Coluna 1: Foto/Avatares + Dados Pessoais */}
-        <div className="lg:col-span-7 space-y-5">
-          {/* Card 1: Foto de Exibição & Avatares */}
-          <div data-anime-profile-card className="velora-card p-5 sm:p-6 space-y-5">
-            <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-zinc-100 dark:border-white/8">
-              <div className="flex items-center gap-3">
-                <span className="w-9 h-9 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
-                  <Camera className="w-4.5 h-4.5" />
-                </span>
-                <div>
-                  <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-                    Foto de Exibição & Avatar
-                  </h3>
-                  <p className="text-[11.5px] text-zinc-500 dark:text-zinc-400">
-                    Arraste uma foto, envie do dispositivo ou escolha um emblema
-                  </p>
-                </div>
+      {/* Conteúdo Principal */}
+      <div className="space-y-5">
+        {/* Card 1: Foto de Exibição & Avatares */}
+        <div className="velora-card p-5 sm:p-6 space-y-5">
+          <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-zinc-100 dark:border-white/8">
+            <div className="flex items-center gap-3">
+              <span className="w-9 h-9 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                <Camera className="w-4.5 h-4.5" />
+              </span>
+              <div>
+                <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+                  Foto de Exibição & Avatar
+                </h3>
+                <p className="text-[11.5px] text-zinc-500 dark:text-zinc-400">
+                  Arraste uma foto, envie do dispositivo ou escolha um emblema
+                </p>
               </div>
-              {avatar && (
-                <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 text-[10.5px] font-semibold">
-                  <Check className="w-3 h-3" />
-                  Definido
-                </span>
-              )}
             </div>
+            {avatar && (
+              <StatusPill tone="success" size="xs" className="hidden sm:inline-flex">
+                Definido
+              </StatusPill>
+            )}
+          </div>
 
             {/* Preview da Foto Atual + Dropzone */}
             <div
@@ -434,7 +379,6 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
 
           {/* Card 2: Dados Textuais do Perfil */}
           <form
-            data-anime-profile-card
             onSubmit={handleFormSubmit}
             className="velora-card p-5 sm:p-6 space-y-5"
           >
@@ -444,10 +388,10 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
               </span>
               <div>
                 <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-                  Dados Pessoais & Apresentação
+                  Dados Pessoais
                 </h3>
                 <p className="text-[11.5px] text-zinc-500 dark:text-zinc-400">
-                  Informações que identificam seu perfil na saudação e no cartão de membro
+                  Informações básicas da sua conta sincronizadas entre seus dispositivos
                 </p>
               </div>
             </div>
@@ -460,7 +404,6 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                   Nome de Exibição
                 </label>
                 <input
-                  ref={nameInputRef}
                   type="text"
                   value={name}
                   onChange={(e) => handleFieldChange('name', e.target.value)}
@@ -514,50 +457,11 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
                   Telefone / WhatsApp
                 </label>
                 <input
-                  ref={phoneInputRef}
                   type="tel"
                   value={phone}
                   onChange={(e) => handleFieldChange('phone', formatPhoneInput(e.target.value))}
                   placeholder="Ex: (11) 98765-4321"
                   className="w-full px-3.5 py-2.5 rounded-2xl border border-(--border-hairline) bg-(--surface-subtle) text-zinc-900 dark:text-zinc-100 text-xs font-medium font-mono-numbers focus:outline-hidden focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-600 dark:focus:border-indigo-400 transition-all placeholder:text-zinc-400 placeholder:font-sans"
-                />
-              </div>
-
-              {/* Ocupação / Cargo */}
-              <div className="space-y-1.5 sm:col-span-2">
-                <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-200 flex items-center gap-1.5">
-                  <Briefcase className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                  Profissão / Ocupação Principal
-                </label>
-                <input
-                  ref={occupationInputRef}
-                  type="text"
-                  value={occupation}
-                  onChange={(e) => handleFieldChange('occupation', e.target.value)}
-                  placeholder="Ex: Engenheiro de Software, Analista Financeiro, Empreendedor..."
-                  className="w-full px-3.5 py-2.5 rounded-2xl border border-(--border-hairline) bg-(--surface-subtle) text-zinc-900 dark:text-zinc-100 text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-600 dark:focus:border-indigo-400 transition-all placeholder:text-zinc-400"
-                />
-              </div>
-
-              {/* Biografia / Objetivo Financeiro */}
-              <div className="space-y-1.5 sm:col-span-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-200 flex items-center gap-1.5">
-                    <Quote className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                    Biografia / Objetivo Financeiro
-                  </label>
-                  <span className="text-[10.5px] font-mono-numbers text-zinc-400 dark:text-zinc-500">
-                    {bio.length}/280
-                  </span>
-                </div>
-                <textarea
-                  ref={bioInputRef}
-                  rows={3}
-                  maxLength={280}
-                  value={bio}
-                  onChange={(e) => handleFieldChange('bio', e.target.value)}
-                  placeholder="Ex: Foco no controle de gastos recorrentes, reserva de emergência e investimentos."
-                  className="w-full px-3.5 py-2.5 rounded-2xl border border-(--border-hairline) bg-(--surface-subtle) text-zinc-900 dark:text-zinc-100 text-xs font-normal focus:outline-hidden focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-600 dark:focus:border-indigo-400 transition-all placeholder:text-zinc-400 resize-none"
                 />
               </div>
             </div>
@@ -578,153 +482,6 @@ export const PerfilTab: React.FC<PerfilTabProps> = ({
               )}
             </div>
           </form>
-        </div>
-
-        {/* Coluna 2: Pré-visualização em Tempo Real (Velora Executive Member Card + Aurora) */}
-        <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-6">
-          <div className="flex items-center justify-between px-1">
-            <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 uppercase tracking-wider flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-              Pré-visualização do Perfil
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-[10.5px] font-medium text-zinc-400 dark:text-zinc-500">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              Tempo Real
-            </span>
-          </div>
-
-          {/* Velora Dark Feature Member Card com Aurora Squire */}
-          <div
-            data-anime-profile-card
-            className="velora-dark-feature relative overflow-hidden p-6 text-white space-y-5"
-          >
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -inset-12 squire-aurora-beam z-0"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 squire-grain z-0"
-            />
-
-            {/* Topo: Identidade & Status */}
-            <div className="relative z-10 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className="w-8 h-8 rounded-full bg-white text-indigo-800 flex items-center justify-center shadow-sm shrink-0">
-                  <Wallet className="w-4 h-4 stroke-[2.2]" />
-                </span>
-                <div>
-                  <h4 className="text-xs font-semibold tracking-tight leading-none text-white">
-                    Finanças
-                  </h4>
-                  <p className="text-[9.5px] text-indigo-200/80 font-semibold tracking-[0.16em] uppercase mt-1">
-                    CARTÃO DE MEMBRO
-                  </p>
-                </div>
-              </div>
-
-              <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-emerald-400/18 text-emerald-200 border border-emerald-300/30 inline-flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_rgba(110,231,183,0.9)]" />
-                Ativo
-              </span>
-            </div>
-
-            {/* Centro: Avatar + Nome + Cargo + Email */}
-            <div className="relative z-10 flex items-center gap-4 pt-1">
-              <div
-                className={`w-16 h-16 rounded-2xl overflow-hidden flex items-center justify-center text-white text-2xl font-semibold shadow-lg ring-2 ring-white/25 shrink-0 ${
-                  resolvedAvatarSrc ? 'bg-black/20' : 'bg-white/15'
-                }`}
-              >
-                {resolvedAvatarSrc ? (
-                  <img src={resolvedAvatarSrc} alt={displayName} className="w-full h-full object-cover" />
-                ) : (
-                  <span>{userInitial}</span>
-                )}
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <h3 className="text-base font-semibold text-white truncate leading-tight">
-                  {displayName}
-                </h3>
-                <p className="text-xs text-indigo-200/90 font-medium truncate mt-0.5">
-                  {occupation.trim() || 'Membro da Plataforma'}
-                </p>
-                <p className="text-[11px] text-white/60 font-mono truncate mt-0.5">
-                  {email || 'usuario@financas.local'}
-                </p>
-              </div>
-            </div>
-
-            {/* Biografia */}
-            {bio.trim() && (
-              <div className="relative z-10 p-3.5 rounded-2xl bg-white/[0.07] border border-white/12 text-[11.5px] text-white/85 leading-relaxed italic">
-                “{bio.trim()}”
-              </div>
-            )}
-
-            {/* Barra de Preenchimento + Checklist Interativo */}
-            <div className="relative z-10 space-y-2.5">
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="text-white/75 font-medium">Preenchimento do perfil</span>
-                <span className="font-mono-numbers font-semibold text-emerald-200">
-                  {completionPct}%
-                </span>
-              </div>
-              <div className="h-1.5 w-full rounded-full bg-white/12 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-linear-to-r from-indigo-400 via-emerald-300 to-white/90 transition-[width] duration-300"
-                  style={{ width: `${completionPct}%` }}
-                />
-              </div>
-              <div className="flex flex-wrap gap-1.5 pt-0.5">
-                {checklist.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleChecklistJump(item)}
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border transition-colors cursor-pointer ${
-                      item.done
-                        ? 'bg-emerald-400/18 border-emerald-300/30 text-emerald-100'
-                        : 'bg-white/8 border-white/15 text-white/65 hover:bg-white/16 hover:text-white'
-                    }`}
-                  >
-                    {item.done ? (
-                      <Check className="w-2.5 h-2.5 stroke-3" />
-                    ) : (
-                      <Circle className="w-2 h-2" />
-                    )}
-                    <span>{item.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Rodapé do Cartão */}
-            <div className="relative z-10 pt-3 border-t border-white/12 flex items-center justify-between gap-2 text-[11px]">
-              <div className="flex items-center gap-1.5 text-emerald-300 font-medium">
-                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                <span>Conta Autenticada</span>
-              </div>
-              <span className="font-mono text-white/70 truncate">
-                {phone.trim() || 'Sem telefone'}
-              </span>
-            </div>
-          </div>
-
-          {/* Nota de Sincronização */}
-          <div
-            data-anime-profile-card
-            className="velora-card p-4 flex items-start gap-3 text-[11.5px] text-zinc-600 dark:text-zinc-300 leading-relaxed"
-          >
-            <span className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-4 h-4" />
-            </span>
-            <span>
-              Suas personalizações de perfil ficam sincronizadas com segurança no banco de dados e refletem automaticamente em todos os seus dispositivos.
-            </span>
-          </div>
-        </div>
       </div>
     </div>
   );

@@ -14,6 +14,7 @@ import { SavingsBlock, SavingsGoal } from '../../types';
 import type { SavingsGoalStats } from './SavingsSummaryKPIs';
 import { formatCurrency } from '../../lib/utils';
 import { useStaggerReveal } from '../../hooks/useAnime';
+import { StatusPill } from '../ui/StatusPill';
 import { celebrateBurst, pulseElement } from '../../lib/animeEffects';
 
 export type BlockFilter = 'all' | 'pending' | 'saved';
@@ -92,9 +93,10 @@ export function SavingsGoalBoard({
               {goal.title}
             </h3>
             {stats?.isCompleted && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-                <Trophy className="w-3 h-3" /> Meta Batida!
-              </span>
+              <StatusPill tone="success" size="sm">
+                <Trophy className="w-3 h-3 text-emerald-500 dark:text-emerald-400" />
+                <span>Meta Batida!</span>
+              </StatusPill>
             )}
           </div>
           {goal.description && (

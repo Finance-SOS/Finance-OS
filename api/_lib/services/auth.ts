@@ -55,7 +55,7 @@ async function recordFailedPasswordAttempt(userId: string): Promise<{ attempts: 
     { $inc: { failedLoginAttempts: 1 } },
     { returnDocument: 'after' }
   )
-    .select('+failedLoginAttempts +lockUntil -avatar')
+    .select('failedLoginAttempts lockUntil')
     .lean<{ failedLoginAttempts?: number }>();
 
   const attempts = updated?.failedLoginAttempts ?? 1;
@@ -436,7 +436,7 @@ export async function updateProfileService(
   }
 
   const existingUser = await UserModel.findById(payload.userId)
-    .select('+tokenVersion email -avatar')
+    .select('email +tokenVersion')
     .lean<{ email?: string; tokenVersion?: number }>();
   if (!existingUser || !isEmailAuthorized(existingUser.email) || !isTokenVersionValid(payload, existingUser.tokenVersion)) {
     return { status: 401, body: { error: 'Sessão inválida ou expirada.' } };
@@ -564,7 +564,7 @@ export async function logoutAllSessionsService(payload: AuthTokenPayload): Promi
     return { status: 401, body: { error: 'Sessão inválida ou expirada.' } };
   }
 
-  const user = await UserModel.findById(payload.userId).select('+tokenVersion email -avatar');
+  const user = await UserModel.findById(payload.userId).select('email +tokenVersion');
   if (!user || !isEmailAuthorized(user.email) || !isTokenVersionValid(payload, user.tokenVersion)) {
     return { status: 401, body: { error: 'Sessão inválida ou expirada.' } };
   }
@@ -598,7 +598,7 @@ export async function deleteUserAccountService(
   }
 
   const user = await UserModel.findById(payload.userId).select(
-    '+password +tokenVersion +failedLoginAttempts +lockUntil -avatar'
+    'email +password +tokenVersion +failedLoginAttempts +lockUntil'
   );
   if (!user || !isEmailAuthorized(user.email) || !isTokenVersionValid(payload, user.tokenVersion)) {
     return { status: 401, body: { error: 'Sessão inválida ou expirada.' } };
@@ -691,7 +691,7 @@ export async function forgotPasswordService(body: Record<string, unknown>): Prom
   }
 
   const user = await UserModel.findOne({ email }).select(
-    '+resetCode +resetCodeExpires +resetCodeAttempts +resetCodeLastSentAt -avatar'
+    'email +resetCode +resetCodeExpires +resetCodeAttempts +resetCodeLastSentAt'
   );
   if (!user) {
     return { status: 200, body: genericOk };
@@ -786,7 +786,7 @@ export async function resetPasswordService(body: Record<string, unknown>): Promi
   }
 
   const user = await UserModel.findOne({ email }).select(
-    '+resetCode +resetCodeExpires +resetCodeAttempts +tokenVersion -avatar'
+    'email +resetCode +resetCodeExpires +resetCodeAttempts +tokenVersion'
   );
   if (!user || !user.resetCode || !user.resetCodeExpires) {
     return invalidCodeResponse;
@@ -815,7 +815,7 @@ export async function resetPasswordService(body: Record<string, unknown>): Promi
       { $inc: { resetCodeAttempts: 1 } },
       { returnDocument: 'after' }
     )
-      .select('+resetCodeAttempts -avatar')
+      .select('resetCodeAttempts')
       .lean<{ resetCodeAttempts?: number }>();
     const nextAttempts = incremented?.resetCodeAttempts ?? attempts + 1;
     if (nextAttempts >= MAX_RESET_CODE_ATTEMPTS) {

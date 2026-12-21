@@ -2,10 +2,11 @@ import React, { useRef, useState } from 'react';
 import { Transaction } from '../../types';
 import { formatCurrency } from '../../lib/utils';
 import { useStaggerReveal } from '../../hooks/useAnime';
+import { StatusPill, type StatusPillTone } from '../ui/StatusPill';
 import { celebrateBurst, pulseElement } from '../../lib/animeEffects';
 import { formatFullDate } from '../../lib/categoryIcons';
 import { getTransactionKey, type DueAlertItem } from '../../lib/dateUtils';
-import { TrendingUp, CheckCircle2, ArrowRight, Calendar, Clock, ChevronDown, ChevronUp } from 'lucide-react';
+import { TrendingUp, CheckCircle2, ArrowRight, Clock, ChevronDown, ChevronUp } from 'lucide-react';
 
 export type UpcomingIncomeItem = DueAlertItem;
 
@@ -56,9 +57,9 @@ export const UpcomingIncomesAlert: React.FC<UpcomingIncomesAlertProps> = ({
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2 flex-wrap">
               <span>Avisos de receitas</span>
-              <span className="text-[10.5px] font-mono font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+              <StatusPill tone="success" size="xs" className="font-mono-numbers">
                 {upcomingIncomes.length} • +{formatCurrency(totalAmount)}
-              </span>
+              </StatusPill>
             </h3>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
               {dueTodayCount > 0 && (
@@ -94,10 +95,10 @@ export const UpcomingIncomesAlert: React.FC<UpcomingIncomesAlertProps> = ({
             <button
               type="button"
               onClick={onNavigateToIncomes}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-200 border border-emerald-500/25 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-(--surface-subtle) hover:bg-(--surface-elevated) text-zinc-700 dark:text-zinc-200 border border-(--border-hairline) hover:border-(--border-strong) text-xs font-medium transition-colors cursor-pointer shrink-0"
             >
               <span>Ver receitas</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
             </button>
           )}
         </div>
@@ -106,30 +107,29 @@ export const UpcomingIncomesAlert: React.FC<UpcomingIncomesAlertProps> = ({
       <div ref={gridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3.5">
         {visibleIncomes.map((tx) => {
           let badgeText = '';
-          let badgeClass = '';
+          let badgeTone: StatusPillTone = 'success';
           if (tx.urgency === 'today') {
             badgeText = 'Vence hoje';
-            badgeClass = 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30';
+            badgeTone = 'success';
           } else if (tx.urgency === 'soon') {
             badgeText = tx.diffDays === 1 ? 'Amanhã' : `Em ${tx.diffDays}d`;
-            badgeClass = 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30';
+            badgeTone = 'info';
           } else {
             badgeText = `Venceu há ${Math.abs(tx.diffDays)}d`;
-            badgeClass = 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30';
+            badgeTone = 'warning';
           }
 
           return (
             <div
               key={getTransactionKey(tx)}
               data-anime-income-card
-              className="min-h-29 flex flex-col justify-between gap-2.5 p-3.5 rounded-2xl bg-(--surface-subtle) border border-emerald-500/25 hover:border-emerald-500/45 hover:-translate-y-0.5 hover:shadow-md transition-all"
+              className="min-h-29 flex flex-col justify-between gap-2.5 p-3.5 rounded-2xl bg-(--surface-subtle) border border-(--border-hairline) hover:border-emerald-500/35 hover:-translate-y-0.5 hover:shadow-md transition-all"
             >
               <div className="min-w-0">
                 <div className="flex items-center justify-between gap-1.5 mb-1">
-                  <span className={`inline-flex items-center gap-1 text-[10.5px] font-semibold px-1.5 py-0.5 rounded-full border whitespace-nowrap ${badgeClass}`}>
-                    {tx.urgency === 'soon' ? <Clock className="w-3 h-3" /> : <Calendar className="w-3 h-3" />}
+                  <StatusPill tone={badgeTone} size="xs" className="bg-(--surface-card)">
                     <span>{badgeText}</span>
-                  </span>
+                  </StatusPill>
                   <span className="text-[11px] font-mono-numbers text-zinc-500 dark:text-zinc-400 shrink-0">
                     {formatFullDate(tx.date)}
                   </span>
