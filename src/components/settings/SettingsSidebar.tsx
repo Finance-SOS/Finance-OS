@@ -111,8 +111,8 @@ export const SettingsMobileNav: React.FC<SettingsMobileNavProps> = ({
   activeTab,
   onSelectTab,
 }) => (
-  <div className="lg:hidden bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-1.5 shadow-2xs">
-    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+  <div className="lg:hidden velora-card p-1.5">
+    <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
       {sections
         .flatMap((s) => s.items)
         .map((item) => {
@@ -123,20 +123,20 @@ export const SettingsMobileNav: React.FC<SettingsMobileNavProps> = ({
               key={item.id}
               type="button"
               onClick={() => onSelectTab(item.id)}
-              className={`shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+              className={`shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 isActive
                   ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-[#1c1f27]'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:bg-(--surface-subtle)'
               }`}
             >
               <Icon className="w-3.5 h-3.5 shrink-0" />
               <span>{item.label}</span>
               {typeof item.badge === 'number' && (
                 <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono-numbers ${
                     isActive
                       ? 'bg-white/20 text-white'
-                      : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400'
+                      : 'bg-(--surface-subtle) border border-(--border-hairline) text-zinc-500 dark:text-zinc-400'
                   }`}
                 >
                   {item.badge}
@@ -165,10 +165,10 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = ({
   onTerminateSession,
 }) => (
   <aside className="hidden lg:block lg:sticky lg:top-6 space-y-4">
-    <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 shadow-sm space-y-5">
+    <div className="velora-card p-3.5 space-y-4">
       {sections.map((section, idx) => (
         <div key={idx} className="space-y-1">
-          <div className="px-3 pt-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+          <div className="px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
             {section.groupTitle}
           </div>
           <div className="space-y-1">
@@ -180,26 +180,26 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => onSelectTab(item.id)}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-left transition-all cursor-pointer border ${
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left transition-colors cursor-pointer border ${
                     isActive
-                      ? 'bg-indigo-600 text-white shadow-md border-indigo-500/40 ring-1 ring-white/20'
-                      : 'bg-transparent hover:bg-zinc-50 dark:hover:bg-[#1f232c]/60 border-transparent text-zinc-700 dark:text-zinc-300'
+                      ? 'bg-indigo-600 text-white shadow-sm border-indigo-500/40'
+                      : 'bg-transparent hover:bg-(--surface-subtle) border-transparent text-zinc-700 dark:text-zinc-300'
                   }`}
                 >
                   <div
                     className={`p-1.5 rounded-xl shrink-0 ${
                       isActive
-                        ? 'bg-white/20 text-white'
-                        : 'bg-zinc-100 dark:bg-[#1c2028] text-zinc-500 dark:text-zinc-400'
+                        ? 'bg-white/18 text-white'
+                        : 'bg-(--surface-subtle) border border-(--border-hairline) text-zinc-500 dark:text-zinc-400'
                     }`}
                   >
-                    <Icon className="w-4 h-4 stroke-[2.2]" />
+                    <Icon className="w-4 h-4 stroke-[2]" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="text-xs font-semibold truncate">{item.label}</div>
                     <div
-                      className={`text-[10px] truncate ${
-                        isActive ? 'text-indigo-100' : 'text-zinc-400 dark:text-zinc-500'
+                      className={`text-[10.5px] truncate ${
+                        isActive ? 'text-indigo-100/90' : 'text-zinc-500 dark:text-zinc-400'
                       }`}
                     >
                       {item.desc}
@@ -207,10 +207,10 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = ({
                   </div>
                   {typeof item.badge === 'number' && (
                     <span
-                      className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold shrink-0 ${
+                      className={`text-[10px] px-2 py-0.5 rounded-full font-mono-numbers font-semibold shrink-0 ${
                         isActive
                           ? 'bg-white/20 text-white'
-                          : 'bg-zinc-100 dark:bg-[#1c2028] text-zinc-600 dark:text-zinc-400'
+                          : 'bg-(--surface-subtle) border border-(--border-hairline) text-zinc-600 dark:text-zinc-400'
                       }`}
                     >
                       {item.badge}
@@ -225,9 +225,9 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = ({
 
       {/* Quick Session Info Card in Sidebar */}
       {currentUser && (
-        <div className="pt-3 border-t border-zinc-200/60 dark:border-[#242730] px-2 flex items-center justify-between">
+        <div className="pt-3 border-t border-(--border-hairline) px-2 flex items-center justify-between">
           <div className="flex items-center gap-2.5 min-w-0 pr-2">
-            <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white text-xs font-semibold shrink-0 overflow-hidden">
+            <div className="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center text-white text-xs font-semibold shrink-0 overflow-hidden">
               {resolveAvatarSrc(currentUser.avatar) ? (
                 <img
                   src={resolveAvatarSrc(currentUser.avatar)!}
@@ -242,7 +242,7 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = ({
               <div className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 truncate">
                 {currentUser.name || currentUser.email?.split('@')[0] || 'Usuário'}
               </div>
-              <div className="text-[10px] text-zinc-400 dark:text-zinc-500 truncate">
+              <div className="text-[10.5px] text-zinc-400 dark:text-zinc-500 truncate">
                 {currentUser.email}
               </div>
             </div>
@@ -251,7 +251,7 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = ({
             type="button"
             onClick={onTerminateSession}
             aria-label="Encerrar sessão"
-            className="p-2 text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 rounded-xl transition-all cursor-pointer shrink-0"
+            className="p-2 text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 rounded-xl transition-colors cursor-pointer shrink-0"
             title="Encerrar Sessão"
           >
             <LogOut className="w-4 h-4" />
@@ -260,14 +260,14 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = ({
       )}
 
       {/* Software Version Info Card in Sidebar */}
-      <div className="pt-3 border-t border-zinc-200/60 dark:border-[#242730] px-2 flex items-center justify-between">
+      <div className="pt-3 border-t border-(--border-hairline) px-2 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(52,211,153,0.85)]" />
+          <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
             Versão {APP_INFO.version}
           </span>
         </div>
-        <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-[#1c2028] text-zinc-600 dark:text-zinc-400">
+        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-(--surface-subtle) border border-(--border-hairline) text-zinc-500 dark:text-zinc-400">
           Build {APP_INFO.build}
         </span>
       </div>

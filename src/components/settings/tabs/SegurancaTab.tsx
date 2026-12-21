@@ -120,31 +120,33 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
     <div className="space-y-6">
       
       {/* Header da Seção */}
-      <div className="flex items-center justify-between pb-2 border-b border-zinc-200/60 dark:border-[#242730]">
+      <div className="flex items-center gap-3 pb-4 border-b border-(--border-hairline)">
+        <span className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 flex items-center justify-center shrink-0">
+          <ShieldCheck className="w-5 h-5" />
+        </span>
         <div>
-          <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-emerald-500" />
+          <h2 className="text-base sm:text-xl font-semibold text-zinc-900 dark:text-zinc-100 leading-tight">
             Sessão & Segurança de Acesso
           </h2>
-          <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400">
-            Monitore a conexão ativa e configure regras automáticas de inatividade para proteção dos seus dados.
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+            Monitore a conexão ativa, gerencie dispositivos conectados e configure o tempo limite de inatividade.
           </p>
         </div>
       </div>
 
       {/* Telemetria da Sessão Ativa */}
-      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-6 shadow-sm space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-200/50 dark:border-white/10">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-              <Activity className="w-4 h-4 stroke-[2.5]" />
+      <div className="velora-card p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-(--border-hairline)">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-2xl bg-emerald-500/12 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <Activity className="w-4.5 h-4.5" />
             </div>
             <div>
               <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                 Status da Sessão em Tempo Real
               </h3>
-              <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
-                Identificador: <span className="font-mono text-indigo-600 dark:text-indigo-400">{currentUser?.email || 'Usuário Autenticado'}</span>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                Conta: <span className="font-mono text-zinc-700 dark:text-zinc-200">{currentUser?.email || 'Usuário Autenticado'}</span>
               </p>
             </div>
           </div>
@@ -156,7 +158,7 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
                   type="button"
                   disabled={isRevokingAll}
                   onClick={handleLogoutAllDevices}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-all cursor-pointer disabled:opacity-60"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60"
                 >
                   {isRevokingAll ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Smartphone className="w-3.5 h-3.5" />}
                   Confirmar revogação global
@@ -164,7 +166,7 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmRevokeAll(false)}
-                  className="px-2.5 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1c2028] text-zinc-600 dark:text-zinc-300 text-xs font-semibold cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-xl bg-(--surface-subtle) border border-(--border-hairline) text-zinc-600 dark:text-zinc-300 text-xs font-medium cursor-pointer"
                 >
                   Cancelar
                 </button>
@@ -173,46 +175,46 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmRevokeAll(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 text-xs font-semibold transition-all cursor-pointer border border-amber-500/30"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-(--surface-subtle) hover:bg-(--surface-elevated) text-zinc-700 dark:text-zinc-200 text-xs font-medium transition-colors cursor-pointer border border-(--border-hairline)"
               >
-                <Smartphone className="w-3.5 h-3.5" />
-                Desconectar Todos os Dispositivos
+                <Smartphone className="w-3.5 h-3.5 text-amber-500" />
+                Desconectar todos
               </button>
             )}
 
             <button
               type="button"
               onClick={onTerminateSession}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500 text-rose-700 dark:text-rose-300 hover:text-white text-xs font-semibold transition-all cursor-pointer border border-rose-500/30"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-600 text-rose-600 dark:text-rose-300 hover:text-white text-xs font-semibold transition-colors cursor-pointer border border-rose-500/25"
             >
               <LogOut className="w-3.5 h-3.5" />
-              Encerrar Sessão Atual
+              Encerrar sessão
             </button>
           </div>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="bg-zinc-50 dark:bg-[#181b21] p-3.5 rounded-2xl border border-zinc-200 dark:border-[#242730]">
-            <div className="text-[10px] font-semibold uppercase text-zinc-400 dark:text-zinc-500">Tempo Conectado</div>
-            <div className="text-sm font-semibold text-zinc-900 dark:text-white font-mono mt-0.5">
+          <div className="bg-(--surface-subtle) p-3.5 rounded-2xl border border-(--border-hairline)">
+            <div className="text-[10.5px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Tempo Conectado</div>
+            <div className="text-sm font-semibold text-zinc-900 dark:text-white font-mono-numbers mt-1">
               {formatDuration(sessionInfo.elapsedMs)}
             </div>
           </div>
-          <div className="bg-zinc-50 dark:bg-[#181b21] p-3.5 rounded-2xl border border-zinc-200 dark:border-[#242730]">
-            <div className="text-[10px] font-semibold uppercase text-zinc-400 dark:text-zinc-500">Última Interação</div>
-            <div className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 mt-0.5">
+          <div className="bg-(--surface-subtle) p-3.5 rounded-2xl border border-(--border-hairline)">
+            <div className="text-[10.5px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Última Interação</div>
+            <div className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 mt-1">
               {formatTimeAgo(sessionInfo.lastActivity)}
             </div>
           </div>
-          <div className="bg-zinc-50 dark:bg-[#181b21] p-3.5 rounded-2xl border border-zinc-200 dark:border-[#242730]">
-            <div className="text-[10px] font-semibold uppercase text-zinc-400 dark:text-zinc-500">Até Inatividade</div>
-            <div className="text-sm font-semibold text-amber-600 dark:text-amber-400 font-mono mt-0.5">
+          <div className="bg-(--surface-subtle) p-3.5 rounded-2xl border border-(--border-hairline)">
+            <div className="text-[10.5px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Até Inatividade</div>
+            <div className="text-sm font-semibold text-amber-600 dark:text-amber-400 font-mono-numbers mt-1">
               {remainingInactivityMs !== null ? formatDuration(remainingInactivityMs) : 'Desativado'}
             </div>
           </div>
-          <div className="bg-zinc-50 dark:bg-[#181b21] p-3.5 rounded-2xl border border-zinc-200 dark:border-[#242730]">
-            <div className="text-[10px] font-semibold uppercase text-zinc-400 dark:text-zinc-500">Duração Máxima</div>
-            <div className="text-sm font-semibold text-cyan-600 dark:text-cyan-400 font-mono mt-0.5">
+          <div className="bg-(--surface-subtle) p-3.5 rounded-2xl border border-(--border-hairline)">
+            <div className="text-[10.5px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Duração Máxima</div>
+            <div className="text-sm font-semibold text-cyan-600 dark:text-cyan-400 font-mono-numbers mt-1">
               {preferences.maxSessionHours}h
             </div>
           </div>
@@ -220,17 +222,17 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
       </div>
 
       {/* Regra de Timeout por Inatividade */}
-      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-6 shadow-sm space-y-4">
-        <div className="flex items-center gap-3 pb-3 border-b border-zinc-200/50 dark:border-white/10">
-          <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
-            <Clock className="w-5 h-5 stroke-[2.5]" />
+      <div className="velora-card p-5 sm:p-6 space-y-4">
+        <div className="flex items-center gap-3 pb-3.5 border-b border-(--border-hairline)">
+          <div className="w-9 h-9 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+            <Clock className="w-4.5 h-4.5" />
           </div>
           <div>
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
               Tempo Limite por Inatividade
             </h3>
-            <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
-              Encerra a sessão automaticamente caso nenhuma interação seja detectada pelo mouse ou teclado
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              Encerra a sessão automaticamente caso nenhuma interação seja detectada.
             </p>
           </div>
         </div>
@@ -241,9 +243,9 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
             { value: 30, label: '30 Minutos', tag: 'Recomendado' },
             { value: 60, label: '1 Hora', tag: 'Padrão' },
             { value: 120, label: '2 Horas', tag: 'Estendido' },
-            { value: 240, label: '4 Horas', tag: 'Trabalho Longo' },
+            { value: 240, label: '4 Horas', tag: 'Longo' },
             { value: 0, label: 'Desativado', tag: 'Sem Limite' },
-          ].map(opt => {
+          ].map((opt) => {
             const isSelected = preferences.sessionTimeoutMinutes === opt.value;
             return (
               <button
@@ -252,16 +254,20 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
                 onClick={() => {
                   updatePreferences({ sessionTimeoutMinutes: opt.value });
                 }}
-                className={`p-3 rounded-2xl flex flex-col items-center justify-center text-center transition-all cursor-pointer border ${
+                className={`p-3 rounded-2xl flex flex-col items-center justify-center text-center transition-colors cursor-pointer border ${
                   isSelected
-                    ? 'bg-indigo-600 text-white shadow-lg ring-1 ring-white/20'
-                    : 'bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-[#2f333e] text-zinc-700 dark:text-zinc-300 hover:bg-white dark:hover:bg-[#262a35]'
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                    : 'bg-(--surface-subtle) border-(--border-hairline) text-zinc-700 dark:text-zinc-300 hover:border-(--border-strong)'
                 }`}
               >
                 <span className="text-xs font-semibold">{opt.label}</span>
-                <span className={`text-[10px] font-bold mt-1 px-1.5 py-0.5 rounded-md ${
-                  isSelected ? 'bg-white/20 text-white' : 'bg-zinc-200/50 dark:bg-white/10 text-zinc-500 dark:text-zinc-400'
-                }`}>
+                <span
+                  className={`text-[10px] font-medium mt-1 px-1.5 py-0.5 rounded-md ${
+                    isSelected
+                      ? 'bg-white/20 text-white'
+                      : 'bg-(--surface-card) text-zinc-500 dark:text-zinc-400'
+                  }`}
+                >
                   {opt.tag}
                 </span>
               </button>
@@ -271,20 +277,19 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
       </div>
 
       {/* Aviso Prévio e Duração Máxima */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* Aviso Prévio */}
-        <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-6 shadow-sm space-y-4">
-          <div className="flex items-center gap-3 pb-3 border-b border-zinc-200/50 dark:border-white/10">
-            <div className="p-2 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
-              <Timer className="w-5 h-5 stroke-[2.5]" />
+        <div className="velora-card p-5 sm:p-6 space-y-4">
+          <div className="flex items-center gap-3 pb-3.5 border-b border-(--border-hairline)">
+            <div className="w-9 h-9 rounded-2xl bg-amber-500/12 border border-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <Timer className="w-4.5 h-4.5" />
             </div>
             <div>
               <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                 Aviso Prévio de Expiração
               </h3>
-              <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
-                Contagem regressiva no alerta antes do logout
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                Contagem regressiva antes do logout automático.
               </p>
             </div>
           </div>
@@ -294,17 +299,17 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
               { value: 30, label: '30 Segundos' },
               { value: 60, label: '1 Minuto' },
               { value: 120, label: '2 Minutos' },
-            ].map(opt => (
+            ].map((opt) => (
               <button
                 key={opt.value}
                 type="button"
                 onClick={() => {
                   updatePreferences({ sessionWarningSeconds: opt.value });
                 }}
-                className={`py-2.5 px-2 text-xs font-semibold rounded-xl transition-all cursor-pointer border text-center ${
+                className={`py-2.5 px-2 text-xs font-semibold rounded-xl transition-colors cursor-pointer border text-center ${
                   preferences.sessionWarningSeconds === opt.value
-                    ? 'bg-indigo-600 text-white shadow-md'
-                    : 'bg-zinc-50 dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-zinc-700 dark:text-zinc-300 hover:bg-white dark:hover:bg-[#262a35]'
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                    : 'bg-(--surface-subtle) border-(--border-hairline) text-zinc-700 dark:text-zinc-300 hover:border-(--border-strong)'
                 }`}
               >
                 {opt.label}
@@ -314,17 +319,17 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
         </div>
 
         {/* Duração Máxima */}
-        <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-6 shadow-sm space-y-4">
-          <div className="flex items-center gap-3 pb-3 border-b border-zinc-200/50 dark:border-white/10">
-            <div className="p-2 rounded-xl bg-cyan-500/15 text-cyan-600 dark:text-cyan-400">
-              <Activity className="w-5 h-5 stroke-[2.5]" />
+        <div className="velora-card p-5 sm:p-6 space-y-4">
+          <div className="flex items-center gap-3 pb-3.5 border-b border-(--border-hairline)">
+            <div className="w-9 h-9 rounded-2xl bg-cyan-500/12 border border-cyan-500/20 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
+              <Activity className="w-4.5 h-4.5" />
             </div>
             <div>
               <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                 Duração Máxima da Sessão
               </h3>
-              <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
-                Tempo contínuo antes de exigir novo login
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                Tempo contínuo antes de exigir novo login.
               </p>
             </div>
           </div>
@@ -335,17 +340,17 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
               { value: 24, label: '24 Horas' },
               { value: 168, label: '7 Dias' },
               { value: 720, label: '30 Dias' },
-            ].map(opt => (
+            ].map((opt) => (
               <button
                 key={opt.value}
                 type="button"
                 onClick={() => {
                   updatePreferences({ maxSessionHours: opt.value });
                 }}
-                className={`py-2.5 px-1.5 text-xs font-semibold rounded-xl transition-all cursor-pointer border text-center ${
+                className={`py-2.5 px-1.5 text-xs font-semibold rounded-xl transition-colors cursor-pointer border text-center ${
                   preferences.maxSessionHours === opt.value
-                    ? 'bg-indigo-600 text-white shadow-md'
-                    : 'bg-zinc-50 dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-zinc-700 dark:text-zinc-300 hover:bg-white dark:hover:bg-[#262a35]'
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                    : 'bg-(--surface-subtle) border-(--border-hairline) text-zinc-700 dark:text-zinc-300 hover:border-(--border-strong)'
                 }`}
               >
                 {opt.label}
@@ -353,25 +358,24 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
             ))}
           </div>
         </div>
-
       </div>
 
       {/* Alteração de Senha Autenticada */}
       <form
         onSubmit={handleChangePassword}
-        className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-6 shadow-sm space-y-4"
+        className="velora-card p-5 sm:p-6 space-y-4"
       >
-        <div className="flex items-center justify-between gap-3 pb-3 border-b border-zinc-200/50 dark:border-white/10">
+        <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-(--border-hairline)">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
-              <KeyRound className="w-5 h-5 stroke-[2.2]" />
+            <div className="w-9 h-9 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+              <KeyRound className="w-4.5 h-4.5" />
             </div>
             <div>
               <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                 Alterar Senha de Acesso
               </h3>
-              <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
-                Mínimo de 8 caracteres com letras e números. Ao alterar, outras sessões ativas são revogadas automaticamente.
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                Mínimo de 8 caracteres com letras e números. Outras sessões ativas são revogadas automaticamente.
               </p>
             </div>
           </div>
@@ -379,7 +383,7 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
           <button
             type="button"
             onClick={() => setShowPasswords((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 bg-zinc-100 dark:bg-[#1c2028] hover:bg-zinc-200/70 dark:hover:bg-[#242834] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-zinc-600 dark:text-zinc-300 bg-(--surface-subtle) border border-(--border-hairline) hover:border-(--border-strong) cursor-pointer shrink-0"
           >
             {showPasswords ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
             <span>{showPasswords ? 'Ocultar' : 'Mostrar'}</span>
@@ -404,8 +408,8 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div className="space-y-1">
-            <label className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-300">
               Senha atual
             </label>
             <input
@@ -414,13 +418,13 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               placeholder="Digite sua senha atual"
-              className="w-full h-10 px-3 rounded-xl text-xs bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#2a2d37] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              className="w-full h-10 px-3 rounded-xl text-xs bg-(--surface-subtle) border border-(--border-hairline) text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-500"
               required
             />
           </div>
-          <div className="space-y-1">
-            <label className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
-              Nova senha (8+ caracteres, letra e número)
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-300">
+              Nova senha (8+ caracteres)
             </label>
             <input
               type={showPasswords ? 'text' : 'password'}
@@ -429,12 +433,12 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="Ex: Financa2026"
               minLength={8}
-              className="w-full h-10 px-3 rounded-xl text-xs bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#2a2d37] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              className="w-full h-10 px-3 rounded-xl text-xs bg-(--surface-subtle) border border-(--border-hairline) text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-500"
               required
             />
           </div>
-          <div className="space-y-1">
-            <label className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-300">
               Confirmar nova senha
             </label>
             <input
@@ -444,7 +448,7 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
               onChange={(e) => setConfirmNewPassword(e.target.value)}
               placeholder="Repita a nova senha"
               minLength={8}
-              className="w-full h-10 px-3 rounded-xl text-xs bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#2a2d37] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              className="w-full h-10 px-3 rounded-xl text-xs bg-(--surface-subtle) border border-(--border-hairline) text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-500"
               required
             />
           </div>
@@ -454,7 +458,7 @@ export const SegurancaTab: React.FC<SegurancaTabProps> = ({
           <button
             type="submit"
             disabled={isChangingPassword}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-semibold transition-all cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-semibold transition-colors cursor-pointer shadow-xs"
           >
             {isChangingPassword ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
