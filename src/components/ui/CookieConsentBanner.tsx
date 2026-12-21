@@ -153,7 +153,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4"
+            className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-start justify-between gap-3 pb-3 border-b border-zinc-200/70 dark:border-[#242730]">
               <div className="flex items-center gap-2.5">
@@ -181,7 +181,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
 
             <div className="space-y-3">
               {/* Essenciais */}
-              <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#242730] flex items-start justify-between gap-3">
+              <div className="p-3.5 rounded-xl bg-(--surface-subtle) border border-(--border-hairline) flex items-start justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
@@ -198,7 +198,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
               </div>
 
               {/* Preferências */}
-              <label className="p-3.5 rounded-xl bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#242730] flex items-start justify-between gap-3 cursor-pointer">
+              <label className="p-3.5 rounded-xl bg-(--surface-subtle) border border-(--border-hairline) flex items-start justify-between gap-3 cursor-pointer">
                 <div>
                   <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                     2. Preferências & Desempenho Local
@@ -216,7 +216,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
               </label>
 
               {/* Análise de Uso (Microsoft Clarity) */}
-              <label className="p-3.5 rounded-xl bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#242730] flex items-start justify-between gap-3 cursor-pointer">
+              <label className="p-3.5 rounded-xl bg-(--surface-subtle) border border-(--border-hairline) flex items-start justify-between gap-3 cursor-pointer">
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
@@ -239,7 +239,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
               </label>
 
               {/* Publicidade */}
-              <label className="p-3.5 rounded-xl bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#242730] flex items-start justify-between gap-3 cursor-pointer">
+              <label className="p-3.5 rounded-xl bg-(--surface-subtle) border border-(--border-hairline) flex items-start justify-between gap-3 cursor-pointer">
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">

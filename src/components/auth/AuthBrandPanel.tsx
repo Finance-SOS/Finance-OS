@@ -5,6 +5,8 @@ import {
   Landmark,
   Bell,
   TrendingUp,
+  BookOpen,
+  Calculator,
 } from 'lucide-react';
 import { formatCurrency } from '../../lib/utils';
 import {
@@ -16,6 +18,7 @@ import {
 import { prefersReducedMotion } from '../../lib/animeEffects';
 import { MaskedTextReveal } from '../ui/MaskedTextReveal';
 import type { AuthMode } from './authConstants';
+import type { PublicPageSlug } from '../../lib/adsense';
 
 const PREVIEW_SPARK_BARS = [36, 44, 52, 48, 62, 58, 72, 68, 82, 92, 98];
 
@@ -77,9 +80,10 @@ const SHOWCASE_COPY_BY_MODE: Record<
 
 interface AuthBrandPanelProps {
   mode?: AuthMode;
+  onOpenPublicPage?: (page: PublicPageSlug) => void;
 }
 
-export function AuthBrandPanel({ mode = 'login' }: AuthBrandPanelProps) {
+export function AuthBrandPanel({ mode = 'login', onOpenPublicPage }: AuthBrandPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const copyRef = useRef<HTMLDivElement>(null);
   const orbTopRef = useRef<HTMLDivElement>(null);
@@ -300,43 +304,81 @@ export function AuthBrandPanel({ mode = 'login' }: AuthBrandPanelProps) {
       </div>
 
       {/* Bottom Active-Focus Depth Blur 3-Step Strip (estilo Squire How It Works) */}
-      <div
-        data-anime-auth-item
-        className="relative z-10 pt-4 border-t border-white/12 grid grid-cols-3 gap-2.5"
-      >
-        {WORKFLOW_STEPS.map((step, index) => {
-          const isActive = index === activeStepIndex;
-          return (
-            <button
-              key={step.code}
-              type="button"
-              onClick={() => setActiveStepIndex(index)}
-              className={`squire-focus-item relative text-left pl-3 pr-2 py-1.5 rounded-xl cursor-pointer ${
-                isActive
-                  ? 'bg-white/8 opacity-100'
-                  : 'squire-focus-dim hover:bg-white/5'
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full bg-white/15 overflow-hidden"
+      <div className="relative z-10 space-y-3">
+        <div
+          data-anime-auth-item
+          className="pt-4 border-t border-white/12 grid grid-cols-3 gap-2.5"
+        >
+          {WORKFLOW_STEPS.map((step, index) => {
+            const isActive = index === activeStepIndex;
+            return (
+              <button
+                key={step.code}
+                type="button"
+                onClick={() => setActiveStepIndex(index)}
+                className={`squire-focus-item relative text-left pl-3 pr-2 py-1.5 rounded-xl cursor-pointer ${
+                  isActive
+                    ? 'bg-white/8 opacity-100'
+                    : 'squire-focus-dim hover:bg-white/5'
+                }`}
               >
-                {isActive && (
-                  <span
-                    key={`rail-${activeStepIndex}`}
-                    className="block w-full h-full bg-emerald-300 squire-step-rail"
-                  />
-                )}
-              </span>
-              <span className="block text-[10px] font-mono-numbers font-semibold text-emerald-300/90 leading-none">
-                {step.code} • {step.title}
-              </span>
-              <span className="block text-[10.5px] text-white/75 leading-snug mt-1 line-clamp-2">
-                {step.detail}
-              </span>
-            </button>
-          );
-        })}
+                <span
+                  aria-hidden="true"
+                  className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full bg-white/15 overflow-hidden"
+                >
+                  {isActive && (
+                    <span
+                      key={`rail-${activeStepIndex}`}
+                      className="block w-full h-full bg-emerald-300 squire-step-rail"
+                    />
+                  )}
+                </span>
+                <span className="block text-[10px] font-mono-numbers font-semibold text-emerald-300/90 leading-none">
+                  {step.code} • {step.title}
+                </span>
+                <span className="block text-[10.5px] text-white/75 leading-snug mt-1 line-clamp-2">
+                  {step.detail}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Acesso direto a Conteúdo Público Gratuito (Guias + Calculadoras) */}
+        <div
+          data-anime-auth-item
+          className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-white/10 text-[11px]"
+        >
+          <span className="text-white/65 font-medium">Acesso livre sem conta:</span>
+          <div className="flex items-center gap-2">
+            <a
+              href="/guias"
+              onClick={(e) => {
+                if (onOpenPublicPage) {
+                  e.preventDefault();
+                  onOpenPublicPage('guias');
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/18 border border-white/15 text-white/90 font-medium transition-colors"
+            >
+              <BookOpen className="w-3 h-3 text-emerald-300" />
+              <span>Guias Financeiros</span>
+            </a>
+            <a
+              href="/calculadoras"
+              onClick={(e) => {
+                if (onOpenPublicPage) {
+                  e.preventDefault();
+                  onOpenPublicPage('calculadoras');
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/18 border border-white/15 text-white/90 font-medium transition-colors"
+            >
+              <Calculator className="w-3 h-3 text-emerald-300" />
+              <span>Calculadoras</span>
+            </a>
+          </div>
+        </div>
       </div>
     </div>
   );

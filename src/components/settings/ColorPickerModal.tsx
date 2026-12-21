@@ -74,7 +74,7 @@ export const ColorPickerModal: React.FC<ColorPickerModalProps> = ({
         </div>
 
         {/* Preview Card & Direct Hex Input */}
-        <div className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#242730] flex items-center justify-between gap-3">
+        <div className="p-3.5 rounded-2xl bg-(--surface-subtle) border border-(--border-hairline) flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div
               className="w-11 h-11 rounded-2xl flex items-center justify-center text-white shadow-md shrink-0 transition-colors"

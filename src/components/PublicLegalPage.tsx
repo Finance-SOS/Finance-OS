@@ -134,7 +134,7 @@ export const PublicLegalPage: React.FC<PublicLegalPageProps> = ({
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 ${
                 page === item.id
                   ? 'bg-indigo-600 text-white'
-                  : 'bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] text-zinc-600 dark:text-zinc-300'
+                  : 'bg-(--surface-card) border border-(--border-hairline) text-zinc-600 dark:text-zinc-300'
               }`}
             >
               {item.label}
@@ -513,32 +513,32 @@ export const PublicLegalPage: React.FC<PublicLegalPageProps> = ({
                   O <strong>{APP_INFO.name}</strong> foi desenvolvido para substituir planilhas complexas por uma experiência moderna, intuitiva e acessível em qualquer dispositivo — desktop ou celular (PWA) — com sincronização automática em tempo real entre dispositivos.
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                  <div className="p-4 rounded-xl bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#242730]">
+                  <div className="p-4 rounded-xl bg-(--surface-subtle) border border-(--border-hairline)">
                     <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">Faturas & Receitas</h3>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
                       Controle gastos à vista, fixos e parcelados até 240x, separados das suas entradas e com projeção automática determinística.
                     </p>
                   </div>
-                  <div className="p-4 rounded-xl bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#242730]">
+                  <div className="p-4 rounded-xl bg-(--surface-subtle) border border-(--border-hairline)">
                     <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">Simulador & Metas</h3>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
                       Simule novas compras parceladas nos próximos 6 ou 12 meses e acompanhe desafios de economia personalizados.
                     </p>
                   </div>
-                  <div className="p-4 rounded-xl bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#242730]">
+                  <div className="p-4 rounded-xl bg-(--surface-subtle) border border-(--border-hairline)">
                     <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">100% Gratuito & Transparente</h3>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
                       Sem taxas ocultas, sem depoimentos falsos e sem IA opaca. Sustentado opcionalmente por publicidade claramente rotulada.
                     </p>
                   </div>
-                  <div className="p-4 rounded-xl bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#242730]">
+                  <div className="p-4 rounded-xl bg-(--surface-subtle) border border-(--border-hairline)">
                     <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">Segurança & LGPD</h3>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
                       HTTPS/HSTS, senhas em bcrypt, revogação global de sessões, exportação em JSON e exclusão definitiva de conta no próprio app.
                     </p>
                   </div>
                 </div>
-                <div className="mt-4 p-4 rounded-xl bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#242730] text-xs space-y-1">
+                <div className="mt-4 p-4 rounded-xl bg-(--surface-subtle) border border-(--border-hairline) text-xs space-y-1">
                   <p className="font-semibold text-zinc-900 dark:text-zinc-100">Identificação do Fornecedor e Contato</p>
                   <p>Responsável: <strong>{APP_INFO.providerName}</strong> ({APP_INFO.providerDoc})</p>
                   <p>Suporte: <span className="font-mono">{APP_INFO.supportEmail}</span> • Privacidade/DPO: <span className="font-mono">{APP_INFO.dpoEmail}</span></p>

@@ -274,7 +274,7 @@ export function CalculatorWidget({
                   <button
                     type="button"
                     onClick={closeWidget}
-                    className="bg-white dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-[#262a35] p-1.5 rounded-lg transition-all cursor-pointer"
+                    className="bg-(--surface-card) border border-(--border-hairline) text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-[#262a35] p-1.5 rounded-lg transition-all cursor-pointer"
                     aria-label="Fechar calculadora"
                   >
                     <X className="w-4 h-4" />
@@ -315,11 +315,11 @@ export function CalculatorWidget({
                 </div>
               ) : (
                 <div className="p-4 sm:p-5 pt-4">
-                  <div className="bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#242730] rounded-2xl p-4 mb-3.5 text-right overflow-hidden shadow-inner relative group">
+                  <div className="bg-(--surface-subtle) border border-(--border-hairline) rounded-2xl p-4 mb-3.5 text-right overflow-hidden shadow-inner relative group">
                     <button
                       type="button"
                       onClick={handleCopy}
-                      className="absolute top-2.5 left-2.5 px-2 py-1 flex items-center gap-1 text-[10px] font-bold text-zinc-500 dark:text-zinc-400 hover:text-indigo-600 bg-white dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] rounded-lg opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity cursor-pointer"
+                      className="absolute top-2.5 left-2.5 px-2 py-1 flex items-center gap-1 text-[10px] font-bold text-zinc-500 dark:text-zinc-400 hover:text-indigo-600 bg-(--surface-card) border border-(--border-hairline) rounded-lg opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity cursor-pointer"
                       title="Copiar resultado"
                       aria-label="Copiar resultado"
                     >

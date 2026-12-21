@@ -103,7 +103,7 @@ export const FolderAssignModal: React.FC<FolderAssignModalProps> = ({
                 placeholder={placeholder}
                 value={groupInput}
                 onChange={(e) => onGroupInputChange(e.target.value)}
-                className="w-full bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#242730] rounded-xl pl-10 pr-3 py-2.5 text-sm font-semibold text-zinc-900 dark:text-white outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-500 transition-all"
+                className="w-full bg-(--surface-subtle) border border-(--border-hairline) rounded-xl pl-10 pr-3 py-2.5 text-sm font-semibold text-zinc-900 dark:text-white outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-500 transition-all"
               />
             </div>
           </div>

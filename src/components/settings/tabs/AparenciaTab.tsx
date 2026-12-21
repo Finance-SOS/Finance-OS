@@ -425,7 +425,7 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
             })}
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#242730]">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-(--surface-subtle) border border-(--border-hairline)">
             <div className="flex items-center gap-3 flex-wrap">
               <label className="relative flex items-center gap-2.5 cursor-pointer group">
                 <span

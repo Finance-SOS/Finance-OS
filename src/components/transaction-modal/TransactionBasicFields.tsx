@@ -147,7 +147,7 @@ export function TransactionBasicFields({
                   key={preset}
                   type="button"
                   onClick={() => onQuickAdd(preset)}
-                  className="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-white dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-zinc-600 dark:text-zinc-300 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors cursor-pointer"
+                  className="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-(--surface-card) border border-(--border-hairline) text-zinc-600 dark:text-zinc-300 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors cursor-pointer"
                   title={`Somar +${currencySymbol} ${preset}`}
                 >
                   +{preset}
@@ -205,7 +205,7 @@ export function TransactionBasicFields({
                 key={preset}
                 type="button"
                 onClick={() => onQuickAdd(preset)}
-                className="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-white dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-zinc-600 dark:text-zinc-300 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors cursor-pointer"
+                className="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-(--surface-card) border border-(--border-hairline) text-zinc-600 dark:text-zinc-300 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors cursor-pointer"
               >
                 +{preset}
               </button>

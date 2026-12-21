@@ -8,7 +8,7 @@ interface SavingsTemplatesGalleryProps {
 
 export function SavingsTemplatesGallery({ onSelectTemplate }: SavingsTemplatesGalleryProps) {
   return (
-    <div className="bg-white dark:bg-[#13151a] border border-zinc-200/80 dark:border-[#242730] rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
+    <div className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
       <div className="text-center max-w-xl mx-auto space-y-2">
         <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shadow-xs">
           <PiggyBank className="w-7 h-7 stroke-2" />
@@ -25,7 +25,7 @@ export function SavingsTemplatesGallery({ onSelectTemplate }: SavingsTemplatesGa
         {SAVINGS_TEMPLATES.map(tpl => (
           <div
             key={tpl.id}
-            className="card-hover-fx bg-zinc-50/80 dark:bg-[#181b21] border border-zinc-200 dark:border-[#242730] rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-indigo-400/50 transition-all"
+            className="card-hover-fx bg-zinc-50/80 dark:bg-[#181b21] border border-(--border-hairline) rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-indigo-400/50 transition-all"
           >
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">

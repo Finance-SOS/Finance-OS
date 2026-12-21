@@ -95,7 +95,7 @@ export function TransactionDesktopEditCell({
             />
             <input
               type="date"
-              className="flex-1 min-w-0 h-10 bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-2.5 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
+              className="flex-1 min-w-0 h-10 bg-(--surface-card) border border-(--border-hairline) rounded-xl px-2.5 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
               value={editDate}
               onChange={(e) => setEditDate(e.target.value)}
             />
@@ -107,7 +107,7 @@ export function TransactionDesktopEditCell({
           </span>
           <input
             type="text"
-            className="w-full h-10 bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
+            className="w-full h-10 bg-(--surface-card) border border-(--border-hairline) rounded-xl px-3 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
             value={editDescription}
             onChange={(e) => setEditDescription(e.target.value)}
           />
@@ -133,7 +133,7 @@ export function TransactionDesktopEditCell({
           <span className="font-semibold text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
             Status
           </span>
-          <div className="flex items-center gap-1 bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] p-1 rounded-xl h-10.5 shadow-xs">
+          <div className="flex items-center gap-1 bg-(--surface-card) border border-(--border-hairline) p-1 rounded-xl h-10.5 shadow-xs">
             <button
               type="button"
               onClick={() => setEditIsPaid(true)}
@@ -186,7 +186,7 @@ export function TransactionDesktopEditCell({
           </span>
           <input
             type="text"
-            className="w-full bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
+            className="w-full bg-(--surface-card) border border-(--border-hairline) rounded-xl px-3 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
             value={editAttachment}
             onChange={(e) => setEditAttachment(e.target.value)}
             placeholder="Opcional"
@@ -198,7 +198,7 @@ export function TransactionDesktopEditCell({
           </span>
           <input
             type="text"
-            className="w-full bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
+            className="w-full bg-(--surface-card) border border-(--border-hairline) rounded-xl px-3 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
             value={editGroup}
             onChange={(e) => setEditGroup(e.target.value)}
             placeholder="Ex: Viagem, Reforma (Opcional)"
@@ -221,7 +221,7 @@ export function TransactionDesktopEditCell({
                 onClick={() =>
                   setEditCurrentInst(Math.max(1, (parseInt(editCurrentInst) || 1) - 1).toString())
                 }
-                className="w-7 h-7 flex items-center justify-center rounded-lg bg-white dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 transition-colors cursor-pointer"
+                className="w-7 h-7 flex items-center justify-center rounded-lg bg-(--surface-card) border border-(--border-hairline) text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 transition-colors cursor-pointer"
               >
                 <Minus className="w-4 h-4" />
               </button>
@@ -243,7 +243,7 @@ export function TransactionDesktopEditCell({
                     ).toString()
                   )
                 }
-                className="w-7 h-7 flex items-center justify-center rounded-lg bg-white dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 transition-colors cursor-pointer"
+                className="w-7 h-7 flex items-center justify-center rounded-lg bg-(--surface-card) border border-(--border-hairline) text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -261,7 +261,7 @@ export function TransactionDesktopEditCell({
                   const amt = parseFloat(editAmount);
                   if (!isNaN(amt)) setEditTotalAmount((amt * parseInt(newVal)).toFixed(2));
                 }}
-                className="w-7 h-7 flex items-center justify-center rounded-lg bg-white dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 transition-colors cursor-pointer"
+                className="w-7 h-7 flex items-center justify-center rounded-lg bg-(--surface-card) border border-(--border-hairline) text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 transition-colors cursor-pointer"
               >
                 <Minus className="w-4 h-4" />
               </button>
@@ -289,7 +289,7 @@ export function TransactionDesktopEditCell({
                   const amt = parseFloat(editAmount);
                   if (!isNaN(amt)) setEditTotalAmount((amt * parseInt(newVal)).toFixed(2));
                 }}
-                className="w-7 h-7 flex items-center justify-center rounded-lg bg-white dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 transition-colors cursor-pointer"
+                className="w-7 h-7 flex items-center justify-center rounded-lg bg-(--surface-card) border border-(--border-hairline) text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -307,7 +307,7 @@ export function TransactionDesktopEditCell({
             <input
               type="number"
               step="0.01"
-              className="w-full bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl pl-9 pr-3 py-2 text-sm font-semibold text-indigo-600 dark:text-indigo-400 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
+              className="w-full bg-(--surface-card) border border-(--border-hairline) rounded-xl pl-9 pr-3 py-2 text-sm font-semibold text-indigo-600 dark:text-indigo-400 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
               value={editAmount}
               onChange={(e) => {
                 const val = e.target.value;
@@ -332,7 +332,7 @@ export function TransactionDesktopEditCell({
             <input
               type="number"
               step="0.01"
-              className="w-full bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl pl-9 pr-3 py-2 text-sm font-semibold text-indigo-600 dark:text-indigo-400 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
+              className="w-full bg-(--surface-card) border border-(--border-hairline) rounded-xl pl-9 pr-3 py-2 text-sm font-semibold text-indigo-600 dark:text-indigo-400 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
               value={editTotalAmount}
               onChange={(e) => {
                 const val = e.target.value;
@@ -347,7 +347,7 @@ export function TransactionDesktopEditCell({
           </div>
         </div>
         <div className="flex flex-col sm:flex-row gap-4 w-full sm:col-span-2 lg:col-span-3 xl:col-span-4 mt-2 justify-between items-center border-t border-zinc-200/50 dark:border-white/10 pt-4">
-          <label className="flex w-full sm:w-auto items-center gap-3 cursor-pointer bg-white dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] px-4 py-2.5 rounded-xl shadow-xs">
+          <label className="flex w-full sm:w-auto items-center gap-3 cursor-pointer bg-(--surface-card) border border-(--border-hairline) px-4 py-2.5 rounded-xl shadow-xs">
             <input
               type="checkbox"
               checked={editIsFixed}
@@ -368,7 +368,7 @@ export function TransactionDesktopEditCell({
           <div className="flex gap-2.5 w-full sm:w-auto justify-end">
             <button
               onClick={onCancel}
-              className="flex-1 sm:flex-none flex justify-center items-center px-4 py-2 rounded-xl bg-white dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-zinc-700 dark:text-zinc-300 font-bold text-xs cursor-pointer shadow-xs hover:bg-zinc-50 dark:hover:bg-[#262a35]"
+              className="flex-1 sm:flex-none flex justify-center items-center px-4 py-2 rounded-xl bg-(--surface-card) border border-(--border-hairline) text-zinc-700 dark:text-zinc-300 font-bold text-xs cursor-pointer shadow-xs hover:bg-zinc-50 dark:hover:bg-[#262a35]"
               title="Cancelar"
             >
               <X className="w-4 h-4 mr-1.5" /> <span>Cancelar</span>

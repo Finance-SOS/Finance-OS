@@ -140,7 +140,7 @@ export function RecurrenceAndInstallmentSection({
                   className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                     instCountNum === num
                       ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'bg-white dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-zinc-700 dark:text-zinc-300 hover:border-indigo-400'
+                      : 'bg-(--surface-card) border border-(--border-hairline) text-zinc-700 dark:text-zinc-300 hover:border-indigo-400'
                   }`}
                 >
                   {num}x
@@ -252,7 +252,7 @@ export function RecurrenceAndInstallmentSection({
                 className={`text-xs font-semibold px-3 py-1.5 rounded-lg capitalize transition-all cursor-pointer ${
                   recurrence === freq
                     ? 'bg-purple-600 text-white shadow-xs'
-                    : 'bg-white dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-zinc-700 dark:text-zinc-300 hover:border-purple-400'
+                    : 'bg-(--surface-card) border border-(--border-hairline) text-zinc-700 dark:text-zinc-300 hover:border-purple-400'
                 }`}
               >
                 {freq}

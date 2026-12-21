@@ -444,7 +444,15 @@ async function startServer() {
       dotfiles: 'deny',
       setHeaders(res, filePath) {
         const base = path.basename(filePath);
-        if (base === 'index.html' || base === 'sw.js' || base === 'registerSW.js' || base === 'manifest.webmanifest') {
+        if (
+          base === 'index.html' ||
+          base === 'sw.js' ||
+          base === 'registerSW.js' ||
+          base === 'manifest.webmanifest' ||
+          base === 'ads.txt' ||
+          base === 'robots.txt' ||
+          base === 'sitemap.xml'
+        ) {
           res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
         } else if (base === 'theme-init.js' || base.startsWith('favicon') || base === 'apple-touch-icon.png') {
           res.setHeader('Cache-Control', 'public, max-age=86400, must-revalidate');

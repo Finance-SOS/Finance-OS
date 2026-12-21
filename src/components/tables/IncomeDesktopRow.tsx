@@ -89,7 +89,7 @@ function IncomeDesktopEditCell({
             type="date"
             value={editDate}
             onChange={(e) => setEditDate(e.target.value)}
-            className="w-full bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 py-2 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
+            className="w-full bg-(--surface-card) border border-(--border-hairline) rounded-xl px-3 py-2 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
           />
         </div>
         <div>
@@ -100,7 +100,7 @@ function IncomeDesktopEditCell({
             type="text"
             value={editDescription}
             onChange={(e) => setEditDescription(e.target.value)}
-            className="w-full bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 py-2 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
+            className="w-full bg-(--surface-card) border border-(--border-hairline) rounded-xl px-3 py-2 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
           />
         </div>
         <div>
@@ -112,7 +112,7 @@ function IncomeDesktopEditCell({
             step="0.01"
             value={editAmount}
             onChange={(e) => setEditAmount(e.target.value)}
-            className="w-full bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 py-2 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
+            className="w-full bg-(--surface-card) border border-(--border-hairline) rounded-xl px-3 py-2 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
           />
         </div>
         <div>
@@ -159,7 +159,7 @@ function IncomeDesktopEditCell({
             value={editGroup}
             onChange={(e) => setEditGroup(e.target.value)}
             placeholder="Ex: Salário, Freelas..."
-            className="w-full bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 py-2 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
+            className="w-full bg-(--surface-card) border border-(--border-hairline) rounded-xl px-3 py-2 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
           />
         </div>
         <div>
@@ -171,7 +171,7 @@ function IncomeDesktopEditCell({
             value={editAttachment}
             onChange={(e) => setEditAttachment(e.target.value)}
             placeholder="Opcional"
-            className="w-full bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 py-2 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
+            className="w-full bg-(--surface-card) border border-(--border-hairline) rounded-xl px-3 py-2 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
           />
         </div>
         <div className="flex items-end gap-3">
@@ -198,7 +198,7 @@ function IncomeDesktopEditCell({
           <button
             type="button"
             onClick={onCancel}
-            className="px-3.5 py-2 rounded-xl bg-white dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-xs font-bold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-(--surface-card) border border-(--border-hairline) text-xs font-bold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 cursor-pointer"
           >
             Cancelar
           </button>

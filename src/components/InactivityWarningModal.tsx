@@ -59,7 +59,7 @@ export function InactivityWarningModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 15 }}
             transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-            className="relative w-full max-w-md bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] p-6 sm:p-8 rounded-2xl shadow-2xl z-10 overflow-hidden text-center"
+            className="relative w-full max-w-md bg-(--surface-card) border border-(--border-hairline) p-6 sm:p-8 rounded-2xl shadow-2xl z-10 overflow-hidden text-center"
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="inactivity-warning-title"

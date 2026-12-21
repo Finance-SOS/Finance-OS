@@ -119,7 +119,7 @@ export function SavingsGoalFormModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.98, y: 24 }}
             transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-            className="w-full max-w-xl bg-white dark:bg-[#13151a] border-t sm:border border-zinc-200 dark:border-[#242730] rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden sm:my-auto max-h-[92dvh] sm:max-h-[90vh] flex flex-col pb-safe"
+            className="w-full max-w-xl bg-(--surface-card) border-t sm:border border-(--border-hairline) rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden sm:my-auto max-h-[92dvh] sm:max-h-[90vh] flex flex-col pb-safe"
           >
             <div className="px-6 py-5 border-b border-zinc-200/70 dark:border-[#242730] flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -301,7 +301,7 @@ export function SavingsGoalFormModal({
                   </div>
 
                   {/* Live Preview Box */}
-                  <div className="rounded-2xl p-4 bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#242730] space-y-2.5">
+                  <div className="rounded-2xl p-4 bg-(--surface-subtle) border border-(--border-hairline) space-y-2.5">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
                         Prévia da Tabela Gerada
@@ -317,7 +317,7 @@ export function SavingsGoalFormModal({
                       {customPreview.blocks.slice(0, 8).map(b => (
                         <span
                           key={b.index}
-                          className="px-2 py-1 rounded-lg bg-white dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-[10px] font-bold font-mono-numbers text-zinc-700 dark:text-zinc-200"
+                          className="px-2 py-1 rounded-lg bg-(--surface-card) border border-(--border-hairline) text-[10px] font-bold font-mono-numbers text-zinc-700 dark:text-zinc-200"
                         >
                           #{b.index} {formatCurrency(b.amount)}
                         </span>

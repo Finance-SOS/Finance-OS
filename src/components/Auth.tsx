@@ -624,7 +624,7 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
             mode === 'register' ? 'lg:order-1' : 'lg:order-2'
           }`}
         >
-          <AuthBrandPanel mode={mode} />
+          <AuthBrandPanel mode={mode} onOpenPublicPage={onOpenPublicPage} />
         </div>
       </div>
     </div>

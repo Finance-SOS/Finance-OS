@@ -48,7 +48,7 @@ export function FuturePurchaseCard({
         item.status === 'purchased'
           ? 'bg-emerald-500/5 dark:bg-emerald-950/10 border-emerald-500/25 opacity-80'
           : item.includeInSimulation
-          ? 'bg-white dark:bg-[#13151a]/60 border-zinc-200 dark:border-[#242730] shadow-2xs hover:border-indigo-500/40'
+          ? 'bg-(--surface-card)/60 border-(--border-hairline) shadow-2xs hover:border-indigo-500/40'
           : 'bg-zinc-50/60 dark:bg-[#13151a]/30 border-zinc-200/60 dark:border-[#242730] opacity-70'
       }`}
     >

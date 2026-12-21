@@ -965,7 +965,7 @@ export function ImportStatementModal({
               type="button"
               disabled={isSubmitting}
               onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-white dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-xs font-bold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-[#252a35] transition-colors cursor-pointer disabled:opacity-50"
+              className="px-4 py-2 rounded-xl bg-(--surface-card) border border-(--border-hairline) text-xs font-bold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-[#252a35] transition-colors cursor-pointer disabled:opacity-50"
             >
               Cancelar
             </button>

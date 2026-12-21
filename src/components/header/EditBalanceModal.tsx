@@ -147,7 +147,7 @@ export function EditBalanceModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md bg-white dark:bg-[#13151a] border-t sm:border border-zinc-200 dark:border-[#242730] rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden pb-safe animate-in fade-in zoom-in-95 slide-in-from-bottom-2"
+        className="w-full sm:max-w-md bg-(--surface-card) border-t sm:border border-(--border-hairline) rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden pb-safe animate-in fade-in zoom-in-95 slide-in-from-bottom-2"
       >
         {/* Header */}
         <div className="px-5 py-4 border-b border-zinc-100 dark:border-[#242730] flex items-center justify-between gap-3">

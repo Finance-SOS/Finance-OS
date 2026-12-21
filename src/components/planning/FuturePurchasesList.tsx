@@ -37,7 +37,7 @@ export function FuturePurchasesList({
   onRequestDelete,
 }: FuturePurchasesListProps) {
   return (
-    <div className="bg-white dark:bg-[#13151a] border border-zinc-200/80 dark:border-[#242730] rounded-2xl sm:rounded-2xl p-4 sm:p-6 shadow-xs">
+    <div className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl sm:rounded-2xl p-4 sm:p-6 shadow-xs">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-4 pb-4 sm:pb-5 border-b border-zinc-100 dark:border-[#242730]">
         <div>
           <h3 className="text-base sm:text-lg font-bold text-zinc-900 dark:text-white tracking-tight">
@@ -57,7 +57,7 @@ export function FuturePurchasesList({
               placeholder="Buscar compra..."
               value={searchQuery}
               onChange={e => onSearchChange(e.target.value)}
-              className="w-full pl-8 pr-3 py-2 rounded-xl bg-zinc-50 dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] text-xs font-bold text-zinc-800 dark:text-zinc-200 outline-none focus:border-indigo-500"
+              className="w-full pl-8 pr-3 py-2 rounded-xl bg-zinc-50 dark:bg-[#13151a] border border-(--border-hairline) text-xs font-bold text-zinc-800 dark:text-zinc-200 outline-none focus:border-indigo-500"
             />
           </div>
 

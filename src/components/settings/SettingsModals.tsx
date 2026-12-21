@@ -53,7 +53,7 @@ export const SettingsModals: React.FC<SettingsModalsProps> = ({
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4"
+          className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4"
         >
           <h3 id="logout-confirm-title" className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
             Encerrar sessão ativa?

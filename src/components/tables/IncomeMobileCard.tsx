@@ -85,7 +85,7 @@ function IncomeMobileEditForm({
           type="text"
           value={editDescription}
           onChange={(e) => setEditDescription(e.target.value)}
-          className="w-full h-10 bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
+          className="w-full h-10 bg-(--surface-card) border border-(--border-hairline) rounded-xl px-3 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
         />
       </div>
 
@@ -99,7 +99,7 @@ function IncomeMobileEditForm({
             step="0.01"
             value={editAmount}
             onChange={(e) => setEditAmount(e.target.value)}
-            className="w-full h-10 bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 text-xs font-bold text-emerald-600 dark:text-emerald-400 outline-none focus:border-emerald-500"
+            className="w-full h-10 bg-(--surface-card) border border-(--border-hairline) rounded-xl px-3 text-xs font-bold text-emerald-600 dark:text-emerald-400 outline-none focus:border-emerald-500"
           />
         </div>
         <div>
@@ -110,7 +110,7 @@ function IncomeMobileEditForm({
             type="date"
             value={editDate}
             onChange={(e) => setEditDate(e.target.value)}
-            className="w-full h-10 bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-2.5 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
+            className="w-full h-10 bg-(--surface-card) border border-(--border-hairline) rounded-xl px-2.5 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
           />
         </div>
       </div>
@@ -165,7 +165,7 @@ function IncomeMobileEditForm({
             value={editGroup}
             onChange={(e) => setEditGroup(e.target.value)}
             placeholder="Opcional"
-            className="w-full h-9.5 bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
+            className="w-full h-9.5 bg-(--surface-card) border border-(--border-hairline) rounded-xl px-3 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
           />
         </div>
         <div>
@@ -177,7 +177,7 @@ function IncomeMobileEditForm({
             value={editAttachment}
             onChange={(e) => setEditAttachment(e.target.value)}
             placeholder="Opcional"
-            className="w-full h-9.5 bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
+            className="w-full h-9.5 bg-(--surface-card) border border-(--border-hairline) rounded-xl px-3 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
           />
         </div>
       </div>
@@ -208,7 +208,7 @@ function IncomeMobileEditForm({
           <button
             type="button"
             onClick={onCancel}
-            className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-xs font-bold text-zinc-600 dark:text-zinc-300 cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-(--surface-card) border border-(--border-hairline) text-xs font-bold text-zinc-600 dark:text-zinc-300 cursor-pointer"
           >
             Cancelar
           </button>
@@ -295,13 +295,14 @@ export function IncomeMobileCard({
                 className="sr-only peer"
                 checked={isSelected}
                 onChange={onToggleSelect}
+                aria-label={`Selecionar receita ${tx.description}`}
               />
-              <div className="w-4.5 h-4.5 bg-white dark:bg-zinc-900 border-2 border-zinc-300 dark:border-zinc-700 rounded-md peer-checked:bg-emerald-600 peer-checked:border-emerald-600 flex items-center justify-center transition-colors">
-                {isSelected && <Check className="w-3 h-3 text-white stroke-3" />}
+              <div className="w-4 h-4 bg-(--surface-card) border border-(--border-strong) rounded-md peer-checked:bg-emerald-600 peer-checked:border-emerald-600 flex items-center justify-center transition-colors">
+                {isSelected && <Check className="w-2.5 h-2.5 text-white stroke-3" />}
               </div>
             </label>
 
-            <div className="w-9 h-9 rounded-xl bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-[#2f333e] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-(--surface-subtle) border border-(--border-hairline) flex items-center justify-center shrink-0">
               {getCategoryIcon(tx.category, customCats)}
             </div>
 
@@ -366,7 +367,7 @@ export function IncomeMobileCard({
           {(tx.account || tx.group || tx.attachment) && (
             <div className="flex flex-wrap items-center gap-1.5 mt-2 pl-7">
               {tx.account && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800/80 text-[10px] font-semibold text-zinc-600 dark:text-zinc-300">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-(--surface-subtle) border border-(--border-hairline) text-[10px] font-medium text-zinc-600 dark:text-zinc-300">
                   <CreditCard className="w-2.5 h-2.5 text-zinc-400" />
                   {getAccountLabel(tx.account)}
                 </span>
@@ -375,9 +376,9 @@ export function IncomeMobileCard({
                 <button
                   type="button"
                   onClick={() => onToggleFolderFilter(tx.group!)}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/25 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-(--surface-subtle) text-zinc-600 dark:text-zinc-300 border border-(--border-hairline) cursor-pointer"
                 >
-                  <Folder className="w-2.5 h-2.5" />
+                  <Folder className="w-2.5 h-2.5 text-amber-500 dark:text-amber-400" />
                   <span>{tx.group}</span>
                 </button>
               )}
@@ -387,7 +388,7 @@ export function IncomeMobileCard({
             </div>
           )}
 
-          <div className="mt-2.5 pt-2 border-t border-zinc-100 dark:border-[#20232b] flex items-center justify-between gap-2">
+          <div className="mt-2.5 pt-2 border-t border-(--border-hairline) flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => onUpdate({ ...tx, isPaid: !tx.isPaid })}

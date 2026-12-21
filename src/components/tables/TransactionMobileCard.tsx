@@ -95,7 +95,7 @@ function TransactionMobileEditForm({
         </span>
         <input
           type="text"
-          className="w-full h-10 bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 text-xs font-bold outline-none focus:border-indigo-600"
+          className="w-full h-10 bg-(--surface-card) border border-(--border-hairline) rounded-xl px-3 text-xs font-bold outline-none focus:border-indigo-600"
           value={editDescription}
           onChange={(e) => setEditDescription(e.target.value)}
         />
@@ -109,7 +109,7 @@ function TransactionMobileEditForm({
           <input
             type="number"
             step="0.01"
-            className="w-full h-10 bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 text-xs font-semibold text-indigo-600 dark:text-indigo-400 outline-none focus:border-indigo-600"
+            className="w-full h-10 bg-(--surface-card) border border-(--border-hairline) rounded-xl px-3 text-xs font-semibold text-indigo-600 dark:text-indigo-400 outline-none focus:border-indigo-600"
             value={editAmount}
             onChange={(e) => {
               const val = e.target.value;
@@ -127,7 +127,7 @@ function TransactionMobileEditForm({
           </span>
           <input
             type="date"
-            className="w-full h-10 bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-2.5 text-xs font-bold outline-none focus:border-indigo-600"
+            className="w-full h-10 bg-(--surface-card) border border-(--border-hairline) rounded-xl px-2.5 text-xs font-bold outline-none focus:border-indigo-600"
             value={editDate}
             onChange={(e) => setEditDate(e.target.value)}
           />
@@ -182,7 +182,7 @@ function TransactionMobileEditForm({
           </span>
           <input
             type="text"
-            className="w-full h-9.5 bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-xl px-3 text-xs font-bold outline-none focus:border-indigo-600"
+            className="w-full h-9.5 bg-(--surface-card) border border-(--border-hairline) rounded-xl px-3 text-xs font-bold outline-none focus:border-indigo-600"
             value={editGroup}
             onChange={(e) => setEditGroup(e.target.value)}
             placeholder="Opcional"
@@ -193,7 +193,7 @@ function TransactionMobileEditForm({
           <span className="font-semibold text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
             Status
           </span>
-          <div className="flex bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] p-0.5 rounded-xl h-9.5">
+          <div className="flex bg-(--surface-card) border border-(--border-hairline) p-0.5 rounded-xl h-9.5">
             <button
               type="button"
               onClick={() => setEditIsPaid(true)}
@@ -238,7 +238,7 @@ function TransactionMobileEditForm({
           <button
             type="button"
             onClick={onCancel}
-            className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-xs font-bold text-zinc-600 dark:text-zinc-300 cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-(--surface-card) border border-(--border-hairline) text-xs font-bold text-zinc-600 dark:text-zinc-300 cursor-pointer"
           >
             Cancelar
           </button>
@@ -366,13 +366,14 @@ export function TransactionMobileCard({
                 className="sr-only peer"
                 checked={isSelected}
                 onChange={onToggleSelect}
+                aria-label={`Selecionar fatura ${tx.description}`}
               />
-              <div className="w-4.5 h-4.5 bg-white dark:bg-zinc-900 border-2 border-zinc-300 dark:border-zinc-700 rounded-md peer-checked:bg-indigo-600 peer-checked:border-indigo-600 flex items-center justify-center transition-colors">
-                {isSelected && <Check className="w-3 h-3 text-white stroke-3" />}
+              <div className="w-4 h-4 bg-(--surface-card) border border-(--border-strong) rounded-md peer-checked:bg-indigo-600 peer-checked:border-indigo-600 flex items-center justify-center transition-colors">
+                {isSelected && <Check className="w-2.5 h-2.5 text-white stroke-3" />}
               </div>
             </label>
 
-            <div className="w-9 h-9 rounded-xl bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-[#2f333e] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-(--surface-subtle) border border-(--border-hairline) flex items-center justify-center shrink-0">
               {getCategoryIcon(tx.category, customCats)}
             </div>
 
@@ -477,13 +478,13 @@ export function TransactionMobileCard({
           {(tx.account || tx.group || tx.attachment || postponedInfo) && (
             <div className="flex flex-wrap items-center gap-1.5 mt-2 pl-7">
               {postponedInfo && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/12 text-sky-700 dark:text-sky-300 border border-sky-500/25 text-[10px] font-semibold">
-                  <CalendarClock className="w-2.5 h-2.5" />
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-(--surface-subtle) text-zinc-600 dark:text-zinc-300 border border-(--border-hairline) text-[10px] font-medium">
+                  <CalendarClock className="w-2.5 h-2.5 text-sky-500 dark:text-sky-400" />
                   <span>De {formatMonthShortYear(postponedInfo.originMonth)}</span>
                 </span>
               )}
               {tx.account && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800/80 text-[10px] font-semibold text-zinc-600 dark:text-zinc-300">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-(--surface-subtle) border border-(--border-hairline) text-[10px] font-medium text-zinc-600 dark:text-zinc-300">
                   <CreditCard className="w-2.5 h-2.5 text-zinc-400" />
                   {getAccountLabel(tx.account)}
                 </span>
@@ -492,13 +493,13 @@ export function TransactionMobileCard({
                 <button
                   type="button"
                   onClick={() => onToggleFolderFilter(tx.group || '')}
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border cursor-pointer ${
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border cursor-pointer transition-colors ${
                     folderFilter === tx.group
-                      ? 'bg-violet-600 text-white border-violet-600'
-                      : 'bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/25'
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : 'bg-(--surface-subtle) text-zinc-600 dark:text-zinc-300 border-(--border-hairline)'
                   }`}
                 >
-                  <Folder className="w-2.5 h-2.5" />
+                  <Folder className={`w-2.5 h-2.5 ${folderFilter === tx.group ? 'text-white' : 'text-amber-500 dark:text-amber-400'}`} />
                   <span>{tx.group}</span>
                 </button>
               )}
@@ -509,7 +510,7 @@ export function TransactionMobileCard({
           )}
 
           {/* Bottom Action Bar: 1-Tap Status Pill + Compact Icon Actions */}
-          <div className="mt-2.5 pt-2 border-t border-zinc-100 dark:border-[#20232b] flex items-center justify-between gap-2">
+          <div className="mt-2.5 pt-2 border-t border-(--border-hairline) flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 flex-wrap">
               <button
                 type="button"
@@ -541,10 +542,10 @@ export function TransactionMobileCard({
                 <button
                   type="button"
                   onClick={() => onPostpone(tx)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-sky-500/30 bg-sky-500/12 text-sky-700 dark:text-sky-300 active:scale-95 transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border border-(--border-hairline) bg-(--surface-subtle) text-zinc-700 dark:text-zinc-200 active:scale-95 transition-all cursor-pointer"
                   title={`Adiar para ${nextMonthLabel}`}
                 >
-                  <CalendarClock className="w-3.5 h-3.5" />
+                  <CalendarClock className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400" />
                   <span>Adiar</span>
                 </button>
               )}
@@ -552,10 +553,10 @@ export function TransactionMobileCard({
                 <button
                   type="button"
                   onClick={() => onRequestPayoff(tx)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-indigo-500/30 bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 active:scale-95 transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border border-(--border-hairline) bg-(--surface-subtle) text-zinc-700 dark:text-zinc-200 active:scale-95 transition-all cursor-pointer"
                   title={`Quitar dívida (${rowPayoff.unpaidCount} parcelas restantes)`}
                 >
-                  <BadgeCheck className="w-3.5 h-3.5" />
+                  <BadgeCheck className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
                   <span>Quitar</span>
                 </button>
               )}

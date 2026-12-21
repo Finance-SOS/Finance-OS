@@ -54,7 +54,7 @@ export function AttachmentSection({
             <input
               value={attachment}
               onChange={(e) => onAttachmentChange(e.target.value)}
-              className="w-full bg-white dark:bg-[#181b21] border border-zinc-300 dark:border-[#2f333e] rounded-2xl pl-9 pr-3 py-2.5 text-xs text-zinc-800 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 shadow-xs"
+              className="w-full bg-(--surface-card) border border-(--border-hairline) rounded-2xl pl-9 pr-3 py-2.5 text-xs text-zinc-800 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 dark:focus:border-indigo-500 shadow-xs"
               placeholder="Link do recibo ou anotações..."
               disabled={isUploading}
             />
@@ -70,7 +70,7 @@ export function AttachmentSection({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="flex items-center gap-2 bg-white dark:bg-[#1c2028] border border-zinc-200 dark:border-[#2f333e] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-[#262a35] rounded-2xl px-4 py-2.5 text-xs font-semibold transition-all shrink-0 cursor-pointer shadow-xs"
+            className="flex items-center gap-2 bg-(--surface-card) border border-(--border-hairline) text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-[#262a35] rounded-2xl px-4 py-2.5 text-xs font-semibold transition-all shrink-0 cursor-pointer shadow-xs"
             disabled={isUploading}
             title="Anexar Comprovante / Foto"
           >

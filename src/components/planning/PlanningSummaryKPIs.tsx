@@ -30,7 +30,7 @@ export function PlanningSummaryKPIs({ kpis, horizonMonths }: PlanningSummaryKPIs
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
       {/* Card 1: Total Planejado */}
-      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 shadow-2xs flex flex-col justify-between min-w-0">
+      <div className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl p-3.5 sm:p-5 shadow-2xs flex flex-col justify-between min-w-0">
         <div className="flex items-center justify-between gap-1.5">
           <span className="text-[11px] sm:text-xs font-medium text-zinc-500 dark:text-zinc-400 truncate">
             Compras simuladas
@@ -48,7 +48,7 @@ export function PlanningSummaryKPIs({ kpis, horizonMonths }: PlanningSummaryKPIs
       </div>
 
       {/* Card 2: Impacto Mensal Máximo */}
-      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 shadow-2xs flex flex-col justify-between min-w-0">
+      <div className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl p-3.5 sm:p-5 shadow-2xs flex flex-col justify-between min-w-0">
         <div className="flex items-center justify-between gap-1.5">
           <span className="text-[11px] sm:text-xs font-medium text-zinc-500 dark:text-zinc-400 truncate">
             Pico mensal
@@ -66,7 +66,7 @@ export function PlanningSummaryKPIs({ kpis, horizonMonths }: PlanningSummaryKPIs
       </div>
 
       {/* Card 3: Folga Orçamentária Média */}
-      <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-3.5 sm:p-5 shadow-2xs flex flex-col justify-between min-w-0">
+      <div className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl p-3.5 sm:p-5 shadow-2xs flex flex-col justify-between min-w-0">
         <div className="flex items-center justify-between gap-1.5">
           <span className="text-[11px] sm:text-xs font-medium text-zinc-500 dark:text-zinc-400 truncate">
             Saldo livre ({horizonMonths}m)
@@ -98,7 +98,7 @@ export function PlanningSummaryKPIs({ kpis, horizonMonths }: PlanningSummaryKPIs
             ? 'bg-amber-50/60 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800/50'
             : kpis.viability === 'exceeded'
             ? 'bg-rose-50/60 dark:bg-rose-950/20 border-rose-200 dark:border-rose-800/50'
-            : 'bg-white dark:bg-[#13151a] border-zinc-200 dark:border-[#242730]'
+            : 'bg-(--surface-card) border-(--border-hairline)'
         }`}
       >
         <div className="flex items-center justify-between gap-1.5">

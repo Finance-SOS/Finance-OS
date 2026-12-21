@@ -80,7 +80,7 @@ export function SavingsGoalBoard({
   }, [highlightedBlockIndex, blockButtonRefs]);
 
   return (
-    <div className="bg-white dark:bg-[#13151a] border border-zinc-200/80 dark:border-[#242730] rounded-2xl p-5 sm:p-6 shadow-xs space-y-5">
+    <div className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl p-5 sm:p-6 shadow-xs space-y-5">
       {/* Goal Header & Management Actions */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-zinc-100 dark:border-[#242730]">
         <div className="space-y-1">
@@ -236,7 +236,7 @@ export function SavingsGoalBoard({
 
         <div className="flex items-center gap-1.5">
           <ArrowUpDown className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-          <div className="flex items-center bg-zinc-100 dark:bg-[#13151a] border border-zinc-200/80 dark:border-[#242730] rounded-xl p-0.5">
+          <div className="flex items-center bg-zinc-100 dark:bg-[#13151a] border border-(--border-hairline) rounded-xl p-0.5">
             {[
               { id: 'index' as BlockSort, label: 'Ordem' },
               { id: 'asc' as BlockSort, label: 'Menor' },
@@ -261,7 +261,7 @@ export function SavingsGoalBoard({
 
       {/* INTERACTIVE BLOCKS TABLE GRID */}
       {displayedBlocks.length === 0 ? (
-        <div className="py-12 text-center space-y-2 rounded-2xl bg-zinc-50/70 dark:bg-[#181b21] border border-dashed border-zinc-200 dark:border-[#242730]">
+        <div className="py-12 text-center space-y-2 rounded-2xl bg-zinc-50/70 dark:bg-[#181b21] border border-dashed border-(--border-hairline)">
           <CheckCircle2 className="w-9 h-9 mx-auto text-emerald-500" />
           <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
             {blockFilter === 'pending'

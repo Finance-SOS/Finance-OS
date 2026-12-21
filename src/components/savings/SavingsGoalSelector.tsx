@@ -19,7 +19,7 @@ export function SavingsGoalSelector({
   onOpenCreateCustom,
 }: SavingsGoalSelectorProps) {
   return (
-    <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4">
+    <div className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
@@ -67,7 +67,7 @@ export function SavingsGoalSelector({
                 className={`shrink-0 min-w-52 max-w-68 text-left p-3 rounded-2xl border transition-all cursor-pointer ${
                   isSelected
                     ? 'bg-zinc-50 dark:bg-zinc-800/90 border-2 shadow-sm'
-                    : 'bg-zinc-50/50 dark:bg-[#181b21] border-zinc-200/80 dark:border-[#242730] hover:border-zinc-300 dark:hover:border-zinc-700'
+                    : 'bg-zinc-50/50 dark:bg-[#181b21] border-(--border-hairline) hover:border-zinc-300 dark:hover:border-zinc-700'
                 }`}
                 style={isSelected ? { borderColor: goal.color } : undefined}
               >

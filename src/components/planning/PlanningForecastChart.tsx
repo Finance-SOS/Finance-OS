@@ -97,7 +97,7 @@ export function PlanningForecastChart({
   onNewPurchase,
 }: PlanningForecastChartProps) {
   return (
-    <div className="bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#242730] rounded-2xl p-4 sm:p-6 shadow-2xs">
+    <div className="bg-(--surface-card) border border-(--border-hairline) rounded-2xl p-4 sm:p-6 shadow-2xs">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4 pb-4 sm:pb-5 border-b border-zinc-100 dark:border-[#20232b]">
         <div>
           <h3 className="text-sm sm:text-base font-semibold text-zinc-900 dark:text-zinc-100">
@@ -110,7 +110,7 @@ export function PlanningForecastChart({
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Base Monthly Income Input */}
-          <div className="flex-1 sm:flex-initial flex items-center justify-between gap-2 bg-zinc-50 dark:bg-[#181b21] border border-zinc-200 dark:border-[#272a34] rounded-xl px-3 py-1.5">
+          <div className="flex-1 sm:flex-initial flex items-center justify-between gap-2 bg-(--surface-subtle) border border-zinc-200 dark:border-[#272a34] rounded-xl px-3 py-1.5">
             <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400 whitespace-nowrap">
               Renda base:
             </span>

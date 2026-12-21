@@ -59,7 +59,7 @@ export function NewTransactionModal({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.975, y: 10 }}
         transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-        className="relative modal-content bg-white dark:bg-[#13151a] border-t sm:border border-zinc-200/90 dark:border-[#242730] rounded-t-2xl sm:rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden sm:my-auto flex flex-col max-h-[94dvh] sm:max-h-[90vh]"
+        className="relative modal-content bg-(--surface-card) border-t sm:border border-zinc-200/90 dark:border-[#242730] rounded-t-2xl sm:rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden sm:my-auto flex flex-col max-h-[94dvh] sm:max-h-[90vh]"
       >
         <TransactionTypeHeader
           isIncome={form.isIncome}
@@ -158,7 +158,7 @@ export function NewTransactionModal({
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                   hasFolder || form.showFolderPanel
                     ? 'bg-indigo-500/12 border-indigo-500/35 text-indigo-700 dark:text-indigo-300'
-                    : 'bg-zinc-50 dark:bg-[#181b21] border-zinc-200 dark:border-[#2a2e38] text-zinc-600 dark:text-zinc-300 hover:border-indigo-400'
+                    : 'bg-(--surface-subtle) border-zinc-200 dark:border-[#2a2e38] text-zinc-600 dark:text-zinc-300 hover:border-indigo-400'
                 }`}
               >
                 <Folder className="w-3.5 h-3.5" />
@@ -181,7 +181,7 @@ export function NewTransactionModal({
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                   hasAttachment || form.showAttachmentPanel
                     ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
-                    : 'bg-zinc-50 dark:bg-[#181b21] border-zinc-200 dark:border-[#2a2e38] text-zinc-600 dark:text-zinc-300 hover:border-indigo-400'
+                    : 'bg-(--surface-subtle) border-zinc-200 dark:border-[#2a2e38] text-zinc-600 dark:text-zinc-300 hover:border-indigo-400'
                 }`}
               >
                 <Paperclip className="w-3.5 h-3.5" />
@@ -217,7 +217,7 @@ export function NewTransactionModal({
                 initial={{ opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.15 }}
-                className="bg-zinc-50/80 dark:bg-[#181b21]/80 border border-zinc-200/80 dark:border-[#242730] rounded-2xl p-3.5"
+                className="bg-zinc-50/80 dark:bg-[#181b21]/80 border border-(--border-hairline) rounded-2xl p-3.5"
               >
                 <AttachmentSection
                   attachment={form.attachment}
@@ -251,7 +251,7 @@ export function NewTransactionModal({
         />
 
         {/* Sticky Footer Actions */}
-        <div className="px-4 py-3 sm:px-5 sm:py-3.5 pb-[max(0.85rem,env(safe-area-inset-bottom))] sm:pb-3.5 bg-zinc-50 dark:bg-[#0f1115] border-t border-zinc-200 dark:border-[#242730] flex items-center justify-between gap-2 shrink-0">
+        <div className="px-4 py-3 sm:px-5 sm:py-3.5 pb-[max(0.85rem,env(safe-area-inset-bottom))] sm:pb-3.5 bg-zinc-50 dark:bg-[#0f1115] border-t border-(--border-hairline) flex items-center justify-between gap-2 shrink-0">
           <button
             type="button"
             onClick={onClose}
