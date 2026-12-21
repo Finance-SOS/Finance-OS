@@ -44,8 +44,8 @@ const clarityEnabled = /^[a-zA-Z0-9_-]{6,32}$/.test(
   (process.env.VITE_CLARITY_PROJECT_ID || process.env.CLARITY_PROJECT_ID || '').trim()
 );
 
-// Security Middlewares (CSP explícita compatível com Google Fonts, /theme-init.js, Clarity e Google AdSense opcionais)
-const scriptSrcDirectives: string[] = ["'self'"];
+// Security Middlewares (CSP explícita compatível com Google Identity Services, Google Fonts, /theme-init.js, Clarity e Google AdSense)
+const scriptSrcDirectives: string[] = ["'self'", 'https://accounts.google.com'];
 if (clarityEnabled) {
   scriptSrcDirectives.push('https://www.clarity.ms', 'https://scripts.clarity.ms', 'https://*.clarity.ms');
 }
@@ -68,20 +68,21 @@ app.use(helmet({
         directives: {
           defaultSrc: ["'self'"],
           scriptSrc: scriptSrcDirectives,
-          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://accounts.google.com'],
           fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
           imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
           connectSrc: ["'self'", 'https:'],
           frameSrc: adsenseEnabled
             ? [
                 "'self'",
+                'https://accounts.google.com',
                 'https://googleads.g.doubleclick.net',
                 'https://tpc.googlesyndication.com',
                 'https://ep2.adtrafficquality.google',
                 'https://www.google.com',
                 'https://fundingchoicesmessages.google.com',
               ]
-            : ["'self'"],
+            : ["'self'", 'https://accounts.google.com'],
           objectSrc: ["'none'"],
           baseUri: ["'self'"],
           frameAncestors: ["'none'"],
@@ -293,6 +294,15 @@ app.use('/api/auth/login', rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Muitas tentativas de login. Aguarde alguns minutos.' },
+}));
+
+app.use('/api/auth/google', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isDev ? 2000 : 20,
+  skip: isLocalhost,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Muitas tentativas de login com Google. Aguarde alguns minutos.' },
 }));
 
 app.use('/api/auth/register', rateLimit({

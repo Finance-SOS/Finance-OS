@@ -102,3 +102,48 @@ export async function requestLogin(payload: {
   }
   return data;
 }
+
+let cachedGoogleClientId: string | null = null;
+
+export async function fetchGoogleAuthClientId(): Promise<string> {
+  const envClientId =
+    typeof import.meta !== 'undefined' && import.meta.env?.VITE_GOOGLE_CLIENT_ID
+      ? String(import.meta.env.VITE_GOOGLE_CLIENT_ID).trim()
+      : '';
+  if (envClientId) {
+    cachedGoogleClientId = envClientId;
+    return envClientId;
+  }
+
+  if (cachedGoogleClientId !== null) {
+    return cachedGoogleClientId;
+  }
+
+  try {
+    const response = await fetch('/api/auth/google-config', { cache: 'no-store' });
+    if (!response.ok) return '';
+    const data = await parseJsonSafe(response);
+    const clientId = typeof data.clientId === 'string' ? data.clientId.trim() : '';
+    cachedGoogleClientId = clientId;
+    return clientId;
+  } catch {
+    return '';
+  }
+}
+
+export async function requestGoogleLogin(payload: {
+  credential: string;
+  rememberMe: boolean;
+  privacyPolicyVersion: string;
+}): Promise<Record<string, unknown>> {
+  const response = await fetchAuthWith503Retry('/api/auth/google', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await parseJsonSafe(response);
+  if (!response.ok) {
+    throw new Error(String(data.error || 'Falha ao autenticar com o Google.'));
+  }
+  return data;
+}

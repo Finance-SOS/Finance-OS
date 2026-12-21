@@ -1,5 +1,6 @@
 import { connectDB, parseRequestBody } from '../_lib/db.js';
 import { authenticateToken, extractAuthToken } from '../_lib/auth.js';
+import { getPrimaryGoogleClientId } from '../_lib/googleAuth.js';
 import {
   clearAuthCookieOnResponse,
   enforceServerlessRateLimit,
@@ -15,6 +16,7 @@ import {
   changePasswordService,
   deleteUserAccountService,
   forgotPasswordService,
+  googleLoginService,
   loginService,
   logoutAllSessionsService,
   registerService,
@@ -31,16 +33,27 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
     const action = getQueryParam(req, 'action') || (req.url || '').split('?')[0].split('/').pop() || '';
 
     // Rate limiting em memória nas rotas de autenticação na Vercel (com bucket fixo para ações desconhecidas)
-    if (action === 'register' || action === 'login' || action === 'forgot-password' || action === 'reset-password') {
+    if (action === 'register' || action === 'login' || action === 'google' || action === 'forgot-password' || action === 'reset-password') {
       const limit =
         action === 'register' || action === 'forgot-password'
           ? 10
           : action === 'login'
             ? 15
-            : 25;
+            : action === 'google'
+              ? 20
+              : 25;
       if (!enforceServerlessRateLimit(req, res, `auth:${action}`, limit, 15 * 60 * 1000)) {
         return;
       }
+    } else if (action === 'google-config') {
+      if (!enforceServerlessRateLimit(req, res, 'auth:google-config', 120, 15 * 60 * 1000)) {
+        return;
+      }
+      if (method === 'GET') {
+        const clientId = getPrimaryGoogleClientId();
+        return res.status(200).json({ enabled: Boolean(clientId), clientId });
+      }
+      return res.status(405).json({ error: 'Method not allowed' });
     } else if (action === 'change-password' || action === 'account' || action === 'logout-all') {
       if (!enforceServerlessRateLimit(req, res, `auth:${action}`, 20, 15 * 60 * 1000)) {
         return;
@@ -83,6 +96,16 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
     if (action === 'login' && method === 'POST') {
       const body = parseRequestBody(req.body);
       const result = await loginService(body);
+      const issuedToken = result.status < 300 ? extractTokenFromServiceBody(result.body) : null;
+      if (issuedToken) {
+        setAuthCookieOnResponse(res, issuedToken, body.rememberMe !== false);
+      }
+      return res.status(result.status).json(result.body);
+    }
+
+    if (action === 'google' && method === 'POST') {
+      const body = parseRequestBody(req.body);
+      const result = await googleLoginService(body);
       const issuedToken = result.status < 300 ? extractTokenFromServiceBody(result.body) : null;
       if (issuedToken) {
         setAuthCookieOnResponse(res, issuedToken, body.rememberMe !== false);

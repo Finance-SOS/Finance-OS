@@ -25,6 +25,7 @@ import {
   type AuthTokenPayload,
 } from '../auth.js';
 import { sendPasswordResetEmail } from '../emailService.js';
+import { getConfiguredGoogleClientIds, verifyGoogleIdToken } from '../googleAuth.js';
 import { seedInitialUserData } from '../initialUserData.js';
 import { encryptField } from '../crypto.js';
 import { maskEmail, safeLogError, safeLogSecurityEvent, safeLogWarn } from '../logger.js';
@@ -263,6 +264,152 @@ export async function loginService(body: Record<string, unknown>): Promise<Servi
     email: maskEmail(email),
   });
   return { status: 200, body: { token, user: user.toJSON() } };
+}
+
+export async function googleLoginService(body: Record<string, unknown>): Promise<ServiceResponse> {
+  if (isSingleOwnerMode() && !getOwnerEmail()) {
+    return { status: 503, body: { error: 'Acesso bloqueado: OWNER_EMAIL não configurado no servidor.' } };
+  }
+
+  if (getConfiguredGoogleClientIds().length === 0) {
+    return {
+      status: 503,
+      body: { error: 'Login com Google não está configurado neste servidor (GOOGLE_CLIENT_ID ausente).' },
+    };
+  }
+
+  const rawCredential = typeof body.credential === 'string' ? body.credential.trim() : '';
+  const rememberMe = body.rememberMe;
+  const privacyPolicyVersion =
+    typeof body.privacyPolicyVersion === 'string' && body.privacyPolicyVersion.trim()
+      ? body.privacyPolicyVersion.trim().slice(0, 32)
+      : '2026.10';
+
+  if (!rawCredential) {
+    return { status: 400, body: { error: 'Credencial do Google é obrigatória.' } };
+  }
+
+  let profile;
+  try {
+    profile = await verifyGoogleIdToken(rawCredential);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Falha ao validar credencial do Google.';
+    safeLogSecurityEvent('auth.login_failed', { reason: 'google_token_invalid' });
+    return { status: 401, body: { error: msg } };
+  }
+
+  const email = profile.email;
+  if (!isEmailAuthorized(email)) {
+    safeLogSecurityEvent('auth.login_failed', { email: maskEmail(email), reason: 'google_unauthorized_email' });
+    return { status: 403, body: { error: 'Este e-mail Google não tem permissão de acesso neste servidor.' } };
+  }
+
+  let user = await UserModel.findOne({
+    $or: [{ googleId: profile.googleId }, { email }],
+  }).select('+tokenVersion +googleId +failedLoginAttempts +lockUntil');
+
+  let isNewUser = false;
+
+  if (!user) {
+    if (isSingleOwnerMode()) {
+      return {
+        status: 403,
+        body: { error: 'Cadastro de novos usuários desativado neste servidor.' },
+      };
+    }
+
+    // Senha aleatória de alta entropia (usuário pode definir senha depois via "Esqueceu a senha?")
+    const randomPassword = crypto.randomBytes(32).toString('hex');
+    const hashedPassword = await bcrypt.hash(randomPassword, BCRYPT_ROUNDS);
+
+    try {
+      user = await UserModel.create({
+        email,
+        password: hashedPassword,
+        googleId: profile.googleId,
+        authProvider: 'google',
+        name: profile.name,
+        ...(profile.picture ? { avatar: profile.picture } : {}),
+        tokenVersion: 0,
+        failedLoginAttempts: 0,
+        termsAcceptedAt: new Date(),
+        privacyPolicyVersion,
+      });
+      isNewUser = true;
+    } catch (err: unknown) {
+      const mongoErr = err as { code?: number };
+      if (mongoErr?.code === 11000) {
+        user = await UserModel.findOne({ email }).select('+tokenVersion +googleId +failedLoginAttempts +lockUntil');
+      } else {
+        throw err;
+      }
+    }
+
+    if (!user) {
+      return { status: 500, body: { error: 'Não foi possível concluir o cadastro com Google.' } };
+    }
+
+    if (isNewUser) {
+      await seedInitialUserData(user._id.toString(), true).catch((seedErr) => {
+        safeLogWarn('google-register', 'Falha ao semear dados iniciais do usuário Google', {
+          userId: user!._id.toString(),
+          reason: seedErr instanceof Error ? seedErr.message : String(seedErr),
+        });
+      });
+    }
+  } else {
+    let dirty = false;
+    if (!user.googleId) {
+      user.googleId = profile.googleId;
+      user.authProvider = user.authProvider === 'google' ? 'google' : 'hybrid';
+      dirty = true;
+    }
+    if (!user.name && profile.name) {
+      user.name = profile.name;
+      dirty = true;
+    }
+    if (!user.avatar && profile.picture) {
+      user.avatar = profile.picture;
+      dirty = true;
+    }
+    if ((user.failedLoginAttempts ?? 0) > 0 || user.lockUntil) {
+      user.failedLoginAttempts = 0;
+      user.lockUntil = undefined;
+      dirty = true;
+    }
+    if (dirty) {
+      await user.save();
+    }
+  }
+
+  const pref = await PreferenceModel.findOne({ userId: user._id.toString() })
+    .select('maxSessionHours')
+    .lean<{ maxSessionHours?: number }>();
+  const maxHours =
+    typeof pref?.maxSessionHours === 'number' && pref.maxSessionHours > 0
+      ? Math.min(pref.maxSessionHours, 720)
+      : 168;
+  const expiresIn = rememberMe === false ? '12h' : (`${maxHours}h` as `${number}h`);
+
+  const token = signAuthToken(
+    { userId: user._id.toString(), email: user.email, tokenVersion: user.tokenVersion ?? 0 },
+    expiresIn
+  );
+
+  safeLogSecurityEvent(isNewUser ? 'auth.register_success' : 'auth.login_success', {
+    userId: user._id.toString(),
+    email: maskEmail(email),
+    provider: 'google',
+  });
+
+  return {
+    status: isNewUser ? 201 : 200,
+    body: {
+      token,
+      user: user.toJSON(),
+      isNewUser,
+    },
+  };
 }
 
 export async function verifyUserService(payload: AuthTokenPayload): Promise<ServiceResponse> {

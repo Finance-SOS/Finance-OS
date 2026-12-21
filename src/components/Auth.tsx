@@ -14,6 +14,7 @@ import { celebrateBurst, prefersReducedMotion, pulseElement } from '../lib/anime
 import {
   getInitialSessionExpiredNotice,
   requestForgotPassword,
+  requestGoogleLogin,
   requestLogin,
   requestRegister,
   requestResetPassword,
@@ -21,6 +22,7 @@ import {
 import { AUTH_HEADING_BY_MODE, type AuthMode } from './auth/authConstants';
 import { AuthAlerts, AuthFooter, AuthTopBar } from './auth/AuthChrome';
 import { AuthBrandPanel } from './auth/AuthBrandPanel';
+import { GoogleSignInButton } from './auth/GoogleSignInButton';
 import { MaskedTextReveal } from './ui/MaskedTextReveal';
 import { LoginForm } from './auth/LoginForm';
 import { RegisterForm } from './auth/RegisterForm';
@@ -428,6 +430,25 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
     await performLoginWithCredentials(email, password);
   };
 
+  const handleGoogleCredential = async (credential: string) => {
+    clearMessages();
+    setIsLoading(true);
+    try {
+      const data = await requestGoogleLogin({
+        credential,
+        rememberMe,
+        privacyPolicyVersion: APP_INFO.policyVersion,
+      });
+      clearSessionLogoutReason();
+      const userObj = data.user as UserProfile;
+      completeAuthTransition(String(data.token), userObj, rememberMe, Boolean(data.isNewUser));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Falha ao autenticar com o Google.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-dvh w-full relative flex items-center justify-center bg-(--surface-canvas) text-zinc-900 dark:text-zinc-100 px-3 sm:px-6 lg:px-8 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:py-6 lg:py-8 antialiased overflow-x-hidden">
       {/* Signature Ocean Teal Atmospheric Backdrop (matches Dashboard & Header) */}
@@ -576,6 +597,15 @@ export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthPr
                 isLoading={isLoading}
                 onResendCode={() => handleForgotPassword()}
                 onSubmit={handleResetPassword}
+              />
+            )}
+            {(mode === 'login' || mode === 'register') && (
+              <GoogleSignInButton
+                mode={mode}
+                isDark={isDark}
+                disabled={isLoading}
+                onCredential={handleGoogleCredential}
+                onError={(msg) => setError(msg)}
               />
             )}
           </div>

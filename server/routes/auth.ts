@@ -1,6 +1,7 @@
 import { Router, type Response } from 'express';
 import { connectDB } from '../../api/_lib/db.js';
 import { extractAuthToken } from '../../api/_lib/auth.js';
+import { getPrimaryGoogleClientId } from '../../api/_lib/googleAuth.js';
 import {
   clearAuthCookieOnResponse,
   extractTokenFromServiceBody,
@@ -11,6 +12,7 @@ import {
   changePasswordService,
   deleteUserAccountService,
   forgotPasswordService,
+  googleLoginService,
   loginService,
   logoutAllSessionsService,
   registerService,
@@ -55,6 +57,29 @@ router.post('/login', async (req, res) => {
   } catch (error) {
     safeLogError('POST /api/auth/login', error);
     return res.status(500).json({ error: 'Falha ao realizar login' });
+  }
+});
+
+router.get('/google-config', (_req, res) => {
+  const clientId = getPrimaryGoogleClientId();
+  return res.status(200).json({ enabled: Boolean(clientId), clientId });
+});
+
+router.post('/google', async (req, res) => {
+  try {
+    const connected = await connectDB();
+    if (!connected) return res.status(503).json({ error: 'Banco de dados desconectado' });
+
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const result = await googleLoginService(body);
+    const issuedToken = result.status < 300 ? extractTokenFromServiceBody(result.body) : null;
+    if (issuedToken) {
+      setAuthCookieOnResponse(res, issuedToken, body.rememberMe !== false);
+    }
+    return res.status(result.status).json(result.body);
+  } catch (error) {
+    safeLogError('POST /api/auth/google', error);
+    return res.status(500).json({ error: 'Falha ao autenticar com o Google' });
   }
 });
 

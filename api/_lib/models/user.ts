@@ -19,6 +19,8 @@ export interface UserSyncVersions {
 export interface UserDoc extends mongoose.Document {
   email: string;
   password: string;
+  googleId?: string;
+  authProvider?: 'local' | 'google' | 'hybrid';
   name?: string;
   avatar?: string;
   phone?: string;
@@ -41,6 +43,8 @@ const userSchema = new mongoose.Schema<UserDoc>(
   {
     email: { type: String, required: true, unique: true },
     password: { type: String, required: true, select: false },
+    googleId: { type: String, unique: true, sparse: true, select: false },
+    authProvider: { type: String, enum: ['local', 'google', 'hybrid'], default: 'local' },
     name: { type: String, trim: true },
     avatar: { type: String },
     phone: { type: String, trim: true },
@@ -85,6 +89,7 @@ userSchema.set('toJSON', {
     ret.id = ret._id;
     delete ret._id;
     delete ret.password;
+    delete ret.googleId;
     delete ret.tokenVersion;
     delete ret.syncVersions;
     delete ret.legacyIncomesMigrated;
