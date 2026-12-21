@@ -138,6 +138,8 @@ export async function seedInitialUserData(userId: string, isNewUser = false) {
                   sessionWarningSeconds: 60,
                   maxSessionHours: 168,
                   cashBalanceAdjustment: 0,
+                  cashBalanceMode: 'auto',
+                  manualCashBalance: 0,
                 },
               },
               { upsert: true }

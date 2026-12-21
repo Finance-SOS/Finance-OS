@@ -18,10 +18,19 @@ describe('Edit current cash balance helpers', () => {
     expect(parseSignedBalanceInput('999999999999')).toBeNull();
   });
 
-  it('sanitizes cashBalanceAdjustment in preferences safely', () => {
+  it('sanitizes cashBalanceAdjustment, cashBalanceMode and manualCashBalance safely', () => {
     expect(sanitizePreferences({ cashBalanceAdjustment: 420.129 }).cashBalanceAdjustment).toBe(420.13);
     expect(sanitizePreferences({ cashBalanceAdjustment: -125.5 }).cashBalanceAdjustment).toBe(-125.5);
     expect(sanitizePreferences({ cashBalanceAdjustment: Number.POSITIVE_INFINITY }).cashBalanceAdjustment).toBe(0);
     expect(sanitizePreferences({}).cashBalanceAdjustment).toBe(0);
+
+    expect(sanitizePreferences({ cashBalanceMode: 'manual', manualCashBalance: 1850.567 })).toMatchObject({
+      cashBalanceMode: 'manual',
+      manualCashBalance: 1850.57,
+    });
+    expect(sanitizePreferences({ cashBalanceMode: 'invalid', manualCashBalance: Number.NaN })).toMatchObject({
+      cashBalanceMode: 'auto',
+      manualCashBalance: 0,
+    });
   });
 });

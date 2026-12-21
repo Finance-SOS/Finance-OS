@@ -1,4 +1,4 @@
-import { Fragment, useState, useMemo, useCallback } from 'react';
+import { Fragment, useState, useMemo, useCallback, useEffect } from 'react';
 import { Check, Upload, ChevronDown, ChevronRight, Folder, Wallet } from 'lucide-react';
 import { Transaction } from '../types';
 import { formatCurrency, getCurrencySymbol, getLocalISODate } from '../lib/utils';
@@ -67,6 +67,18 @@ export function TransactionsTable({
 }: TransactionsTableProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [quickDueDayTxId, setQuickDueDayTxId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!editingId && !quickDueDayTxId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setEditingId(null);
+        setQuickDueDayTxId(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [editingId, quickDueDayTxId]);
   const [deleteTx, setDeleteTx] = useState<Transaction | null>(null);
   const [bulkDeleteIds, setBulkDeleteIds] = useState<string[] | null>(null);
   const [payoffTx, setPayoffTx] = useState<Transaction | null>(null);

@@ -397,7 +397,7 @@ export function FinanceBotWidget({
         className="absolute inset-0 bg-zinc-900/45 dark:bg-black/65 backdrop-blur-xs pointer-events-auto sm:hidden animate-in fade-in"
       />
 
-      <div className="pointer-events-auto relative w-full sm:w-105 h-[84dvh] sm:h-150 max-h-[88dvh] bg-white dark:bg-[#13151a] border-t sm:border border-zinc-200/90 dark:border-[#242730] shadow-2xl rounded-t-2xl sm:rounded-2xl overflow-hidden flex flex-col z-10 pb-safe animate-in fade-in blur-in zoom-in-95 slide-in-from-bottom-2">
+      <div className="pointer-events-auto relative w-full sm:w-105 h-[84dvh] sm:h-150 max-h-[88dvh] bg-(--surface-card) border-t sm:border border-zinc-200/90 dark:border-[#242730] shadow-2xl rounded-t-2xl sm:rounded-2xl overflow-hidden flex flex-col z-10 pb-safe animate-in fade-in blur-in zoom-in-95 slide-in-from-bottom-2">
         {/* Header */}
         <div className="relative overflow-hidden px-4 py-3.5 bg-indigo-600 bg-linear-to-r from-indigo-900 via-indigo-700 to-indigo-600 text-white flex items-center justify-between shrink-0">
               <div
@@ -684,7 +684,7 @@ export function FinanceBotWidget({
             {/* Composer */}
             <form
               onSubmit={handleSubmit}
-              className="p-3 bg-white dark:bg-[#13151a] border-t border-zinc-200/80 dark:border-[#242730] flex items-center gap-2 shrink-0"
+              className="p-3 bg-(--surface-card) border-t border-(--border-hairline) flex items-center gap-2 shrink-0"
             >
               <input
                 ref={inputRef}

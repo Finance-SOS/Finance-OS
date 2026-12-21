@@ -66,7 +66,7 @@ export const AdSlot: React.FC<AdSlotProps> = ({
   return (
     <aside
       aria-label={label}
-      className={`print:hidden w-full rounded-2xl bg-white/80 dark:bg-[#13151a]/80 border border-zinc-200/80 dark:border-[#242730] px-3 py-2.5 overflow-hidden ${className}`}
+      className={`print:hidden w-full rounded-2xl bg-(--surface-card)/90 border border-(--border-hairline) px-3 py-2.5 overflow-hidden ${className}`}
     >
       <div className="flex items-center justify-between gap-2 text-[10px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1.5 select-none">
         <span>{label}</span>

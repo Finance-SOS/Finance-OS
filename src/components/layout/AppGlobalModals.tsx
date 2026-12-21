@@ -2,6 +2,8 @@ import { Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { Bot } from 'lucide-react';
 import type { PublicPageSlug } from '../../lib/adsense';
+import type { CashBalanceMode } from '../../lib/settings/types';
+import type { SaveBalancePayload } from '../header/EditBalanceModal';
 import type { AppToastState } from '../../hooks/useAppToast';
 import type { DueAlertItem } from '../../lib/dateUtils';
 import type { AppTab } from '../Header';
@@ -46,6 +48,7 @@ interface AppGlobalModalsProps {
   calculatedCashBalance: number;
   currentCashBalance: number;
   cashBalanceAdjustment: number;
+  cashBalanceMode: CashBalanceMode;
   dashboardBalanceWithCarryover: number;
   selectedMonth: number;
   selectedYear: number;
@@ -71,7 +74,7 @@ interface AppGlobalModalsProps {
   isBalanceModalOpen: boolean;
   onOpenBalanceModal: () => void;
   onCloseBalanceModal: () => void;
-  onSaveBalanceAdjustment: (newAdjustment: number, targetBalance: number) => void;
+  onSaveBalance: (payload: SaveBalancePayload) => void;
   onNavigatePublicPage: (page: PublicPageSlug | null) => void;
   isCommandPaletteOpen: boolean;
   onCloseCommandPalette: () => void;
@@ -99,6 +102,7 @@ export function AppGlobalModals({
   calculatedCashBalance,
   currentCashBalance,
   cashBalanceAdjustment,
+  cashBalanceMode,
   dashboardBalanceWithCarryover,
   selectedMonth,
   selectedYear,
@@ -124,7 +128,7 @@ export function AppGlobalModals({
   isBalanceModalOpen,
   onOpenBalanceModal,
   onCloseBalanceModal,
-  onSaveBalanceAdjustment,
+  onSaveBalance,
   onNavigatePublicPage,
   isCommandPaletteOpen,
   onCloseCommandPalette,
@@ -230,7 +234,8 @@ export function AppGlobalModals({
             calculatedCashBalance={calculatedCashBalance}
             currentCashBalance={currentCashBalance}
             currentAdjustment={cashBalanceAdjustment}
-            onSaveAdjustment={onSaveBalanceAdjustment}
+            currentMode={cashBalanceMode}
+            onSaveBalance={onSaveBalance}
           />
         </Suspense>
       )}

@@ -61,6 +61,8 @@ interface UseTransactionsOptions {
   customStartDate: string;
   customEndDate: string;
   cashBalanceAdjustment?: number;
+  cashBalanceMode?: 'auto' | 'manual';
+  manualCashBalance?: number;
   autoPostponeOverdue?: AutoPostponeOverdueMode;
   autoPostponeAfterDays?: number;
 }
@@ -146,6 +148,8 @@ export function useTransactions({
   customStartDate,
   customEndDate,
   cashBalanceAdjustment = 0,
+  cashBalanceMode = 'auto',
+  manualCashBalance = 0,
   autoPostponeOverdue = 'off',
   autoPostponeAfterDays = 5,
 }: UseTransactionsOptions) {
@@ -1479,8 +1483,11 @@ export function useTransactions({
   const safeCashAdjustment = Number.isFinite(cashBalanceAdjustment)
     ? Number(cashBalanceAdjustment.toFixed(2))
     : 0;
+  const safeManualCashBalance = Number.isFinite(manualCashBalance)
+    ? Number(manualCashBalance.toFixed(2))
+    : 0;
 
-  // Saldo restante acumulado dos meses anteriores + ajuste manual de saldo inicial/reconciliação
+  // Saldo restante acumulado dos meses anteriores (+ ajuste apenas no modo automático)
   const previousMonthsCarryover = useMemo(() => {
     const { start } = getPeriodRange(
       selectedMonth,
@@ -1490,8 +1497,19 @@ export function useTransactions({
       customEndDate
     );
     const rawCarryover = calculatePreviousMonthsCarryover(incomes, expenses, start).carryover;
-    return Number((rawCarryover + safeCashAdjustment).toFixed(2));
-  }, [incomes, expenses, selectedMonth, selectedYear, viewMode, customStartDate, customEndDate, safeCashAdjustment]);
+    const effectiveAdj = cashBalanceMode === 'manual' ? 0 : safeCashAdjustment;
+    return Number((rawCarryover + effectiveAdj).toFixed(2));
+  }, [
+    incomes,
+    expenses,
+    selectedMonth,
+    selectedYear,
+    viewMode,
+    customStartDate,
+    customEndDate,
+    safeCashAdjustment,
+    cashBalanceMode,
+  ]);
 
   // Receitas do período somadas ao saldo restante dos meses passados (usado no Dashboard)
   const dashboardIncomeWithCarryover = Number(
@@ -1507,8 +1525,11 @@ export function useTransactions({
     [incomes, expenses]
   );
 
-  // Caixa atual efetivo exibido no app (calculado + ajuste manual definido pelo usuário)
-  const currentCashBalance = Number((calculatedCashBalance + safeCashAdjustment).toFixed(2));
+  // Caixa atual efetivo: fixo no modo manual (não muda sozinho) ou calculado + ajuste no modo automático
+  const currentCashBalance =
+    cashBalanceMode === 'manual'
+      ? safeManualCashBalance
+      : Number((calculatedCashBalance + safeCashAdjustment).toFixed(2));
 
   const previousMonthsAverageExpense = useMemo(
     () => calculatePreviousMonthsAverageExpense(expenses, selectedMonth, selectedYear),

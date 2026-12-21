@@ -18,6 +18,7 @@ import { useAppPeriod, MONTHS } from '../../hooks/useAppPeriod';
 import { useAppModals } from '../../hooks/useAppModals';
 import { useAppNavigation } from '../../hooks/useAppNavigation';
 import type { SessionLogoutReason } from '../../lib/session';
+import type { SaveBalancePayload } from '../header/EditBalanceModal';
 import { AppMainContent } from './AppMainContent';
 import { AppFooter } from './AppFooter';
 import { AppGlobalModals } from './AppGlobalModals';
@@ -86,6 +87,8 @@ export function AuthenticatedShell({
     customStartDate: period.customStartDate,
     customEndDate: period.customEndDate,
     cashBalanceAdjustment: preferences.cashBalanceAdjustment ?? 0,
+    cashBalanceMode: preferences.cashBalanceMode ?? 'auto',
+    manualCashBalance: preferences.manualCashBalance ?? 0,
     autoPostponeOverdue: preferences.autoPostponeOverdue ?? 'off',
     autoPostponeAfterDays: preferences.autoPostponeAfterDays ?? 5,
   });
@@ -114,22 +117,38 @@ export function AuthenticatedShell({
   const hasLocalCache = tx.expenses.length > 0 || tx.incomes.length > 0;
   const isWaitingForDatabase = (tx.isLoading || !tx.isDatabaseConnected) && !allowOfflineCacheView;
 
-  const handleSaveBalanceAdjustment = useCallback(
-    (newAdjustment: number, targetBalance: number) => {
-      const previousAdjustment = preferences.cashBalanceAdjustment ?? 0;
-      updatePreferences({ cashBalanceAdjustment: newAdjustment });
+  const handleSaveBalance = useCallback(
+    (payload: SaveBalancePayload) => {
+      const previous = {
+        cashBalanceMode: preferences.cashBalanceMode ?? 'auto',
+        manualCashBalance: preferences.manualCashBalance ?? 0,
+        cashBalanceAdjustment: preferences.cashBalanceAdjustment ?? 0,
+      };
+      updatePreferences({
+        cashBalanceMode: payload.mode,
+        manualCashBalance: payload.manualBalance,
+        cashBalanceAdjustment: payload.adjustment,
+      });
       showToast(
-        newAdjustment === 0
-          ? `Saldo atual restaurado para ${formatCurrency(targetBalance)}.`
-          : `Saldo atual atualizado para ${formatCurrency(targetBalance)}.`,
+        payload.mode === 'manual'
+          ? `Caixa fixado em ${formatCurrency(payload.targetBalance)} (modo manual).`
+          : payload.adjustment === 0
+            ? `Caixa restaurado para o modo automático (${formatCurrency(payload.targetBalance)}).`
+            : `Caixa atualizado para ${formatCurrency(payload.targetBalance)} (automático).`,
         'success',
         {
           label: 'Desfazer',
-          onClick: () => updatePreferences({ cashBalanceAdjustment: previousAdjustment }),
+          onClick: () => updatePreferences(previous),
         }
       );
     },
-    [preferences.cashBalanceAdjustment, updatePreferences, showToast]
+    [
+      preferences.cashBalanceMode,
+      preferences.manualCashBalance,
+      preferences.cashBalanceAdjustment,
+      updatePreferences,
+      showToast,
+    ]
   );
 
   const dueAlerts = useMemo(
@@ -361,6 +380,7 @@ export function AuthenticatedShell({
         calculatedCashBalance={tx.calculatedCashBalance}
         currentCashBalance={tx.currentCashBalance}
         cashBalanceAdjustment={preferences.cashBalanceAdjustment ?? 0}
+        cashBalanceMode={preferences.cashBalanceMode ?? 'auto'}
         dashboardBalanceWithCarryover={tx.dashboardBalanceWithCarryover}
         selectedMonth={period.selectedMonth}
         selectedYear={period.selectedYear}
@@ -386,7 +406,7 @@ export function AuthenticatedShell({
         isBalanceModalOpen={modals.isBalanceModalOpen}
         onOpenBalanceModal={modals.handleOpenBalanceModal}
         onCloseBalanceModal={modals.handleCloseBalanceModal}
-        onSaveBalanceAdjustment={handleSaveBalanceAdjustment}
+        onSaveBalance={handleSaveBalance}
         onNavigatePublicPage={onNavigatePublicPage}
         isCommandPaletteOpen={isCommandPaletteOpen}
         onCloseCommandPalette={handleCloseCommandPalette}

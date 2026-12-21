@@ -131,6 +131,8 @@ export interface UserPreferencesDoc {
   sessionWarningSeconds: number;
   maxSessionHours: number;
   cashBalanceAdjustment: number;
+  cashBalanceMode?: 'auto' | 'manual';
+  manualCashBalance?: number;
 }
 
 const preferenceSchema = new mongoose.Schema<UserPreferencesDoc>(
@@ -147,6 +149,8 @@ const preferenceSchema = new mongoose.Schema<UserPreferencesDoc>(
     sessionWarningSeconds: { type: Number, default: 60 },
     maxSessionHours: { type: Number, default: 168 },
     cashBalanceAdjustment: { type: Number, default: 0 },
+    cashBalanceMode: { type: String, enum: ['auto', 'manual'], default: 'auto' },
+    manualCashBalance: { type: Number, default: 0 },
   },
   { timestamps: true }
 );

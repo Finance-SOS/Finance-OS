@@ -322,10 +322,10 @@ export function NotesWidget({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 30, scale: 0.98 }}
               transition={{ type: 'spring', damping: 28, stiffness: 350 }}
-              className="pointer-events-auto w-full sm:w-115 md:w-130 max-h-[88dvh] bg-white dark:bg-[#13151a] border-t sm:border border-zinc-200/90 dark:border-[#242730] shadow-2xl rounded-t-2xl sm:rounded-2xl overflow-hidden flex flex-col z-50 backdrop-blur-xl pb-safe"
+              className="pointer-events-auto w-full sm:w-115 md:w-130 max-h-[88dvh] bg-(--surface-card) border-t sm:border border-zinc-200/90 dark:border-[#242730] shadow-2xl rounded-t-2xl sm:rounded-2xl overflow-hidden flex flex-col z-50 backdrop-blur-xl pb-safe"
             >
               {/* Header */}
-              <div className="p-4 sm:p-5 pb-3.5 bg-zinc-50/90 dark:bg-[#181b21]/90 border-b border-zinc-200/80 dark:border-[#242730] flex items-center justify-between shrink-0">
+              <div className="p-4 sm:p-5 pb-3.5 bg-zinc-50/90 dark:bg-[#181b21]/90 border-b border-(--border-hairline) flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 flex items-center justify-center">
                     <StickyNote className="w-4.5 h-4.5 stroke-2" />
@@ -366,7 +366,7 @@ export function NotesWidget({
               </div>
 
               {/* Search & Filter Bar */}
-              <div className="p-3 sm:px-5 bg-white dark:bg-[#13151a] border-b border-zinc-100 dark:border-[#242730] shrink-0 space-y-2.5">
+              <div className="p-3 sm:px-5 bg-(--surface-card) border-b border-zinc-100 dark:border-[#242730] shrink-0 space-y-2.5">
                 <div className="relative">
                   <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
                   <input
@@ -420,7 +420,7 @@ export function NotesWidget({
                         className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-bold text-[11px] whitespace-nowrap transition-all cursor-pointer border ${
                           activeFilter === c.id
                             ? `${c.badgeClass} ring-2 ring-amber-500/20`
-                            : 'bg-zinc-50 dark:bg-[#13151a]/60 border-zinc-200/80 dark:border-[#242730] text-zinc-600 dark:text-zinc-400'
+                            : 'bg-zinc-50 dark:bg-[#13151a]/60 border-(--border-hairline) text-zinc-600 dark:text-zinc-400'
                         }`}
                       >
                         <span className={`w-2 h-2 rounded-full ${c.dotClass}`} />
@@ -508,7 +508,7 @@ export function NotesWidget({
 
                               {/* Color Picker Dropdown */}
                               {isColorPickerOpen && (
-                                <div className="absolute right-0 top-full mt-1.5 p-2 bg-white dark:bg-[#13151a] border border-zinc-200 dark:border-[#2f333e] rounded-xl shadow-xl z-20 flex gap-1.5">
+                                <div className="absolute right-0 top-full mt-1.5 p-2 bg-(--surface-card) border border-(--border-hairline) rounded-xl shadow-xl z-20 flex gap-1.5">
                                   {NOTE_COLORS.map(c => (
                                     <button
                                       key={c.id}
@@ -606,7 +606,7 @@ export function NotesWidget({
               </div>
 
               {/* Footer Helper */}
-              <div className="p-3 sm:px-5 bg-white dark:bg-[#181b21] border-t border-zinc-200/80 dark:border-[#242730] flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 font-medium shrink-0">
+              <div className="p-3 sm:px-5 bg-white dark:bg-[#181b21] border-t border-(--border-hairline) flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 font-medium shrink-0">
                 <div className="flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                   <span>Sincronizado automaticamente com o banco de dados</span>

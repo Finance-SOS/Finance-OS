@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   Wallet,
+  ArrowUpRight,
 } from 'lucide-react';
 
 interface DashboardKPIsProps {
@@ -130,10 +131,13 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
             </span>
           </div>
 
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/30 text-emerald-100 text-[10.5px] font-semibold font-mono-numbers shrink-0">
-            <TrendingUp className="w-3 h-3" />
-            {income > 0 ? `${savingsRate.toFixed(0)}% livre` : 'Sem entrada'}
-          </span>
+          <div className="flex items-center gap-1 shrink-0">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/30 text-emerald-100 text-[10.5px] font-semibold font-mono-numbers">
+              <TrendingUp className="w-3 h-3" />
+              {income > 0 ? `${savingsRate.toFixed(0)}% livre` : 'Sem entrada'}
+            </span>
+            <ArrowUpRight className="w-3.5 h-3.5 text-white/0 group-hover:text-white/80 transition-all -translate-x-0.5 group-hover:translate-x-0" />
+          </div>
         </div>
 
         <div className="flex items-end justify-between gap-2">
@@ -183,24 +187,27 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
             <span className="text-xs font-medium text-white/80 truncate">Total em Faturas</span>
           </div>
 
-          {previousMonthsAverageExpense > 0 ? (
-            <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold font-mono-numbers shrink-0 border ${
-                isHigherThanAverage
-                  ? 'bg-amber-400/20 border-amber-300/35 text-amber-100'
-                  : 'bg-emerald-400/20 border-emerald-300/30 text-emerald-100'
-              }`}
-              title="Comparado à média dos últimos 3 meses"
-            >
-              {isHigherThanAverage ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-              {isHigherThanAverage ? '+' : '-'}
-              {Math.abs(diffPercentage).toFixed(0)}%
-            </span>
-          ) : (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-white/15 text-white/85 text-[10.5px] font-medium shrink-0">
-              {filteredTransactionsCount} itens
-            </span>
-          )}
+          <div className="flex items-center gap-1 shrink-0">
+            {previousMonthsAverageExpense > 0 ? (
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold font-mono-numbers border ${
+                  isHigherThanAverage
+                    ? 'bg-amber-400/20 border-amber-300/35 text-amber-100'
+                    : 'bg-emerald-400/20 border-emerald-300/30 text-emerald-100'
+                }`}
+                title="Comparado à média dos últimos 3 meses"
+              >
+                {isHigherThanAverage ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+                {isHigherThanAverage ? '+' : '-'}
+                {Math.abs(diffPercentage).toFixed(0)}%
+              </span>
+            ) : (
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-white/15 text-white/85 text-[10.5px] font-medium">
+                {filteredTransactionsCount} itens
+              </span>
+            )}
+            <ArrowUpRight className="w-3.5 h-3.5 text-white/0 group-hover:text-white/80 transition-all -translate-x-0.5 group-hover:translate-x-0" />
+          </div>
         </div>
 
         <div className="flex items-end justify-between gap-2">
@@ -241,9 +248,12 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
             <span className="text-xs font-medium text-white/80 truncate">Faturas Quitadas</span>
           </div>
 
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 border border-white/20 text-white/95 text-[10.5px] font-semibold font-mono-numbers shrink-0">
-            {paidInvoicesCount} pagas
-          </span>
+          <div className="flex items-center gap-1 shrink-0">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 border border-white/20 text-white/95 text-[10.5px] font-semibold font-mono-numbers">
+              {paidInvoicesCount} pagas
+            </span>
+            <ArrowUpRight className="w-3.5 h-3.5 text-white/0 group-hover:text-white/80 transition-all -translate-x-0.5 group-hover:translate-x-0" />
+          </div>
         </div>
 
         <div className="flex items-end justify-between gap-2">
@@ -287,19 +297,22 @@ export const DashboardKPIs: React.FC<DashboardKPIsProps> = ({
             <span className="text-xs font-medium text-white/80 truncate">Pendências</span>
           </div>
 
-          {overdueCount > 0 ? (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/85 text-white text-[10.5px] font-semibold shadow-xs shrink-0">
-              ▲ {overdueCount} {overdueCount === 1 ? 'atrasada' : 'atrasadas'}
-            </span>
-          ) : pendingInvoicesCount > 0 ? (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400/25 border border-amber-300/35 text-amber-100 text-[10.5px] font-semibold shrink-0">
-              {pendingInvoicesCount} abertas
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-400/25 border border-emerald-300/35 text-emerald-100 text-[10.5px] font-semibold shrink-0">
-              Em dia
-            </span>
-          )}
+          <div className="flex items-center gap-1 shrink-0">
+            {overdueCount > 0 ? (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/85 text-white text-[10.5px] font-semibold shadow-xs">
+                ▲ {overdueCount} {overdueCount === 1 ? 'atrasada' : 'atrasadas'}
+              </span>
+            ) : pendingInvoicesCount > 0 ? (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400/25 border border-amber-300/35 text-amber-100 text-[10.5px] font-semibold">
+                {pendingInvoicesCount} abertas
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-400/25 border border-emerald-300/35 text-emerald-100 text-[10.5px] font-semibold">
+                Em dia
+              </span>
+            )}
+            <ArrowUpRight className="w-3.5 h-3.5 text-white/0 group-hover:text-white/80 transition-all -translate-x-0.5 group-hover:translate-x-0" />
+          </div>
         </div>
 
         <div className="flex items-end justify-between gap-2">

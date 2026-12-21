@@ -24,6 +24,8 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
   sessionWarningSeconds: 60,
   maxSessionHours: 168,
   cashBalanceAdjustment: 0,
+  cashBalanceMode: 'auto',
+  manualCashBalance: 0,
 };
 
 let cachedPreferences: AppPreferences | null = null;
@@ -73,6 +75,14 @@ export function sanitizePreferences(raw: any): AppPreferences {
       typeof raw?.cashBalanceAdjustment === 'number' && Number.isFinite(raw.cashBalanceAdjustment)
         ? Number(Math.max(-999_999_999.99, Math.min(999_999_999.99, raw.cashBalanceAdjustment)).toFixed(2))
         : DEFAULT_PREFERENCES.cashBalanceAdjustment,
+    cashBalanceMode:
+      raw?.cashBalanceMode === 'manual' || raw?.cashBalanceMode === 'auto'
+        ? raw.cashBalanceMode
+        : DEFAULT_PREFERENCES.cashBalanceMode,
+    manualCashBalance:
+      typeof raw?.manualCashBalance === 'number' && Number.isFinite(raw.manualCashBalance)
+        ? Number(Math.max(-999_999_999.99, Math.min(999_999_999.99, raw.manualCashBalance)).toFixed(2))
+        : DEFAULT_PREFERENCES.manualCashBalance,
   };
 }
 

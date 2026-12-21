@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Landmark, X, Check, RotateCcw, Info } from 'lucide-react';
+import { Landmark, X, Check, RotateCcw, Info, Lock, RefreshCw } from 'lucide-react';
 import { formatCurrency, getCurrencySymbol } from '../../lib/utils';
+import type { CashBalanceMode } from '../../lib/settings/types';
 
 export function parseSignedBalanceInput(raw: string): number | null {
   if (typeof raw !== 'string') return null;
@@ -19,10 +20,8 @@ export function parseSignedBalanceInput(raw: string): number | null {
     const lastComma = unsigned.lastIndexOf(',');
     const lastDot = unsigned.lastIndexOf('.');
     if (lastComma > lastDot) {
-      // PT-BR: 1.250,50
       normalized = unsigned.replace(/\./g, '').replace(',', '.');
     } else {
-      // EN-US: 1,250.50
       normalized = unsigned.replace(/,/g, '');
     }
   } else if (unsigned.includes(',')) {
@@ -34,7 +33,6 @@ export function parseSignedBalanceInput(raw: string): number | null {
     }
   } else if (unsigned.includes('.')) {
     const parts = unsigned.split('.');
-    // PT-BR milhar sem centavos (ex.: "1.500", "12.000", "1.250.000") vs decimal (ex.: "1.5", "0.500")
     if (
       parts.length > 2 ||
       (parts.length === 2 &&
@@ -59,13 +57,21 @@ function formatInputInitialValue(value: number): string {
   return safe.toFixed(2).replace('.', ',');
 }
 
+export interface SaveBalancePayload {
+  mode: CashBalanceMode;
+  manualBalance: number;
+  adjustment: number;
+  targetBalance: number;
+}
+
 export interface EditBalanceModalProps {
   isOpen: boolean;
   onClose: () => void;
   calculatedCashBalance: number;
   currentCashBalance: number;
   currentAdjustment: number;
-  onSaveAdjustment: (newAdjustment: number, targetBalance: number) => void;
+  currentMode: CashBalanceMode;
+  onSaveBalance: (payload: SaveBalancePayload) => void;
 }
 
 export function EditBalanceModal({
@@ -74,8 +80,10 @@ export function EditBalanceModal({
   calculatedCashBalance,
   currentCashBalance,
   currentAdjustment,
-  onSaveAdjustment,
+  currentMode,
+  onSaveBalance,
 }: EditBalanceModalProps) {
+  const [mode, setMode] = useState<CashBalanceMode>(currentMode === 'manual' ? 'manual' : 'manual');
   const [rawValue, setRawValue] = useState(() => formatInputInitialValue(currentCashBalance));
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -90,6 +98,8 @@ export function EditBalanceModal({
     }
     if (wasOpenRef.current) return;
     wasOpenRef.current = true;
+    // Ao abrir para editar o saldo, pré-seleciona Manual (fixo) para que o valor não mude sozinho
+    setMode(currentMode === 'auto' && currentAdjustment !== 0 ? 'auto' : 'manual');
     setRawValue(formatInputInitialValue(currentCashBalance));
     setErrorMsg(null);
     const timer = setTimeout(() => {
@@ -97,7 +107,7 @@ export function EditBalanceModal({
       inputRef.current?.select();
     }, 50);
     return () => clearTimeout(timer);
-  }, [isOpen, currentCashBalance]);
+  }, [isOpen, currentCashBalance, currentMode, currentAdjustment]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -123,19 +133,42 @@ export function EditBalanceModal({
       setErrorMsg('Informe um valor numérico válido (ex.: 1.500,00 ou -200,00).');
       return;
     }
+    if (mode === 'manual') {
+      onSaveBalance({
+        mode: 'manual',
+        manualBalance: parsedTarget,
+        adjustment: 0,
+        targetBalance: parsedTarget,
+      });
+      onClose();
+      return;
+    }
+
     const nextAdj = Number((parsedTarget - calculatedCashBalance).toFixed(2));
     if (Math.abs(nextAdj) > 999_999_999.99) {
       setErrorMsg('O ajuste calculado excede o limite permitido.');
       return;
     }
-    onSaveAdjustment(nextAdj, parsedTarget);
+    onSaveBalance({
+      mode: 'auto',
+      manualBalance: parsedTarget,
+      adjustment: nextAdj,
+      targetBalance: parsedTarget,
+    });
     onClose();
   };
 
   const handleResetAutomatic = () => {
-    onSaveAdjustment(0, calculatedCashBalance);
+    onSaveBalance({
+      mode: 'auto',
+      manualBalance: calculatedCashBalance,
+      adjustment: 0,
+      targetBalance: calculatedCashBalance,
+    });
     onClose();
   };
+
+  const isCustomized = currentMode === 'manual' || currentAdjustment !== 0;
 
   const content = (
     <div
@@ -150,7 +183,7 @@ export function EditBalanceModal({
         className="w-full sm:max-w-md bg-(--surface-card) border-t sm:border border-(--border-hairline) rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden pb-safe animate-in fade-in zoom-in-95 slide-in-from-bottom-2"
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-zinc-100 dark:border-[#242730] flex items-center justify-between gap-3">
+        <div className="px-5 py-4 border-b border-(--border-hairline) flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 flex items-center justify-center shrink-0">
               <Landmark className="w-4.5 h-4.5" />
@@ -160,10 +193,10 @@ export function EditBalanceModal({
                 id="edit-balance-modal-title"
                 className="text-sm sm:text-base font-semibold text-zinc-900 dark:text-zinc-100 truncate"
               >
-                Editar Saldo Atual (Caixa)
+                Saldo Atual (Caixa)
               </h3>
               <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
-                Ajuste para refletir o saldo real da sua conta hoje
+                Escolha entre saldo manual fixo ou cálculo automático
               </p>
             </div>
           </div>
@@ -171,36 +204,71 @@ export function EditBalanceModal({
             type="button"
             onClick={onClose}
             aria-label="Fechar modal"
-            className="p-2 rounded-xl text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/8 transition-colors cursor-pointer"
+            className="p-2 rounded-xl text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-(--surface-subtle) transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
+          {/* Mode Selector: Manual (Fixo) vs Automático */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setMode('manual')}
+              aria-pressed={mode === 'manual'}
+              className={`p-3 rounded-xl border text-left transition-colors cursor-pointer ${
+                mode === 'manual'
+                  ? 'bg-indigo-500/10 border-indigo-500 text-zinc-900 dark:text-white'
+                  : 'bg-(--surface-subtle) border-(--border-hairline) text-zinc-600 dark:text-zinc-300 hover:border-(--border-strong)'
+              }`}
+            >
+              <div className="flex items-center gap-1.5 text-xs font-semibold">
+                <Lock className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                <span>Manual (fixo)</span>
+              </div>
+              <p className="text-[10.5px] text-zinc-500 dark:text-zinc-400 mt-1 leading-snug">
+                Só muda quando você editar; ignora variações automáticas.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMode('auto');
+                setRawValue(formatInputInitialValue(calculatedCashBalance));
+              }}
+              aria-pressed={mode === 'auto'}
+              className={`p-3 rounded-xl border text-left transition-colors cursor-pointer ${
+                mode === 'auto'
+                  ? 'bg-indigo-500/10 border-indigo-500 text-zinc-900 dark:text-white'
+                  : 'bg-(--surface-subtle) border-(--border-hairline) text-zinc-600 dark:text-zinc-300 hover:border-(--border-strong)'
+              }`}
+            >
+              <div className="flex items-center gap-1.5 text-xs font-semibold">
+                <RefreshCw className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                <span>Automático</span>
+              </div>
+              <p className="text-[10.5px] text-zinc-500 dark:text-zinc-400 mt-1 leading-snug">
+                Soma receitas recebidas e subtrai faturas pagas.
+              </p>
+            </button>
+          </div>
+
           {/* Current breakdown */}
-          <div className="rounded-xl p-3 bg-zinc-50 dark:bg-[#181b22] border border-zinc-200/80 dark:border-[#262a35] space-y-1.5 text-xs">
+          <div className="rounded-xl p-3 bg-(--surface-subtle) border border-(--border-hairline) space-y-1.5 text-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="text-zinc-500 dark:text-zinc-400">Calculado pelos lançamentos:</span>
               <span className="font-semibold font-mono-numbers text-zinc-900 dark:text-zinc-100">
                 {formatCurrency(calculatedCashBalance)}
               </span>
             </div>
-            {currentAdjustment !== 0 && (
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-zinc-500 dark:text-zinc-400">Ajuste manual atual:</span>
-                <span
-                  className={`font-semibold font-mono-numbers ${
-                    currentAdjustment >= 0
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : 'text-rose-600 dark:text-rose-400'
-                  }`}
-                >
-                  {currentAdjustment >= 0 ? '+' : ''}
-                  {formatCurrency(currentAdjustment)}
-                </span>
-              </div>
-            )}
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-zinc-500 dark:text-zinc-400">Modo atual:</span>
+              <span className="font-semibold text-zinc-800 dark:text-zinc-200">
+                {currentMode === 'manual' ? 'Manual (fixo)' : 'Automático'}
+              </span>
+            </div>
           </div>
 
           {/* Desired balance input */}
@@ -209,7 +277,7 @@ export function EditBalanceModal({
               htmlFor="edit-balance-input"
               className="block text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-300 mb-1.5"
             >
-              Qual é o seu saldo atual real?
+              {mode === 'manual' ? 'Saldo real atual da sua conta' : 'Saldo inicial / desejado'}
             </label>
             <div className="relative flex items-center">
               <span className="absolute left-3.5 text-sm font-bold text-zinc-400 dark:text-zinc-500 pointer-events-none">
@@ -226,7 +294,7 @@ export function EditBalanceModal({
                   if (errorMsg) setErrorMsg(null);
                 }}
                 placeholder="0,00"
-                className="w-full pl-11 pr-4 py-3 rounded-xl bg-zinc-50 dark:bg-[#181b22] border border-zinc-200 dark:border-[#2f333e] text-lg font-bold font-mono-numbers text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                className="w-full pl-11 pr-4 py-3 rounded-xl bg-(--surface-subtle) border border-(--border-hairline) text-lg font-bold font-mono-numbers text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
                 autoComplete="off"
               />
             </div>
@@ -235,45 +303,45 @@ export function EditBalanceModal({
             )}
           </div>
 
-          {/* Live adjustment explanation */}
-          <div className="rounded-xl p-3 bg-indigo-500/8 dark:bg-indigo-950/35 border border-indigo-500/20 text-[11.5px] text-zinc-600 dark:text-zinc-300 flex items-start gap-2 leading-relaxed">
-            <Info className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+          {/* Explanation */}
+          <div className="rounded-xl p-3 bg-(--surface-subtle) border border-(--border-hairline) text-[11.5px] text-zinc-600 dark:text-zinc-300 flex items-start gap-2 leading-relaxed">
+            <Info className="w-4 h-4 text-indigo-500 shrink-0 mt-0.5" />
             <div>
-              {previewAdjustment !== null ? (
-                previewAdjustment === 0 ? (
-                  <span>O valor informado coincide exatamente com o saldo calculado (sem ajuste manual).</span>
-                ) : (
-                  <span>
-                    Será aplicado um ajuste de{' '}
-                    <strong
-                      className={`font-mono-numbers ${
-                        previewAdjustment >= 0
-                          ? 'text-emerald-700 dark:text-emerald-300'
-                          : 'text-rose-700 dark:text-rose-300'
-                      }`}
-                    >
-                      {previewAdjustment >= 0 ? '+' : ''}
-                      {formatCurrency(previewAdjustment)}
-                    </strong>
-                    . Novas receitas recebidas e faturas pagas continuarão atualizando seu caixa automaticamente.
-                  </span>
-                )
+              {mode === 'manual' ? (
+                <span>
+                  No modo <strong>Manual (fixo)</strong>, o Caixa permanecerá exatamente em{' '}
+                  <strong className="font-mono-numbers text-zinc-900 dark:text-white">
+                    {parsedTarget !== null ? formatCurrency(parsedTarget) : '—'}
+                  </strong>{' '}
+                  e <strong>não mudará sozinho</strong> ao pagar faturas ou vencer receitas.
+                </span>
+              ) : previewAdjustment !== null && previewAdjustment !== 0 ? (
+                <span>
+                  No modo <strong>Automático</strong>, será aplicado um ajuste de{' '}
+                  <strong className="font-mono-numbers">
+                    {previewAdjustment >= 0 ? '+' : ''}
+                    {formatCurrency(previewAdjustment)}
+                  </strong>{' '}
+                  e novas receitas/pagamentos atualizarão o caixa automaticamente.
+                </span>
               ) : (
-                <span>Digite o saldo desejado (aceita valores negativos, ex.: -150,00).</span>
+                <span>
+                  No modo <strong>Automático</strong>, o caixa acompanha em tempo real suas receitas recebidas e faturas pagas.
+                </span>
               )}
             </div>
           </div>
 
           {/* Actions */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-100 dark:border-[#242730]">
-            {currentAdjustment !== 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-(--border-hairline)">
+            {isCustomized ? (
               <button
                 type="button"
                 onClick={handleResetAutomatic}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/8 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-(--surface-subtle) transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Restaurar automático</span>
+                <span>Voltar ao automático</span>
               </button>
             ) : (
               <span />
@@ -283,7 +351,7 @@ export function EditBalanceModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/8 transition-colors cursor-pointer"
+                className="px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-(--surface-subtle) transition-colors cursor-pointer"
               >
                 Cancelar
               </button>

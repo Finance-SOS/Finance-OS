@@ -206,13 +206,13 @@ export function CustomSelect({
   const variantClasses = {
     default: isOpen
       ? 'bg-white dark:bg-[#181b21] border-indigo-500 dark:border-indigo-400 ring-2 ring-indigo-500/15 text-zinc-900 dark:text-white'
-      : 'bg-white dark:bg-[#13151a] border-zinc-200 dark:border-[#272a34] hover:border-zinc-300 dark:hover:border-[#363a47] text-zinc-800 dark:text-zinc-100',
+      : 'bg-(--surface-card) border-zinc-200 dark:border-[#272a34] hover:border-zinc-300 dark:hover:border-[#363a47] text-zinc-800 dark:text-zinc-100',
     indigo: isOpen
       ? 'bg-indigo-50/70 dark:bg-indigo-950/50 border-indigo-500 dark:border-indigo-400 ring-2 ring-indigo-500/15 text-indigo-700 dark:text-indigo-200'
       : 'bg-indigo-50/50 dark:bg-indigo-950/30 border-indigo-200 dark:border-indigo-500/30 hover:border-indigo-300 dark:hover:border-indigo-400 text-indigo-700 dark:text-indigo-300',
     subtle: isOpen
       ? 'bg-white dark:bg-[#181b21] border-indigo-500 dark:border-indigo-400 text-zinc-900 dark:text-zinc-100 ring-2 ring-indigo-500/15'
-      : 'bg-zinc-50 dark:bg-[#181b21] border-zinc-200 dark:border-[#272a34] hover:border-zinc-300 dark:hover:border-[#363a47] text-zinc-700 dark:text-zinc-200',
+      : 'bg-(--surface-subtle) border-zinc-200 dark:border-[#272a34] hover:border-zinc-300 dark:hover:border-[#363a47] text-zinc-700 dark:text-zinc-200',
     glass: isOpen
       ? 'bg-white/22 border-white/40 text-white ring-2 ring-white/20 backdrop-blur-md rounded-full!'
       : 'bg-white/12 hover:bg-white/18 border-white/22 text-white/95 backdrop-blur-md rounded-full!',
