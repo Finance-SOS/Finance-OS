@@ -121,6 +121,18 @@ jobs:
 
           echo "release_sha=${RELEASE_SHA}" >> "$GITHUB_OUTPUT"
 
+      - name: Create GitHub Release immediately
+        if: github.event_name != 'workflow_dispatch' || inputs.create_release == true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: "${{ steps.bump.outputs.tag }}"
+          target_commitish: "${{ steps.commit.outputs.release_sha }}"
+          name: "Finanças ${{ steps.bump.outputs.tag }}"
+          draft: false
+          prerelease: false
+          make_latest: true
+          generate_release_notes: true
+
   build-apk:
     name: Build Android APK & Publish Release
     needs: prepare-release
@@ -402,7 +414,7 @@ jobs:
           path: release-artifacts/*
           retention-days: 30
 
-      - name: Publish GitHub Release with APK
+      - name: Attach Android APK & SHA-256 to GitHub Release
         if: github.event_name != 'workflow_dispatch' || inputs.create_release == true
         uses: softprops/action-gh-release@v2
         with:
@@ -413,9 +425,12 @@ jobs:
           prerelease: false
           make_latest: true
           overwrite_files: true
-          generate_release_notes: true
+          append_body: true
           body: |
-            ### Finanças — ${{ steps.meta.outputs.tag }}
+
+            ---
+
+            ### 📱 Android APK — ${{ steps.meta.outputs.tag }}
 
             - **Versão:** `v${{ steps.meta.outputs.version }}` (Build `#${{ github.run_number }}` · `${{ needs.prepare-release.outputs.release_sha }}`)
             - **Modo Android:** Bundle embarcado offline-first (abertura instantânea)
