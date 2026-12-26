@@ -806,9 +806,26 @@ body.native-app header {
   user-select: none;
 }
 
-/* Oculta barra de navegação fixa inferior enquanto o teclado virtual do Android estiver aberto */
-body.keyboard-open .mobile-bottom-nav {
+/* Oculta barra de navegação fixa inferior e botão flutuante do Assistente enquanto o teclado virtual estiver aberto */
+body.keyboard-open .mobile-bottom-nav,
+body.keyboard-open .finance-bot-fab {
   display: none !important;
+}
+
+/* Evita que o botão flutuante do Assistente cubra botões Salvar/Cancelar durante edições inline ou modais */
+body:has([data-inline-editing="true"]) .finance-bot-fab,
+body:has([role="dialog"]:not([data-tour-dialog="true"])) .finance-bot-fab {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.88);
+}
+
+@media (max-width: 1023px) {
+  body:has(input:focus, textarea:focus) .finance-bot-fab {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.88);
+  }
 }
 
 /* Skeleton Shimmer Utilities (Tema Claro, Tema Escuro e Frosted Glass no Hero) */

@@ -689,6 +689,9 @@ export function FinanceBotWidget({
               <input
                 ref={inputRef}
                 type="text"
+                autoCapitalize="sentences"
+                autoCorrect="on"
+                spellCheck
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder='Ex: "Resumo do mês" ou "Gastei 45 no iFood"'

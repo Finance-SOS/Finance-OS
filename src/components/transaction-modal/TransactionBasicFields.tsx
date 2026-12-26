@@ -234,6 +234,9 @@ export function TransactionBasicFields({
             id="tx-description-input"
             ref={descriptionInputRef}
             required
+            autoCapitalize="sentences"
+            autoCorrect="on"
+            spellCheck
             value={description}
             onChange={onDescriptionChange}
             className="w-full bg-white dark:bg-[#181b21] border border-zinc-300/90 dark:border-[#2f333e] rounded-xl px-3.5 py-2.5 text-sm font-semibold text-zinc-900 dark:text-white transition-all outline-none placeholder:text-zinc-400 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-xs"

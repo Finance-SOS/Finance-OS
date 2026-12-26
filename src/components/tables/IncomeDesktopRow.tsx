@@ -22,6 +22,7 @@ import {
 } from '../../lib/settings';
 import { getCategoryIcon, formatFullDate } from '../../lib/categoryIcons';
 import { CustomSelect } from '../ui/CustomSelect';
+import { FolderInlineSelect } from './FolderInlineSelect';
 import { DAY_OPTIONS, AttachmentBadge } from './tableHelpers';
 import { useIncomeInlineEdit } from './inlineEditHelpers';
 
@@ -29,6 +30,7 @@ interface IncomeDesktopEditCellProps {
   tx: Transaction;
   customCats: CustomCategory[];
   customAccs: CustomAccount[];
+  existingGroups: string[];
   currencySymbol: string;
   onSave: (payload: Transaction) => void;
   onCancel: () => void;
@@ -38,6 +40,7 @@ function IncomeDesktopEditCell({
   tx,
   customCats,
   customAccs,
+  existingGroups,
   currencySymbol,
   onSave,
   onCancel,
@@ -71,7 +74,11 @@ function IncomeDesktopEditCell({
   };
 
   return (
-    <td colSpan={8} className="p-4 bg-emerald-50/40 dark:bg-emerald-950/15 table-cell">
+    <td
+      colSpan={8}
+      data-inline-editing="true"
+      className="p-4 bg-emerald-50/40 dark:bg-emerald-950/15 table-cell"
+    >
       {editError && (
         <div
           role="alert"
@@ -98,6 +105,9 @@ function IncomeDesktopEditCell({
           </label>
           <input
             type="text"
+            autoCapitalize="sentences"
+            autoCorrect="on"
+            spellCheck
             value={editDescription}
             onChange={(e) => setEditDescription(e.target.value)}
             className="w-full bg-(--surface-card) border border-(--border-hairline) rounded-xl px-3 py-2 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
@@ -154,12 +164,12 @@ function IncomeDesktopEditCell({
           <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">
             Pasta
           </label>
-          <input
-            type="text"
+          <FolderInlineSelect
             value={editGroup}
-            onChange={(e) => setEditGroup(e.target.value)}
-            placeholder="Ex: Salário, Freelas..."
-            className="w-full bg-(--surface-card) border border-(--border-hairline) rounded-xl px-3 py-2 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
+            onChange={setEditGroup}
+            existingGroups={existingGroups}
+            accent="emerald"
+            triggerClassName="h-9.5 rounded-xl"
           />
         </div>
         <div>
@@ -224,6 +234,7 @@ interface IncomeDesktopRowProps {
   isQuickDueDayOpen: boolean;
   customCats: CustomCategory[];
   customAccs: CustomAccount[];
+  existingGroups: string[];
   currencySymbol: string;
   onToggleSelect: () => void;
   onOpenQuickDueDay: () => void;
@@ -245,6 +256,7 @@ export function IncomeDesktopRow({
   isQuickDueDayOpen,
   customCats,
   customAccs,
+  existingGroups,
   currencySymbol,
   onToggleSelect,
   onOpenQuickDueDay,
@@ -281,6 +293,7 @@ export function IncomeDesktopRow({
           tx={tx}
           customCats={customCats}
           customAccs={customAccs}
+          existingGroups={existingGroups}
           currencySymbol={currencySymbol}
           onSave={onSaveEdit}
           onCancel={onCancelEdit}

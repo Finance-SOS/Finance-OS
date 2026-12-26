@@ -91,6 +91,9 @@ export function FolderSection({
             <input
               type="text"
               autoFocus
+              autoCapitalize="sentences"
+              autoCorrect="on"
+              spellCheck
               placeholder="Nome da pasta (ex: Viagem Salvador, Reforma, IPVA...)"
               value={newFolderName}
               onChange={(e) => onNewFolderNameChange(e.target.value)}

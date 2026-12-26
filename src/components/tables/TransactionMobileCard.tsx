@@ -27,6 +27,7 @@ import {
 } from '../../lib/settings';
 import { getCategoryIcon, formatFullDate } from '../../lib/categoryIcons';
 import { CustomSelect } from '../ui/CustomSelect';
+import { FolderInlineSelect } from './FolderInlineSelect';
 import { DAY_OPTIONS, AttachmentBadge } from './tableHelpers';
 import { useExpenseInlineEdit } from './inlineEditHelpers';
 import {
@@ -38,6 +39,7 @@ interface TransactionMobileEditFormProps {
   tx: Transaction;
   customCats: CustomCategory[];
   customAccs: CustomAccount[];
+  existingGroups: string[];
   onSave: (payload: Transaction) => void;
   onCancel: () => void;
 }
@@ -46,6 +48,7 @@ function TransactionMobileEditForm({
   tx,
   customCats,
   customAccs,
+  existingGroups,
   onSave,
   onCancel,
 }: TransactionMobileEditFormProps) {
@@ -80,7 +83,10 @@ function TransactionMobileEditForm({
   };
 
   return (
-    <div className="p-4 space-y-3 bg-indigo-50/30 dark:bg-indigo-950/15">
+    <div
+      data-inline-editing="true"
+      className="p-4 space-y-3 bg-indigo-50/30 dark:bg-indigo-950/15"
+    >
       {editError && (
         <div
           role="alert"
@@ -95,6 +101,9 @@ function TransactionMobileEditForm({
         </span>
         <input
           type="text"
+          autoCapitalize="sentences"
+          autoCorrect="on"
+          spellCheck
           className="w-full h-10 bg-(--surface-card) border border-(--border-hairline) rounded-xl px-3 text-xs font-bold outline-none focus:border-indigo-600"
           value={editDescription}
           onChange={(e) => setEditDescription(e.target.value)}
@@ -180,12 +189,12 @@ function TransactionMobileEditForm({
           <span className="font-semibold text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
             Pasta
           </span>
-          <input
-            type="text"
-            className="w-full h-9.5 bg-(--surface-card) border border-(--border-hairline) rounded-xl px-3 text-xs font-bold outline-none focus:border-indigo-600"
+          <FolderInlineSelect
             value={editGroup}
-            onChange={(e) => setEditGroup(e.target.value)}
-            placeholder="Opcional"
+            onChange={setEditGroup}
+            existingGroups={existingGroups}
+            accent="indigo"
+            triggerClassName="h-9.5 rounded-xl"
           />
         </div>
 
@@ -264,6 +273,7 @@ interface TransactionMobileCardProps {
   folderFilter: string;
   customCats: CustomCategory[];
   customAccs: CustomAccount[];
+  existingGroups: string[];
   rowPayoff: InstallmentPayoffSummary | null;
   onToggleSelect: () => void;
   onOpenQuickDueDay: () => void;
@@ -288,6 +298,7 @@ export function TransactionMobileCard({
   folderFilter,
   customCats,
   customAccs,
+  existingGroups,
   rowPayoff,
   onToggleSelect,
   onOpenQuickDueDay,
@@ -353,6 +364,7 @@ export function TransactionMobileCard({
           tx={tx}
           customCats={customCats}
           customAccs={customAccs}
+          existingGroups={existingGroups}
           onSave={onSaveEdit}
           onCancel={onCancelEdit}
         />

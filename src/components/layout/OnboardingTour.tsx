@@ -213,6 +213,7 @@ export function OnboardingTour({
       className="fixed inset-0 z-80 print:hidden"
       role="dialog"
       aria-modal="true"
+      data-tour-dialog="true"
       aria-labelledby="onboarding-tour-title"
       aria-describedby="onboarding-tour-description"
     >

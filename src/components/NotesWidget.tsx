@@ -474,6 +474,9 @@ export function NotesWidget({
                         <div className="flex items-start justify-between gap-3 mb-2">
                           <input
                             type="text"
+                            autoCapitalize="sentences"
+                            autoCorrect="on"
+                            spellCheck
                             value={note.title}
                             placeholder="Título da anotação..."
                             onChange={(e) => handleUpdateNote(note.id, { title: e.target.value })}
@@ -574,6 +577,9 @@ export function NotesWidget({
 
                         {/* Note Content Textarea */}
                         <textarea
+                          autoCapitalize="sentences"
+                          autoCorrect="on"
+                          spellCheck
                           value={note.content}
                           placeholder="Escreva seus lembretes, metas ou detalhes aqui..."
                           rows={Math.max(2, Math.min(8, note.content.split('\n').length + 1))}

@@ -3,6 +3,7 @@ import { Transaction } from '../../types';
 import { setDayInDateString, getDayFromDateString } from '../../lib/dateUtils';
 import { CustomCategory, CustomAccount } from '../../lib/settings';
 import { CustomSelect } from '../ui/CustomSelect';
+import { FolderInlineSelect } from './FolderInlineSelect';
 import { DAY_OPTIONS } from './tableHelpers';
 import { useExpenseInlineEdit } from './inlineEditHelpers';
 
@@ -62,6 +63,7 @@ export function TransactionDesktopEditCell({
   return (
     <td
       colSpan={9}
+      data-inline-editing="true"
       className="p-5 md:p-6 bg-indigo-50/40 dark:bg-indigo-950/20 backdrop-blur-xl relative print:hidden border-y-2 border-indigo-500/30"
     >
       {/* Indicator line */}
@@ -107,6 +109,9 @@ export function TransactionDesktopEditCell({
           </span>
           <input
             type="text"
+            autoCapitalize="sentences"
+            autoCorrect="on"
+            spellCheck
             className="w-full h-10 bg-(--surface-card) border border-(--border-hairline) rounded-xl px-3 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
             value={editDescription}
             onChange={(e) => setEditDescription(e.target.value)}
@@ -196,19 +201,13 @@ export function TransactionDesktopEditCell({
           <span className="font-semibold text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
             Pasta / Grupo
           </span>
-          <input
-            type="text"
-            className="w-full bg-(--surface-card) border border-(--border-hairline) rounded-xl px-3 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 shadow-xs"
+          <FolderInlineSelect
             value={editGroup}
-            onChange={(e) => setEditGroup(e.target.value)}
-            placeholder="Ex: Viagem, Reforma (Opcional)"
-            list="existing-groups-datalist"
+            onChange={setEditGroup}
+            existingGroups={existingGroups}
+            accent="indigo"
+            triggerClassName="h-10 rounded-xl"
           />
-          <datalist id="existing-groups-datalist">
-            {existingGroups.map((g) => (
-              <option key={g} value={g} />
-            ))}
-          </datalist>
         </div>
         <div className="flex flex-col gap-1.5 w-full">
           <span className="font-semibold text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">

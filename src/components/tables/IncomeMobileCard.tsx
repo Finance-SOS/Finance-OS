@@ -19,6 +19,7 @@ import {
 } from '../../lib/settings';
 import { getCategoryIcon, formatFullDate } from '../../lib/categoryIcons';
 import { CustomSelect } from '../ui/CustomSelect';
+import { FolderInlineSelect } from './FolderInlineSelect';
 import { DAY_OPTIONS, AttachmentBadge } from './tableHelpers';
 import { useIncomeInlineEdit } from './inlineEditHelpers';
 
@@ -26,6 +27,7 @@ interface IncomeMobileEditFormProps {
   tx: Transaction;
   customCats: CustomCategory[];
   customAccs: CustomAccount[];
+  existingGroups: string[];
   currencySymbol: string;
   onSave: (payload: Transaction) => void;
   onCancel: () => void;
@@ -35,6 +37,7 @@ function IncomeMobileEditForm({
   tx,
   customCats,
   customAccs,
+  existingGroups,
   currencySymbol,
   onSave,
   onCancel,
@@ -68,7 +71,10 @@ function IncomeMobileEditForm({
   };
 
   return (
-    <div className="p-4 space-y-3 bg-emerald-50/30 dark:bg-emerald-950/15">
+    <div
+      data-inline-editing="true"
+      className="p-4 space-y-3 bg-emerald-50/30 dark:bg-emerald-950/15"
+    >
       {editError && (
         <div
           role="alert"
@@ -83,6 +89,9 @@ function IncomeMobileEditForm({
         </label>
         <input
           type="text"
+          autoCapitalize="sentences"
+          autoCorrect="on"
+          spellCheck
           value={editDescription}
           onChange={(e) => setEditDescription(e.target.value)}
           className="w-full h-10 bg-(--surface-card) border border-(--border-hairline) rounded-xl px-3 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
@@ -160,12 +169,12 @@ function IncomeMobileEditForm({
           <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">
             Pasta
           </label>
-          <input
-            type="text"
+          <FolderInlineSelect
             value={editGroup}
-            onChange={(e) => setEditGroup(e.target.value)}
-            placeholder="Opcional"
-            className="w-full h-9.5 bg-(--surface-card) border border-(--border-hairline) rounded-xl px-3 text-xs font-bold text-zinc-800 dark:text-white outline-none focus:border-emerald-500"
+            onChange={setEditGroup}
+            existingGroups={existingGroups}
+            accent="emerald"
+            triggerClassName="h-9.5 rounded-xl"
           />
         </div>
         <div>
@@ -233,6 +242,7 @@ interface IncomeMobileCardProps {
   isQuickDueDayOpen: boolean;
   customCats: CustomCategory[];
   customAccs: CustomAccount[];
+  existingGroups: string[];
   currencySymbol: string;
   onToggleSelect: () => void;
   onOpenQuickDueDay: () => void;
@@ -254,6 +264,7 @@ export function IncomeMobileCard({
   isQuickDueDayOpen,
   customCats,
   customAccs,
+  existingGroups,
   currencySymbol,
   onToggleSelect,
   onOpenQuickDueDay,
@@ -282,6 +293,7 @@ export function IncomeMobileCard({
           tx={tx}
           customCats={customCats}
           customAccs={customAccs}
+          existingGroups={existingGroups}
           currencySymbol={currencySymbol}
           onSave={onSaveEdit}
           onCancel={onCancelEdit}

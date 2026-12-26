@@ -380,6 +380,7 @@ export function TransactionsTable({
         folderFilter={folderFilter}
         customCats={customCats}
         customAccs={customAccs}
+        existingGroups={existingGroups}
         rowPayoff={getRowPayoffInfo(tx)}
         onToggleSelect={() => handleToggleSelection(txKey)}
         onOpenQuickDueDay={() => setQuickDueDayTxId(txKey)}

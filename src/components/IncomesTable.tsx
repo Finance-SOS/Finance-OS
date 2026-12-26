@@ -248,6 +248,7 @@ export function IncomesTable({
         isQuickDueDayOpen={quickDueDayTxId === txKey}
         customCats={customCats}
         customAccs={customAccs}
+        existingGroups={existingGroups}
         currencySymbol={currencySymbol}
         onToggleSelect={() => handleToggleSelection(txKey)}
         onOpenQuickDueDay={() => setQuickDueDayTxId(txKey)}
@@ -275,6 +276,7 @@ export function IncomesTable({
         isQuickDueDayOpen={quickDueDayTxId === txKey}
         customCats={customCats}
         customAccs={customAccs}
+        existingGroups={existingGroups}
         currencySymbol={currencySymbol}
         onToggleSelect={() => handleToggleSelection(txKey)}
         onOpenQuickDueDay={() => setQuickDueDayTxId(txKey)}

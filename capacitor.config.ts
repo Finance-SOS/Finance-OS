@@ -41,7 +41,9 @@ const config: CapacitorConfig = {
   android: {
     allowMixedContent: false,
     backgroundColor: '#0e252c',
-    captureInput: true,
+    // IMPORTANTE: manter `false` para usar o InputConnection nativo do Chromium/WebView,
+    // preservando sugestões do Gboard, autocorreção, deslize e primeira letra maiúscula.
+    captureInput: false,
     webContentsDebuggingEnabled: false,
   },
   plugins: {

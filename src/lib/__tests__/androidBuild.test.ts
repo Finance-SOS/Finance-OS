@@ -14,6 +14,7 @@ import {
   buildAssetLinksJson,
   normalizeSha256Fingerprint,
 } from '../../../scripts/generateAndroidKeystore';
+import capacitorConfig from '../../../capacitor.config';
 
 describe('Android build versionCode & signing helpers', () => {
   describe('computeVersionCode', () => {
@@ -141,6 +142,10 @@ describe('Android build versionCode & signing helpers', () => {
       } finally {
         fs.rmSync(tmpRoot, { recursive: true, force: true });
       }
+    });
+
+    it('keeps android.captureInput disabled so Gboard IME suggestions and autocapitalization work natively', () => {
+      expect(capacitorConfig.android?.captureInput).toBe(false);
     });
   });
 });

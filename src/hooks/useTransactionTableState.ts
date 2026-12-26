@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Transaction } from '../types';
 import { getTransactionKey } from '../lib/dateUtils';
+import { getStoredFolders } from '../lib/folders';
 import {
   CustomCategory,
   CustomAccount,
@@ -174,6 +175,17 @@ export function useTransactionTableState<TStatus extends string = string>({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [pageSize, setPageSize] = useState<number>(defaultPageSize);
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [storedFolders, setStoredFolders] = useState<string[]>(() => getStoredFolders());
+
+  useEffect(() => {
+    const refreshFolders = () => setStoredFolders(getStoredFolders());
+    window.addEventListener('folders-updated', refreshFolders);
+    window.addEventListener('session-updated', refreshFolders);
+    return () => {
+      window.removeEventListener('folders-updated', refreshFolders);
+      window.removeEventListener('session-updated', refreshFolders);
+    };
+  }, []);
 
   useEffect(() => {
     if (externalFilter) {
@@ -187,13 +199,18 @@ export function useTransactionTableState<TStatus extends string = string>({
 
   const existingGroups = useMemo(() => {
     const set = new Set<string>();
+    storedFolders.forEach((folder) => {
+      if (folder && folder.trim()) {
+        set.add(folder.trim());
+      }
+    });
     items.forEach((t) => {
       if (t.group && t.group.trim()) {
         set.add(t.group.trim());
       }
     });
     return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [items]);
+  }, [items, storedFolders]);
 
   const baseFilteredItems = useMemo(() => {
     return items.filter((tx) => {

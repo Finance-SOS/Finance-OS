@@ -182,6 +182,9 @@ export function FuturePurchaseFormModal({
               id="fp-title-input"
               type="text"
               required
+              autoCapitalize="sentences"
+              autoCorrect="on"
+              spellCheck
               placeholder="Ex: Notebook, Geladeira, Viagem, Pneus..."
               value={title}
               onChange={e => handleTitleChange(e.target.value)}
@@ -320,6 +323,9 @@ export function FuturePurchaseFormModal({
               </label>
               <input
                 type="text"
+                autoCapitalize="sentences"
+                autoCorrect="on"
+                spellCheck
                 placeholder="Ex: Esperar promoção Black Friday"
                 value={notes}
                 onChange={e => setNotes(e.target.value)}
