@@ -1,16 +1,22 @@
-name: Build Android APK
+name: Auto Release & Build Android APK
 
 on:
   push:
     branches: [main, master]
-    paths-ignore:
-      - 'README.md'
-      - 'SECURITY.md'
-      - 'docs/**'
     tags:
       - 'v*'
   workflow_dispatch:
     inputs:
+      bump_type:
+        description: 'Tipo de nova versão (patch = 3.0.x, minor = 3.x.0, major = x.0.0, none = manter atual)'
+        required: false
+        default: 'patch'
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+          - none
       app_url:
         description: 'URL da API em produção usada pelo APK (vazio = padrão do repositório)'
         required: false
@@ -31,19 +37,102 @@ permissions:
   contents: write
 
 concurrency:
-  group: android-apk-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  group: auto-release-android-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
+  prepare-release:
+    name: Bump Version & Create Tag
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name != 'push' ||
+      (github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message, '[skip ci]'))
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.bump.outputs.version }}
+      tag: ${{ steps.bump.outputs.tag }}
+      release_sha: ${{ steps.commit.outputs.release_sha }}
+
+    steps:
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Compute next semantic version
+        id: bump
+        env:
+          RELEASE_BUMP_TYPE: >-
+            ${{ startsWith(github.ref, 'refs/tags/v') && 'none' || inputs.bump_type || '' }}
+          RELEASE_COMMIT_MESSAGE: ${{ github.event.head_commit.message || '' }}
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            TAG_NAME="${{ github.ref_name }}"
+            VERSION="${TAG_NAME#v}"
+            echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+            echo "tag=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+            echo "bump=none" >> "$GITHUB_OUTPUT"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "🏷️ Tag manual detectada: ${TAG_NAME}"
+          else
+            node scripts/bumpReleaseVersion.ts
+          fi
+
+      - name: Commit bumped version and push Git tag
+        id: commit
+        env:
+          NEW_VERSION: ${{ steps.bump.outputs.version }}
+          NEW_TAG: ${{ steps.bump.outputs.tag }}
+          DID_CHANGE: ${{ steps.bump.outputs.changed }}
+        run: |
+          RELEASE_SHA="${{ github.sha }}"
+
+          if [[ "${{ github.ref }}" != refs/tags/v* ]] && [ "$DID_CHANGE" = "true" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+            git add package.json package-lock.json
+            if ! git diff --cached --quiet; then
+              git commit -m "chore(release): ${NEW_TAG} [skip ci]"
+              BRANCH="${GITHUB_REF_NAME}"
+              if git push origin "HEAD:${BRANCH}"; then
+                RELEASE_SHA=$(git rev-parse HEAD)
+                echo "✅ Versão ${NEW_TAG} commitada em ${BRANCH} (${RELEASE_SHA})."
+              else
+                echo "⚠️ Não foi possível enviar o commit de bump para ${BRANCH}; criando tag ${NEW_TAG} diretamente no commit atual."
+                git reset --hard "${{ github.sha }}"
+                RELEASE_SHA="${{ github.sha }}"
+              fi
+            fi
+
+            if ! git rev-parse -q --verify "refs/tags/${NEW_TAG}" >/dev/null; then
+              git tag -a "${NEW_TAG}" "${RELEASE_SHA}" -m "Release ${NEW_TAG}"
+              git push origin "refs/tags/${NEW_TAG}"
+              echo "✅ Tag ${NEW_TAG} criada e publicada."
+            fi
+          fi
+
+          echo "release_sha=${RELEASE_SHA}" >> "$GITHUB_OUTPUT"
+
   build-apk:
-    name: Build & Publish Android APK
+    name: Build Android APK & Publish Release
+    needs: prepare-release
     runs-on: ubuntu-latest
     permissions:
       contents: write
 
     steps:
-      - name: Checkout repository
+      - name: Checkout release commit
         uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare-release.outputs.release_sha }}
 
       - name: Setup Node.js 24
         uses: actions/setup-node@v4
@@ -110,11 +199,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Read app version from package.json
+      - name: Resolve release version
         id: meta
+        env:
+          RELEASE_VERSION: ${{ needs.prepare-release.outputs.version }}
+          RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
         run: |
-          VERSION=$(node -p "require('./package.json').version")
+          VERSION="${RELEASE_VERSION:-$(node -p "require('./package.json').version")}"
+          TAG="${RELEASE_TAG:-v${VERSION}}"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "🚀 Compilando release ${TAG} (versão ${VERSION})"
 
       - name: Build embedded web bundle for APK (dist/)
         env:
@@ -311,17 +406,19 @@ jobs:
         if: github.event_name != 'workflow_dispatch' || inputs.create_release == true
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: "${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}-b{1}', steps.meta.outputs.version, github.run_number) }}"
-          name: "${{ startsWith(github.ref, 'refs/tags/v') && format('Finanças Android {0}', github.ref_name) || format('Finanças Android v{0} (Build #{1})', steps.meta.outputs.version, github.run_number) }}"
+          tag_name: "${{ steps.meta.outputs.tag }}"
+          target_commitish: "${{ needs.prepare-release.outputs.release_sha }}"
+          name: "Finanças ${{ steps.meta.outputs.tag }}"
           draft: false
           prerelease: false
           make_latest: true
           overwrite_files: true
+          generate_release_notes: true
           body: |
-            ### Finanças para Android — v${{ steps.meta.outputs.version }}
+            ### Finanças — ${{ steps.meta.outputs.tag }}
 
-            - **Build:** `#${{ github.run_number }}` (`${{ github.sha }}`)
-            - **Modo:** Bundle embarcado offline-first (abertura instantânea)
+            - **Versão:** `v${{ steps.meta.outputs.version }}` (Build `#${{ github.run_number }}` · `${{ needs.prepare-release.outputs.release_sha }}`)
+            - **Modo Android:** Bundle embarcado offline-first (abertura instantânea)
             - **Tipo de build:** `${{ steps.signing.outputs.variant }}`
             - **Assinatura (SHA-256):** `${{ steps.pkg.outputs.cert_sha256 }}`
             - **API conectada:** `${{ inputs.app_url || vars.ANDROID_APP_URL || 'https://www.osfinance.com.br' }}`
