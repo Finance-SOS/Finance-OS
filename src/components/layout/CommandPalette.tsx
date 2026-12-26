@@ -23,6 +23,7 @@ import {
   ArrowUp,
   ArrowDown,
   Sparkles,
+  Compass,
   type LucideIcon,
 } from 'lucide-react';
 import type { Transaction } from '../../types';
@@ -45,6 +46,7 @@ export interface CommandPaletteProps {
   onOpenNotes: () => void;
   onOpenBot?: () => void;
   onEditCashBalance?: () => void;
+  onStartOnboardingTour?: () => void;
   onSelectTransaction: (tx: Transaction) => void;
 }
 
@@ -150,6 +152,7 @@ export function CommandPalette({
   onOpenNotes,
   onOpenBot,
   onEditCashBalance,
+  onStartOnboardingTour,
   onSelectTransaction,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
@@ -298,6 +301,24 @@ export function CommandPalette({
           onClose();
         },
       },
+      ...(onStartOnboardingTour
+        ? [
+            {
+              kind: 'action' as const,
+              id: 'action-onboarding-tour',
+              section: 'actions' as const,
+              label: 'Iniciar Tutorial Guiado',
+              description: 'Rever o tour rápido pelos principais recursos do painel',
+              icon: Compass,
+              iconTint: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 dark:bg-emerald-500/20',
+              keywords: 'tutorial guiado tour onboarding guia ajuda primeiros passos comecar',
+              run: () => {
+                onClose();
+                onStartOnboardingTour();
+              },
+            },
+          ]
+        : []),
     ],
     [
       isDark,
@@ -309,6 +330,7 @@ export function CommandPalette({
       onOpenNotes,
       onOpenBot,
       onEditCashBalance,
+      onStartOnboardingTour,
       onClose,
     ]
   );
@@ -721,7 +743,7 @@ export function CommandPalette({
                               className={`w-full flex items-center gap-3 px-2.5 sm:px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer ${
                                 isActive
                                   ? 'bg-indigo-500/12 dark:bg-indigo-500/22 text-indigo-800 dark:text-white'
-                                  : 'text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100/80 dark:hover:bg-white/[0.04]'
+                                  : 'text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100/80 dark:hover:bg-white/4'
                               }`}
                             >
                               <span
@@ -732,7 +754,7 @@ export function CommandPalette({
                                     : 'bg-zinc-100 dark:bg-[#1c1f28] text-zinc-500 dark:text-zinc-400')
                                 }`}
                               >
-                                <Icon className="w-4 h-4 stroke-[2]" />
+                                <Icon className="w-4 h-4 stroke-2" />
                               </span>
 
                               <div className="flex-1 min-w-0">
@@ -773,7 +795,7 @@ export function CommandPalette({
                             className={`w-full flex items-center gap-3 px-2.5 sm:px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer ${
                               isActive
                                 ? 'bg-indigo-500/12 dark:bg-indigo-500/22'
-                                : 'hover:bg-zinc-100/80 dark:hover:bg-white/[0.04]'
+                                : 'hover:bg-zinc-100/80 dark:hover:bg-white/4'
                             }`}
                           >
                             {/* Category Dot */}

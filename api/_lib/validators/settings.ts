@@ -102,6 +102,9 @@ export function sanitizePreferencesPayload(raw: Record<string, unknown>): Record
     const clamped = Math.max(-999_999_999.99, Math.min(999_999_999.99, Number(raw.manualCashBalance)));
     out.manualCashBalance = Number(clamped.toFixed(2));
   }
+  if (raw.onboardingCompleted !== undefined) {
+    out.onboardingCompleted = Boolean(raw.onboardingCompleted);
+  }
 
   return out;
 }

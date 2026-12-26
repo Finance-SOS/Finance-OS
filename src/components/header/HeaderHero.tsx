@@ -96,6 +96,7 @@ export function HeaderHero({
 
             <button
               type="button"
+              data-tour="cash-pill"
               onClick={() => (onEditCashBalance ? onEditCashBalance() : setCurrentTab('overview'))}
               disabled={showCashSkeleton}
               title={
@@ -170,7 +171,10 @@ export function HeaderHero({
           )}
 
           {/* Signature Velora Action Pills */}
-          <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+          <div
+            data-tour="quick-actions"
+            className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto"
+          >
             <button
               type="button"
               onClick={(e) => {

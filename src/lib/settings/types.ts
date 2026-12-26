@@ -46,4 +46,5 @@ export interface AppPreferences {
   cashBalanceAdjustment: number;
   cashBalanceMode: CashBalanceMode;
   manualCashBalance: number;
+  onboardingCompleted: boolean;
 }

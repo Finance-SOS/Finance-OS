@@ -133,6 +133,7 @@ export interface UserPreferencesDoc {
   cashBalanceAdjustment: number;
   cashBalanceMode?: 'auto' | 'manual';
   manualCashBalance?: number;
+  onboardingCompleted?: boolean;
 }
 
 const preferenceSchema = new mongoose.Schema<UserPreferencesDoc>(
@@ -151,6 +152,7 @@ const preferenceSchema = new mongoose.Schema<UserPreferencesDoc>(
     cashBalanceAdjustment: { type: Number, default: 0 },
     cashBalanceMode: { type: String, enum: ['auto', 'manual'], default: 'auto' },
     manualCashBalance: { type: Number, default: 0 },
+    onboardingCompleted: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

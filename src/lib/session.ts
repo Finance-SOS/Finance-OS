@@ -118,6 +118,7 @@ const USER_SCOPED_STORAGE_PREFIXES = [
   'dirty_preferences',
   'dirty_profile',
   'offline_mutation_queue',
+  'finance_os_onboarding_completed',
 ] as const;
 
 export function clearSession(reason?: SessionLogoutReason): void {

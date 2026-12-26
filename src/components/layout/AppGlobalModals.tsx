@@ -34,6 +34,9 @@ const CommandPalette = lazyWithRetry(() =>
 const InactivityWarningModal = lazyWithRetry(() =>
   import('../InactivityWarningModal').then((m) => ({ default: m.InactivityWarningModal }))
 );
+const OnboardingTour = lazyWithRetry(() =>
+  import('./OnboardingTour').then((m) => ({ default: m.OnboardingTour }))
+);
 
 interface AppGlobalModalsProps {
   isModalOpen: boolean;
@@ -87,6 +90,10 @@ interface AppGlobalModalsProps {
   onOpenCalculator: () => void;
   onOpenNotes: () => void;
   onSelectTransactionFromSearch: (tx: Transaction) => void;
+  isOnboardingTourOpen: boolean;
+  onCompleteOnboardingTour: () => void;
+  onSkipOnboardingTour: () => void;
+  onStartOnboardingTour: () => void;
 }
 
 export function AppGlobalModals({
@@ -141,6 +148,10 @@ export function AppGlobalModals({
   onOpenCalculator,
   onOpenNotes,
   onSelectTransactionFromSearch,
+  isOnboardingTourOpen,
+  onCompleteOnboardingTour,
+  onSkipOnboardingTour,
+  onStartOnboardingTour,
 }: AppGlobalModalsProps) {
   return (
     <>
@@ -189,6 +200,7 @@ export function AppGlobalModals({
         createPortal(
           <button
             type="button"
+            data-tour="finance-bot"
             onClick={onToggleBot}
             aria-label="Abrir Assistente Financeiro"
             title="Assistente Financeiro (Bot)"
@@ -256,7 +268,20 @@ export function AppGlobalModals({
             onOpenNotes={onOpenNotes}
             onOpenBot={onToggleBot}
             onEditCashBalance={onOpenBalanceModal}
+            onStartOnboardingTour={onStartOnboardingTour}
             onSelectTransaction={onSelectTransactionFromSearch}
+          />
+        </Suspense>
+      )}
+
+      {isOnboardingTourOpen && (
+        <Suspense fallback={null}>
+          <OnboardingTour
+            isOpen={isOnboardingTourOpen}
+            userName={user?.name}
+            onComplete={onCompleteOnboardingTour}
+            onSkip={onSkipOnboardingTour}
+            onStartFirstTransaction={() => onOpenNewTransaction('expense')}
           />
         </Suspense>
       )}

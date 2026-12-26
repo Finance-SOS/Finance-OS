@@ -61,6 +61,7 @@ export interface HeaderProps {
   onToggleNotes?: () => void;
   onToggleCalculator?: () => void;
   onToggleBot?: () => void;
+  onStartOnboardingTour?: () => void;
   notesCount?: number;
   currentCashBalance?: number;
   onEditCashBalance?: () => void;
@@ -102,6 +103,7 @@ export function Header({
   onToggleNotes,
   onToggleCalculator,
   onToggleBot,
+  onStartOnboardingTour,
   notesCount,
   currentCashBalance = 0,
   onEditCashBalance,
@@ -190,7 +192,10 @@ export function Header({
           <HeaderNavigation currentTab={currentTab} setCurrentTab={setCurrentTab} />
 
           {/* Right Utility Controls + Avatar Menu */}
-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 xl:justify-self-end">
+          <div
+            data-tour="utility-controls"
+            className="flex items-center gap-1 sm:gap-1.5 shrink-0 xl:justify-self-end"
+          >
             <button
               type="button"
               onClick={triggerCalculator}
@@ -281,6 +286,7 @@ export function Header({
               onNavigateToSettings={onNavigateToSettings}
               onOpenCalculator={triggerCalculator}
               onOpenBot={onToggleBot}
+              onStartOnboardingTour={onStartOnboardingTour}
               setCurrentTab={setCurrentTab}
               onLogout={onLogout}
             />

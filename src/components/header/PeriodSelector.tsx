@@ -34,7 +34,10 @@ export function PeriodSelector({
   setCustomEndDate,
 }: PeriodSelectorProps) {
   return (
-    <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap w-full sm:w-auto">
+    <div
+      data-tour="period-selector"
+      className="flex items-center gap-2 flex-wrap sm:flex-nowrap w-full sm:w-auto"
+    >
       <CustomSelect
         value={viewMode}
         onChange={(val) => setViewMode(val as ViewMode)}

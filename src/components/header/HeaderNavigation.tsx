@@ -64,6 +64,7 @@ export function HeaderNavigation({ currentTab, setCurrentTab }: HeaderNavigation
   return (
     <nav
       ref={navRef}
+      data-tour="desktop-nav"
       aria-label="Navegação principal"
       className="relative hidden lg:flex items-center gap-0.5 xl:gap-1 p-1 xl:p-1.5 rounded-full bg-white/12 border border-white/20 backdrop-blur-md shadow-sm shrink-0 xl:justify-self-center"
     >

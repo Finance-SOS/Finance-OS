@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bot, Calculator, LogOut, SettingsIcon, User } from 'lucide-react';
+import { Bot, Calculator, Compass, LogOut, SettingsIcon, User } from 'lucide-react';
 import type { UserProfile } from '../../types';
 import type { SettingsTab } from '../Settings';
 import type { AppTab } from './headerUtils';
@@ -16,6 +16,7 @@ interface UserProfileMenuProps {
   onNavigateToSettings?: (tab?: SettingsTab) => void;
   onOpenCalculator?: () => void;
   onOpenBot?: () => void;
+  onStartOnboardingTour?: () => void;
   setCurrentTab: (tab: AppTab) => void;
   onLogout: () => void;
 }
@@ -32,6 +33,7 @@ export function UserProfileMenu({
   onNavigateToSettings,
   onOpenCalculator,
   onOpenBot,
+  onStartOnboardingTour,
   setCurrentTab,
   onLogout,
 }: UserProfileMenuProps) {
@@ -89,6 +91,19 @@ export function UserProfileMenu({
               >
                 <Bot className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                 <span>Assistente Financeiro</span>
+              </button>
+            )}
+            {onStartOnboardingTour && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onStartOnboardingTour();
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/8 cursor-pointer transition-colors"
+              >
+                <Compass className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span>Tutorial guiado</span>
               </button>
             )}
             {onOpenCalculator && (

@@ -16,6 +16,7 @@ export function MobileMenu({
 }: MobileMenuProps) {
   const navBar = (
     <nav
+      data-tour="mobile-nav"
       aria-label="Navegação mobile"
       className="mobile-bottom-nav select-none lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-(--surface-card)/95 backdrop-blur-xl border-t border-(--border-hairline) px-1.5 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(12,18,22,0.12)] print:hidden"
     >
@@ -46,6 +47,7 @@ export function MobileMenu({
         <div className="flex items-center justify-center">
           <button
             type="button"
+            data-tour="mobile-add"
             onClick={() => {
               triggerNativeHaptic('medium');
               onOpenNewTransaction(currentTab === 'incomes' ? 'income' : 'expense');

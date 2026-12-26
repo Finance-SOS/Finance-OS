@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Header } from '../Header';
 import type { Transaction, UserProfile } from '../../types';
 import type { PublicPageSlug } from '../../lib/adsense';
@@ -10,6 +10,11 @@ import {
   syncAllFromDatabase,
 } from '../../lib/settings/api';
 import { usePreferences } from '../../lib/settings';
+import {
+  hasCompletedLocalOnboarding,
+  markLocalOnboardingCompleted,
+  shouldAutoStartOnboarding,
+} from '../../lib/onboardingTour';
 import { useSessionManager } from '../../lib/useSessionManager';
 import { useTransactions } from '../../hooks/useTransactions';
 import { useRealtimeSync } from '../../hooks/useRealtimeSync';
@@ -59,6 +64,9 @@ export function AuthenticatedShell({
   const navigation = useAppNavigation();
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [allowOfflineCacheView, setAllowOfflineCacheView] = useState(false);
+  const [isOnboardingTourOpen, setIsOnboardingTourOpen] = useState(false);
+  const [isBootstrapSynced, setIsBootstrapSynced] = useState(() => hasCompletedBootstrapSync(token));
+  const hasAutoTriggeredTourRef = useRef(false);
 
   const { preferences, updatePreferences } = usePreferences();
 
@@ -101,10 +109,76 @@ export function AuthenticatedShell({
 
   // Se o banco reconectar após falha no carregamento inicial, aplica imediatamente as configurações do servidor
   useEffect(() => {
-    if (tx.isDatabaseConnected && !hasCompletedBootstrapSync(token)) {
-      syncAllFromDatabase(token).catch(() => {});
+    if (hasCompletedBootstrapSync(token)) {
+      setIsBootstrapSynced(true);
+      return;
+    }
+    if (tx.isDatabaseConnected) {
+      syncAllFromDatabase(token)
+        .then(() => setIsBootstrapSynced(true))
+        .catch(() => {});
     }
   }, [tx.isDatabaseConnected, token]);
+
+  // Escuta conclusão de sincronização inicial iniciada pelo hook de auth
+  useEffect(() => {
+    if (isBootstrapSynced) return;
+    const handleBootstrapUpdate = () => {
+      if (hasCompletedBootstrapSync(token)) {
+        setIsBootstrapSynced(true);
+      }
+    };
+    window.addEventListener('preferences-updated', handleBootstrapUpdate);
+    return () => window.removeEventListener('preferences-updated', handleBootstrapUpdate);
+  }, [isBootstrapSynced, token]);
+
+  // Inicia o tutorial guiado automaticamente na primeira visita após o painel carregar
+  useEffect(() => {
+    if (hasAutoTriggeredTourRef.current) return;
+    const shouldStart = shouldAutoStartOnboarding({
+      onboardingCompletedPref: Boolean(preferences.onboardingCompleted),
+      localCompleted: hasCompletedLocalOnboarding(),
+      isLoading: tx.isLoading,
+      isBootstrapSynced,
+      allowOfflineCacheView,
+    });
+    if (!shouldStart) return;
+    if (modals.isModalOpen || modals.isBalanceModalOpen || isCommandPaletteOpen || showWarningModal) {
+      return;
+    }
+
+    hasAutoTriggeredTourRef.current = true;
+    const timer = window.setTimeout(() => {
+      navigation.setCurrentTab('overview');
+      setIsOnboardingTourOpen(true);
+    }, 480);
+    return () => window.clearTimeout(timer);
+  }, [
+    preferences.onboardingCompleted,
+    tx.isLoading,
+    isBootstrapSynced,
+    allowOfflineCacheView,
+    modals.isModalOpen,
+    modals.isBalanceModalOpen,
+    isCommandPaletteOpen,
+    showWarningModal,
+    navigation.setCurrentTab,
+  ]);
+
+  const handleFinishOnboardingTour = useCallback(() => {
+    setIsOnboardingTourOpen(false);
+    markLocalOnboardingCompleted();
+    if (!preferences.onboardingCompleted) {
+      updatePreferences({ onboardingCompleted: true });
+    }
+  }, [preferences.onboardingCompleted, updatePreferences]);
+
+  const handleStartOnboardingTour = useCallback(() => {
+    setIsCommandPaletteOpen(false);
+    modals.resetModals({ includeWidgets: true });
+    navigation.setCurrentTab('overview');
+    setIsOnboardingTourOpen(true);
+  }, [modals.resetModals, navigation.setCurrentTab]);
 
   const handleRetryConnection = useCallback(() => {
     void tx.retryDatabaseConnection();
@@ -210,7 +284,15 @@ export function AuthenticatedShell({
       }
 
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (modals.isModalOpen || modals.isBalanceModalOpen || isCommandPaletteOpen || showWarningModal) return;
+      if (
+        modals.isModalOpen ||
+        modals.isBalanceModalOpen ||
+        isCommandPaletteOpen ||
+        showWarningModal ||
+        isOnboardingTourOpen
+      ) {
+        return;
+      }
 
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
@@ -235,6 +317,7 @@ export function AuthenticatedShell({
     modals.handleOpenNewTransaction,
     isCommandPaletteOpen,
     showWarningModal,
+    isOnboardingTourOpen,
   ]);
 
   const handleTogglePrivacy = useCallback(() => {
@@ -300,6 +383,7 @@ export function AuthenticatedShell({
         onToggleNotes={modals.handleToggleNotes}
         onToggleCalculator={modals.handleToggleCalculator}
         onToggleBot={modals.handleToggleBot}
+        onStartOnboardingTour={handleStartOnboardingTour}
         notesCount={modals.notesCount}
         currentCashBalance={tx.currentCashBalance}
         onEditCashBalance={modals.handleOpenBalanceModal}
@@ -419,6 +503,10 @@ export function AuthenticatedShell({
         onOpenCalculator={modals.handleToggleCalculator}
         onOpenNotes={modals.handleToggleNotes}
         onSelectTransactionFromSearch={handleSelectTransactionFromSearch}
+        isOnboardingTourOpen={isOnboardingTourOpen}
+        onCompleteOnboardingTour={handleFinishOnboardingTour}
+        onSkipOnboardingTour={handleFinishOnboardingTour}
+        onStartOnboardingTour={handleStartOnboardingTour}
       />
     </div>
   );
