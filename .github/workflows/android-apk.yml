@@ -445,3 +445,43 @@ jobs:
             3. *(Apenas na primeira troca de `debug` → `release` ou de builds antigas sem assinatura fixa, é necessário desinstalar 1 única vez.)*
           files: |
             release-artifacts/*
+
+      - name: Check if public Finance-OS-Releases mirror token is configured
+        id: mirror_check
+        env:
+          PUBLIC_RELEASES_TOKEN: ${{ secrets.PUBLIC_RELEASES_TOKEN }}
+        run: |
+          if [ -n "$PUBLIC_RELEASES_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Mirror APK Release to public Finance-OS-Releases (optional)
+        if: >-
+          (github.event_name != 'workflow_dispatch' || inputs.create_release == true) &&
+          steps.mirror_check.outputs.enabled == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: Finance-SOS/Finance-OS-Releases
+          token: ${{ secrets.PUBLIC_RELEASES_TOKEN }}
+          tag_name: "${{ steps.meta.outputs.tag }}"
+          name: "Finanças Android ${{ steps.meta.outputs.tag }}"
+          draft: false
+          prerelease: false
+          make_latest: true
+          overwrite_files: true
+          body: |
+            ### 📱 Finance OS para Android — ${{ steps.meta.outputs.tag }}
+
+            - **Versão:** `v${{ steps.meta.outputs.version }}` (Build `#${{ github.run_number }}`)
+            - **Tipo de build:** `${{ steps.signing.outputs.variant }}`
+            - **Assinatura (SHA-256):** `${{ steps.pkg.outputs.cert_sha256 }}`
+            - **API conectada:** `${{ inputs.app_url || vars.ANDROID_APP_URL || 'https://www.osfinance.com.br' }}`
+            - **Integridade:** confira o hash no arquivo `SHA256SUMS.txt` anexo.
+
+            #### Como instalar ou atualizar
+            1. Baixe o arquivo `.apk` abaixo diretamente no celular Android.
+            2. Abra o arquivo baixado — se o app já estiver instalado com a mesma assinatura, o Android exibirá **Atualizar** sem perder sua sessão.
+          files: |
+            release-artifacts/*
