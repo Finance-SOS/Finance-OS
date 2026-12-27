@@ -3,7 +3,7 @@
 
   # Finanças
 
-  **Plataforma fullstack (PWA) de controle financeiro pessoal com layout Bento Grid em vidro fosco, cabeçalho atmosférico Ocean Teal, sincronização automática entre dispositivos (Desktop ↔ Mobile) e conformidade completa de Segurança & LGPD.**
+  **Plataforma fullstack (PWA) de controle financeiro pessoal com layout Bento Grid, cabeçalho atmosférico Ocean Teal, sincronização automática entre dispositivos (Desktop ↔ Mobile) e conformidade completa de Segurança & LGPD.**
 
   <p>
     <a href="#novidades-da-v300">Novidades v3.0</a> ·
