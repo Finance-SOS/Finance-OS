@@ -133,6 +133,39 @@ jobs:
           make_latest: true
           generate_release_notes: true
 
+      - name: Check if public Finance-OS-Releases mirror token is configured
+        id: mirror_check
+        env:
+          PUBLIC_RELEASES_TOKEN: ${{ secrets.PUBLIC_RELEASES_TOKEN }}
+        run: |
+          if [ -n "$PUBLIC_RELEASES_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "✅ PUBLIC_RELEASES_TOKEN configurado — espelhamento imediato para Finance-SOS/Finance-OS-Releases ativado."
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "⚠️ PUBLIC_RELEASES_TOKEN não encontrado nos Secrets deste repositório — pulando espelhamento para Finance-SOS/Finance-OS-Releases."
+          fi
+
+      - name: Mirror Release immediately to Finance-OS-Releases (optional)
+        if: >-
+          (github.event_name != 'workflow_dispatch' || inputs.create_release == true) &&
+          steps.mirror_check.outputs.enabled == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: Finance-SOS/Finance-OS-Releases
+          token: ${{ secrets.PUBLIC_RELEASES_TOKEN }}
+          tag_name: "${{ steps.bump.outputs.tag }}"
+          target_commitish: main
+          name: "Finanças Android ${{ steps.bump.outputs.tag }}"
+          draft: false
+          prerelease: false
+          make_latest: true
+          body: |
+            ### 📱 Finance OS para Android — ${{ steps.bump.outputs.tag }}
+
+            - **Versão:** `v${{ steps.bump.outputs.version }}` (Build `#${{ github.run_number }}`)
+            - **Status do APK:** ⏳ Compilando APK Android no GitHub Actions — os arquivos `.apk` e `SHA256SUMS.txt` serão anexados automaticamente em alguns minutos.
+
   build-apk:
     name: Build Android APK & Publish Release
     needs: prepare-release
@@ -453,8 +486,10 @@ jobs:
         run: |
           if [ -n "$PUBLIC_RELEASES_TOKEN" ]; then
             echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "✅ PUBLIC_RELEASES_TOKEN configurado — enviando APK e SHA256SUMS.txt para Finance-SOS/Finance-OS-Releases."
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "⚠️ PUBLIC_RELEASES_TOKEN não encontrado nos Secrets deste repositório — pulando espelhamento para Finance-SOS/Finance-OS-Releases."
           fi
 
       - name: Mirror APK Release to public Finance-OS-Releases (optional)
@@ -466,6 +501,7 @@ jobs:
           repository: Finance-SOS/Finance-OS-Releases
           token: ${{ secrets.PUBLIC_RELEASES_TOKEN }}
           tag_name: "${{ steps.meta.outputs.tag }}"
+          target_commitish: main
           name: "Finanças Android ${{ steps.meta.outputs.tag }}"
           draft: false
           prerelease: false
