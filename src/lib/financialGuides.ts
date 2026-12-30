@@ -1,3 +1,5 @@
+import { EXTRA_FINANCIAL_GUIDES } from './financialGuidesExtra';
+
 export interface GuideSection {
   heading: string;
   paragraphs: string[];
@@ -16,7 +18,7 @@ export interface FinancialGuide {
   keyTakeaways: string[];
 }
 
-export const FINANCIAL_GUIDES: FinancialGuide[] = [
+const CORE_FINANCIAL_GUIDES: FinancialGuide[] = [
   {
     slug: 'metodo-50-30-20',
     category: 'Orçamento',
@@ -264,6 +266,11 @@ export const FINANCIAL_GUIDES: FinancialGuide[] = [
       'Revise o progresso uma vez por mês e celebre marcos de 25%, 50% e 75%.',
     ],
   },
+];
+
+export const FINANCIAL_GUIDES: FinancialGuide[] = [
+  ...CORE_FINANCIAL_GUIDES,
+  ...EXTRA_FINANCIAL_GUIDES,
 ];
 
 export function getGuideBySlug(slug: string | null): FinancialGuide | null {

@@ -102,7 +102,7 @@
       "destination": "/api/budgets?action=sync"
     },
     {
-      "source": "/(guias|guias/.*|calculadoras|ferramentas|privacidade|privacy|termos|terms|sobre|about|cookies)",
+      "source": "/(login|entrar|cadastro|register|guias|guias/.*|calculadoras|ferramentas|privacidade|privacy|termos|terms|sobre|about|cookies)",
       "destination": "/index.html"
     }
   ]

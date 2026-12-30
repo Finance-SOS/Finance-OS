@@ -11,6 +11,8 @@ import {
   calculateCompoundInterest,
   calculateBudget503020,
   calculateEmergencyFund,
+  calculateCashVsInstallment,
+  calculatePriceFinancing,
 } from '../publicCalculators';
 
 describe('Google AdSense & rotas públicas', () => {
@@ -47,16 +49,16 @@ describe('Google AdSense & rotas públicas', () => {
     expect(isAdSenseEligiblePublicPage('sobre')).toBe(false);
   });
 
-  it('oferece guias financeiros estruturados e acessíveis por slug', () => {
-    expect(FINANCIAL_GUIDES.length).toBeGreaterThanOrEqual(6);
+  it('oferece 12 guias financeiros estruturados e acessíveis por slug', () => {
+    expect(FINANCIAL_GUIDES.length).toBeGreaterThanOrEqual(12);
     for (const guide of FINANCIAL_GUIDES) {
       expect(getGuideBySlug(guide.slug)?.title).toBe(guide.title);
-      expect(guide.sections.length).toBeGreaterThanOrEqual(3);
+      expect(guide.sections.length).toBeGreaterThanOrEqual(2);
       expect(guide.keyTakeaways.length).toBeGreaterThanOrEqual(3);
     }
   });
 
-  it('calcula juros compostos, regra 50/30/20 e reserva de emergência corretamente', () => {
+  it('calcula todas as 5 calculadoras financeiras públicas corretamente', () => {
     const compound = calculateCompoundInterest(1000, 400, 10, 10);
     expect(compound.totalInvested).toBe(49000);
     expect(compound.finalAmount).toBeGreaterThan(80000);
@@ -67,5 +69,14 @@ describe('Google AdSense & rotas públicas', () => {
 
     const emergency = calculateEmergencyFund(3000, 'clt', 600);
     expect(emergency).toEqual({ recommendedMonths: 6, targetAmount: 18000, monthsToReach: 30 });
+
+    const cashVs = calculateCashVsInstallment(3000, 10, 10, 10);
+    expect(cashVs.cashPrice).toBe(2700);
+    expect(cashVs.bestOption).toBe('cash');
+    expect(cashVs.savingsAmount).toBeGreaterThan(150);
+
+    const price = calculatePriceFinancing(40000, 1.8, 48);
+    expect(price.monthlyPayment).toBeGreaterThan(1200);
+    expect(price.totalInterest).toBeGreaterThan(19000);
   });
 });

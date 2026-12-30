@@ -30,6 +30,7 @@ import { ForgotPasswordForm } from './auth/ForgotPasswordForm';
 import { ResetPasswordForm } from './auth/ResetPasswordForm';
 
 interface AuthProps {
+  initialMode?: 'login' | 'register';
   onLogin: (token: string, user: UserProfile, rememberMe?: boolean) => void;
   isDark?: boolean;
   onToggleDark?: () => void;
@@ -43,8 +44,14 @@ const MODE_ORDER: Record<AuthMode, number> = {
   reset: 3,
 };
 
-export function Auth({ onLogin, isDark, onToggleDark, onOpenPublicPage }: AuthProps) {
-  const [mode, setMode] = useState<AuthMode>('login');
+export function Auth({
+  initialMode = 'login',
+  onLogin,
+  isDark,
+  onToggleDark,
+  onOpenPublicPage,
+}: AuthProps) {
+  const [mode, setMode] = useState<AuthMode>(initialMode);
   const [transitionDir, setTransitionDir] = useState<1 | -1>(1);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');

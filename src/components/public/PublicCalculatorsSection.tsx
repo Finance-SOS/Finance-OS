@@ -2,14 +2,18 @@ import React, { useMemo, useState } from 'react';
 import {
   BookOpen,
   Calculator,
+  CreditCard,
+  Landmark,
   PieChart,
   ShieldCheck,
   TrendingUp,
 } from 'lucide-react';
 import {
   calculateBudget503020,
+  calculateCashVsInstallment,
   calculateCompoundInterest,
   calculateEmergencyFund,
+  calculatePriceFinancing,
   type IncomeProfile,
 } from '../../lib/publicCalculators';
 import type { PublicPageSlug } from '../../lib/adsense';
@@ -18,7 +22,7 @@ interface PublicCalculatorsSectionProps {
   onNavigate: (page: PublicPageSlug | null, guideSlug?: string | null) => void;
 }
 
-type CalculatorTab = 'juros' | '503020' | 'reserva';
+type CalculatorTab = 'juros' | '503020' | 'reserva' | 'avista' | 'price';
 
 function formatBRL(value: number): string {
   return value.toLocaleString('pt-BR', {
@@ -47,6 +51,17 @@ export const PublicCalculatorsSection: React.FC<PublicCalculatorsSectionProps> =
   const [incomeProfile, setIncomeProfile] = useState<IncomeProfile>('clt');
   const [monthlySaving, setMonthlySaving] = useState('600');
 
+  // 4. À Vista vs. Parcelado
+  const [fullPrice, setFullPrice] = useState('3000');
+  const [cashDiscountPct, setCashDiscountPct] = useState('8');
+  const [installmentsCount, setInstallmentsCount] = useState('10');
+  const [netAnnualYieldPct, setNetAnnualYieldPct] = useState('9.5');
+
+  // 5. Financiamento Tabela Price
+  const [principalAmount, setPrincipalAmount] = useState('40000');
+  const [monthlyRatePct, setMonthlyRatePct] = useState('1.8');
+  const [financingMonths, setFinancingMonths] = useState('48');
+
   const compound = useMemo(
     () =>
       calculateCompoundInterest(
@@ -73,6 +88,27 @@ export const PublicCalculatorsSection: React.FC<PublicCalculatorsSectionProps> =
     [essentialCost, incomeProfile, monthlySaving]
   );
 
+  const cashVsInst = useMemo(
+    () =>
+      calculateCashVsInstallment(
+        Number(fullPrice) || 0,
+        Number(cashDiscountPct) || 0,
+        Number(installmentsCount) || 2,
+        Number(netAnnualYieldPct) || 0
+      ),
+    [fullPrice, cashDiscountPct, installmentsCount, netAnnualYieldPct]
+  );
+
+  const priceSim = useMemo(
+    () =>
+      calculatePriceFinancing(
+        Number(principalAmount) || 0,
+        Number(monthlyRatePct) || 0,
+        Number(financingMonths) || 12
+      ),
+    [principalAmount, monthlyRatePct, financingMonths]
+  );
+
   const investedPct =
     compound.finalAmount > 0
       ? Math.round((compound.totalInvested / compound.finalAmount) * 100)
@@ -93,12 +129,14 @@ export const PublicCalculatorsSection: React.FC<PublicCalculatorsSectionProps> =
         </p>
       </div>
 
-      {/* Seletor das 3 Calculadoras */}
+      {/* Seletor das 5 Calculadoras */}
       <div className="flex flex-wrap gap-2">
         {[
           { id: 'juros' as const, label: 'Juros Compostos', icon: TrendingUp },
           { id: '503020' as const, label: 'Regra 50/30/20', icon: PieChart },
           { id: 'reserva' as const, label: 'Reserva de Emergência', icon: ShieldCheck },
+          { id: 'avista' as const, label: 'À Vista vs. Parcelado', icon: CreditCard },
+          { id: 'price' as const, label: 'Financiamento (Price)', icon: Landmark },
         ].map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -387,6 +425,217 @@ export const PublicCalculatorsSection: React.FC<PublicCalculatorsSectionProps> =
               className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
             >
               Guia Completo de Reserva de Emergência
+            </a>
+            .
+          </div>
+        </section>
+      )}
+
+      {/* 4. À VISTA VS. PARCELADO */}
+      {activeTab === 'avista' && (
+        <section className="space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <label className="space-y-1.5">
+              <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-200 block">
+                Preço parcelado (R$)
+              </span>
+              <input
+                type="number"
+                min="0"
+                step="50"
+                value={fullPrice}
+                onChange={(e) => setFullPrice(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-(--border-hairline) bg-(--surface-subtle) text-sm font-mono-numbers text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/25"
+              />
+            </label>
+            <label className="space-y-1.5">
+              <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-200 block">
+                Desconto à vista (%)
+              </span>
+              <input
+                type="number"
+                min="0"
+                max="80"
+                step="0.5"
+                value={cashDiscountPct}
+                onChange={(e) => setCashDiscountPct(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-(--border-hairline) bg-(--surface-subtle) text-sm font-mono-numbers text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/25"
+              />
+            </label>
+            <label className="space-y-1.5">
+              <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-200 block">
+                Nº de parcelas sem juros
+              </span>
+              <input
+                type="number"
+                min="2"
+                max="48"
+                step="1"
+                value={installmentsCount}
+                onChange={(e) => setInstallmentsCount(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-(--border-hairline) bg-(--surface-subtle) text-sm font-mono-numbers text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/25"
+              />
+            </label>
+            <label className="space-y-1.5">
+              <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-200 block">
+                Rendimento líquido (% a.a.)
+              </span>
+              <input
+                type="number"
+                min="0"
+                max="40"
+                step="0.5"
+                value={netAnnualYieldPct}
+                onChange={(e) => setNetAnnualYieldPct(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-(--border-hairline) bg-(--surface-subtle) text-sm font-mono-numbers text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/25"
+              />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div className="p-4 rounded-2xl bg-(--surface-subtle) border border-(--border-hairline)">
+              <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                Preço à vista (PIX)
+              </p>
+              <p className="text-xl font-bold font-mono-numbers text-zinc-900 dark:text-white mt-1">
+                {formatBRL(cashVsInst.cashPrice)}
+              </p>
+            </div>
+            <div className="p-4 rounded-2xl bg-(--surface-subtle) border border-(--border-hairline)">
+              <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                Parcelado efetivo (descontando rendimento)
+              </p>
+              <p className="text-xl font-bold font-mono-numbers text-zinc-900 dark:text-white mt-1">
+                {formatBRL(cashVsInst.effectiveInstallmentCost)}
+              </p>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 font-mono-numbers">
+                {installmentsCount}x de {formatBRL(cashVsInst.monthlyInstallment)} · rende +{formatBRL(cashVsInst.investedEarnings)}
+              </p>
+            </div>
+            <div className="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/35 border border-indigo-500/25">
+              <p className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
+                Melhor decisão matemática
+              </p>
+              <p className="text-lg font-bold text-indigo-900 dark:text-white mt-1">
+                {cashVsInst.bestOption === 'cash'
+                  ? 'Pagar à vista'
+                  : cashVsInst.bestOption === 'installment'
+                    ? 'Parcelar e investir'
+                    : 'Empate técnico'}
+              </p>
+              {cashVsInst.savingsAmount > 0 && (
+                <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 font-mono-numbers mt-0.5">
+                  Economia estimada de {formatBRL(cashVsInst.savingsAmount)}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-(--surface-subtle) border border-(--border-hairline) text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
+            Entenda todos os detalhes desta comparação no{' '}
+            <a
+              href="/guias/a-vista-vs-parcelado"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('guias', 'a-vista-vs-parcelado');
+              }}
+              className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+            >
+              Guia À Vista vs. Parcelado
+            </a>
+            .
+          </div>
+        </section>
+      )}
+
+      {/* 5. FINANCIAMENTO TABELA PRICE */}
+      {activeTab === 'price' && (
+        <section className="space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <label className="space-y-1.5">
+              <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-200 block">
+                Valor financiado (R$)
+              </span>
+              <input
+                type="number"
+                min="0"
+                step="500"
+                value={principalAmount}
+                onChange={(e) => setPrincipalAmount(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-(--border-hairline) bg-(--surface-subtle) text-sm font-mono-numbers text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/25"
+              />
+            </label>
+            <label className="space-y-1.5">
+              <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-200 block">
+                Taxa de juros (% ao mês)
+              </span>
+              <input
+                type="number"
+                min="0"
+                max="20"
+                step="0.1"
+                value={monthlyRatePct}
+                onChange={(e) => setMonthlyRatePct(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-(--border-hairline) bg-(--surface-subtle) text-sm font-mono-numbers text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/25"
+              />
+            </label>
+            <label className="space-y-1.5">
+              <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-200 block">
+                Prazo (meses)
+              </span>
+              <input
+                type="number"
+                min="1"
+                max="360"
+                step="6"
+                value={financingMonths}
+                onChange={(e) => setFinancingMonths(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-(--border-hairline) bg-(--surface-subtle) text-sm font-mono-numbers text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/25"
+              />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div className="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/35 border border-indigo-500/25">
+              <p className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
+                Parcela mensal fixa (Price)
+              </p>
+              <p className="text-xl font-bold font-mono-numbers text-indigo-900 dark:text-white mt-1">
+                {formatBRL(priceSim.monthlyPayment)}
+              </p>
+            </div>
+            <div className="p-4 rounded-2xl bg-(--surface-subtle) border border-(--border-hairline)">
+              <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                Total pago ao final
+              </p>
+              <p className="text-xl font-bold font-mono-numbers text-zinc-900 dark:text-white mt-1">
+                {formatBRL(priceSim.totalPaid)}
+              </p>
+            </div>
+            <div className="p-4 rounded-2xl bg-(--surface-subtle) border border-(--border-hairline)">
+              <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                Total pago só em juros
+              </p>
+              <p className="text-xl font-bold font-mono-numbers text-rose-600 dark:text-rose-400 mt-1">
+                {formatBRL(priceSim.totalInterest)}
+              </p>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 font-mono-numbers">
+                +{priceSim.interestPercentOfPrincipal}% sobre o valor financiado
+              </p>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-(--surface-subtle) border border-(--border-hairline) text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
+            Saiba como reduzir esses juros antecipando parcelas no{' '}
+            <a
+              href="/guias/simular-financiamento-price"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('guias', 'simular-financiamento-price');
+              }}
+              className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+            >
+              Guia de Financiamento e Tabela Price
             </a>
             .
           </div>

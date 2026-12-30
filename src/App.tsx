@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useRef, Suspense, type ReactNode } from '
 import { animate } from 'animejs';
 import { lazyWithRetry } from './lib/chunkRecovery';
 import { prefersReducedMotion } from './lib/animeEffects';
+import { isNativePlatform } from './lib/nativeAndroid';
 import { useNativeAndroid } from './hooks/useNativeAndroid';
 import { usePublicLegalRoute } from './hooks/usePublicLegalRoute';
 import { useAppToast } from './hooks/useAppToast';
@@ -11,6 +12,9 @@ import { CookieConsentBanner } from './components/ui/CookieConsentBanner';
 import { AppLoadingFallback } from './components/layout/AppLoadingFallback';
 
 const Auth = lazyWithRetry(() => import('./components/Auth').then((m) => ({ default: m.Auth })));
+const PublicHomePage = lazyWithRetry(() =>
+  import('./components/public/PublicHomePage').then((m) => ({ default: m.PublicHomePage }))
+);
 const PublicLegalPage = lazyWithRetry(() =>
   import('./components/PublicLegalPage').then((m) => ({ default: m.PublicLegalPage }))
 );
@@ -59,7 +63,13 @@ function ScreenTransition({
 }
 
 export default function App() {
-  const { publicPage, guideSlug, handleNavigatePublicPage } = usePublicLegalRoute();
+  const {
+    publicPage,
+    guideSlug,
+    authRouteMode,
+    handleNavigatePublicPage,
+    handleOpenAuth,
+  } = usePublicLegalRoute();
   const { toast, showToast, dismissToast } = useAppToast();
   const { isDark, setIsDark, handleToggleDark } = useAppTheme();
 
@@ -122,15 +132,34 @@ export default function App() {
   }
 
   if (!token) {
+    if (authRouteMode || isNativePlatform()) {
+      return (
+        <>
+          <ScreenTransition key="auth" screenKey="auth">
+            <Suspense fallback={<AppLoadingFallback variant="fullscreen" />}>
+              <Auth
+                initialMode={authRouteMode || 'login'}
+                onLogin={handleLogin}
+                isDark={isDark}
+                onToggleDark={handleToggleDark}
+                onOpenPublicPage={handleNavigatePublicPage}
+              />
+            </Suspense>
+          </ScreenTransition>
+          <CookieConsentBanner onOpenPublicPage={handleNavigatePublicPage} />
+        </>
+      );
+    }
+
     return (
       <>
-        <ScreenTransition key="auth" screenKey="auth">
+        <ScreenTransition key="public-home" screenKey="public-home">
           <Suspense fallback={<AppLoadingFallback variant="fullscreen" />}>
-            <Auth
-              onLogin={handleLogin}
+            <PublicHomePage
+              onNavigatePublicPage={handleNavigatePublicPage}
+              onOpenAuth={handleOpenAuth}
               isDark={isDark}
               onToggleDark={handleToggleDark}
-              onOpenPublicPage={handleNavigatePublicPage}
             />
           </Suspense>
         </ScreenTransition>

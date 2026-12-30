@@ -83,3 +83,97 @@ export function calculateEmergencyFund(
     monthsToReach,
   };
 }
+
+export interface CashVsInstallmentResult {
+  cashPrice: number;
+  installmentPrice: number;
+  monthlyInstallment: number;
+  investedEarnings: number;
+  effectiveInstallmentCost: number;
+  bestOption: 'cash' | 'installment' | 'tie';
+  savingsAmount: number;
+}
+
+/**
+ * Compara pagar à vista com desconto vs. parcelar sem juros deixando o valor
+ * equivalente ao preço à vista aplicado em renda fixa (taxa líquida anual %).
+ */
+export function calculateCashVsInstallment(
+  fullPrice: number,
+  cashDiscountPct: number,
+  installments: number,
+  netAnnualYieldPct: number
+): CashVsInstallmentResult {
+  const safePrice = Math.max(0, Number.isFinite(fullPrice) ? fullPrice : 0);
+  const safeDiscount = Math.max(0, Math.min(90, Number.isFinite(cashDiscountPct) ? cashDiscountPct : 0));
+  const safeInstallments = Math.max(2, Math.min(60, Math.round(Number.isFinite(installments) ? installments : 2)));
+  const safeYield = Math.max(0, Number.isFinite(netAnnualYieldPct) ? netAnnualYieldPct : 0);
+
+  const cashPrice = Number((safePrice * (1 - safeDiscount / 100)).toFixed(2));
+  const monthlyInstallment = safePrice / safeInstallments;
+  const monthlyRate = safeYield > 0 ? Math.pow(1 + safeYield / 100, 1 / 12) - 1 : 0;
+
+  // Simula manter o valor do preço cheio aplicado e sacar cada parcela no fim de cada mês
+  let remaining = safePrice;
+  let totalEarnings = 0;
+  for (let m = 0; m < safeInstallments; m++) {
+    const interest = remaining * monthlyRate;
+    totalEarnings += interest;
+    remaining = remaining + interest - monthlyInstallment;
+  }
+
+  const effectiveInstallmentCost = Number((safePrice - totalEarnings).toFixed(2));
+  const diff = Number((effectiveInstallmentCost - cashPrice).toFixed(2));
+  const bestOption = Math.abs(diff) < 0.5 ? 'tie' : diff > 0 ? 'cash' : 'installment';
+
+  return {
+    cashPrice,
+    installmentPrice: safePrice,
+    monthlyInstallment: Number(monthlyInstallment.toFixed(2)),
+    investedEarnings: Number(totalEarnings.toFixed(2)),
+    effectiveInstallmentCost,
+    bestOption,
+    savingsAmount: Number(Math.abs(diff).toFixed(2)),
+  };
+}
+
+export interface PriceFinancingResult {
+  monthlyPayment: number;
+  totalPaid: number;
+  totalInterest: number;
+  interestPercentOfPrincipal: number;
+}
+
+/**
+ * Simulador de parcelamento / financiamento pela Tabela Price (parcelas fixas).
+ */
+export function calculatePriceFinancing(
+  principal: number,
+  monthlyRatePct: number,
+  months: number
+): PriceFinancingResult {
+  const safePrincipal = Math.max(0, Number.isFinite(principal) ? principal : 0);
+  const safeRate = Math.max(0, Number.isFinite(monthlyRatePct) ? monthlyRatePct : 0) / 100;
+  const safeMonths = Math.max(1, Math.min(420, Math.round(Number.isFinite(months) ? months : 1)));
+
+  let monthlyPayment = 0;
+  if (safePrincipal > 0) {
+    if (safeRate === 0) {
+      monthlyPayment = safePrincipal / safeMonths;
+    } else {
+      const factor = Math.pow(1 + safeRate, safeMonths);
+      monthlyPayment = (safePrincipal * (safeRate * factor)) / (factor - 1);
+    }
+  }
+
+  const totalPaid = monthlyPayment * safeMonths;
+  const totalInterest = Math.max(0, totalPaid - safePrincipal);
+  const interestPercentOfPrincipal = safePrincipal > 0 ? (totalInterest / safePrincipal) * 100 : 0;
+
+  return {
+    monthlyPayment: Number(monthlyPayment.toFixed(2)),
+    totalPaid: Number(totalPaid.toFixed(2)),
+    totalInterest: Number(totalInterest.toFixed(2)),
+    interestPercentOfPrincipal: Number(interestPercentOfPrincipal.toFixed(1)),
+  };
+}
