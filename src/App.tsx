@@ -8,6 +8,7 @@ import { usePublicLegalRoute } from './hooks/usePublicLegalRoute';
 import { useAppToast } from './hooks/useAppToast';
 import { useAppTheme } from './hooks/useAppTheme';
 import { useAppAuth } from './hooks/useAppAuth';
+import { useMediaQuery } from './hooks/useMediaQuery';
 import { CookieConsentBanner } from './components/ui/CookieConsentBanner';
 import { AppLoadingFallback } from './components/layout/AppLoadingFallback';
 
@@ -72,6 +73,8 @@ export default function App() {
   } = usePublicLegalRoute();
   const { toast, showToast, dismissToast } = useAppToast();
   const { isDark, setIsDark, handleToggleDark } = useAppTheme();
+  const isMobileViewport = useMediaQuery('(max-width: 767px)');
+  const isStandalonePwa = useMediaQuery('(display-mode: standalone)');
 
   const {
     token,
@@ -132,7 +135,7 @@ export default function App() {
   }
 
   if (!token) {
-    if (authRouteMode || isNativePlatform()) {
+    if (authRouteMode || isNativePlatform() || isStandalonePwa || isMobileViewport) {
       return (
         <>
           <ScreenTransition key="auth" screenKey="auth">
