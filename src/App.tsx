@@ -64,13 +64,6 @@ function ScreenTransition({
 }
 
 export default function App() {
-  const {
-    publicPage,
-    guideSlug,
-    authRouteMode,
-    handleNavigatePublicPage,
-    handleOpenAuth,
-  } = usePublicLegalRoute();
   const { toast, showToast, dismissToast } = useAppToast();
   const { isDark, setIsDark, handleToggleDark } = useAppTheme();
   const isMobileViewport = useMediaQuery('(max-width: 767px)');
@@ -88,6 +81,14 @@ export default function App() {
     onResetForLogin: NOOP,
     onResetForLogout: NOOP,
   });
+
+  const {
+    publicPage,
+    guideSlug,
+    authRouteMode,
+    handleNavigatePublicPage,
+    handleOpenAuth,
+  } = usePublicLegalRoute({ isAuthenticated: Boolean(token) });
 
   const handleClosePublicPage = useCallback(() => {
     handleNavigatePublicPage(null);

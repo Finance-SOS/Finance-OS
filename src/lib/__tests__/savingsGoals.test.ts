@@ -2,8 +2,10 @@ import { describe, it, expect } from 'vitest';
 import {
   calculateGoalForecast,
   computeFinancialSurplusContext,
+  formatGoalMonthYear,
   generateCustomBlocks,
   getGoalStats,
+  pickPendingBlocksForMonthlyTarget,
   SAVINGS_TEMPLATES,
   suggestTargetDateForAmount,
 } from '../savingsGoals';
@@ -185,5 +187,55 @@ describe('savingsGoals helpers', () => {
     });
     expect(quickSuggestion.smartSource).toBe('surplus');
     expect(quickSuggestion.suggestedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('alinha sugestões inteligentes a combinações reais de blocos pendentes (sem centavos quebrados)', () => {
+    const template5k = SAVINGS_TEMPLATES.find((t) => t.id === 'meta-5000')!;
+    const blocks = template5k.generateBlocks().map((b, idx) => ({
+      ...b,
+      saved: idx < 8, // 5x R$20 + 3x R$40 já guardados
+    }));
+
+    const forecast = calculateGoalForecast(
+      {
+        id: 'g-5k',
+        title: template5k.title,
+        color: template5k.color,
+        targetAmount: template5k.targetAmount,
+        blocks,
+      },
+      {
+        averageMonthlyIncome: 3000,
+        averageMonthlyExpense: 2517.55,
+        monthlySurplus: 482.45,
+        activeGoalsCount: 1,
+        monthsSampled: 2,
+      },
+      new Date(2027, 0, 1)
+    );
+
+    expect(forecast.scenarios).toHaveLength(3);
+    for (const sc of forecast.scenarios) {
+      expect(sc.suggestedBlocks.length).toBeGreaterThan(0);
+      const exactSum = Number(
+        sc.suggestedBlocks.reduce((acc, b) => acc + b.amount, 0).toFixed(2)
+      );
+      expect(sc.monthlyAmount).toBe(exactSum);
+      // Todos os blocos da Reserva de R$ 5.000 são múltiplos inteiros de R$ 10
+      expect(sc.monthlyAmount % 10).toBe(0);
+    }
+    expect(forecast.scenarios[0].monthlyAmount).toBeLessThan(forecast.scenarios[1].monthlyAmount);
+    expect(forecast.scenarios[1].monthlyAmount).toBeLessThan(forecast.scenarios[2].monthlyAmount);
+
+    // Picker direto garante soma exata sem repetir índices
+    const picked = pickPendingBlocksForMonthlyTarget(
+      blocks.filter((b) => !b.saved),
+      168.86
+    );
+    expect(picked.total).toBe(170);
+    expect(new Set(picked.blocks.map((b) => b.index)).size).toBe(picked.blocks.length);
+
+    // Formatação de mês/ano não capitaliza o "de"
+    expect(formatGoalMonthYear('2028-12-10')).not.toContain(' De ');
   });
 });

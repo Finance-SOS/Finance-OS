@@ -95,7 +95,7 @@ export function SavingsGoalSelector({
                   <span>{formatCurrency(st.savedAmount)}</span>
                   <span className="truncate">
                     {goal.targetDate && !st.isCompleted ? (
-                      <span className="inline-flex items-center gap-0.5 capitalize">
+                      <span className="inline-flex items-center gap-0.5">
                         <Calendar className="w-2.5 h-2.5 inline shrink-0" />
                         {formatGoalMonthYear(goal.targetDate)}
                       </span>

@@ -414,6 +414,8 @@ export interface SmartPaceScenario {
   badge?: string;
   monthlyAmount: number;
   weeklyAmount: number;
+  blocksPerMonth: number;
+  suggestedBlocks: SavingsBlock[];
   estimatedMonths: number;
   estimatedDate: string;
   surplusPercent: number | null;
@@ -491,8 +493,8 @@ export function formatGoalDateShort(iso?: string | null): string {
 export function formatGoalMonthYear(iso?: string | null): string {
   const dt = parseLocalIsoDate(iso);
   if (!dt) return '';
-  const raw = dt.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' });
-  return raw.replace('.', '');
+  const raw = dt.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }).replace('.', '');
+  return raw.length > 0 ? raw.charAt(0).toUpperCase() + raw.slice(1) : raw;
 }
 
 export function formatDurationLabel(months: number | null): string {
@@ -574,39 +576,197 @@ export function computeFinancialSurplusContext(options: {
   };
 }
 
+/**
+ * Escolhe uma combinação real de blocos pendentes cuja soma exata se aproxima
+ * ao máximo do valor mensal desejado (evitando valores quebrados impossíveis de marcar na tabela).
+ */
+export function pickPendingBlocksForMonthlyTarget(
+  pendingBlocks: SavingsBlock[],
+  rawTarget: number,
+  options: { minSumExclusive?: number } = {}
+): { blocks: SavingsBlock[]; total: number } {
+  if (pendingBlocks.length === 0) {
+    return { blocks: [], total: 0 };
+  }
+
+  const sorted = [...pendingBlocks].sort(
+    (a, b) => a.amount - b.amount || a.index - b.index
+  );
+  const totalRemaining = Number(
+    sorted.reduce((sum, b) => sum + b.amount, 0).toFixed(2)
+  );
+  const minSumExclusive = options.minSumExclusive ?? 0;
+  const target = Math.max(sorted[0].amount, Math.min(totalRemaining, rawTarget));
+
+  if (target >= totalRemaining) {
+    return { blocks: sorted, total: totalRemaining };
+  }
+
+  type Candidate = { blocks: SavingsBlock[]; total: number };
+  const candidates: Candidate[] = [];
+
+  const pushCandidate = (blocks: SavingsBlock[]) => {
+    if (blocks.length === 0) return;
+    const total = Number(blocks.reduce((s, b) => s + b.amount, 0).toFixed(2));
+    if (minSumExclusive > 0 && total <= minSumExclusive) return;
+    candidates.push({ blocks, total });
+  };
+
+  // 1) Melhor bloco único
+  for (const b of sorted) {
+    pushCandidate([b]);
+  }
+
+  // 2) Melhor dupla (two-pointer em O(N) — captura combinações como R$ 120 + R$ 50 = R$ 170)
+  let left = 0;
+  let right = sorted.length - 1;
+  while (left < right) {
+    const sum = Number((sorted[left].amount + sorted[right].amount).toFixed(2));
+    pushCandidate([sorted[left], sorted[right]]);
+    if (sum < target) left++;
+    else if (sum > target) right--;
+    else break;
+  }
+
+  // 3) Melhor trio usando representantes de valores distintos (rápido e exato)
+  const uniqueFirstIndices: number[] = [];
+  let lastVal = -1;
+  for (let i = 0; i < sorted.length - 2; i++) {
+    if (sorted[i].amount !== lastVal) {
+      uniqueFirstIndices.push(i);
+      lastVal = sorted[i].amount;
+      if (uniqueFirstIndices.length >= 25) break;
+    }
+  }
+  for (const i of uniqueFirstIndices) {
+    let l = i + 1;
+    let r = sorted.length - 1;
+    while (l < r) {
+      const sum = Number(
+        (sorted[i].amount + sorted[l].amount + sorted[r].amount).toFixed(2)
+      );
+      pushCandidate([sorted[i], sorted[l], sorted[r]]);
+      if (sum < target) l++;
+      else if (sum > target) r--;
+      else break;
+    }
+  }
+
+  // 4) Acúmulo guloso para tabelas com muitos blocos pequenos (ex.: 52 Semanas / blocos fixos baixos)
+  const desc = [...sorted].reverse();
+  const greedyBlocks: SavingsBlock[] = [];
+  let greedySum = 0;
+  for (const b of desc) {
+    if (greedySum + b.amount <= target * 1.05 || greedyBlocks.length === 0) {
+      greedyBlocks.push(b);
+      greedySum = Number((greedySum + b.amount).toFixed(2));
+      if (greedySum >= target && (minSumExclusive <= 0 || greedySum > minSumExclusive)) {
+        break;
+      }
+    }
+  }
+  pushCandidate(greedyBlocks);
+
+  // Também testa acúmulo crescente (bom quando minSumExclusive exige somar vários blocos)
+  const ascBlocks: SavingsBlock[] = [];
+  let ascSum = 0;
+  for (const b of sorted) {
+    ascBlocks.push(b);
+    ascSum = Number((ascSum + b.amount).toFixed(2));
+    if (ascSum >= target && (minSumExclusive <= 0 || ascSum > minSumExclusive)) {
+      pushCandidate([...ascBlocks]);
+      break;
+    }
+  }
+
+  if (candidates.length === 0) {
+    // Fallback: todos os blocos restantes
+    return { blocks: sorted, total: totalRemaining };
+  }
+
+  candidates.sort((a, b) => {
+    const diffA = Math.abs(a.total - target);
+    const diffB = Math.abs(b.total - target);
+    // Empate técnico (até R$ 0,50): prefere menos blocos e valor mais próximo por baixo
+    if (Math.abs(diffA - diffB) <= 0.5) {
+      if (a.blocks.length !== b.blocks.length) {
+        return a.blocks.length - b.blocks.length;
+      }
+      const aUnder = a.total <= target ? 0 : 1;
+      const bUnder = b.total <= target ? 0 : 1;
+      if (aUnder !== bUnder) return aUnder - bUnder;
+    }
+    return diffA - diffB;
+  });
+
+  const best = candidates[0];
+  return {
+    blocks: [...best.blocks].sort((a, b) => a.index - b.index),
+    total: best.total,
+  };
+}
+
 function buildSmartScenarios(options: {
   remainingAmount: number;
   remainingBlocks: number;
   averageBlockAmount: number;
+  pendingBlocks?: SavingsBlock[];
   financialContext: SavingsFinancialContext;
   today: Date;
 }): {
   smartSource: 'surplus' | 'schedule_heuristic';
   scenarios: SmartPaceScenario[];
 } {
-  const { remainingAmount, remainingBlocks, averageBlockAmount, financialContext, today } = options;
+  const {
+    remainingAmount,
+    remainingBlocks,
+    averageBlockAmount,
+    pendingBlocks = [],
+    financialContext,
+    today,
+  } = options;
   const hasSurplus = financialContext.monthlySurplus >= 20;
   const activeFactor = Math.max(1, financialContext.activeGoalsCount);
+  const surplus = financialContext.monthlySurplus;
 
   const makeScenario = (
     id: SmartPaceScenario['id'],
     label: string,
     monthlyRaw: number,
-    surplusPercent: number | null,
+    minSumExclusive: number,
     badge?: string
   ): SmartPaceScenario => {
-    const clampedMonthly = Number(
-      Math.min(remainingAmount, Math.max(10, monthlyRaw)).toFixed(2)
-    );
-    const weeklyAmount = Number(Math.min(remainingAmount, clampedMonthly / 4.345).toFixed(2));
-    const estMonths = Number((remainingAmount / clampedMonthly).toFixed(1));
-    const estDays = Math.max(7, Math.ceil((remainingAmount / clampedMonthly) * DAYS_PER_MONTH));
+    let monthlyAmount: number;
+    let suggestedBlocks: SavingsBlock[] = [];
+    let blocksPerMonth: number;
+
+    if (pendingBlocks.length > 0) {
+      const picked = pickPendingBlocksForMonthlyTarget(pendingBlocks, monthlyRaw, {
+        minSumExclusive,
+      });
+      monthlyAmount = Number(Math.min(remainingAmount, Math.max(0.01, picked.total)).toFixed(2));
+      suggestedBlocks = picked.blocks;
+      blocksPerMonth = picked.blocks.length;
+    } else {
+      monthlyAmount = Number(Math.min(remainingAmount, Math.max(10, monthlyRaw)).toFixed(2));
+      blocksPerMonth =
+        averageBlockAmount > 0 ? Math.max(1, Math.round(monthlyAmount / averageBlockAmount)) : 1;
+    }
+
+    const weeklyAmount = Number(Math.min(remainingAmount, monthlyAmount / 4.345).toFixed(2));
+    const estMonths = Number((remainingAmount / monthlyAmount).toFixed(1));
+    const estDays = Math.max(7, Math.ceil((remainingAmount / monthlyAmount) * DAYS_PER_MONTH));
+    const surplusPercent =
+      hasSurplus && surplus > 0 ? Math.min(100, Math.round((monthlyAmount / surplus) * 100)) : null;
+
     return {
       id,
       label,
       badge,
-      monthlyAmount: clampedMonthly,
+      monthlyAmount,
       weeklyAmount,
+      blocksPerMonth,
+      suggestedBlocks,
       estimatedMonths: estMonths,
       estimatedDate: addDaysToLocalDate(today, estDays),
       surplusPercent,
@@ -614,29 +774,28 @@ function buildSmartScenarios(options: {
   };
 
   if (hasSurplus) {
-    const surplus = financialContext.monthlySurplus;
     const balancedRatio = activeFactor === 1 ? 0.35 : Math.min(0.35, 0.65 / activeFactor);
     const relaxedRatio = Math.max(0.12, balancedRatio * 0.6);
     const acceleratedRatio = Math.min(0.75, Math.max(balancedRatio * 1.5, 0.5));
 
+    const relaxed = makeScenario('relaxed', 'Tranquilo', surplus * relaxedRatio, 0);
+    const balanced = makeScenario(
+      'balanced',
+      'Equilibrado',
+      surplus * balancedRatio,
+      relaxed.monthlyAmount < remainingAmount ? relaxed.monthlyAmount : 0,
+      'Recomendado'
+    );
+    const accelerated = makeScenario(
+      'accelerated',
+      'Acelerado',
+      surplus * acceleratedRatio,
+      balanced.monthlyAmount < remainingAmount ? balanced.monthlyAmount : 0
+    );
+
     return {
       smartSource: 'surplus',
-      scenarios: [
-        makeScenario('relaxed', 'Tranquilo', surplus * relaxedRatio, Math.round(relaxedRatio * 100)),
-        makeScenario(
-          'balanced',
-          'Equilibrado',
-          surplus * balancedRatio,
-          Math.round(balancedRatio * 100),
-          'Recomendado'
-        ),
-        makeScenario(
-          'accelerated',
-          'Acelerado',
-          surplus * acceleratedRatio,
-          Math.round(acceleratedRatio * 100)
-        ),
-      ],
+      scenarios: [relaxed, balanced, accelerated],
     };
   }
 
@@ -649,13 +808,24 @@ function buildSmartScenarios(options: {
       ? remainingAmount / remainingBlocks
       : Math.max(50, remainingAmount / 12);
 
+  const relaxed = makeScenario('relaxed', 'Tranquilo', baseUnit * 2, 0);
+  const balanced = makeScenario(
+    'balanced',
+    'Equilibrado',
+    baseUnit * 4,
+    relaxed.monthlyAmount < remainingAmount ? relaxed.monthlyAmount : 0,
+    'Recomendado'
+  );
+  const accelerated = makeScenario(
+    'accelerated',
+    'Acelerado',
+    baseUnit * 8,
+    balanced.monthlyAmount < remainingAmount ? balanced.monthlyAmount : 0
+  );
+
   return {
     smartSource: 'schedule_heuristic',
-    scenarios: [
-      makeScenario('relaxed', 'Tranquilo', baseUnit * 2, null),
-      makeScenario('balanced', 'Equilibrado', baseUnit * 4.33, null, 'Recomendado'),
-      makeScenario('accelerated', 'Acelerado', baseUnit * 8.66, null),
-    ],
+    scenarios: [relaxed, balanced, accelerated],
   };
 }
 
@@ -665,11 +835,13 @@ function buildSmartScenarios(options: {
 export function suggestTargetDateForAmount(options: {
   targetAmount: number;
   blockCount: number;
+  pendingBlocks?: SavingsBlock[];
   financialContext: SavingsFinancialContext;
   referenceDate?: Date;
 }): {
   suggestedDate: string;
   monthlyAmount: number;
+  blocksPerMonth: number;
   estimatedMonths: number;
   smartSource: 'surplus' | 'schedule_heuristic';
 } {
@@ -682,6 +854,7 @@ export function suggestTargetDateForAmount(options: {
     remainingAmount: amount,
     remainingBlocks: count,
     averageBlockAmount: amount / count,
+    pendingBlocks: options.pendingBlocks,
     financialContext: options.financialContext,
     today,
   });
@@ -690,6 +863,7 @@ export function suggestTargetDateForAmount(options: {
   return {
     suggestedDate: balanced.estimatedDate,
     monthlyAmount: balanced.monthlyAmount,
+    blocksPerMonth: balanced.blocksPerMonth,
     estimatedMonths: balanced.estimatedMonths,
     smartSource,
   };
@@ -756,6 +930,7 @@ export function calculateGoalForecast(
     remainingAmount: stats.remainingAmount,
     remainingBlocks: stats.remainingBlocks,
     averageBlockAmount,
+    pendingBlocks,
     financialContext,
     today,
   });
@@ -859,19 +1034,17 @@ export function calculateGoalForecast(
     }
   }
 
-  // 3) Sugestão do próximo bloco mais aderente ao ritmo semanal ideal
-  const idealDeposit = requiredPerWeek ?? balanced.weeklyAmount;
+  // 3) Sugestão do próximo bloco mais aderente ao ritmo ideal (prioriza blocos do plano equilibrado)
   let recommendedNextBlock: SavingsBlock | null = null;
   if (pendingBlocks.length > 0) {
-    const affordable = pendingBlocks.filter((b) => b.amount <= idealDeposit * 1.15);
-    const pool = affordable.length > 0 ? affordable : pendingBlocks;
-    recommendedNextBlock = pool.reduce((best, curr) => {
-      const bestDiff = Math.abs(best.amount - idealDeposit);
-      const currDiff = Math.abs(curr.amount - idealDeposit);
-      if (currDiff < bestDiff) return curr;
-      if (currDiff === bestDiff && curr.index < best.index) return curr;
-      return best;
-    });
+    if (requiredPerMonth !== null && requiredPerMonth > 0) {
+      const deadlineCombo = pickPendingBlocksForMonthlyTarget(pendingBlocks, requiredPerMonth);
+      recommendedNextBlock = deadlineCombo.blocks[0] || pendingBlocks[0];
+    } else if (balanced.suggestedBlocks.length > 0) {
+      recommendedNextBlock = balanced.suggestedBlocks[0];
+    } else {
+      recommendedNextBlock = pendingBlocks[0];
+    }
   }
 
   // 4) Mensagem inteligente em linguagem natural

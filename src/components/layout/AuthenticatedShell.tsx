@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Header } from '../Header';
+import { Header, type AppTab } from '../Header';
 import type { Transaction, UserProfile } from '../../types';
 import type { PublicPageSlug } from '../../lib/adsense';
 import type { AppToastAction, AppToastState, AppToastType } from '../../hooks/useAppToast';
@@ -27,6 +27,15 @@ import type { SaveBalancePayload } from '../header/EditBalanceModal';
 import { AppMainContent } from './AppMainContent';
 import { AppFooter } from './AppFooter';
 import { AppGlobalModals } from './AppGlobalModals';
+
+const TAB_DOCUMENT_TITLES: Record<AppTab, string> = {
+  overview: 'Visão Geral | Finance OS',
+  transactions: 'Faturas | Finance OS',
+  incomes: 'Receitas | Finance OS',
+  planning: 'Compras Futuras | Finance OS',
+  savings: 'Metas de Economia | Finance OS',
+  settings: 'Ajustes | Finance OS',
+};
 
 interface AuthenticatedShellProps {
   token: string;
@@ -62,6 +71,12 @@ export function AuthenticatedShell({
   const period = useAppPeriod();
   const modals = useAppModals();
   const navigation = useAppNavigation();
+
+  // Atualiza o título da aba do navegador conforme a seção ativa do painel
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.title = TAB_DOCUMENT_TITLES[navigation.currentTab] || 'Finance OS';
+  }, [navigation.currentTab]);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [allowOfflineCacheView, setAllowOfflineCacheView] = useState(false);
   const [isOnboardingTourOpen, setIsOnboardingTourOpen] = useState(false);

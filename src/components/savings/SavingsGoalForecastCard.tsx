@@ -271,7 +271,7 @@ export function SavingsGoalForecastCard({
 
           <div>
             <div className="flex items-baseline gap-2 flex-wrap">
-              <span className="text-lg sm:text-xl font-bold text-zinc-900 dark:text-white tracking-tight capitalize">
+              <span className="text-lg sm:text-xl font-bold text-zinc-900 dark:text-white tracking-tight">
                 {formatGoalMonthYear(forecast.estimatedCompletionDate)}
               </span>
               <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
@@ -413,14 +413,19 @@ export function SavingsGoalForecastCard({
                       </span>
                     ) : null}
                   </div>
-                  <div className="mt-1.5 text-sm font-bold font-mono-numbers text-emerald-600 dark:text-emerald-400">
-                    {formatCurrency(sc.monthlyAmount)}
+                  <div className="mt-1.5 flex items-baseline justify-between gap-1.5">
+                    <div className="text-sm font-bold font-mono-numbers text-emerald-600 dark:text-emerald-400">
+                      {formatCurrency(sc.monthlyAmount)}
+                      <span className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">
+                        /mês
+                      </span>
+                    </div>
                     <span className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">
-                      /mês
+                      {sc.blocksPerMonth === 1 ? '1 bloco/mês' : `${sc.blocksPerMonth} blocos/mês`}
                     </span>
                   </div>
                   <div className="mt-0.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 flex items-center justify-between gap-1">
-                    <span className="capitalize">{formatGoalMonthYear(sc.estimatedDate)}</span>
+                    <span>{formatGoalMonthYear(sc.estimatedDate)}</span>
                     <span>{formatDurationLabel(sc.estimatedMonths)}</span>
                   </div>
                 </button>
@@ -428,21 +433,40 @@ export function SavingsGoalForecastCard({
             })}
           </div>
 
-          {forecast.recommendedNextBlock && (
+          {selectedScenario && selectedScenario.suggestedBlocks.length > 0 && (
             <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-              <span className="text-zinc-600 dark:text-zinc-300">
-                Próximo depósito ideal para manter o ritmo:{' '}
-                <strong className="font-mono-numbers text-zinc-900 dark:text-white">
-                  Bloco #{forecast.recommendedNextBlock.index} (
-                  {formatCurrency(forecast.recommendedNextBlock.amount)})
-                </strong>
-              </span>
+              <div className="flex items-center gap-1.5 flex-wrap text-zinc-600 dark:text-zinc-300">
+                <span>
+                  Sugestão deste mês (<strong>{selectedScenario.label}</strong>):
+                </span>
+                {selectedScenario.suggestedBlocks.slice(0, 4).map((b) => (
+                  <button
+                    key={b.index}
+                    type="button"
+                    onClick={() => onSelectSuggestedBlock(b.index)}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-(--surface-card) border border-emerald-500/30 hover:border-emerald-500 text-[11px] font-bold font-mono-numbers text-zinc-900 dark:text-white transition-colors cursor-pointer"
+                    title={`Destacar Bloco #${b.index} na tabela`}
+                  >
+                    <span>#{b.index}</span>
+                    <span className="text-emerald-600 dark:text-emerald-400">
+                      {formatCurrency(b.amount)}
+                    </span>
+                  </button>
+                ))}
+                {selectedScenario.suggestedBlocks.length > 4 && (
+                  <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
+                    +{selectedScenario.suggestedBlocks.length - 4} bloco(s)
+                  </span>
+                )}
+              </div>
               <button
                 type="button"
-                onClick={() => onSelectSuggestedBlock(forecast.recommendedNextBlock!.index)}
-                className="self-start sm:self-auto inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:underline cursor-pointer"
+                onClick={() =>
+                  onSelectSuggestedBlock(selectedScenario.suggestedBlocks[0].index)
+                }
+                className="self-start sm:self-auto inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:underline cursor-pointer shrink-0"
               >
-                <span>Destacar bloco na tabela</span>
+                <span>Ir para bloco #{selectedScenario.suggestedBlocks[0].index}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>

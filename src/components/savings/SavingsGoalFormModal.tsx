@@ -94,6 +94,9 @@ export function SavingsGoalFormModal({
   }, [formMode, formBlockCount, formTargetAmount, formFixedAmount, formStepAmount]);
 
   const smartDeadlineSuggestion = useMemo(() => {
+    const pendingBlocks = editingGoal
+      ? (editingGoal.blocks || []).filter((b) => !b.saved)
+      : customPreview.blocks;
     const amountForSuggestion = editingGoal
       ? Math.max(1, getGoalStats(editingGoal).remainingAmount)
       : customPreview.total;
@@ -104,9 +107,10 @@ export function SavingsGoalFormModal({
     return suggestTargetDateForAmount({
       targetAmount: amountForSuggestion,
       blockCount: countForSuggestion,
+      pendingBlocks,
       financialContext,
     });
-  }, [editingGoal, customPreview.total, customPreview.blocks.length, financialContext]);
+  }, [editingGoal, customPreview.blocks, customPreview.total, financialContext]);
 
   const deadlineMonthlyPreview = useMemo(() => {
     const dt = parseLocalIsoDate(formTargetDate);

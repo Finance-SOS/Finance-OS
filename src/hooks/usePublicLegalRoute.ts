@@ -52,7 +52,8 @@ const PAGE_META: Record<PublicPageSlug, { title: string; description: string }> 
   },
 };
 
-export function usePublicLegalRoute() {
+export function usePublicLegalRoute(options: { isAuthenticated?: boolean } = {}) {
+  const isAuthenticated = Boolean(options.isAuthenticated);
   const [publicPage, setPublicPage] = useState<PublicPageSlug | null>(() =>
     typeof window !== 'undefined' ? getPublicPageFromPath(window.location.pathname) : null
   );
@@ -62,6 +63,17 @@ export function usePublicLegalRoute() {
   const [authRouteMode, setAuthRouteMode] = useState<AuthRouteMode>(() =>
     typeof window !== 'undefined' ? getAuthRouteFromPath(window.location.pathname) : null
   );
+
+  // Ao autenticar (ou recarregar já logado em /login ou /cadastro), limpa a rota de auth e volta para /
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    if (authRouteMode !== null) {
+      setAuthRouteMode(null);
+    }
+    if (typeof window !== 'undefined' && getAuthRouteFromPath(window.location.pathname)) {
+      window.history.replaceState({}, '', '/');
+    }
+  }, [isAuthenticated, authRouteMode]);
 
   const handleNavigatePublicPage = useCallback(
     (page: PublicPageSlug | null, nextGuideSlug?: string | null) => {
@@ -111,13 +123,16 @@ export function usePublicLegalRoute() {
   // Atualiza <title> e <meta name="description"> dinamicamente para SEO e acessibilidade
   useEffect(() => {
     if (typeof document === 'undefined') return;
+    // Quando autenticado fora de páginas públicas, o título por aba é controlado pelo AuthenticatedShell
+    if (isAuthenticated && !publicPage) return;
+
     let nextTitle = DEFAULT_TITLE;
     let nextDescription = DEFAULT_DESC;
 
-    if (authRouteMode === 'login') {
+    if (!isAuthenticated && authRouteMode === 'login') {
       nextTitle = 'Entrar na sua conta | Finance OS';
       nextDescription = 'Acesse seu painel financeiro sincronizado do Finance OS.';
-    } else if (authRouteMode === 'register') {
+    } else if (!isAuthenticated && authRouteMode === 'register') {
       nextTitle = 'Criar conta gratuita | Finance OS';
       nextDescription = 'Crie sua conta gratuita no Finance OS para organizar faturas, receitas e metas.';
     } else if (publicPage === 'guias' && guideSlug) {
@@ -139,7 +154,7 @@ export function usePublicLegalRoute() {
     if (descMeta) {
       descMeta.setAttribute('content', nextDescription);
     }
-  }, [publicPage, guideSlug, authRouteMode]);
+  }, [isAuthenticated, publicPage, guideSlug, authRouteMode]);
 
   return {
     publicPage,
