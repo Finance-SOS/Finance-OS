@@ -243,7 +243,7 @@ export function SavingsGoalFormModal({
                   <button
                     type="button"
                     onClick={() => setFormTargetDate(smartDeadlineSuggestion.suggestedDate)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent-500/12 hover:bg-accent-500/20 border border-accent-500/30 text-[11px] font-semibold text-accent-700 dark:text-accent-300 transition-colors cursor-pointer"
                   >
                     <Sparkles className="w-3 h-3" />
                     <span>

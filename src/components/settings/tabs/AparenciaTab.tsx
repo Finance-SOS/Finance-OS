@@ -101,8 +101,8 @@ const THEME_MODES: Array<{
   desc: string;
   icon: typeof Sun;
 }> = [
-  { id: 'light', label: 'Claro', desc: 'Superfície clara suave', icon: Sun },
-  { id: 'dark', label: 'Escuro', desc: 'Escuro adaptativo', icon: Moon },
+  { id: 'light', label: 'Claro', desc: 'Pearl Alabaster limpo', icon: Sun },
+  { id: 'dark', label: 'Escuro', desc: 'Obsidian Graphite nítido', icon: Moon },
   { id: 'system', label: 'Sistema', desc: 'Segue o dispositivo', icon: Monitor },
 ];
 
@@ -252,11 +252,11 @@ export const AparenciaTab: React.FC<AparenciaTabProps> = ({
                   className="h-12 rounded-xl border overflow-hidden flex flex-col border-zinc-300/70 dark:border-white/12"
                   style={
                     m.id === 'light'
-                      ? { backgroundColor: `color-mix(in srgb, #f4f6f7 94%, ${activeHex} 6%)` }
+                      ? { backgroundColor: `color-mix(in srgb, #f5f7fa 96%, ${activeHex} 4%)` }
                       : m.id === 'dark'
-                        ? { backgroundColor: `color-mix(in srgb, #0b0e11 90%, ${activeHex} 10%)` }
+                        ? { backgroundColor: `color-mix(in srgb, #070a0f 94%, ${activeHex} 6%)` }
                         : {
-                            background: `linear-gradient(90deg, color-mix(in srgb, #f4f6f7 94%, ${activeHex} 6%) 0%, color-mix(in srgb, #f4f6f7 94%, ${activeHex} 6%) 50%, color-mix(in srgb, #0b0e11 90%, ${activeHex} 10%) 50%, color-mix(in srgb, #0b0e11 90%, ${activeHex} 10%) 100%)`,
+                            background: `linear-gradient(90deg, color-mix(in srgb, #f5f7fa 96%, ${activeHex} 4%) 0%, color-mix(in srgb, #f5f7fa 96%, ${activeHex} 4%) 50%, color-mix(in srgb, #070a0f 94%, ${activeHex} 6%) 50%, color-mix(in srgb, #070a0f 94%, ${activeHex} 6%) 100%)`,
                           }
                   }
                 >
