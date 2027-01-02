@@ -436,6 +436,8 @@ export interface SavingsGoalForecast {
   requiredPerMonth: number | null;
   requiredPerWeek: number | null;
   requiredBlocksPerMonth: number | null;
+  deadlineMonthlyBlocks: SavingsBlock[];
+  deadlineMonthlyBlocksTotal: number | null;
   gapDaysVsTarget: number | null;
   smartSource: 'surplus' | 'schedule_heuristic';
   recommendedMonthlyContribution: number;
@@ -914,6 +916,8 @@ export function calculateGoalForecast(
       requiredPerMonth: 0,
       requiredPerWeek: 0,
       requiredBlocksPerMonth: 0,
+      deadlineMonthlyBlocks: [],
+      deadlineMonthlyBlocksTotal: 0,
       gapDaysVsTarget: 0,
       smartSource: financialContext.monthlySurplus >= 20 ? 'surplus' : 'schedule_heuristic',
       recommendedMonthlyContribution: 0,
@@ -1036,9 +1040,13 @@ export function calculateGoalForecast(
 
   // 3) Sugestão do próximo bloco mais aderente ao ritmo ideal (prioriza blocos do plano equilibrado)
   let recommendedNextBlock: SavingsBlock | null = null;
+  let deadlineMonthlyBlocks: SavingsBlock[] = [];
+  let deadlineMonthlyBlocksTotal: number | null = null;
   if (pendingBlocks.length > 0) {
     if (requiredPerMonth !== null && requiredPerMonth > 0) {
       const deadlineCombo = pickPendingBlocksForMonthlyTarget(pendingBlocks, requiredPerMonth);
+      deadlineMonthlyBlocks = deadlineCombo.blocks;
+      deadlineMonthlyBlocksTotal = deadlineCombo.total;
       recommendedNextBlock = deadlineCombo.blocks[0] || pendingBlocks[0];
     } else if (balanced.suggestedBlocks.length > 0) {
       recommendedNextBlock = balanced.suggestedBlocks[0];
@@ -1088,6 +1096,8 @@ export function calculateGoalForecast(
     requiredPerMonth,
     requiredPerWeek,
     requiredBlocksPerMonth,
+    deadlineMonthlyBlocks,
+    deadlineMonthlyBlocksTotal,
     gapDaysVsTarget,
     smartSource,
     recommendedMonthlyContribution: balanced.monthlyAmount,

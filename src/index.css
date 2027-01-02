@@ -372,28 +372,62 @@ h6 {
   border: 1px solid var(--border-hairline);
 }
 
-/* Unifica superfícies dark legadas (#13151a / #181b21 / #242730 / #181715) para o Deep Ocean Slate */
+/* Unifica superfícies dark legadas para o tema Obsidian Graphite */
 .dark [class*="dark:bg-[#13151a]"],
-.dark [class*="dark:bg-[#181715]"] {
+.dark [class*="dark:bg-[#181715]"],
+.dark [class*="dark:bg-[#12151c]"],
+.dark [class*="dark:bg-[#101318]"],
+.dark [class*="dark:bg-[#111318]"],
+.dark [class*="dark:bg-[#14161b]"] {
   background-color: var(--surface-card);
 }
 .dark [class*="dark:bg-[#181b21]"],
+.dark [class*="dark:bg-[#181b22]"],
+.dark [class*="dark:bg-[#161920]"],
+.dark [class*="dark:bg-[#1a1d24]"],
+.dark [class*="dark:bg-[#1a1d25]"],
 .dark [class*="dark:bg-[#0e1118]"],
 .dark [class*="dark:bg-[#141412]"] {
   background-color: var(--surface-subtle);
 }
 .dark [class*="dark:bg-[#1c2028]"],
-.dark [class*="dark:bg-[#1c1f27]"] {
+.dark [class*="dark:bg-[#1c1f27]"],
+.dark [class*="dark:bg-[#1c1f28]"],
+.dark [class*="dark:bg-[#1d2028]"],
+.dark [class*="dark:bg-[#1e222b]"],
+.dark [class*="dark:bg-[#1f232c]"],
+.dark [class*="dark:bg-[#232732]"] {
   background-color: var(--surface-elevated);
+}
+.dark [class*="dark:hover:bg-[#262a35]"]:hover,
+.dark [class*="dark:hover:bg-[#242832]"]:hover,
+.dark [class*="dark:hover:bg-[#1f232c]"]:hover {
+  background-color: color-mix(in srgb, var(--accent-800) 22%, #232c3d);
 }
 .dark [class*="dark:border-[#242730]"],
 .dark [class*="dark:border-[#20232b]"],
+.dark [class*="dark:border-[#20232c]"],
 .dark [class*="dark:border-[#22252e]"],
-.dark [class*="dark:border-[#232631]"] {
+.dark [class*="dark:border-[#222630]"],
+.dark [class*="dark:border-[#222632]"],
+.dark [class*="dark:border-[#232630]"],
+.dark [class*="dark:border-[#232631]"],
+.dark [class*="dark:border-[#232730]"],
+.dark [class*="dark:border-[#232833]"],
+.dark [class*="dark:border-[#272a34]"] {
   border-color: var(--border-hairline);
 }
 .dark [class*="dark:border-[#2f333e]"],
-.dark [class*="dark:border-[#2a2d37]"] {
+.dark [class*="dark:border-[#2a2d37]"],
+.dark [class*="dark:border-[#2a2e38]"],
+.dark [class*="dark:border-[#2a2e39]"],
+.dark [class*="dark:border-[#2a2e3a]"],
+.dark [class*="dark:border-[#2a2f3b]"],
+.dark [class*="dark:border-[#2b2f3a]"],
+.dark [class*="dark:border-[#2b303c]"],
+.dark [class*="dark:border-[#2b303e]"],
+.dark [class*="dark:border-[#2c303b]"],
+.dark [class*="dark:border-[#2d323e]"] {
   border-color: var(--border-strong);
 }
 

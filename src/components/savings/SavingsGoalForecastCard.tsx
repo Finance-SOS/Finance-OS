@@ -321,13 +321,31 @@ export function SavingsGoalForecastCard({
                 )}
               </div>
               <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 font-mono-numbers">
-                {forecast.requiredPerWeek !== null && (
+                {forecast.deadlineMonthlyBlocks.length > 0 &&
+                forecast.deadlineMonthlyBlocksTotal !== null ? (
                   <>
-                    ~<strong className="text-zinc-800 dark:text-zinc-200">{formatCurrency(forecast.requiredPerWeek)}/sem</strong>
+                    Sugestão em blocos:{' '}
+                    <strong className="text-zinc-800 dark:text-zinc-200">
+                      {forecast.deadlineMonthlyBlocks.length === 1
+                        ? '1 bloco/mês'
+                        : `${forecast.deadlineMonthlyBlocks.length} blocos/mês`}
+                    </strong>{' '}
+                    ({formatCurrency(forecast.deadlineMonthlyBlocksTotal)})
                   </>
-                )}
-                {forecast.requiredBlocksPerMonth !== null && (
-                  <> · ~{forecast.requiredBlocksPerMonth} bloco(s)/mês</>
+                ) : (
+                  <>
+                    {forecast.requiredPerWeek !== null && (
+                      <>
+                        ~
+                        <strong className="text-zinc-800 dark:text-zinc-200">
+                          {formatCurrency(forecast.requiredPerWeek)}/sem
+                        </strong>
+                      </>
+                    )}
+                    {forecast.requiredBlocksPerMonth !== null && (
+                      <> · ~{forecast.requiredBlocksPerMonth} bloco(s)/mês</>
+                    )}
+                  </>
                 )}
               </p>
             </div>
