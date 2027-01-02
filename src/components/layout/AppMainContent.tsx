@@ -322,7 +322,12 @@ export function AppMainContent({
           <div className={currentTab === 'savings' ? 'flex-1 flex flex-col' : 'hidden'}>
             <ErrorBoundary fallbackTitle="Erro ao carregar Metas de Economia">
               <Suspense fallback={<AppLoadingFallback variant="section" tab="savings" message={TAB_LOADING_LABELS.savings} />}>
-                <SavingsGoals showToast={showToast} />
+                <SavingsGoals
+                  transactions={transactions}
+                  currentMonthIncome={currentMonthIncome}
+                  currentMonthExpense={currentMonthExpense}
+                  showToast={showToast}
+                />
               </Suspense>
             </ErrorBoundary>
           </div>

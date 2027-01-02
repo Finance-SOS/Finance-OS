@@ -1,4 +1,4 @@
-import { SavingsBlock, SavingsGoal } from '../types';
+import { SavingsBlock, SavingsGoal, Transaction } from '../types';
 import { getCurrentUserId, notifySessionExpired } from './session';
 
 export interface SavingsTemplate {
@@ -380,5 +380,549 @@ export function getGoalStats(goal: SavingsGoal) {
     remainingAmount,
     percentage,
     isCompleted: totalBlocks > 0 && savedBlocks === totalBlocks,
+  };
+}
+
+// ============================================================================
+// Previsão de Alcance, Prazo Desejado e Sugestão Inteligente
+// ============================================================================
+
+const DAYS_PER_MONTH = 30.4375;
+const MAX_FORECAST_DAYS = 365 * 20;
+
+export interface SavingsFinancialContext {
+  averageMonthlyIncome: number;
+  averageMonthlyExpense: number;
+  monthlySurplus: number;
+  activeGoalsCount: number;
+  monthsSampled: number;
+}
+
+export type ForecastPaceSource = 'deposit_history' | 'monthly_surplus' | 'heuristic';
+
+export type GoalDeadlineStatus =
+  | 'completed'
+  | 'on_track'
+  | 'tight'
+  | 'unrealistic'
+  | 'overdue'
+  | 'no_deadline';
+
+export interface SmartPaceScenario {
+  id: 'relaxed' | 'balanced' | 'accelerated';
+  label: string;
+  badge?: string;
+  monthlyAmount: number;
+  weeklyAmount: number;
+  estimatedMonths: number;
+  estimatedDate: string;
+  surplusPercent: number | null;
+}
+
+export interface SavingsGoalForecast {
+  status: GoalDeadlineStatus;
+  remainingAmount: number;
+  remainingBlocks: number;
+  averageBlockAmount: number;
+  paceSource: ForecastPaceSource;
+  estimatedMonthlyPace: number;
+  estimatedMonthsToComplete: number | null;
+  estimatedCompletionDate: string | null;
+  targetDate: string | null;
+  daysUntilTarget: number | null;
+  monthsUntilTarget: number | null;
+  requiredPerMonth: number | null;
+  requiredPerWeek: number | null;
+  requiredBlocksPerMonth: number | null;
+  gapDaysVsTarget: number | null;
+  smartSource: 'surplus' | 'schedule_heuristic';
+  recommendedMonthlyContribution: number;
+  recommendedWeeklyContribution: number;
+  suggestedTargetDate: string;
+  suggestedMonths: number;
+  scenarios: SmartPaceScenario[];
+  recommendedNextBlock: SavingsBlock | null;
+  insightMessage: string;
+}
+
+export function parseLocalIsoDate(iso?: string | null): Date | null {
+  if (!iso || typeof iso !== 'string') return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso.trim());
+  if (!match) return null;
+  const y = Number(match[1]);
+  const m = Number(match[2]);
+  const d = Number(match[3]);
+  const dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) {
+    return null;
+  }
+  return dt;
+}
+
+export function toLocalIsoDate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function addDaysToLocalDate(base: Date, days: number): string {
+  const safeDays = Math.max(0, Math.min(MAX_FORECAST_DAYS, Math.round(days)));
+  const dt = new Date(base.getFullYear(), base.getMonth(), base.getDate() + safeDays);
+  return toLocalIsoDate(dt);
+}
+
+export function addMonthsToLocalDate(base: Date, months: number): string {
+  const safeMonths = Math.max(0, Math.min(240, Math.round(months)));
+  const targetMonthIndex = base.getMonth() + safeMonths;
+  const year = base.getFullYear() + Math.floor(targetMonthIndex / 12);
+  const month = ((targetMonthIndex % 12) + 12) % 12;
+  const maxDay = new Date(year, month + 1, 0).getDate();
+  const day = Math.min(base.getDate(), maxDay);
+  return toLocalIsoDate(new Date(year, month, day));
+}
+
+export function formatGoalDateShort(iso?: string | null): string {
+  const dt = parseLocalIsoDate(iso);
+  if (!dt) return '';
+  return dt.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+export function formatGoalMonthYear(iso?: string | null): string {
+  const dt = parseLocalIsoDate(iso);
+  if (!dt) return '';
+  const raw = dt.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' });
+  return raw.replace('.', '');
+}
+
+export function formatDurationLabel(months: number | null): string {
+  if (months === null || !Number.isFinite(months)) return '—';
+  if (months < 1) {
+    const weeks = Math.max(1, Math.round(months * 4.345));
+    return weeks === 1 ? '~1 semana' : `~${weeks} semanas`;
+  }
+  const rounded = Math.max(1, Math.round(months));
+  if (rounded < 12) {
+    return rounded === 1 ? '~1 mês' : `~${rounded} meses`;
+  }
+  const years = Math.floor(rounded / 12);
+  const rem = rounded % 12;
+  const yLabel = years === 1 ? '1 ano' : `${years} anos`;
+  if (rem === 0) return `~${yLabel}`;
+  return `~${yLabel} e ${rem} ${rem === 1 ? 'mês' : 'meses'}`;
+}
+
+/**
+ * Calcula a capacidade mensal média de economia com base nos últimos 3 meses com movimentação
+ * (ou no mês atual como fallback).
+ */
+export function computeFinancialSurplusContext(options: {
+  transactions?: Transaction[];
+  currentMonthIncome?: number;
+  currentMonthExpense?: number;
+  activeGoalsCount?: number;
+  referenceDate?: Date;
+}): SavingsFinancialContext {
+  const now = options.referenceDate || new Date();
+  const activeGoalsCount = Math.max(1, options.activeGoalsCount || 1);
+  const transactions = options.transactions || [];
+
+  const currentYm = now.getFullYear() * 12 + now.getMonth();
+  const monthBuckets = new Map<number, { income: number; expense: number }>();
+
+  for (const tx of transactions) {
+    const dt = parseLocalIsoDate(tx.date);
+    if (!dt) continue;
+    const ym = dt.getFullYear() * 12 + dt.getMonth();
+    // Considera os últimos 3 meses até o mês atual (evita distorção por parcelas futuras)
+    if (ym > currentYm || ym < currentYm - 2) continue;
+    const entry = monthBuckets.get(ym) || { income: 0, expense: 0 };
+    const amt = Math.max(0, Number(tx.amount) || 0);
+    if (tx.type === 'income') entry.income += amt;
+    else entry.expense += amt;
+    monthBuckets.set(ym, entry);
+  }
+
+  let averageMonthlyIncome = Math.max(0, Number(options.currentMonthIncome) || 0);
+  let averageMonthlyExpense = Math.max(0, Number(options.currentMonthExpense) || 0);
+  let monthsSampled = averageMonthlyIncome > 0 || averageMonthlyExpense > 0 ? 1 : 0;
+
+  if (monthBuckets.size > 0) {
+    let totalInc = 0;
+    let totalExp = 0;
+    for (const bucket of monthBuckets.values()) {
+      totalInc += bucket.income;
+      totalExp += bucket.expense;
+    }
+    const avgInc = totalInc / monthBuckets.size;
+    const avgExp = totalExp / monthBuckets.size;
+    if (avgInc > 0 || avgExp > 0) {
+      averageMonthlyIncome = avgInc;
+      averageMonthlyExpense = avgExp;
+      monthsSampled = monthBuckets.size;
+    }
+  }
+
+  const monthlySurplus = Number(Math.max(0, averageMonthlyIncome - averageMonthlyExpense).toFixed(2));
+
+  return {
+    averageMonthlyIncome: Number(averageMonthlyIncome.toFixed(2)),
+    averageMonthlyExpense: Number(averageMonthlyExpense.toFixed(2)),
+    monthlySurplus,
+    activeGoalsCount,
+    monthsSampled,
+  };
+}
+
+function buildSmartScenarios(options: {
+  remainingAmount: number;
+  remainingBlocks: number;
+  averageBlockAmount: number;
+  financialContext: SavingsFinancialContext;
+  today: Date;
+}): {
+  smartSource: 'surplus' | 'schedule_heuristic';
+  scenarios: SmartPaceScenario[];
+} {
+  const { remainingAmount, remainingBlocks, averageBlockAmount, financialContext, today } = options;
+  const hasSurplus = financialContext.monthlySurplus >= 20;
+  const activeFactor = Math.max(1, financialContext.activeGoalsCount);
+
+  const makeScenario = (
+    id: SmartPaceScenario['id'],
+    label: string,
+    monthlyRaw: number,
+    surplusPercent: number | null,
+    badge?: string
+  ): SmartPaceScenario => {
+    const clampedMonthly = Number(
+      Math.min(remainingAmount, Math.max(10, monthlyRaw)).toFixed(2)
+    );
+    const weeklyAmount = Number(Math.min(remainingAmount, clampedMonthly / 4.345).toFixed(2));
+    const estMonths = Number((remainingAmount / clampedMonthly).toFixed(1));
+    const estDays = Math.max(7, Math.ceil((remainingAmount / clampedMonthly) * DAYS_PER_MONTH));
+    return {
+      id,
+      label,
+      badge,
+      monthlyAmount: clampedMonthly,
+      weeklyAmount,
+      estimatedMonths: estMonths,
+      estimatedDate: addDaysToLocalDate(today, estDays),
+      surplusPercent,
+    };
+  };
+
+  if (hasSurplus) {
+    const surplus = financialContext.monthlySurplus;
+    const balancedRatio = activeFactor === 1 ? 0.35 : Math.min(0.35, 0.65 / activeFactor);
+    const relaxedRatio = Math.max(0.12, balancedRatio * 0.6);
+    const acceleratedRatio = Math.min(0.75, Math.max(balancedRatio * 1.5, 0.5));
+
+    return {
+      smartSource: 'surplus',
+      scenarios: [
+        makeScenario('relaxed', 'Tranquilo', surplus * relaxedRatio, Math.round(relaxedRatio * 100)),
+        makeScenario(
+          'balanced',
+          'Equilibrado',
+          surplus * balancedRatio,
+          Math.round(balancedRatio * 100),
+          'Recomendado'
+        ),
+        makeScenario(
+          'accelerated',
+          'Acelerado',
+          surplus * acceleratedRatio,
+          Math.round(acceleratedRatio * 100)
+        ),
+      ],
+    };
+  }
+
+  // Fallback inteligente quando ainda não há receitas/sobra cadastradas:
+  // usa o ritmo natural de depósitos da tabela (~2, ~4 ou ~8 blocos/mês)
+  const baseUnit =
+    averageBlockAmount > 0
+      ? averageBlockAmount
+      : remainingBlocks > 0
+      ? remainingAmount / remainingBlocks
+      : Math.max(50, remainingAmount / 12);
+
+  return {
+    smartSource: 'schedule_heuristic',
+    scenarios: [
+      makeScenario('relaxed', 'Tranquilo', baseUnit * 2, null),
+      makeScenario('balanced', 'Equilibrado', baseUnit * 4.33, null, 'Recomendado'),
+      makeScenario('accelerated', 'Acelerado', baseUnit * 8.66, null),
+    ],
+  };
+}
+
+/**
+ * Sugere rapidamente uma data alvo e aporte mensal para a prévia de criação no modal.
+ */
+export function suggestTargetDateForAmount(options: {
+  targetAmount: number;
+  blockCount: number;
+  financialContext: SavingsFinancialContext;
+  referenceDate?: Date;
+}): {
+  suggestedDate: string;
+  monthlyAmount: number;
+  estimatedMonths: number;
+  smartSource: 'surplus' | 'schedule_heuristic';
+} {
+  const now = options.referenceDate || new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const amount = Math.max(1, Number(options.targetAmount) || 1000);
+  const count = Math.max(1, Math.round(options.blockCount) || 20);
+
+  const { smartSource, scenarios } = buildSmartScenarios({
+    remainingAmount: amount,
+    remainingBlocks: count,
+    averageBlockAmount: amount / count,
+    financialContext: options.financialContext,
+    today,
+  });
+  const balanced = scenarios[1];
+
+  return {
+    suggestedDate: balanced.estimatedDate,
+    monthlyAmount: balanced.monthlyAmount,
+    estimatedMonths: balanced.estimatedMonths,
+    smartSource,
+  };
+}
+
+/**
+ * Motor completo de previsão de alcance, análise de prazo desejado e sugestão inteligente.
+ */
+export function calculateGoalForecast(
+  goal: SavingsGoal,
+  financialContext: SavingsFinancialContext,
+  referenceDate?: Date
+): SavingsGoalForecast {
+  const now = referenceDate || new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const stats = getGoalStats(goal);
+  const pendingBlocks = (goal.blocks || []).filter((b) => !b.saved);
+  const averageBlockAmount =
+    pendingBlocks.length > 0
+      ? Number(
+          (
+            pendingBlocks.reduce((sum, b) => sum + (Number(b.amount) || 0), 0) /
+            pendingBlocks.length
+          ).toFixed(2)
+        )
+      : 0;
+
+  const validTargetDate = parseLocalIsoDate(goal.targetDate) ? goal.targetDate!.slice(0, 10) : null;
+
+  if (stats.isCompleted || stats.remainingAmount <= 0) {
+    const todayIso = toLocalIsoDate(today);
+    return {
+      status: 'completed',
+      remainingAmount: 0,
+      remainingBlocks: 0,
+      averageBlockAmount: 0,
+      paceSource: 'deposit_history',
+      estimatedMonthlyPace: 0,
+      estimatedMonthsToComplete: 0,
+      estimatedCompletionDate: todayIso,
+      targetDate: validTargetDate,
+      daysUntilTarget: validTargetDate
+        ? Math.round(
+            (parseLocalIsoDate(validTargetDate)!.getTime() - today.getTime()) / 86_400_000
+          )
+        : null,
+      monthsUntilTarget: 0,
+      requiredPerMonth: 0,
+      requiredPerWeek: 0,
+      requiredBlocksPerMonth: 0,
+      gapDaysVsTarget: 0,
+      smartSource: financialContext.monthlySurplus >= 20 ? 'surplus' : 'schedule_heuristic',
+      recommendedMonthlyContribution: 0,
+      recommendedWeeklyContribution: 0,
+      suggestedTargetDate: todayIso,
+      suggestedMonths: 0,
+      scenarios: [],
+      recommendedNextBlock: null,
+      insightMessage: 'Meta 100% concluída! Você alcançou o objetivo completo desta tabela.',
+    };
+  }
+
+  const { smartSource, scenarios } = buildSmartScenarios({
+    remainingAmount: stats.remainingAmount,
+    remainingBlocks: stats.remainingBlocks,
+    averageBlockAmount,
+    financialContext,
+    today,
+  });
+  const balanced = scenarios[1];
+
+  // 1) Calcula ritmo real se houver histórico de depósitos em >= 7 dias
+  const savedTimestamps: number[] = [];
+  for (const b of goal.blocks || []) {
+    if (b.saved && b.savedAt) {
+      const parsed = new Date(b.savedAt).getTime();
+      if (Number.isFinite(parsed)) savedTimestamps.push(parsed);
+    }
+  }
+  const createdTs = goal.createdAt ? new Date(goal.createdAt).getTime() : NaN;
+  let earliestActivityTs = savedTimestamps.length > 0 ? Math.min(...savedTimestamps) : NaN;
+  if (
+    stats.savedBlocks >= 2 &&
+    Number.isFinite(createdTs) &&
+    (!Number.isFinite(earliestActivityTs) || createdTs < earliestActivityTs)
+  ) {
+    earliestActivityTs = createdTs;
+  }
+
+  const elapsedDays = Number.isFinite(earliestActivityTs)
+    ? Math.max(0, (today.getTime() - earliestActivityTs) / 86_400_000)
+    : 0;
+
+  let paceSource: ForecastPaceSource =
+    smartSource === 'surplus' ? 'monthly_surplus' : 'heuristic';
+  let estimatedMonthlyPace = balanced.monthlyAmount;
+
+  if (stats.savedAmount > 0 && elapsedDays >= 7) {
+    const actualPace = Number(((stats.savedAmount / elapsedDays) * DAYS_PER_MONTH).toFixed(2));
+    if (actualPace >= 1) {
+      paceSource = 'deposit_history';
+      estimatedMonthlyPace = actualPace;
+    }
+  }
+
+  const estimatedDays = Math.max(
+    1,
+    Math.min(
+      MAX_FORECAST_DAYS,
+      Math.ceil((stats.remainingAmount / Math.max(1, estimatedMonthlyPace)) * DAYS_PER_MONTH)
+    )
+  );
+  const estimatedMonthsToComplete = Number((estimatedDays / DAYS_PER_MONTH).toFixed(1));
+  const estimatedCompletionDate = addDaysToLocalDate(today, estimatedDays);
+
+  // 2) Avalia o prazo desejado (targetDate), caso definido
+  let daysUntilTarget: number | null = null;
+  let monthsUntilTarget: number | null = null;
+  let requiredPerMonth: number | null = null;
+  let requiredPerWeek: number | null = null;
+  let requiredBlocksPerMonth: number | null = null;
+  let gapDaysVsTarget: number | null = null;
+  let status: GoalDeadlineStatus = 'no_deadline';
+
+  if (validTargetDate) {
+    const targetDt = parseLocalIsoDate(validTargetDate)!;
+    daysUntilTarget = Math.round((targetDt.getTime() - today.getTime()) / 86_400_000);
+
+    if (daysUntilTarget <= 0) {
+      status = 'overdue';
+      monthsUntilTarget = 0;
+      requiredPerMonth = stats.remainingAmount;
+      requiredPerWeek = stats.remainingAmount;
+      requiredBlocksPerMonth = stats.remainingBlocks;
+      gapDaysVsTarget = estimatedDays - daysUntilTarget;
+    } else {
+      monthsUntilTarget = Number((daysUntilTarget / DAYS_PER_MONTH).toFixed(1));
+      requiredPerMonth =
+        daysUntilTarget < 30
+          ? stats.remainingAmount
+          : Number((stats.remainingAmount / (daysUntilTarget / DAYS_PER_MONTH)).toFixed(2));
+      requiredPerWeek =
+        daysUntilTarget < 7
+          ? stats.remainingAmount
+          : Number((stats.remainingAmount / (daysUntilTarget / 7)).toFixed(2));
+      requiredBlocksPerMonth =
+        averageBlockAmount > 0
+          ? Number(Math.max(0.5, requiredPerMonth / averageBlockAmount).toFixed(1))
+          : null;
+      gapDaysVsTarget = estimatedDays - daysUntilTarget;
+
+      if (financialContext.monthlySurplus >= 20) {
+        if (requiredPerMonth > financialContext.monthlySurplus * 0.85) {
+          status = 'unrealistic';
+        } else if (requiredPerMonth > balanced.monthlyAmount * 1.25) {
+          status = 'tight';
+        } else {
+          status = 'on_track';
+        }
+      } else if (gapDaysVsTarget <= 7) {
+        status = 'on_track';
+      } else if (gapDaysVsTarget <= 45) {
+        status = 'tight';
+      } else {
+        status = 'unrealistic';
+      }
+    }
+  }
+
+  // 3) Sugestão do próximo bloco mais aderente ao ritmo semanal ideal
+  const idealDeposit = requiredPerWeek ?? balanced.weeklyAmount;
+  let recommendedNextBlock: SavingsBlock | null = null;
+  if (pendingBlocks.length > 0) {
+    const affordable = pendingBlocks.filter((b) => b.amount <= idealDeposit * 1.15);
+    const pool = affordable.length > 0 ? affordable : pendingBlocks;
+    recommendedNextBlock = pool.reduce((best, curr) => {
+      const bestDiff = Math.abs(best.amount - idealDeposit);
+      const currDiff = Math.abs(curr.amount - idealDeposit);
+      if (currDiff < bestDiff) return curr;
+      if (currDiff === bestDiff && curr.index < best.index) return curr;
+      return best;
+    });
+  }
+
+  // 4) Mensagem inteligente em linguagem natural
+  let insightMessage = '';
+  if (status === 'overdue') {
+    insightMessage = `O prazo definido venceu há ${Math.abs(daysUntilTarget || 0)} dia(s). Você pode aplicar a nova data sugerida (${formatGoalMonthYear(balanced.estimatedDate)}) com 1 clique.`;
+  } else if (status === 'on_track') {
+    insightMessage =
+      gapDaysVsTarget !== null && gapDaysVsTarget < -7
+        ? `Excelente! No ritmo estimado você alcança a meta antes do prazo (até ${formatGoalMonthYear(estimatedCompletionDate)}).`
+        : `Prazo confortável e compatível com o seu orçamento! Mantenha os depósitos regulares para chegar em ${formatGoalMonthYear(validTargetDate)}.`;
+  } else if (status === 'tight') {
+    insightMessage =
+      smartSource === 'surplus'
+        ? `Prazo um pouco apertado para sua sobra mensal. Se preferir mais folga, o plano Equilibrado leva até ${formatGoalMonthYear(balanced.estimatedDate)}.`
+        : `Prazo exigente para o ritmo atual. Considere acelerar os depósitos ou estender para ${formatGoalMonthYear(balanced.estimatedDate)}.`;
+  } else if (status === 'unrealistic') {
+    insightMessage =
+      smartSource === 'surplus'
+        ? `Esse prazo exige mais do que sua sobra mensal livre atual. Sugestão inteligente: ajustar o prazo para ${formatGoalMonthYear(balanced.estimatedDate)}.`
+        : `No ritmo atual a meta será concluída após a data desejada. Sugestão inteligente: alinhar para ${formatGoalMonthYear(balanced.estimatedDate)}.`;
+  } else {
+    insightMessage =
+      smartSource === 'surplus'
+        ? `Com base na sua folga mensal, guardar o valor equilibrado conclui esta meta por volta de ${formatGoalMonthYear(balanced.estimatedDate)}.`
+        : `Lance suas receitas e faturas para personalizar a sugestão à sua sobra real — no ritmo de 1 depósito/semana, você conclui em ${formatGoalMonthYear(balanced.estimatedDate)}.`;
+  }
+
+  return {
+    status,
+    remainingAmount: stats.remainingAmount,
+    remainingBlocks: stats.remainingBlocks,
+    averageBlockAmount,
+    paceSource,
+    estimatedMonthlyPace,
+    estimatedMonthsToComplete,
+    estimatedCompletionDate,
+    targetDate: validTargetDate,
+    daysUntilTarget,
+    monthsUntilTarget,
+    requiredPerMonth,
+    requiredPerWeek,
+    requiredBlocksPerMonth,
+    gapDaysVsTarget,
+    smartSource,
+    recommendedMonthlyContribution: balanced.monthlyAmount,
+    recommendedWeeklyContribution: balanced.weeklyAmount,
+    suggestedTargetDate: balanced.estimatedDate,
+    suggestedMonths: balanced.estimatedMonths,
+    scenarios,
+    recommendedNextBlock,
+    insightMessage,
   };
 }

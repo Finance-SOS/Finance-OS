@@ -54,6 +54,15 @@ export function sanitizeSavingsGoalPayload(
   if (!partial || raw.icon !== undefined) {
     out.icon = sanitizeString(raw.icon, 50) || 'PiggyBank';
   }
+  if (!partial || raw.targetDate !== undefined) {
+    if (raw.targetDate === '' || raw.targetDate === null) {
+      out.targetDate = '';
+    } else if (isValidIsoDate(raw.targetDate)) {
+      out.targetDate = raw.targetDate;
+    } else if (!partial) {
+      out.targetDate = '';
+    }
+  }
   if (!partial || raw.blocks !== undefined) {
     const cleanBlocks = sanitizeSavingsBlocks(raw.blocks);
     out.blocks = cleanBlocks;

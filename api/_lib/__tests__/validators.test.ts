@@ -78,10 +78,18 @@ describe('API validators', () => {
 
     const goal = sanitizeSavingsGoalPayload({
       title: 'Reserva',
+      targetDate: '2027-12-15',
       blocks: [{ index: 1, amount: 'Infinity', saved: false }],
     });
     expect(Number.isFinite(goal.targetAmount)).toBe(true);
     expect(goal.targetAmount).toBe(0);
+    expect(goal.targetDate).toBe('2027-12-15');
+
+    const clearedGoal = sanitizeSavingsGoalPayload({ targetDate: '' }, { partial: true });
+    expect(clearedGoal.targetDate).toBe('');
+
+    const invalidDateGoal = sanitizeSavingsGoalPayload({ targetDate: '99/99/2027' }, { partial: true });
+    expect(invalidDateGoal.targetDate).toBeUndefined();
   });
 
   it('remove operadores NoSQL ($unset, $gt, __proto__) no parseRequestBody', () => {

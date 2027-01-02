@@ -104,6 +104,7 @@ export interface SavingsGoalDoc {
   color: string;
   icon?: string;
   targetAmount: number;
+  targetDate?: string;
   blocks: SavingsBlockDoc[];
 }
 
@@ -126,6 +127,7 @@ const savingsGoalSchema = new mongoose.Schema<SavingsGoalDoc>(
     color: { type: String, default: '#10b981' },
     icon: { type: String, default: 'PiggyBank' },
     targetAmount: { type: Number, required: true, default: 0 },
+    targetDate: { type: String, default: '' },
     blocks: { type: [savingsBlockSchema], default: [] },
   },
   { timestamps: true }

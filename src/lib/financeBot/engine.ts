@@ -1,6 +1,6 @@
 import { buildMonthlyForecast, getStoredFuturePurchases } from '../futurePurchases';
 import { buildInstallmentsTimeline } from '../installmentsTimeline';
-import { getGoalStats, getStoredSavingsGoals } from '../savingsGoals';
+import { formatGoalMonthYear, getGoalStats, getStoredSavingsGoals } from '../savingsGoals';
 import { getCategoryBudget, getCategoryLabel, resolveCategoryKey } from '../settings';
 import { formatCurrency, getLocalISODate } from '../utils';
 import {
@@ -481,8 +481,12 @@ function handleGoalsIntent(): BotResponse {
     totalSaved += st.savedAmount;
     totalTarget += st.targetAmount;
     if (i < 5) {
+      const deadlineNote =
+        goal.targetDate && !st.isCompleted
+          ? ` • prazo ${formatGoalMonthYear(goal.targetDate)}`
+          : '';
       bullets.push(
-        `${goal.title}: ${formatCurrency(st.savedAmount)} / ${formatCurrency(st.targetAmount)} (${Math.round(st.percentage)}% • faltam ${st.remainingBlocks} depósitos)`
+        `${goal.title}: ${formatCurrency(st.savedAmount)} / ${formatCurrency(st.targetAmount)} (${Math.round(st.percentage)}% • faltam ${st.remainingBlocks} depósitos${deadlineNote})`
       );
     }
   }

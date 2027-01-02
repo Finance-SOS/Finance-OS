@@ -91,6 +91,7 @@ export interface SavingsGoal {
   color: string;
   icon?: string;
   targetAmount: number;
+  targetDate?: string;
   blocks: SavingsBlock[];
   createdAt?: string;
   updatedAt?: string;

@@ -1,27 +1,37 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { PiggyBank, Check, X } from 'lucide-react';
+import { PiggyBank, Check, X, Sparkles, Calendar } from 'lucide-react';
 import { SavingsBlock, SavingsGoal } from '../../types';
 import {
   GOAL_COLORS,
   type CustomGenerationMode,
+  type SavingsFinancialContext,
+  addMonthsToLocalDate,
+  formatDurationLabel,
+  formatGoalMonthYear,
   generateCustomBlocks,
+  getGoalStats,
+  parseLocalIsoDate,
+  suggestTargetDateForAmount,
+  toLocalIsoDate,
 } from '../../lib/savingsGoals';
 import { formatCurrency, getCurrencySymbol } from '../../lib/utils';
 
 interface SavingsGoalFormModalProps {
   isOpen: boolean;
   editingGoal: SavingsGoal | null;
+  financialContext: SavingsFinancialContext;
   onClose: () => void;
   onSubmitEdit: (
     goal: SavingsGoal,
-    updates: { title: string; description: string; color: string }
+    updates: { title: string; description: string; color: string; targetDate: string }
   ) => Promise<void>;
   onSubmitCreate: (payload: {
     title: string;
     description: string;
     color: string;
     targetAmount: number;
+    targetDate?: string;
     blocks: SavingsBlock[];
   }) => Promise<void>;
   showToast: (message: string, type: 'success' | 'error') => void;
@@ -30,6 +40,7 @@ interface SavingsGoalFormModalProps {
 export function SavingsGoalFormModal({
   isOpen,
   editingGoal,
+  financialContext,
   onClose,
   onSubmitEdit,
   onSubmitCreate,
@@ -40,6 +51,7 @@ export function SavingsGoalFormModal({
   const [formTitle, setFormTitle] = useState('');
   const [formDescription, setFormDescription] = useState('');
   const [formColor, setFormColor] = useState('#10b981');
+  const [formTargetDate, setFormTargetDate] = useState('');
   const [formMode, setFormMode] = useState<CustomGenerationMode>('equal');
   const [formBlockCount, setFormBlockCount] = useState('30');
   const [formTargetAmount, setFormTargetAmount] = useState('3000');
@@ -52,10 +64,12 @@ export function SavingsGoalFormModal({
       setFormTitle(editingGoal.title);
       setFormDescription(editingGoal.description || '');
       setFormColor(editingGoal.color || '#10b981');
+      setFormTargetDate(editingGoal.targetDate || '');
     } else {
       setFormTitle('');
       setFormDescription('');
       setFormColor('#10b981');
+      setFormTargetDate('');
       setFormMode('equal');
       setFormBlockCount('30');
       setFormTargetAmount('3000');
@@ -79,6 +93,38 @@ export function SavingsGoalFormModal({
     return { blocks, total, min, max };
   }, [formMode, formBlockCount, formTargetAmount, formFixedAmount, formStepAmount]);
 
+  const smartDeadlineSuggestion = useMemo(() => {
+    const amountForSuggestion = editingGoal
+      ? Math.max(1, getGoalStats(editingGoal).remainingAmount)
+      : customPreview.total;
+    const countForSuggestion = editingGoal
+      ? Math.max(1, getGoalStats(editingGoal).remainingBlocks)
+      : customPreview.blocks.length;
+
+    return suggestTargetDateForAmount({
+      targetAmount: amountForSuggestion,
+      blockCount: countForSuggestion,
+      financialContext,
+    });
+  }, [editingGoal, customPreview.total, customPreview.blocks.length, financialContext]);
+
+  const deadlineMonthlyPreview = useMemo(() => {
+    const dt = parseLocalIsoDate(formTargetDate);
+    if (!dt) return null;
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diffDays = Math.round((dt.getTime() - today.getTime()) / 86_400_000);
+    if (diffDays <= 0) return null;
+    const remaining = editingGoal
+      ? getGoalStats(editingGoal).remainingAmount
+      : customPreview.total;
+    const months = Math.max(1, diffDays / 30.4375);
+    return {
+      monthly: Number((remaining / months).toFixed(2)),
+      months: Number(months.toFixed(1)),
+    };
+  }, [formTargetDate, editingGoal, customPreview.total]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formTitle.trim()) {
@@ -91,6 +137,7 @@ export function SavingsGoalFormModal({
         title: formTitle.trim(),
         description: formDescription.trim(),
         color: formColor,
+        targetDate: formTargetDate.trim(),
       });
       return;
     }
@@ -106,6 +153,7 @@ export function SavingsGoalFormModal({
       description: formDescription.trim() || `Tabela personalizada com ${blocks.length} depósitos`,
       color: formColor,
       targetAmount: Number(total.toFixed(2)),
+      targetDate: formTargetDate.trim() || undefined,
       blocks,
     });
   };
@@ -179,6 +227,78 @@ export function SavingsGoalFormModal({
                   placeholder="Ex: Guardar toda semana até dezembro"
                   className="w-full rounded-2xl bg-zinc-50 dark:bg-[#13151a] border border-zinc-200 dark:border-[#2f333e] px-3.5 py-2.5 text-xs font-bold text-zinc-900 dark:text-white outline-none focus:border-indigo-500"
                 />
+              </div>
+
+              {/* Target Date + Smart Suggestion */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                    <Calendar className="w-3.5 h-3.5" />
+                    <span>Quando deseja alcançar? (Opcional)</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setFormTargetDate(smartDeadlineSuggestion.suggestedDate)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 transition-colors cursor-pointer"
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    <span>
+                      Sugestão inteligente ({formatGoalMonthYear(smartDeadlineSuggestion.suggestedDate)})
+                    </span>
+                  </button>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                  <input
+                    type="date"
+                    min={toLocalIsoDate(new Date())}
+                    value={formTargetDate}
+                    onChange={e => setFormTargetDate(e.target.value)}
+                    className="flex-1 rounded-2xl bg-zinc-50 dark:bg-[#13151a] border border-zinc-200 dark:border-[#2f333e] px-3.5 py-2.5 text-xs font-bold text-zinc-900 dark:text-white outline-none focus:border-indigo-500 font-mono-numbers"
+                  />
+                  <div className="flex items-center gap-1.5">
+                    {[
+                      { label: '+3m', months: 3 },
+                      { label: '+6m', months: 6 },
+                      { label: '+1 ano', months: 12 },
+                    ].map(preset => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => setFormTargetDate(addMonthsToLocalDate(new Date(), preset.months))}
+                        className="px-2.5 py-2 rounded-xl bg-zinc-100 dark:bg-[#1c2028] hover:bg-zinc-200 dark:hover:bg-[#262a35] text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 transition-colors cursor-pointer"
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                    {formTargetDate && (
+                      <button
+                        type="button"
+                        onClick={() => setFormTargetDate('')}
+                        className="p-2 rounded-xl text-zinc-400 hover:text-rose-500 cursor-pointer"
+                        title="Remover prazo"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {deadlineMonthlyPreview ? (
+                  <p className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 font-mono-numbers">
+                    Para alcançar nesse prazo: guarde cerca de{' '}
+                    <span className="text-emerald-600 dark:text-emerald-400">
+                      {formatCurrency(deadlineMonthlyPreview.monthly)}/mês
+                    </span>{' '}
+                    ({formatDurationLabel(deadlineMonthlyPreview.months)}).
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                    {smartDeadlineSuggestion.smartSource === 'surplus'
+                      ? `Com sua folga média (${formatCurrency(financialContext.monthlySurplus)}/mês), sugerimos ~${formatCurrency(smartDeadlineSuggestion.monthlyAmount)}/mês.`
+                      : `Sem prazo? Você pode definir depois ou usar a sugestão (~${formatCurrency(smartDeadlineSuggestion.monthlyAmount)}/mês).`}
+                  </p>
+                )}
               </div>
 
               {/* Color selector */}

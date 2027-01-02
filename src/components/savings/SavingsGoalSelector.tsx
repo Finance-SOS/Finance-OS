@@ -1,6 +1,6 @@
-import { Plus, LayoutGrid } from 'lucide-react';
+import { Plus, LayoutGrid, Calendar } from 'lucide-react';
 import { SavingsGoal } from '../../types';
-import { getGoalStats } from '../../lib/savingsGoals';
+import { formatGoalMonthYear, getGoalStats } from '../../lib/savingsGoals';
 import { formatCurrency } from '../../lib/utils';
 
 interface SavingsGoalSelectorProps {
@@ -91,9 +91,18 @@ export function SavingsGoalSelector({
                     {st.percentage.toFixed(0)}%
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-[10px] font-bold text-zinc-500 dark:text-zinc-400 font-mono-numbers mb-1.5">
+                <div className="flex items-center justify-between text-[10px] font-bold text-zinc-500 dark:text-zinc-400 font-mono-numbers mb-1.5 gap-2">
                   <span>{formatCurrency(st.savedAmount)}</span>
-                  <span>de {formatCurrency(st.targetAmount)}</span>
+                  <span className="truncate">
+                    {goal.targetDate && !st.isCompleted ? (
+                      <span className="inline-flex items-center gap-0.5 capitalize">
+                        <Calendar className="w-2.5 h-2.5 inline shrink-0" />
+                        {formatGoalMonthYear(goal.targetDate)}
+                      </span>
+                    ) : (
+                      `de ${formatCurrency(st.targetAmount)}`
+                    )}
+                  </span>
                 </div>
                 <div className="w-full h-1.5 rounded-full bg-zinc-200/80 dark:bg-zinc-700/70 overflow-hidden">
                   <div

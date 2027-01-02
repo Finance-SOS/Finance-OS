@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { SavingsBlock, SavingsGoal } from '../types';
+import { SavingsBlock, SavingsGoal, Transaction } from '../types';
 import {
   SavingsTemplate,
   getStoredSavingsGoals,
@@ -9,11 +9,15 @@ import {
   updateSavingsGoalInDatabase,
   deleteSavingsGoalFromDatabase,
   getGoalStats,
+  computeFinancialSurplusContext,
+  calculateGoalForecast,
+  formatGoalDateShort,
 } from '../lib/savingsGoals';
 import { formatCurrency } from '../lib/utils';
 import { generateClientId } from '../lib/session';
 import { SavingsSummaryKPIs } from './savings/SavingsSummaryKPIs';
 import { SavingsGoalSelector } from './savings/SavingsGoalSelector';
+import { SavingsGoalForecastCard } from './savings/SavingsGoalForecastCard';
 import { SavingsTemplatesGallery } from './savings/SavingsTemplatesGallery';
 import { SavingsTemplatesModal } from './savings/SavingsTemplatesModal';
 import {
@@ -24,10 +28,18 @@ import {
 import { SavingsGoalFormModal } from './savings/SavingsGoalFormModal';
 
 interface SavingsGoalsProps {
+  transactions?: Transaction[];
+  currentMonthIncome?: number;
+  currentMonthExpense?: number;
   showToast: (message: string, type: 'success' | 'error') => void;
 }
 
-export function SavingsGoals({ showToast }: SavingsGoalsProps) {
+export function SavingsGoals({
+  transactions = [],
+  currentMonthIncome = 0,
+  currentMonthExpense = 0,
+  showToast,
+}: SavingsGoalsProps) {
   const [goals, setGoals] = useState<SavingsGoal[]>(() => getStoredSavingsGoals());
   const [selectedGoalId, setSelectedGoalId] = useState<string | null>(() => {
     const stored = getStoredSavingsGoals();
@@ -102,6 +114,28 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
   const activeStats = useMemo(() => {
     return activeGoal ? getGoalStats(activeGoal) : null;
   }, [activeGoal]);
+
+  const activeGoalsCount = useMemo(() => {
+    return Math.max(
+      1,
+      goals.filter((g) => !getGoalStats(g).isCompleted).length
+    );
+  }, [goals]);
+
+  const financialContext = useMemo(
+    () =>
+      computeFinancialSurplusContext({
+        transactions,
+        currentMonthIncome,
+        currentMonthExpense,
+        activeGoalsCount,
+      }),
+    [transactions, currentMonthIncome, currentMonthExpense, activeGoalsCount]
+  );
+
+  const activeForecast = useMemo(() => {
+    return activeGoal ? calculateGoalForecast(activeGoal, financialContext) : null;
+  }, [activeGoal, financialContext]);
 
   // Global stats across all user savings goals
   const globalStats = useMemo(() => {
@@ -178,6 +212,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
           title: pendingGoal.title,
           description: pendingGoal.description,
           color: pendingGoal.color,
+          targetDate: pendingGoal.targetDate ?? '',
           blocks: pendingGoal.blocks,
           targetAmount: pendingGoal.targetAmount,
         });
@@ -237,11 +272,18 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
 
   const handleEditGoalSubmit = async (
     goal: SavingsGoal,
-    updates: { title: string; description: string; color: string }
+    updates: { title: string; description: string; color: string; targetDate: string }
   ) => {
     const targetId = idMapRef.current[goal.id] || goal.id;
     const updatedList = goals.map(g =>
-      g.id === goal.id ? { ...g, ...updates, updatedAt: new Date().toISOString() } : g
+      g.id === goal.id
+        ? {
+            ...g,
+            ...updates,
+            targetDate: updates.targetDate || undefined,
+            updatedAt: new Date().toISOString(),
+          }
+        : g
     );
     setGoals(updatedList);
     saveStoredSavingsGoals(updatedList);
@@ -257,11 +299,62 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
     showToast('Meta atualizada com sucesso!', 'success');
   };
 
+  const handleUpdateGoalTargetDate = async (goal: SavingsGoal, targetDate: string) => {
+    const cleanedDate = targetDate.trim();
+    const targetId = idMapRef.current[goal.id] || goal.id;
+    const updatedList = goalsRef.current.map((g) =>
+      g.id === goal.id
+        ? {
+            ...g,
+            targetDate: cleanedDate || undefined,
+            updatedAt: new Date().toISOString(),
+          }
+        : g
+    );
+    setGoals(updatedList);
+    saveStoredSavingsGoals(updatedList);
+
+    if (targetId.startsWith('sg_')) {
+      const latest = updatedList.find((g) => g.id === goal.id);
+      if (latest) pendingBlockSyncRef.current[goal.id] = latest;
+    } else {
+      await updateSavingsGoalInDatabase(targetId, { targetDate: cleanedDate });
+    }
+
+    showToast(
+      cleanedDate
+        ? `Prazo definido para ${formatGoalDateShort(cleanedDate)}!`
+        : 'Prazo da meta removido.',
+      'success'
+    );
+  };
+
+  const handleSelectSuggestedBlock = (blockIndex: number) => {
+    if (!activeGoal) return;
+    const chosen = activeGoal.blocks.find((b) => b.index === blockIndex && !b.saved);
+    if (!chosen) return;
+    if (blockFilter === 'saved') {
+      setBlockFilter('all');
+    }
+    setHighlightedBlockIndex(chosen.index);
+    showToast(
+      `Bloco sugerido destacado: #${chosen.index} (${formatCurrency(chosen.amount)})`,
+      'success'
+    );
+    setTimeout(() => {
+      blockButtonRefs.current[chosen.index]?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }, 60);
+  };
+
   const handleCreateCustomGoalSubmit = async (payload: {
     title: string;
     description: string;
     color: string;
     targetAmount: number;
+    targetDate?: string;
     blocks: SavingsBlock[];
   }) => {
     setIsCustomModalOpen(false);
@@ -272,6 +365,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
       color: payload.color,
       icon: 'PiggyBank',
       targetAmount: payload.targetAmount,
+      targetDate: payload.targetDate,
       blocks: payload.blocks,
     });
     showToast(
@@ -428,26 +522,37 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
       {!activeGoal ? (
         <SavingsTemplatesGallery onSelectTemplate={handleCreateFromTemplate} />
       ) : (
-        <SavingsGoalBoard
-          goal={activeGoal}
-          stats={activeStats}
-          displayedBlocks={displayedBlocks}
-          blockFilter={blockFilter}
-          onBlockFilterChange={setBlockFilter}
-          blockSort={blockSort}
-          onBlockSortChange={setBlockSort}
-          highlightedBlockIndex={highlightedBlockIndex}
-          blockButtonRefs={blockButtonRefs}
-          confirmResetId={confirmResetId}
-          onSetConfirmResetId={setConfirmResetId}
-          confirmDeleteId={confirmDeleteId}
-          onSetConfirmDeleteId={setConfirmDeleteId}
-          onPickRandomBlock={handlePickRandomBlock}
-          onEditGoal={openEditGoalModal}
-          onResetGoal={handleResetGoalProgress}
-          onDeleteGoal={handleDeleteGoal}
-          onToggleBlock={handleToggleBlock}
-        />
+        <>
+          {activeForecast && (
+            <SavingsGoalForecastCard
+              goal={activeGoal}
+              forecast={activeForecast}
+              financialContext={financialContext}
+              onUpdateTargetDate={handleUpdateGoalTargetDate}
+              onSelectSuggestedBlock={handleSelectSuggestedBlock}
+            />
+          )}
+          <SavingsGoalBoard
+            goal={activeGoal}
+            stats={activeStats}
+            displayedBlocks={displayedBlocks}
+            blockFilter={blockFilter}
+            onBlockFilterChange={setBlockFilter}
+            blockSort={blockSort}
+            onBlockSortChange={setBlockSort}
+            highlightedBlockIndex={highlightedBlockIndex}
+            blockButtonRefs={blockButtonRefs}
+            confirmResetId={confirmResetId}
+            onSetConfirmResetId={setConfirmResetId}
+            confirmDeleteId={confirmDeleteId}
+            onSetConfirmDeleteId={setConfirmDeleteId}
+            onPickRandomBlock={handlePickRandomBlock}
+            onEditGoal={openEditGoalModal}
+            onResetGoal={handleResetGoalProgress}
+            onDeleteGoal={handleDeleteGoal}
+            onToggleBlock={handleToggleBlock}
+          />
+        </>
       )}
 
       <SavingsTemplatesModal
@@ -459,6 +564,7 @@ export function SavingsGoals({ showToast }: SavingsGoalsProps) {
       <SavingsGoalFormModal
         isOpen={isCustomModalOpen}
         editingGoal={editingGoal}
+        financialContext={financialContext}
         onClose={closeCustomModal}
         onSubmitEdit={handleEditGoalSubmit}
         onSubmitCreate={handleCreateCustomGoalSubmit}
